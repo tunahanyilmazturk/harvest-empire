@@ -1,0 +1,298 @@
+import { BUILDING_MAP, CONFIG, PRODUCT_MAP, STAGES } from '../data';
+import type { BuildingDef } from '../data';
+import type { Game } from '../game/Game';
+import {
+  categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
+  prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, truckTripTime, upgradeCost,
+} from '../game/economy';
+import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
+import { isUnlockable } from '../game/progression';
+import { fmt, fmtRate, fmtTime } from '../core/format';
+import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
+import { icon } from './icons';
+
+const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core' };
+const STATUS_TEXT: Record<string, [string, string]> = {
+  working: ['Çalışıyor', 'ok'], ready: ['Toplanmayı bekliyor', 'ready'], full: ['Depo dolu', 'warn'], noInput: ['Girdi bekleniyor', 'idle'],
+  idle: ['Hazır', 'ok'], locked: ['Kilitli', 'idle'], buildable: ['İnşa edilebilir', 'ready'],
+};
+
+function buildingIcon(def: BuildingDef): string {
+  if (def.recipe) return PRODUCT_MAP[def.recipe.outputs[0].product].icon;
+  return { storage: 'crate', logistics: 'truck', market: 'market', hq: 'home', producer: 'wheat' }[def.kind];
+}
+
+const perMin = (perSec: number) => `${fmt(perSec * 60)}/dk`;
+
+/**
+ * Building details sheet (bottom sheet on phones, side card on desktop).
+ * Structure is rebuilt only when the building or its staffing changes; values
+ * refresh in place several times per second so buttons stay stable under the finger.
+ */
+export class BuildingPanel {
+  readonly el = h('div', 'sheet');
+  private id: string | null = null;
+  private structKey = '';
+  onClose?: () => void;
+  onSfx?: (name: 'upgrade' | 'build' | 'hire' | 'error' | 'collect' | 'truck' | 'click') => void;
+  onOpenPrestige?: () => void;
+
+  constructor(root: HTMLElement, private game: Game) {
+    root.appendChild(this.el);
+    this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.el.addEventListener('wheel', (e) => e.stopPropagation());
+    onTapAction(this.el, (act, arg) => { if (this.id) this.act(act, arg); });
+  }
+
+  get openId() { return this.id; }
+
+  open(id: string) {
+    this.id = id;
+    this.structKey = '';
+    this.update();
+    this.el.classList.add('open');
+  }
+
+  close() {
+    if (!this.id) return;
+    this.id = null;
+    this.el.classList.remove('open');
+    this.onClose?.();
+  }
+
+  private act(action: string, arg?: string) {
+    const g = this.game;
+    const id = this.id!;
+    let r: { ok: boolean; reason?: string } = { ok: true };
+    switch (action) {
+      case 'close': this.close(); return;
+      case 'mode': g.state.settings.buyMode = arg === 'max' ? 'max' : Number(arg); this.onSfx?.('click'); break;
+      case 'upgrade': r = g.upgrade(id); if (r.ok) this.onSfx?.('upgrade'); break;
+      case 'build': r = g.build(id); if (r.ok) this.onSfx?.('build'); break;
+      case 'worker': r = g.hire(id, 'worker'); if (r.ok) this.onSfx?.('hire'); break;
+      case 'manager': r = g.hire(id, 'manager'); if (r.ok) this.onSfx?.('hire'); break;
+      case 'collect': r = g.collect(id); if (r.ok) this.onSfx?.('collect'); break;
+      case 'ship': r = g.dispatchTruck(); if (r.ok) this.onSfx?.('truck'); break;
+      case 'prestige': this.onOpenPrestige?.(); return;
+    }
+    if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
+    this.update();
+  }
+
+  // ------------------------------------------------------------ structure --
+
+  private render(def: BuildingDef) {
+    const s = this.game.state;
+    const b = s.buildings[def.id];
+    const tier = b.built ? buildingTier(s, def.id) : -1;
+    const stars = [0, 1, 2, 3].map((i) => `<i class="${i <= tier ? 'on' : ''}">${icon('star', 'ic xs')}</i>`).join('');
+    const header = `
+      <header class="packet ${CHAIN_CLASS[def.chain] ?? 'chain-core'}">
+        <div class="packet-art">${icon(buildingIcon(def), 'ic xl')}</div>
+        <div class="packet-title">
+          <h2>${def.name}</h2>
+          <div class="packet-meta">${b.built && def.kind !== 'hq' ? `<span class="lvl" data-ref="lvl"></span><span class="stars">${stars}</span>` : def.kind === 'hq' ? `<span class="lvl">Aşama ${s.stage}</span>` : '<span class="lvl">İnşa edilmedi</span>'}</div>
+        </div>
+        <button class="x" data-act="close" aria-label="Kapat">${icon('close')}</button>
+      </header>`;
+    let body = '';
+    if (!b.built) body = this.renderUnbuilt(def);
+    else if (def.kind === 'hq') body = this.renderHQ();
+    else {
+      body = `
+        <p class="desc">${def.description}</p>
+        <div class="status-row"><span class="status" data-ref="status"></span><div class="bar"><i data-ref="bar"></i></div><span class="bar-text" data-ref="barText"></span></div>
+        <div class="info" data-ref="info"></div>
+        ${def.kind === 'producer' ? `<button class="btn btn-gold wide" data-act="collect" data-ref="collect">${icon('wheat')}<span>Topla</span></button>` : ''}
+        ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button>` : ''}
+        <div class="milestone" data-ref="milestone"></div>
+        <div class="upgrade-box">
+          <div class="seg" role="group" aria-label="Satın alma miktarı">
+            <button data-act="mode" data-arg="1">×1</button><button data-act="mode" data-arg="10">×10</button><button data-act="mode" data-arg="max">MAKS</button>
+          </div>
+          <button class="btn btn-green upgrade" data-act="upgrade" data-ref="upBtn">
+            <span class="up-main">${icon('up')}<b data-ref="upLabel">Geliştir</b></span>
+            <span class="up-sub" data-ref="upSub"></span>
+            <span class="price" data-ref="upCost"></span>
+          </button>
+        </div>
+        ${this.renderStaff(def)}`;
+    }
+    this.el.className = `sheet open ${CHAIN_CLASS[def.chain] ?? ''}`;
+    this.el.innerHTML = `${header}<div class="sheet-body">${body}</div>`;
+  }
+
+  private renderStaff(def: BuildingDef): string {
+    const b = this.game.state.buildings[def.id];
+    let html = '';
+    if (def.worker) {
+      html += `<div class="staff ${b.worker ? 'hired' : ''}">
+        <div class="avatar">${icon('worker', 'ic lg')}</div>
+        <div class="staff-info"><b>${def.worker.name} · ${def.worker.title}</b><small>${def.worker.description}</small></div>
+        ${b.worker ? `<span class="hired-tag">${icon('check')}Çalışıyor</span>` : `<button class="btn btn-blue" data-act="worker" data-ref="workerBtn">İşe al<span class="price">${icon('coin', 'ic sm')}${fmt(def.worker.cost)}</span></button>`}
+      </div>`;
+    }
+    if (def.manager) {
+      const m = def.manager;
+      const eff = m.effect.type === 'speed' ? `Hız ×${m.effect.mult}` : m.effect.type === 'capacity' ? `Kapasite ×${m.effect.mult}` : `Fiyatlar ×${m.effect.mult}`;
+      html += `<div class="staff manager ${b.manager ? 'hired' : ''}">
+        <div class="avatar">${icon('manager', 'ic lg')}</div>
+        <div class="staff-info"><b>${m.name} · ${m.title}</b><small>${m.description} <em>${eff}</em></small></div>
+        ${b.manager ? `<span class="hired-tag">${icon('check')}Görevde</span>` : `<button class="btn btn-blue" data-act="manager" data-ref="managerBtn"><span data-ref="mgrLabel">Yönetici al</span><span class="price">${icon('coin', 'ic sm')}${fmt(m.cost)}</span></button>`}
+      </div>`;
+    }
+    return html ? `<h3 class="sub">Personel</h3>${html}` : '';
+  }
+
+  private renderUnbuilt(def: BuildingDef): string {
+    const s = this.game.state;
+    const u = isUnlockable(s, def.id);
+    let produces = '';
+    if (def.recipe) {
+      const r = def.recipe;
+      produces = `<div class="recipe">${r.inputs.map((i) => `<span class="chipp">${icon(PRODUCT_MAP[i.product].icon)}${i.amount} ${PRODUCT_MAP[i.product].name}</span>`).join('')}${r.inputs.length ? '<span class="arrow">→</span>' : ''}${r.outputs.map((o) => `<span class="chipp out">${icon(PRODUCT_MAP[o.product].icon)}${o.amount} ${PRODUCT_MAP[o.product].name}</span>`).join('')}<span class="cyc">${icon('clock', 'ic sm')}${r.cycleTime}sn</span></div>
+      <p class="hint">Satış fiyatı: ${icon('coin', 'ic sm')}${fmt(sellPrice(s, r.outputs[0].product, this.game.now()))} / ${PRODUCT_MAP[r.outputs[0].product].name.toLocaleLowerCase('tr')}</p>`;
+    }
+    return `<p class="desc">${def.description}</p>${produces}
+      ${u.ok ? '' : `<div class="req">${icon('lock')}<span>${u.reason}</span></div>`}
+      <button class="btn btn-green wide big" data-act="build" data-ref="buildBtn" ${u.ok ? '' : 'disabled'}>${icon('hammer')}<b>İnşa et</b><span class="price">${icon('coin', 'ic sm')}${fmt(def.buildCost)}</span></button>`;
+  }
+
+  private renderHQ(): string {
+    return `<p class="desc">${BUILDING_MAP.farmhouse.description}</p>
+      <div data-ref="stage"></div>
+      <h3 class="sub">Miras yatırımı</h3>
+      <div class="prestige-card" data-ref="prestige"></div>
+      <button class="btn btn-gold wide" data-act="prestige">${icon('sheaf')}<span>Miras ekranını aç</span></button>`;
+  }
+
+  // --------------------------------------------------------------- values --
+
+  update() {
+    if (!this.id) return;
+    const g = this.game, s = g.state, id = this.id;
+    const def = BUILDING_MAP[id];
+    const b = s.buildings[id];
+    const key = `${id}|${b.built}|${b.worker}|${b.manager}|${b.built ? buildingTier(s, id) : -1}|${s.stage}|${buildingStatus(s, id) === 'locked'}`;
+    if (key !== this.structKey) { this.structKey = key; this.render(def); }
+    const ref = (r: string) => this.el.querySelector<HTMLElement>(`[data-ref="${r}"]`);
+
+    if (!b.built) {
+      const btn = ref('buildBtn');
+      if (btn && isUnlockable(s, id).ok) toggle(btn, 'poor', s.gold < def.buildCost);
+      return;
+    }
+    if (def.kind === 'hq') { this.updateHQ(ref); return; }
+
+    setText(ref('lvl')!, `Seviye ${b.level}`);
+    const st = buildingStatus(s, id);
+    const [stText, stCls] = STATUS_TEXT[st];
+    const status = ref('status')!;
+    setText(status, stText);
+    status.className = `status s-${stCls}`;
+
+    const bar = ref('bar')!, barText = ref('barText')!;
+    let info = '';
+    if (def.kind === 'producer') {
+      const p = buildingProgress(s, id);
+      bar.style.width = `${(p * 100).toFixed(1)}%`;
+      const ct = cycleTime(s, id);
+      setText(barText, b.running ? fmtTime(Math.ceil(ct - b.progress)) : '');
+      const r = def.recipe!;
+      const batches = b.level * milestoneMults(def, b.level).output;
+      info = `<div class="recipe">${r.inputs.map((i) => `<span class="chipp">${icon(PRODUCT_MAP[i.product].icon)}${fmt(i.amount * batches)}</span>`).join('')}${r.inputs.length ? '<span class="arrow">→</span>' : ''}${r.outputs.map((o) => `<span class="chipp out">${icon(PRODUCT_MAP[o.product].icon)}${fmt(o.amount * batches)}</span>`).join('')}<span class="cyc">${icon('clock', 'ic sm')}${ct.toFixed(ct < 10 ? 1 : 0)}sn</span></div>
+        <div class="kv"><span>Üretim</span><b>${perMin(outputRate(s, id))}</b></div>
+        ${r.inputs.length ? `<div class="kv"><span>Tüketim</span><b>${perMin(inputRate(s, id))} ${PRODUCT_MAP[r.inputs[0].product].name.toLocaleLowerCase('tr')}</b></div><div class="kv"><span>Stokta</span><b>${fmt(s.inventory[r.inputs[0].product])} ${PRODUCT_MAP[r.inputs[0].product].name.toLocaleLowerCase('tr')}</b></div>` : ''}
+        <div class="kv"><span>Değer</span><b>${icon('coin', 'ic sm')}${fmtRate(outputRate(s, id) * sellPrice(s, r.outputs[0].product, g.now()))}</b></div>`;
+      const cb = ref('collect')!;
+      toggle(cb, 'hidden', st !== 'ready');
+    } else if (def.kind === 'storage') {
+      const cat = def.storage!.categories[0];
+      const cap = storageCapacityOf(s, id);
+      const used = categoryUsed(s, cat);
+      bar.style.width = `${Math.min(100, (used / cap) * 100).toFixed(1)}%`;
+      toggle(bar, 'danger', used >= cap);
+      setText(barText, `${fmt(used)}/${fmt(cap)}`);
+      const items = Object.keys(s.inventory).filter((p) => PRODUCT_MAP[p].category === cat && s.inventory[p] > 0);
+      info = `<div class="kv"><span>Kapasite</span><b>${fmt(cap)}</b></div><div class="contents">${items.length ? items.map((p) => `<span class="chipp">${icon(PRODUCT_MAP[p].icon)}${fmt(s.inventory[p])}</span>`).join('') : '<small>Boş</small>'}</div>`;
+    } else if (def.kind === 'logistics') {
+      const p = buildingProgress(s, id);
+      bar.style.width = `${(p * 100).toFixed(1)}%`;
+      const phaseText = { idle: 'Depoda bekliyor', out: 'Pazara gidiyor', back: 'Dönüyor' }[s.truck.phase];
+      setText(barText, phaseText);
+      info = `<div class="kv"><span>Kapasite</span><b>${fmt(truckCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${truckTripTime(s).toFixed(1)}sn</b></div>
+        ${s.truck.phase === 'out' ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}</b></div>` : ''}`;
+      const sb = ref('ship')!;
+      toggle(sb, 'hidden', b.worker || s.truck.phase !== 'idle');
+    } else if (def.kind === 'market') {
+      bar.style.width = '100%';
+      setText(barText, `Fiyat ×${marketMult(s).toFixed(2)}`);
+      const prods = Object.keys(PRODUCT_MAP).filter((p) => (s.stats[`produced_${p}`] ?? 0) > 0).slice(0, 7);
+      info = `<div class="kv"><span>Toplam kâr çarpanı</span><b>×${globalProfitMult(s, g.now()).toFixed(2)}</b></div><div class="contents">${prods.map((p) => `<span class="chipp">${icon(PRODUCT_MAP[p].icon)}${icon('coin', 'ic sm')}${fmt(sellPrice(s, p, g.now()))}</span>`).join('')}</div>`;
+    }
+    setHTML(ref('info')!, info);
+
+    // milestone track
+    const nm = nextMilestone(def, b.level);
+    if (nm) {
+      const prev = prevMilestoneLevel(def, b.level);
+      const pct = ((b.level - prev) / (nm.level - prev)) * 100;
+      const parts = [nm.speedMult ? `Hız ×${nm.speedMult}` : '', nm.outputMult ? (def.kind === 'storage' || def.kind === 'logistics' ? `Kapasite ×${nm.outputMult}` : def.kind === 'market' ? `Fiyat ×${nm.outputMult}` : `Üretim ×${nm.outputMult}`) : '', nm.tier !== undefined ? 'Yeni görünüm' : ''].filter(Boolean).join(' + ');
+      setHTML(ref('milestone')!, `<div class="ms-top"><span>${icon('star', 'ic sm')}Seviye ${nm.level}: <b>${parts}</b></span><span>${b.level}/${nm.level}</span></div><div class="bar thin"><i style="width:${pct.toFixed(1)}%"></i></div>`);
+    } else setHTML(ref('milestone')!, '');
+
+    // upgrade button
+    const mode = s.settings.buyMode;
+    this.el.querySelectorAll<HTMLElement>('.seg button').forEach((x) => toggle(x, 'on', String(mode) === x.dataset.arg));
+    const n = g.buyCount(id);
+    const upBtn = ref('upBtn')!;
+    if (n <= 0) {
+      setText(ref('upLabel')!, 'Maksimum seviye');
+      setHTML(ref('upCost')!, '');
+      setText(ref('upSub')!, '');
+      upBtn.setAttribute('disabled', '');
+    } else {
+      const cost = upgradeCost(def, b.level, n);
+      setText(ref('upLabel')!, `Geliştir +${n}`);
+      setHTML(ref('upCost')!, `${icon('coin', 'ic sm')}${fmt(cost)}`);
+      setText(ref('upSub')!, this.previewText(def, b.level, b.level + n));
+      upBtn.removeAttribute('disabled');
+      toggle(upBtn, 'poor', s.gold < cost);
+    }
+    const wb = ref('workerBtn');
+    if (wb && def.worker) toggle(wb, 'poor', s.gold < def.worker.cost);
+    const mb = ref('managerBtn');
+    if (mb && def.manager) {
+      const locked = b.level < def.manager.levelRequired;
+      setText(ref('mgrLabel')!, locked ? `Seviye ${def.manager.levelRequired} gerekli` : 'Yönetici al');
+      if (locked) mb.setAttribute('disabled', ''); else mb.removeAttribute('disabled');
+      toggle(mb, 'poor', !locked && s.gold < def.manager.cost);
+    }
+  }
+
+  private previewText(def: BuildingDef, from: number, to: number): string {
+    const s = this.game.state;
+    switch (def.kind) {
+      case 'producer': return `${perMin(outputRateAt(s, def.id, from))} → ${perMin(outputRateAt(s, def.id, to))}`;
+      case 'storage': return `Kapasite ${fmt(storageCapacityOf(s, def.id, from))} → ${fmt(storageCapacityOf(s, def.id, to))}`;
+      case 'logistics': return `Kapasite ${fmt(truckCapacity(s, from))} → ${fmt(truckCapacity(s, to))}`;
+      case 'market': return `Fiyat ×${marketMult(s, from).toFixed(2)} → ×${marketMult(s, to).toFixed(2)}`;
+      default: return '';
+    }
+  }
+
+  private updateHQ(ref: (r: string) => HTMLElement | null) {
+    const g = this.game, s = g.state;
+    const next = STAGES.find((x) => x.id === s.stage + 1);
+    const cur = STAGES.find((x) => x.id === s.stage)!;
+    const pct = next ? Math.min(100, ((s.run.earned - cur.earningsRequired) / (next.earningsRequired - cur.earningsRequired)) * 100) : 100;
+    setHTML(ref('stage')!, `
+      <div class="stage-card"><b>${cur.name}</b><small>${cur.description}</small></div>
+      ${next ? `<div class="ms-top"><span>Sonraki: <b>${next.name}</b></span><span>${fmt(s.run.earned)} / ${fmt(next.earningsRequired)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : '<p class="hint">En yüksek aşamadasın.</p>'}
+      <ol class="stages">${STAGES.map((st) => `<li class="${st.id <= s.stage ? 'done' : ''}">${st.id <= s.stage ? icon('check', 'ic sm') : `<span class="num">${st.id}</span>`}<span>${st.name}</span><em>Kâr ×${st.profitMult}</em></li>`).join('')}</ol>`);
+    const tokens = g.prestigeAvailable();
+    setHTML(ref('prestige')!, `${icon('sheaf', 'ic lg')}<div><b>${s.prestige.tokens} Altın Başak</b><small>Kalıcı kâr bonusu +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}. ${tokens > 0 ? `Şimdi yatırım yaparsan +${tokens} kazanırsın.` : `Bu turda ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanınca açılır.`}</small></div>`);
+  }
+}
+
+export { q };

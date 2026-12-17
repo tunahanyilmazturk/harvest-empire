@@ -1,1 +1,63 @@
-# harvest-empire
+# Harvest Empire
+
+Tarayıcıda çalışan, gerçek 3D, stilize bir **idle çiftlik tycoon** oyunu. Küçük bir buğday tarlasıyla başlarsın; değirmen, fırın, ahır, mandıra, meyve bahçesi ve fabrikalarla dünyanın en büyük tarım şirketlerinden birini kurarsın.
+
+- Motor: **Three.js r187 (WebGL)** + **TypeScript 7** + **Vite 8 (Rolldown)**
+- Tüm 3D modeller prosedürel olarak kodla üretilir; tüm sesler WebAudio ile sentezlenir (harici varlık dosyası yok).
+- Mobil, tablet ve masaüstü; dokunmatik + fare + klavye.
+
+## Hızlı başlangıç
+
+Gereksinim: Node.js 20.19+ veya 22.12+ (Vite 8'in alt sınırı).
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test için terminalde yazan "Network" adresini kullan.
+
+## Komutlar
+
+| Komut | Açıklama |
+| --- | --- |
+| `npm run dev` | Geliştirme sunucusu (anında yenileme) |
+| `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
+| `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij ve ekonomi tempo botu |
+| `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
+| `npm run typecheck` | Yalnızca TypeScript kontrolü |
+
+`dist/` klasörü tamamen statiktir (göreli yollar); herhangi bir statik barındırmaya (Netlify, GitHub Pages, itch.io HTML5, S3...) olduğu gibi yüklenebilir.
+
+## Nasıl oynanır
+
+1. Tarladaki **baloncuğa** dokunarak olgun buğdayı topla.
+2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu pazara yolla → altın kazan.
+3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
+4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
+5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *Tut*.
+6. Aşamalar ilerledikçe ahır, mandıra, elma bahçesi ve meyve suyu tesisi açılır; dünya görsel olarak değişir.
+7. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan.
+
+Kontroller: sürükle = gez, tekerlek/iki parmak = yakınlaştır, sağ tık sürükle/iki parmak çevirme = döndür. Klavye: WASD/oklar, Q/E, +/-.
+
+## Mobil / masaüstü paketleme (gelecek)
+
+Mimari, tarayıcı API'lerini `src/platform/` arkasında soyutlar:
+- **Android/iOS:** Capacitor ile `dist/` sarmalanır; `StorageAdapter` Capacitor Preferences ile, `MonetizationProvider` mağaza faturalandırmasıyla değiştirilir.
+- **Masaüstü:** Tauri veya Electron ile `dist/` sarmalanır.
+
+Ayrıntılar: [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md).
+
+## Belgeler
+
+- [GAME_DESIGN.md](GAME_DESIGN.md) – oyun tasarımı ve mekanikler
+- [ECONOMY.md](ECONOMY.md) – ekonomi formülleri ve dengeleme değerleri
+- [ARCHITECTURE.md](ARCHITECTURE.md) – teknik mimari, klasörler, nasıl genişletilir
+- [ROADMAP.md](ROADMAP.md) – planlanan özellikler
+- [CHANGELOG.md](CHANGELOG.md) – sürüm geçmişi
+- [ASSETS.md](ASSETS.md) – görsel/ses varlıkları ve lisanslar

@@ -1,0 +1,320 @@
+import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import type { SellMode } from '../data';
+import { EventBus } from '../core/EventBus';
+import { fmt, fmtTime } from '../core/format';
+import type { GameEvents } from './events';
+import { createRunState, type BuyMode, type GameState } from './state';
+import { maxAffordable, milestoneMults, offlineCapSeconds, prestigeTokensClaimable, upgradeCost } from './economy';
+import { addStat, collectPending, dispatchTruck, earnGold, fastForward, simulate, type SimContext } from './simulation';
+import {
+  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeOrder, refreshDailies,
+} from './progression';
+
+export interface OfflineReport {
+  seconds: number;
+  cappedSeconds: number;
+  revenue: number;
+  produced: Record<string, number>;
+}
+
+export type ActionResult = { ok: true } | { ok: false; reason: string };
+const fail = (reason: string): ActionResult => ({ ok: false, reason });
+const OK: ActionResult = { ok: true };
+
+/**
+ * Game façade: owns the state, runs the simulation and exposes every player
+ * action. Rendering/UI only talk to the game through this class and its bus.
+ */
+export class Game {
+  readonly bus = new EventBus<GameEvents>();
+  state: GameState;
+  private incomeBuckets: number[] = new Array(CONFIG.incomeWindowSeconds).fill(0);
+  private bucketTime = 0;
+  private lastQuestReady = '';
+  private sessionSeconds = 0;
+
+  constructor(state: GameState, private clock: () => number = Date.now) {
+    this.state = state;
+  }
+
+  now(): number { return this.clock(); }
+
+  private ctx(now = this.now()): SimContext {
+    return { state: this.state, now, bus: this.bus, revenue: 0 };
+  }
+
+  // ---------------------------------------------------------------- loop ----
+
+  tick(dt: number): void {
+    const now = this.now();
+    const ctx = this.ctx(now);
+    simulate(ctx, dt);
+    addStat(this.state, 'playSeconds', dt);
+    this.sessionSeconds += dt;
+    this.trackIncome(ctx.revenue, dt);
+    this.housekeeping(now);
+  }
+
+  /** Low-frequency checks: orders, dailies, quest readiness. Cheap enough per frame. */
+  private housekeeping(now: number): void {
+    const s = this.state;
+    s.orders.list = s.orders.list.filter((o) => o.expiresAt > now);
+    if (s.orders.list.length < CONFIG.orders.slots && now >= s.orders.nextRefreshAt) {
+      const o = makeOrder(s, now);
+      if (o) s.orders.list.push(o);
+      s.orders.nextRefreshAt = now + CONFIG.orders.refreshSeconds * 1000;
+    }
+    refreshDailies(s, now);
+    const mp = mainQuestProgress(s);
+    const q = currentMainQuest(s);
+    if (q && mp?.done && this.lastQuestReady !== q.id) {
+      this.lastQuestReady = q.id;
+      this.bus.emit('questReady', { id: q.id, title: q.title });
+    }
+  }
+
+  private trackIncome(revenue: number, dt: number): void {
+    this.incomeBuckets[this.incomeBuckets.length - 1] += revenue;
+    this.bucketTime += dt;
+    while (this.bucketTime >= 1) {
+      this.bucketTime -= 1;
+      this.incomeBuckets.shift();
+      this.incomeBuckets.push(0);
+    }
+  }
+
+  /** Average gold per second over the tracking window. */
+  incomePerSecond(): number {
+    const span = Math.min(this.incomeBuckets.length, Math.max(1, this.sessionSeconds));
+    return this.incomeBuckets.reduce((a, b) => a + b, 0) / span;
+  }
+
+  /** Applies real time that passed while the game was closed or hidden. */
+  applyOffline(elapsedSeconds: number): OfflineReport | undefined {
+    if (elapsedSeconds <= 1) return undefined;
+    const cap = offlineCapSeconds(this.state);
+    const secs = Math.min(elapsedSeconds, cap);
+    const startNow = this.now() - elapsedSeconds * 1000;
+    const stageBefore = this.state.stage;
+    const levelBefore = this.state.level;
+    const res = fastForward(this.state, startNow, secs);
+    if (this.state.stage !== stageBefore) this.bus.emit('stageUp', { stage: this.state.stage });
+    if (this.state.level !== levelBefore) this.bus.emit('levelUp', { level: this.state.level, gems: (this.state.level - levelBefore) * CONFIG.xp.levelUpGems });
+    return { seconds: elapsedSeconds, cappedSeconds: secs, revenue: res.revenue, produced: res.produced };
+  }
+
+  // ------------------------------------------------------------- actions ----
+
+  collect(id: string): ActionResult {
+    const b = this.state.buildings[id];
+    if (!b?.built) return fail('Bina inşa edilmemiş');
+    const had = Object.values(b.pending).some((v) => v > 0);
+    if (!had) return fail('Toplanacak ürün yok');
+    const all = collectPending(this.ctx(), id, true);
+    if (!all) {
+      const p = Object.keys(b.pending)[0];
+      const cat = PRODUCT_MAP[p]?.category === 'raw' ? 'Ambar' : 'Depo';
+      this.toast(`${cat} dolu! Geliştir veya ürün sat.`, 'warn');
+    }
+    return OK;
+  }
+
+  dispatchTruck(): ActionResult {
+    if (this.state.truck.phase !== 'idle') return fail('Kamyon yolda');
+    if (!dispatchTruck(this.ctx())) return fail('Satılacak ürün yok. Envanterden satış seçimlerini kontrol et.');
+    return OK;
+  }
+
+  build(id: string): ActionResult {
+    const def = BUILDING_MAP[id];
+    const b = this.state.buildings[id];
+    if (b.built) return fail('Zaten inşa edildi');
+    const u = isUnlockable(this.state, id);
+    if (!u.ok) return fail(u.reason!);
+    if (this.state.gold < def.buildCost) return fail('Yeterli altın yok');
+    this.state.gold -= def.buildCost;
+    b.built = true;
+    b.level = 1;
+    this.bus.emit('built', { building: id });
+    return OK;
+  }
+
+  /** Number of levels the current buy mode would purchase (≥1 when not maxed). */
+  buyCount(id: string, mode: BuyMode = this.state.settings.buyMode): number {
+    const def = BUILDING_MAP[id];
+    const b = this.state.buildings[id];
+    const remaining = def.upgrade.maxLevel - b.level;
+    if (remaining <= 0) return 0;
+    if (mode === 'max') return Math.max(1, maxAffordable(def, b.level, this.state.gold));
+    return Math.min(mode, remaining);
+  }
+
+  upgrade(id: string, mode: BuyMode = this.state.settings.buyMode): ActionResult {
+    const def = BUILDING_MAP[id];
+    const b = this.state.buildings[id];
+    if (!b.built) return fail('Bina inşa edilmemiş');
+    const n = this.buyCount(id, mode);
+    if (n <= 0) return fail('Maksimum seviye');
+    const cost = upgradeCost(def, b.level, n);
+    if (this.state.gold < cost) return fail('Yeterli altın yok');
+    this.state.gold -= cost;
+    const from = b.level;
+    b.level += n;
+    addStat(this.state, 'upgrades', n);
+    const tierChanged = milestoneMults(def, from).tier !== milestoneMults(def, b.level).tier;
+    this.bus.emit('upgraded', { building: id, from, to: b.level, tierChanged });
+    return OK;
+  }
+
+  hire(id: string, role: 'worker' | 'manager'): ActionResult {
+    const def = BUILDING_MAP[id];
+    const b = this.state.buildings[id];
+    if (!b.built) return fail('Bina inşa edilmemiş');
+    const staff = role === 'worker' ? def.worker : def.manager;
+    if (!staff) return fail('Bu binada bu pozisyon yok');
+    if (role === 'worker' ? b.worker : b.manager) return fail('Zaten işe alındı');
+    if (role === 'manager' && def.manager && b.level < def.manager.levelRequired) return fail(`Seviye ${def.manager.levelRequired} gerekli`);
+    if (this.state.gold < staff.cost) return fail('Yeterli altın yok');
+    this.state.gold -= staff.cost;
+    if (role === 'worker') b.worker = true;
+    else { b.manager = true; addStat(this.state, 'managers', 1); }
+    addStat(this.state, 'hires', 1);
+    this.bus.emit('hired', { building: id, role });
+    return OK;
+  }
+
+  setSell(product: string, mode: SellMode): void {
+    this.state.sell[product] = mode;
+  }
+
+  deliverOrder(orderId: string): ActionResult {
+    const s = this.state;
+    const o = s.orders.list.find((x) => x.id === orderId);
+    if (!o) return fail('Sipariş bulunamadı');
+    if (s.inventory[o.product] < o.amount) return fail(`Yeterli ${PRODUCT_MAP[o.product].name.toLocaleLowerCase('tr')} yok`);
+    s.inventory[o.product] -= o.amount;
+    earnGold(this.ctx(), o.gold);
+    s.gems += o.gems;
+    s.orders.list = s.orders.list.filter((x) => x.id !== orderId);
+    s.orders.nextRefreshAt = Math.min(s.orders.nextRefreshAt, this.now() + CONFIG.orders.refreshSeconds * 1000);
+    addStat(s, 'orders', 1);
+    this.bus.emit('orderDelivered', { id: o.id, gold: o.gold, gems: o.gems });
+    return OK;
+  }
+
+  claimMainQuest(): ActionResult {
+    const s = this.state;
+    const q = currentMainQuest(s);
+    const p = mainQuestProgress(s);
+    if (!q || !p?.done) return fail('Görev henüz tamamlanmadı');
+    this.grant(q.reward.gold ?? 0, q.reward.gems ?? 0, q.title);
+    s.quests.mainIndex += 1;
+    const next = MAIN_QUESTS[s.quests.mainIndex];
+    s.quests.mainBaseline = next ? baselineFor(s, next.goal) : 0;
+    return OK;
+  }
+
+  claimDaily(id: string): ActionResult {
+    const d = this.state.quests.daily.list.find((x) => x.id === id);
+    if (!d || d.claimed) return fail('Ödül alınamaz');
+    if (dailyProgress(this.state, d) < d.amount) return fail('Görev henüz tamamlanmadı');
+    d.claimed = true;
+    this.grant(d.gold, d.gems, d.title);
+    return OK;
+  }
+
+  claimAchievement(id: string): ActionResult {
+    const a = ACHIEVEMENTS.find((x) => x.id === id);
+    if (!a) return fail('Başarım yok');
+    const t = achievementTier(this.state, id);
+    if (t.reached <= t.claimed) return fail('Yeni kademe yok');
+    const gems = a.gems[t.claimed];
+    this.state.quests.achievements[id] = t.claimed + 1;
+    this.state.gems += gems;
+    this.bus.emit('achievement', { id, title: a.title, tier: t.claimed + 1, gems });
+    return OK;
+  }
+
+  private grant(gold: number, gems: number, title: string): void {
+    if (gold > 0) earnGold(this.ctx(), gold);
+    this.state.gems += gems;
+    this.bus.emit('rewardClaimed', { title, gold, gems });
+  }
+
+  shopCost(itemId: string): number {
+    const item = SHOP_ITEMS.find((i) => i.id === itemId)!;
+    if (item.effect.type === 'offlineCap') {
+      const n = this.state.shop.purchases[itemId] ?? 0;
+      return Math.round(item.costGems * Math.pow(item.effect.costGrowth, n));
+    }
+    return item.costGems;
+  }
+
+  shopAvailable(itemId: string): boolean {
+    const item = SHOP_ITEMS.find((i) => i.id === itemId)!;
+    if (item.effect.type === 'offlineCap') return (this.state.shop.purchases[itemId] ?? 0) < item.effect.maxPurchases;
+    return true;
+  }
+
+  buyShopItem(itemId: string): ActionResult {
+    const s = this.state;
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) return fail('Ürün yok');
+    if (!this.shopAvailable(itemId)) return fail('Maksimuma ulaşıldı');
+    const cost = this.shopCost(itemId);
+    if (s.gems < cost) return fail('Yeterli elmas yok');
+    const now = this.now();
+    const e = item.effect;
+    if (e.type === 'timewarp') {
+      const res = fastForward(s, now, e.seconds);
+      if (res.revenue <= 0) return fail('Zaman atlaması yalnızca otomatik üretimle çalışır. Önce işçi al.');
+      s.gems -= cost;
+      this.toast(`Zaman atlaması: +${fmt(res.revenue)} altın (${fmtTime(e.seconds)})`, 'good');
+    } else if (e.type === 'boost') {
+      s.gems -= cost;
+      const base = Math.max(now, s.boosts.profitUntil);
+      s.boosts = { profitMult: e.mult, profitUntil: base + e.seconds * 1000 };
+      this.toast(`Kâr ×${e.mult} aktif!`, 'good');
+    } else {
+      s.gems -= cost;
+      this.toast(`Çevrimdışı süre sınırı: ${fmtTime(offlineCapSeconds(s) + e.addSeconds)}`, 'good');
+    }
+    s.shop.purchases[itemId] = (s.shop.purchases[itemId] ?? 0) + 1;
+    return OK;
+  }
+
+  prestigeAvailable(): number {
+    return prestigeTokensClaimable(this.state);
+  }
+
+  /** Resets the run, keeping gems, tokens, stats, achievements and shop upgrades. */
+  prestige(): ActionResult {
+    const tokens = prestigeTokensClaimable(this.state);
+    if (tokens <= 0) return fail(`En az ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanmalısın`);
+    const s = this.state;
+    s.prestige.tokens += tokens;
+    s.prestige.count += 1;
+    addStat(s, 'prestiges', 1);
+    createRunState(s, this.now());
+    // Counter quests keep their baseline; state quests re-evaluate naturally.
+    this.bus.emit('reset', {});
+    this.toast(`${tokens} Altın Başak kazandın! Tüm kârlar +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}`, 'good');
+    return OK;
+  }
+
+  replaceState(state: GameState): void {
+    this.state = state;
+    this.incomeBuckets.fill(0);
+    this.sessionSeconds = 0;
+    this.lastQuestReady = '';
+    this.bus.emit('reset', {});
+  }
+
+  toast(text: string, kind: 'info' | 'good' | 'warn' = 'info'): void {
+    this.bus.emit('toast', { text, kind });
+  }
+
+  stageDef(id = this.state.stage) {
+    return STAGES.find((s) => s.id === id);
+  }
+}

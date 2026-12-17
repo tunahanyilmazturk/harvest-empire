@@ -1,0 +1,398 @@
+import * as THREE from 'three';
+import { BUILDINGS } from '../data';
+import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from './geom';
+import { PAL, mat } from './materials';
+import { globalUniforms, makeSwayMaterial, makeWaterMaterial } from './shaders';
+
+/** River centreline x for a given z, and its half width. */
+export const riverX = (z: number) => 31 + 3 * Math.sin(z * 0.06);
+export const RIVER_HALF = 3.6;
+
+type P = [number, number];
+const ROADS: P[][] = [
+  [[-9, -10.5], [-6, -6], [-2, -2], [4, 0], [7, 7], [10, 12], [13, 14]],
+  [[-2, -2], [-4, 4], [-8, 9.5], [-12, 15], [-15, 23], [-20, 29.5], [-28, 29.5]],
+  [[-12, 15], [-10, 21]],
+  [[7, 7], [6, 12], [3, 17]],
+  [[4, 0], [9, -4], [13, -10], [13, -16]],
+  [[9, -4], [15, -2], [18, -2.5]],
+];
+/** Delivery truck route, depot → market (reversed on the way back). */
+export const TRUCK_ROUTE: P[] = [[13, 14.5], [16, 18], [22, 20], [27, 20.4], [riverX(20.5) - 5, 20.5], [riverX(20.5) + 5, 20.6], [40, 22], [43, 24]];
+
+const TOWN_HOUSES: [number, number, number, number][] = [
+  [56, 14, 0.4, PAL.roofBlue], [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [40, 12, -0.2, PAL.roofGreen],
+];
+
+function hash(x: number, z: number) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function vnoise(x: number, z: number) {
+  const xi = Math.floor(x), zi = Math.floor(z);
+  const xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function distToSegment(px: number, pz: number, a: P, b: P) {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t));
+}
+export function distToPolyline(px: number, pz: number, line: P[]) {
+  let d = Infinity;
+  for (let i = 0; i < line.length - 1; i++) d = Math.min(d, distToSegment(px, pz, line[i], line[i + 1]));
+  return d;
+}
+
+export function terrainHeight(x: number, z: number): number {
+  const r = Math.hypot(x - 6, z - 4);
+  let h = 0;
+  const hill = THREE.MathUtils.smoothstep(r, 62, 95);
+  h += hill * (6 + vnoise(x * 0.06, z * 0.06) * 10);
+  h += (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
+  const dr = Math.abs(x - riverX(z));
+  if (dr < RIVER_HALF + 2.5) {
+    const k = 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF - 1.2, RIVER_HALF + 2.5);
+    h = THREE.MathUtils.lerp(h, -1.4, k);
+  }
+  return h;
+}
+
+/** Ribbon mesh along a polyline (roads, river). */
+function ribbon(points: P[], width: number, y: number, material: THREE.Material, samples = 12, yFn?: (x: number, z: number) => number): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const n = Math.max(2, Math.floor(points.length * samples));
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  let along = 0;
+  let prev = curve.getPoint(0);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = curve.getPoint(t);
+    const tan = curve.getTangent(t);
+    along += p.distanceTo(prev);
+    prev = p;
+    const nx = -tan.z, nz = tan.x;
+    for (const side of [-1, 1]) {
+      const x = p.x + nx * side * width / 2, z = p.z + nz * side * width / 2;
+      pos.push(x, yFn ? yFn(x, z) + y : y, z);
+      uv.push(side < 0 ? 0 : 1, along / width);
+    }
+    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material);
+  m.receiveShadow = true;
+  return m;
+}
+
+/**
+ * Static environment: terrain, river, roads, vegetation, clouds, the market
+ * town and stage-dependent decorations (lamps, power lines, turbines...).
+ */
+export class World {
+  readonly group = new THREE.Group();
+  private roadMat = new THREE.MeshLambertMaterial({ color: PAL.road, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  private stageGroups: THREE.Group[] = [];
+  private clouds: THREE.Group[] = [];
+  private turbines: THREE.Object3D[] = [];
+  private balloon?: THREE.Group;
+  private birds: THREE.Group[] = [];
+
+  constructor(private quality: number) {
+    this.buildTerrain();
+    this.buildWater();
+    this.buildRoads();
+    this.buildTown();
+    this.buildVegetation();
+    this.buildClouds();
+    this.buildBirds();
+    this.buildStageDecor();
+  }
+
+  private buildTerrain() {
+    const size = 240, seg = this.quality >= 2 ? 160 : this.quality === 1 ? 110 : 70;
+    const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const colors: number[] = [];
+    const cGrass = new THREE.Color(0x74bd4a), cDark = new THREE.Color(0x4f9a35), cLight = new THREE.Color(0xa6d867), cSand = new THREE.Color(0xe2cf8f), cHill = new THREE.Color(0x5b9c45);
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + 6, z = pos.getZ(i) + 4;
+      pos.setX(i, x); pos.setZ(i, z);
+      const h = terrainHeight(x, z);
+      pos.setY(i, h);
+      const n = vnoise(x * 0.08, z * 0.08);
+      const n2 = vnoise(x * 0.31 + 7, z * 0.31);
+      c.copy(cGrass).lerp(n > 0.5 ? cLight : cDark, Math.min(1, Math.abs(n - 0.5) * 1.8)).lerp(cDark, n2 > 0.72 ? 0.25 : 0);
+      c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
+      const dr = Math.abs(x - riverX(z));
+      if (dr < RIVER_HALF + 2.2) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF, RIVER_HALF + 2.2));
+      colors.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    m.receiveShadow = true;
+    m.name = 'ground';
+    this.group.add(m);
+  }
+
+  private buildWater() {
+    const pts: P[] = [];
+    for (let z = -120; z <= 125; z += 6) pts.push([riverX(z), z]);
+    const water = ribbon(pts, RIVER_HALF * 2 + 1.5, -0.45, makeWaterMaterial(), 3);
+    water.receiveShadow = false;
+    this.group.add(water);
+    // bridge
+    const bz = 20.5, bx = riverX(bz);
+    const b = new THREE.Group();
+    b.add(box(11, 0.5, 4, PAL.wood, 0, 0.25, 0));
+    for (let x = -5; x <= 5; x += 0.7) { const plank = box(0.6, 0.06, 4, PAL.woodLight, x, 0.75, 0); plank.castShadow = false; b.add(plank); }
+    for (const z of [-1.9, 1.9]) {
+      b.add(box(11, 0.15, 0.15, PAL.woodDark, 0, 1.6, z));
+      for (let x = -5; x <= 5; x += 1.25) b.add(box(0.18, 1, 0.18, PAL.woodDark, x, 0.75, z));
+    }
+    for (const x of [-2.5, 2.5]) for (const z of [-1.6, 1.6]) b.add(cyl(0.3, 0.3, 2, PAL.stone, x, -1.6, z, 8));
+    b.position.set(bx, 0, bz);
+    b.rotation.y = Math.atan2(0.1, 10);
+    this.group.add(b);
+    // reeds & stones along banks
+    const reedMat = makeSwayMaterial(0x6ca447, 0.12);
+    const reedGeo = new THREE.ConeGeometry(0.08, 1.2, 4);
+    reedGeo.translate(0, 0.6, 0);
+    const count = this.quality >= 1 ? 220 : 90;
+    const reeds = new THREE.InstancedMesh(reedGeo, reedMat, count);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < count; i++) {
+      const z = -90 + Math.random() * 180;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = riverX(z) + side * (RIVER_HALF + 0.3 + Math.random() * 1.2);
+      if (Math.abs(z - bz) < 3) continue;
+      const s = 0.6 + Math.random() * 0.8;
+      m4.compose(new THREE.Vector3(x, terrainHeight(x, z) - 0.1, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
+      reeds.setMatrixAt(i, m4);
+    }
+    this.group.add(reeds);
+  }
+
+  private buildRoads() {
+    for (const line of [...ROADS, TRUCK_ROUTE]) {
+      const r = ribbon(line, line === TRUCK_ROUTE ? 3.4 : 2.4, 0.2, this.roadMat, 10, (x, z) => Math.max(0, terrainHeight(x, z)));
+      this.group.add(r);
+    }
+  }
+
+  private buildTown() {
+    for (const [x, z, rot, roof] of TOWN_HOUSES) {
+      const h = new THREE.Group();
+      const w = 4 + hash(x, z) * 2;
+      h.add(box(w, 2.8, 3.6, [PAL.cream, PAL.white, 0xf1d6b0][Math.floor(hash(z, x) * 3)], 0, 0, 0));
+      h.add(gableRoof(w, 1.6, 3.6, roof, 0, 2.8, 0));
+      h.add(panel(0.9, 1.5, PAL.woodDark, 0, 0, 1.82));
+      h.add(panel(0.7, 0.7, PAL.glass, -w / 3, 1.3, 1.82), panel(0.7, 0.7, PAL.glass, w / 3, 1.3, 1.82));
+      h.add(box(0.5, 1.2, 0.5, PAL.redDark, w / 3, 3.4, -0.6));
+      h.position.set(x, terrainHeight(x, z), z);
+      h.rotation.y = rot;
+      this.group.add(h);
+    }
+  }
+
+  private blocked(x: number, z: number, margin: number): boolean {
+    for (const b of BUILDINGS) {
+      const r = b.radius + margin + (b.id === 'wheat_field' ? 0 : 1);
+      if (b.id === 'wheat_field') { if (Math.abs(x - b.position[0]) < 11 && Math.abs(z - b.position[1]) < 10.5) return true; continue; }
+      if (b.id === 'cow_barn') { if (Math.abs(x - (b.position[0] - 0.5)) < 11 && Math.abs(z - b.position[1]) < 7.5) return true; continue; }
+      if (Math.hypot(x - b.position[0], z - b.position[1]) < r) return true;
+    }
+    for (const line of [...ROADS, TRUCK_ROUTE]) if (distToPolyline(x, z, line) < 2.6) return true;
+    if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
+    for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
+    return false;
+  }
+
+  private buildVegetation() {
+    const q = this.quality;
+    const target = q >= 2 ? 340 : q === 1 ? 210 : 110;
+    const round: THREE.Matrix4[] = [], pine: THREE.Matrix4[] = [], trunks: THREE.Matrix4[] = [];
+    const tmp = new THREE.Vector3();
+    let tries = 0;
+    while (round.length + pine.length < target && tries++ < 8000) {
+      const a = Math.random() * Math.PI * 2;
+      // denser towards the edges, a few groves inside
+      const r = Math.random() < 0.75 ? 48 + Math.random() * 55 : Math.random() * 50;
+      const x = 6 + Math.cos(a) * r, z = 4 + Math.sin(a) * r;
+      if (this.blocked(x, z, 1.5)) continue;
+      const y = terrainHeight(x, z);
+      const s = 0.8 + Math.random() * 0.7;
+      const isPine = y > 3 ? Math.random() < 0.7 : Math.random() < 0.25;
+      const m = new THREE.Matrix4().compose(tmp.set(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), new THREE.Vector3(s, s * (0.9 + Math.random() * 0.3), s));
+      (isPine ? pine : round).push(m);
+      trunks.push(m);
+    }
+    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1.6, 6); trunkGeo.translate(0, 0.8, 0);
+    const roundGeo = new THREE.IcosahedronGeometry(1.5, 1); roundGeo.translate(0, 2.6, 0);
+    const pineGeo = new THREE.ConeGeometry(1.4, 3.6, 7); pineGeo.translate(0, 3.0, 0);
+    const add = (geo: THREE.BufferGeometry, material: THREE.Material, list: THREE.Matrix4[], cast = true) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, material, list.length);
+      list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = cast; im.receiveShadow = true;
+      this.group.add(im);
+      return im;
+    };
+    add(trunkGeo, mat(PAL.trunk), trunks);
+    const leafColors = [PAL.leaf, PAL.leafLight, PAL.leafDark];
+    // split round trees into colour variants for a livelier canopy
+    leafColors.forEach((c, k) => add(roundGeo, makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k)));
+    add(pineGeo, makeSwayMaterial(0x3d8a4a, 0.03), pine);
+
+    // bushes, rocks and flowers
+    const bushes: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], flowers: THREE.Matrix4[][] = [[], [], []];
+    const nSmall = q >= 2 ? 500 : q === 1 ? 300 : 120;
+    for (let i = 0; i < nSmall; i++) {
+      const x = -60 + Math.random() * 140, z = -60 + Math.random() * 130;
+      if (this.blocked(x, z, 0.3)) continue;
+      const y = terrainHeight(x, z);
+      const r = Math.random();
+      const s = 0.4 + Math.random() * 0.6;
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)), new THREE.Vector3(s, s * 0.8, s));
+      if (r < 0.3) bushes.push(m); else if (r < 0.42) rocks.push(m); else flowers[i % 3].push(m);
+    }
+    const bushGeo = new THREE.IcosahedronGeometry(0.8, 0); bushGeo.translate(0, 0.45, 0);
+    const rockGeo = new THREE.DodecahedronGeometry(0.6, 0); rockGeo.translate(0, 0.2, 0);
+    const flowerGeo = new THREE.IcosahedronGeometry(0.12, 0); flowerGeo.translate(0, 0.25, 0);
+    add(bushGeo, makeSwayMaterial(PAL.leafDark, 0.03), bushes);
+    add(rockGeo, mat(PAL.stone), rocks);
+    [0xffffff, PAL.yellow, PAL.pink].forEach((c, k) => add(flowerGeo, mat(c), flowers[k], false));
+  }
+
+  private buildClouds() {
+    const cm = mat(0xffffff, { flat: true });
+    for (let i = 0; i < 9; i++) {
+      const c = new THREE.Group();
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) {
+        const s = sphere(1.6 + Math.random() * 1.6, cm, k * 2.2 - n, Math.random() * 0.8, (Math.random() - 0.5) * 2, 1);
+        s.castShadow = false;
+        s.receiveShadow = false;
+        c.add(s);
+      }
+      c.position.set(-90 + Math.random() * 180, 50 + Math.random() * 8, -80 + Math.random() * 160);
+      c.userData.speed = 0.6 + Math.random() * 0.8;
+      this.clouds.push(c);
+      this.group.add(c);
+    }
+  }
+
+  private buildBirds() {
+    for (let i = 0; i < 5; i++) {
+      const b = new THREE.Group();
+      const wingL = box(0.45, 0.03, 0.16, 0x4a4a52, -0.22, 0, 0);
+      const wingR = box(0.45, 0.03, 0.16, 0x4a4a52, 0.22, 0, 0);
+      b.add(wingL, wingR, box(0.12, 0.1, 0.28, 0x4a4a52, 0, -0.04, 0));
+      b.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
+      b.userData = { wingL, wingR, r: 20 + Math.random() * 25, phase: Math.random() * 6, h: 22 + Math.random() * 6, speed: 0.08 + Math.random() * 0.06 };
+      this.birds.push(b);
+      this.group.add(b);
+    }
+  }
+
+  private buildStageDecor() {
+    // Stage 2: lamp posts and flower beds along the main road
+    const s2 = new THREE.Group();
+    for (const line of ROADS.slice(0, 2)) for (let i = 0; i < line.length - 1; i++) {
+      const [x, z] = line[i];
+      const lamp = group(cyl(0.08, 0.1, 3, PAL.black, 0, 0, 0, 6), box(0.5, 0.12, 0.12, PAL.black, 0.2, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.42, 2.75, 0, 8));
+      (lamp.children[2] as THREE.Mesh).material = mat(PAL.yellow, { emissive: 0x806010 });
+      lamp.position.set(x + 1.6, 0, z + 1.2);
+      s2.add(lamp);
+    }
+    for (const [x, z] of [[-3, -12], [-14, -12], [5, 5]] as P[]) {
+      s2.add(box(2.4, 0.3, 1.2, PAL.woodDark, x, 0, z));
+      for (let k = 0; k < 6; k++) s2.add(sphere(0.2, [PAL.red, PAL.yellow, PAL.pink][k % 3], x - 0.9 + (k % 3) * 0.9, 0.45, z - 0.25 + Math.floor(k / 3) * 0.5, 0));
+    }
+    // Stage 3: power poles + greenhouse
+    const s3 = new THREE.Group();
+    for (let i = 0; i < TRUCK_ROUTE.length; i += 2) {
+      const [x, z] = TRUCK_ROUTE[i];
+      s3.add(group(cyl(0.12, 0.15, 6, PAL.woodDark, x - 2.2, 0, z - 2, 6), box(1.6, 0.12, 0.12, PAL.woodDark, x - 2.2, 5.4, z - 2)));
+    }
+    const gh = new THREE.Group();
+    gh.add(box(8, 0.2, 4, PAL.stone, 0, 0, 0));
+    const glass = mat(PAL.glass, { opacity: 0.55 });
+    gh.add(box(7.6, 2.2, 3.6, glass, 0, 0.2, 0));
+    const ghRoof = gableRoof(7.6, 1.2, 3.6, PAL.glass, 0, 2.4, 0, 0.05); ghRoof.material = glass; gh.add(ghRoof);
+    for (let k = 0; k < 10; k++) gh.add(sphere(0.35, PAL.leafLight, -3.2 + k * 0.7, 0.6, (k % 2) - 0.5, 0));
+    gh.position.set(-24, 0, -17);
+    gh.rotation.y = 0.3;
+    s3.add(gh);
+    // Stage 4: wind turbines on the hills + solar field
+    const s4 = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const a = -1.9 + i * 0.45;
+      const x = 6 + Math.cos(a) * 78, z = 4 + Math.sin(a) * 78;
+      const y = terrainHeight(x, z);
+      const t = new THREE.Group();
+      t.add(cyl(0.35, 0.6, 16, PAL.white, 0, 0, 0, 10), box(1, 1, 2, PAL.white, 0, 16, 0));
+      const rotor = new THREE.Group();
+      rotor.position.set(0, 16.5, 1.1);
+      for (let k = 0; k < 3; k++) { const blade = box(0.5, 7, 0.15, PAL.white, 0, 0, 0); blade.rotation.z = (k * Math.PI * 2) / 3; blade.position.set(Math.sin(-blade.rotation.z) * 3.5, Math.cos(blade.rotation.z) * 3.5, 0); rotor.add(blade); }
+      t.add(rotor);
+      this.turbines.push(rotor);
+      t.position.set(x, y, z);
+      t.lookAt(6, y, 4);
+      s4.add(t);
+    }
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
+      const p = box(2, 0.1, 1.3, 0x2b4a7a, -8 + c * 2.4, 1, -32 + r * 2);
+      p.rotation.x = -0.4;
+      s4.add(p, box(0.1, 1, 0.1, PAL.metalDark, -8 + c * 2.4, 0, -32 + r * 2));
+    }
+    // Stage 5: hot-air balloon in company colours
+    const s5 = new THREE.Group();
+    const balloon = new THREE.Group();
+    const env = roundSphere(3.2, PAL.gold, 0, 0, 0, 16);
+    env.scale.y = 1.2;
+    balloon.add(env);
+    for (let k = 0; k < 4; k++) { const stripe = roundSphere(3.25, PAL.red, 0, 0, 0, 16); stripe.scale.set(0.25, 1.2, 1.02); stripe.rotation.y = (k * Math.PI) / 4; balloon.add(stripe); }
+    balloon.add(box(1.2, 0.9, 1.2, PAL.woodDark, 0, -5.2, 0));
+    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) balloon.add(box(0.05, 2.2, 0.05, PAL.black, x, -4.3, z));
+    s5.add(balloon);
+    this.balloon = balloon;
+    this.stageGroups = [s2, s3, s4, s5];
+    for (const g of this.stageGroups) { g.visible = false; this.group.add(g); }
+  }
+
+  setStage(stage: number) {
+    this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
+    this.roadMat.color.setHex(stage >= 4 ? PAL.asphalt : stage >= 2 ? 0xcfae7e : PAL.road);
+  }
+
+  update(t: number, dt: number) {
+    for (const c of this.clouds) {
+      c.position.x += c.userData.speed * dt;
+      if (c.position.x > 110) c.position.x = -110;
+    }
+    for (const r of this.turbines) r.rotation.z -= dt * 1.2;
+    if (this.balloon) this.balloon.position.set(Math.sin(t * 0.03) * 30 + 5, 22 + Math.sin(t * 0.4) * 1.5, Math.cos(t * 0.03) * 20);
+    for (const b of this.birds) {
+      const u = b.userData;
+      const a = t * u.speed + u.phase;
+      b.position.set(6 + Math.cos(a) * u.r, u.h + Math.sin(t * 0.7 + u.phase) * 1.5, 4 + Math.sin(a) * u.r);
+      b.rotation.y = -a;
+      const flap = Math.sin(t * 9 + u.phase) * 0.6;
+      u.wingL.rotation.z = flap; u.wingR.rotation.z = -flap;
+    }
+    globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25;
+  }
+}
+
+export { cone };

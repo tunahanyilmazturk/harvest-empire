@@ -1,0 +1,10 @@
+{
+  "name": "Harvest Empire",
+  "short_name": "Harvest Empire",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#6FBF4B",
+  "theme_color": "#6FBF4B",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

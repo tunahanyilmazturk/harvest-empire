@@ -1,0 +1,26 @@
+# Varlıklar ve Lisanslar
+
+Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamıştır.**
+
+| Varlık | Kaynak | Lisans |
+| --- | --- | --- |
+| Tüm 3D modeller (binalar, karakterler, hayvanlar, araçlar, ağaçlar, arazi) | `src/render/models/*`, `src/render/World.ts` içinde kodla prosedürel üretildi | Proje kodu (proje sahibine ait) |
+| Shader'lar (başak, su, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
+| UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
+| Ses efektleri ve müzik | `src/audio/AudioManager.ts` – WebAudio ile çalışma anında sentezlenir | Proje kodu |
+| Favicon / manifest ikonu | `public/favicon.svg` – elle yazılmış SVG | Proje kodu |
+| Yazı tipi: Fredoka | [@fontsource/fredoka](https://fontsource.org/fonts/fredoka) (npm), tasarım: Milena Brandão | SIL Open Font License 1.1 |
+
+## Yazılım bağımlılıkları
+| Paket | Kullanım | Lisans |
+| --- | --- | --- |
+| three | 3D render | MIT |
+| @fontsource/fredoka | Yazı tipi dosyaları | OFL-1.1 (font), MIT (paket) |
+| vite (geliştirme) | Derleme | MIT |
+| typescript (geliştirme) | Tip denetimi | Apache-2.0 |
+| tsx (geliştirme) | Test çalıştırıcı | MIT |
+| @types/three, @types/node (geliştirme) | Tip tanımları | MIT |
+| playwright (yalnızca e2e testi; ortamda önceden kurulu) | Tarayıcı testi | Apache-2.0 |
+
+## Yeni varlık eklerken
+Harici bir varlık eklenirse bu tabloya kaynak bağlantısı, yazar ve lisansıyla birlikte eklenmelidir. Yalnızca ticari kullanıma izin veren lisanslar (CC0, CC-BY, MIT, OFL vb.) kabul edilir; CC-BY için oyun içi künye gerekir.

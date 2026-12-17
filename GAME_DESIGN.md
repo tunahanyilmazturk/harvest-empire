@@ -1,0 +1,69 @@
+# Oyun Tasarımı – Harvest Empire
+
+## Vizyon
+Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın **görünür ve hissedilir** olduğu bir çiftlik/işletme oyunu. Oyuncu manuel emekle başlar, otomasyonla büyür, doğru yatırım kararlarıyla (darboğazları çözerek) ilerler.
+
+**Kimlik:** "Tohum paketi" estetiği – kalın mürekkep konturlu, damgalı başlıklı paneller; canlı, stilize low-poly 3D dünya. Ekranın büyük kısmı her zaman etkileşimli 3D çiftliktir.
+
+## Temel döngü
+Üret → Hasat et → İşle → Depola → Taşı → Sat → Kazan → Geliştir → Otomatikleştir → Genişlet
+
+| Adım | Oyunda karşılığı |
+| --- | --- |
+| Üret | Üretim binaları döngü süresince çalışır (tarla, ahır, bahçe, değirmen...) |
+| Hasat | Döngü bitince ürün binada bekler; işçi yoksa baloncuğa dokunarak toplanır |
+| İşle | İşleme binaları depodaki girdiyi tüketir (2 buğday → 1 un) |
+| Depola | Ambar (ham) ve Depo (işlenmiş) ortak kapasite; dolunca üretim durur |
+| Taşı | Kamyon depodan pazara gider; kapasite ve sefer süresi geliştirilebilir |
+| Sat | Pazar fiyat çarpanı uygular; en değerli ürünler önce yüklenir |
+| Otomatikleştir | İşçi = otomatik toplama/sefer; Yönetici = hız/kapasite/fiyat bonusu |
+
+## Üretim zincirleri (v0.1)
+1. **Ekmek:** Buğday Tarlası → (buğday) → Değirmen → (un) → Fırın → (ekmek)
+2. **Süt ve peynir (Aşama 2):** Buğday → İnek Ahırı → (süt) → Mandıra → (peynir)  — buğday iki zincir arasında paylaşılır, bilinçli bir karar noktası.
+3. **Meyve (Aşama 3):** Elma Bahçesi → (elma) → Meyve Suyu Tesisi → (meyve suyu)
+
+Sonraki zincirler (sebze/konserve, şeker/tatlı, yün/tekstil, ihracat) ROADMAP'te.
+
+## Binalar
+Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
+
+- **Seviye:** Üretimi doğrusal artırır (seviye × parti).
+- **Kilometre taşları:** 10/25/50/100... seviyelerde hız ×2, üretim ×2 ve **yeni görünüm** (4 görsel kademe). Örn. tarla 2→4→6 parsel + sulama; değirmen ahşaptan taşa, sonra endüstriyele; ambara silolar eklenir; kamyon pikaptan tıra dönüşür.
+- **İşçi:** Otomasyon. Üretim binasında ürünü otomatik toplar; nakliyede kamyonu otomatik gönderir.
+- **Yönetici:** Belirli seviyeden sonra; hız ×1.5 / kapasite ×1.5 / fiyat ×1.25.
+
+## Çiftlik aşamaları
+Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
+1. Aile Çiftliği – başlangıç
+2. Modern İşletme – ahır, mandıra; yollar genişler, sokak lambaları, çiçeklikler; çiftlik evi büyür
+3. Üretim Tesisleri – meyve zinciri; sera, elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
+4. Endüstriyel Kompleks – rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
+5. Tarım İmparatorluğu – şirket renklerinde sıcak hava balonu, altın çatılı merkez
+
+Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
+
+## İlerleme sistemleri
+- **Ana görevler (hikâye/öğretici):** 26 sıralı görev; takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
+- **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
+- **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
+- **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.
+- **Oyuncu seviyesi:** Satılan ürünlerden XP; seviye başına elmas.
+- **Miras (prestij):** Bu turda ≥1Mn kazanınca açılır. Altın Başak = ⌊50·√(kazanç/1Mr)⌋; her başak +%2 kalıcı kâr.
+
+## Idle ve çevrimdışı
+- Çevrimdışı kazanç gerçek geçen süreye göre (kayıttaki zaman damgası) **aynı simülasyonla** hesaplanır; darboğazlar ve depo dolması dahil. Varsayılan sınır 4 saat, mağazadan +2 saatlik artışlar.
+- Sekme gizlenip geri gelince de aynı mekanizma çalışır.
+
+## Premium para birimi (Elmas)
+Yalnızca oynayarak kazanılır (görev, başarım, sipariş, seviye). Harcama: zaman atlaması (otomatik üretimin 1/8 saatlik kazancı, simülasyonla hesaplanır), 15 dk ×2 kâr, kalıcı çevrimdışı süre artışı, çevrimdışı kazancı ×2. **Gerçek para ve reklam yok**; altyapı `src/platform/Monetization.ts`.
+
+## Arayüz
+- Üst: seviye rozeti (XP halkası), altın + saniyelik gelir, elmas, ayarlar; aktif bonus göstergesi.
+- Sol: görev takipçisi (dokununca ilgili binaya gider / ödülü alır).
+- Alt: dock – Görevler, Siparişler, Depo, Mağaza, İstatistik (rozetlerle).
+- Bina paneli: telefonda alt sayfa, masaüstünde sağ kart. Durum, ilerleme, tarif, sonraki seviye önizlemesi, kilometre taşı çubuğu, ×1/×10/MAKS, personel.
+- Dünyada: toplama baloncukları, inşaat tabelaları, uyarılar (depo dolu / girdi yok), kamyon yük etiketi, uçan "+N" yazıları.
+
+## Hissiyat (juice)
+Toplama/satışta parçacıklar (tahıl, altın sikke), geliştirmede halka ve binanın esneme animasyonu, görsel kademe değişiminde toz bulutu + ışıltı, aşama atlamada konfeti; sentezlenmiş ses efektleri ve hafif ambiyans müziği; rüzgârda sallanan başak/ağaçlar, akan nehir, dönen değirmen, tüten baca, dolaşan işçiler ve inekler, hareket eden traktör ve kamyon, kuşlar ve bulutlar.

@@ -1,0 +1,374 @@
+import { ACHIEVEMENTS, BUILDINGS, CONFIG, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import type { SellMode } from '../data';
+import type { Game, OfflineReport } from '../game/Game';
+import { categoryCapacity, categoryUsed, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
+import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
+import { fmt, fmtTime } from '../core/format';
+import { escapeHtml, h, onTapAction, setHTML } from './dom';
+import { icon } from './icons';
+
+export interface ModalHost {
+  game: Game;
+  sfx(name: string): void;
+  focusBuilding(id: string): void;
+  saveNow(): Promise<boolean>;
+  exportSave(): string;
+  importSave(text: string): boolean;
+  resetGame(): void;
+  applySettings(): void;
+  qualityLabel(): string;
+}
+
+interface Screen {
+  title: string;
+  icon: string;
+  tone: string;
+  tabs?: [string, string][];
+  body(tab: string): string;
+  /** Return 'keep' to skip the re-render (e.g. to preserve form input). */
+  act?(act: string, arg: string | undefined, el: HTMLElement): void | 'keep';
+  /** Static screens (forms) are not re-rendered while open. */
+  static?: boolean;
+}
+
+/** Modal window manager + every full-screen menu of the game. */
+export class Modals {
+  private backdrop = h('div', 'backdrop');
+  private box = h('div', 'modal');
+  private current: string | null = null;
+  private tab = '';
+  private screens: Record<string, Screen>;
+  private offline?: OfflineReport;
+  private stageShown = 0;
+  private confirmReset = false;
+  private confirmPrestige = false;
+
+  constructor(root: HTMLElement, private host: ModalHost) {
+    root.appendChild(this.backdrop);
+    this.backdrop.appendChild(this.box);
+    this.backdrop.addEventListener('pointerdown', (e) => { if (e.target === this.backdrop) this.close(); e.stopPropagation(); });
+    this.backdrop.addEventListener('wheel', (e) => e.stopPropagation());
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.current) this.close(); });
+    onTapAction(this.box, (act, arg, el) => this.handle(act, arg, el));
+    this.screens = this.defineScreens();
+  }
+
+  get isOpen() { return this.current !== null; }
+  get openName() { return this.current; }
+
+  open(name: string, tab?: string) {
+    const sc = this.screens[name];
+    if (!sc) return;
+    this.current = name;
+    this.tab = tab ?? sc.tabs?.[0][0] ?? '';
+    this.confirmReset = false;
+    this.confirmPrestige = false;
+    this.renderFrame();
+    this.backdrop.classList.add('open');
+    this.host.sfx('open');
+  }
+
+  close() {
+    if (!this.current) return;
+    this.current = null;
+    this.backdrop.classList.remove('open');
+    this.host.sfx('close');
+  }
+
+  showOffline(r: OfflineReport) { this.offline = r; this.open('offline'); }
+  showStage(stage: number) { this.stageShown = stage; this.open('stage'); }
+
+  private renderFrame() {
+    const sc = this.screens[this.current!];
+    this.box.className = `modal tone-${sc.tone}`;
+    this.box.innerHTML = `
+      <header class="packet tone-${sc.tone}">
+        <div class="packet-art">${icon(sc.icon, 'ic xl')}</div>
+        <div class="packet-title"><h2>${sc.title}</h2></div>
+        <button class="x" data-act="close" aria-label="Kapat">${icon('close')}</button>
+      </header>
+      ${sc.tabs ? `<div class="tabs">${sc.tabs.map(([k, l]) => `<button data-act="tab" data-arg="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+      <div class="modal-body" data-ref="body"></div>`;
+    this.update(true);
+  }
+
+  update(force = false) {
+    if (!this.current) return;
+    const sc = this.screens[this.current];
+    if (sc.static && !force) return;
+    const body = this.box.querySelector('[data-ref="body"]');
+    if (body) setHTML(body, sc.body(this.tab));
+  }
+
+  private handle(act: string, arg: string | undefined, el: HTMLElement) {
+    if (act === 'close') { this.close(); return; }
+    if (act === 'tab') { this.tab = arg!; this.host.sfx('click'); this.renderFrame(); return; }
+    const res = this.screens[this.current!]?.act?.(act, arg, el);
+    if (res !== 'keep' && this.current) this.update(true);
+  }
+
+  private fail(r: { ok: boolean; reason?: string }) {
+    if (!r.ok) { this.host.sfx('error'); this.host.game.toast(r.reason!, 'warn'); }
+    return r.ok;
+  }
+
+  // ---------------------------------------------------------------- screens --
+
+  private defineScreens(): Record<string, Screen> {
+    const host = this.host;
+    const G = () => host.game;
+    const S = () => host.game.state;
+    const coin = (n: number) => `<span class="price">${icon('coin', 'ic sm')}${fmt(n)}</span>`;
+    const gem = (n: number) => `<span class="price gem">${icon('gem', 'ic sm')}${fmt(n)}</span>`;
+    const rewardHtml = (gold: number, gems: number) => `${gold > 0 ? coin(gold) : ''}${gems > 0 ? gem(gems) : ''}`;
+
+    return {
+      quests: {
+        title: 'Görevler', icon: 'calendar', tone: 'green',
+        tabs: [['daily', 'Günlük'], ['story', 'Hikâye'], ['ach', 'Başarımlar']],
+        body: (tab) => {
+          const s = S();
+          if (tab === 'daily') {
+            const list = s.quests.daily.list;
+            const now = new Date(G().now());
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+            return `<p class="hint">Yeni görevler gece yarısı gelir · ${fmtTime((midnight - G().now()) / 1000)}</p>` + list.map((d) => {
+              const p = dailyProgress(s, d);
+              const done = p >= d.amount;
+              return `<div class="row-card ${d.claimed ? 'claimed' : ''}">
+                <div class="rc-main"><b>${escapeHtml(d.title)}</b><div class="bar thin"><i style="width:${((p / d.amount) * 100).toFixed(1)}%"></i></div><small>${fmt(p)} / ${fmt(d.amount)}</small></div>
+                <div class="rc-side">${rewardHtml(d.gold, d.gems)}${d.claimed ? `<span class="hired-tag">${icon('check')}Alındı</span>` : `<button class="btn btn-green sm" data-act="daily" data-arg="${d.id}" ${done ? '' : 'disabled'}>Al</button>`}</div>
+              </div>`;
+            }).join('');
+          }
+          if (tab === 'story') {
+            const idx = s.quests.mainIndex;
+            return `<ol class="story">${MAIN_QUESTS.map((q, i) => `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${i < idx ? icon('check', 'ic sm') : `<span class="num">${i + 1}</span>`}<span>${i <= idx + 2 ? escapeHtml(q.title) : '???'}</span>${rewardHtml(q.reward.gold ?? 0, q.reward.gems ?? 0)}</li>`).join('')}</ol>`;
+          }
+          return ACHIEVEMENTS.map((a) => {
+            const t = achievementTier(s, a.id);
+            const v = s.stats[a.stat] ?? 0;
+            const nextT = a.thresholds[Math.min(t.claimed, a.thresholds.length - 1)];
+            const can = t.reached > t.claimed;
+            const maxed = t.claimed >= a.thresholds.length;
+            return `<div class="row-card">
+              <div class="rc-ic">${icon('trophy', 'ic lg')}<span class="tier">${t.claimed}/${a.thresholds.length}</span></div>
+              <div class="rc-main"><b>${a.title}</b><small>${a.description}: ${fmt(Math.min(v, nextT))} / ${fmt(nextT)}</small><div class="bar thin"><i style="width:${maxed ? 100 : Math.min(100, (v / nextT) * 100).toFixed(1)}%"></i></div></div>
+              <div class="rc-side">${maxed ? `<span class="hired-tag">${icon('check')}Tamam</span>` : `${gem(a.gems[t.claimed])}<button class="btn btn-green sm" data-act="ach" data-arg="${a.id}" ${can ? '' : 'disabled'}>Al</button>`}</div>
+            </div>`;
+          }).join('');
+        },
+        act: (act, arg) => {
+          if (act === 'daily' && this.fail(G().claimDaily(arg!))) host.sfx('reward');
+          if (act === 'ach' && this.fail(G().claimAchievement(arg!))) host.sfx('reward');
+        },
+      },
+
+      orders: {
+        title: 'Siparişler', icon: 'orders', tone: 'red',
+        body: () => {
+          const s = S(), now = G().now();
+          const cards = s.orders.list.map((o) => {
+            const p = PRODUCT_MAP[o.product];
+            const have = s.inventory[o.product];
+            const ok = have >= o.amount;
+            return `<div class="row-card order">
+              <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
+              <div class="rc-main"><b>${fmt(o.amount)} ${p.name}</b><small>Elinde: ${fmt(have)} · ${icon('clock', 'ic xs')}${fmtTime((o.expiresAt - now) / 1000)}</small><div class="bar thin"><i style="width:${Math.min(100, (have / o.amount) * 100).toFixed(1)}%"></i></div></div>
+              <div class="rc-side">${rewardHtml(o.gold, o.gems)}<button class="btn btn-green sm" data-act="deliver" data-arg="${o.id}" ${ok ? '' : 'disabled'}>Teslim et</button>${ok ? '' : `<button class="link" data-act="goto" data-arg="${o.product}">Üretime git</button>`}</div>
+            </div>`;
+          }).join('');
+          const empty = CONFIG.orders.slots - s.orders.list.length;
+          const wait = Math.max(0, (s.orders.nextRefreshAt - now) / 1000);
+          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}`;
+        },
+        act: (act, arg) => {
+          if (act === 'deliver' && this.fail(G().deliverOrder(arg!))) host.sfx('reward');
+          if (act === 'goto') { const b = buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
+        },
+      },
+
+      inventory: {
+        title: 'Depo ve satış', icon: 'crate', tone: 'brown',
+        body: () => {
+          const s = S(), now = G().now();
+          const section = (cat: 'raw' | 'goods', name: string) => {
+            const used = categoryUsed(s, cat), cap = categoryCapacity(s, cat);
+            const prods = PRODUCTS.filter((p) => p.category === cat && (buildingProducing(p.id) && s.buildings[buildingProducing(p.id)!].built || s.inventory[p.id] > 0));
+            return `<div class="inv-head"><b>${name}</b><span>${fmt(used)} / ${fmt(cap)}</span></div><div class="bar ${used >= cap ? 'danger' : ''}"><i style="width:${Math.min(100, (used / cap) * 100).toFixed(1)}%"></i></div>
+              ${prods.map((p) => {
+                const mode = s.sell[p.id];
+                const res = sellReserve(s, p.id);
+                return `<div class="inv-row">
+                  <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
+                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet · ${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${mode === 'surplus' && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small></div>
+                  <div class="seg sm">${(['all', 'surplus', 'none'] as SellMode[]).map((m) => `<button data-act="sell" data-arg="${p.id}:${m}" class="${mode === m ? 'on' : ''}">${{ all: 'Sat', surplus: 'Fazlası', none: 'Tut' }[m]}</button>`).join('')}</div>
+                </div>`;
+              }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
+          };
+          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
+        },
+        act: (act, arg) => {
+          if (act === 'sell') { const [p, m] = arg!.split(':'); G().setSell(p, m as SellMode); host.sfx('click'); }
+        },
+      },
+
+      shop: {
+        title: 'Mağaza', icon: 'shop', tone: 'blue',
+        body: () => {
+          const s = S();
+          return `<div class="gem-balance">${icon('gem', 'ic lg')}<b>${fmt(s.gems)}</b><small>Elmaslar görevlerden, başarımlardan, siparişlerden ve seviye atlayarak kazanılır.</small></div>
+            ${SHOP_ITEMS.map((it) => {
+              const cost = G().shopCost(it.id);
+              const avail = G().shopAvailable(it.id);
+              const extra = it.effect.type === 'offlineCap' ? `<small>Şu anki sınır: ${fmtTime(offlineCapSeconds(s))} · ${s.shop.purchases[it.id] ?? 0}/${it.effect.maxPurchases}</small>` : '';
+              return `<div class="row-card">
+                <div class="rc-ic">${icon(it.icon, 'ic lg')}</div>
+                <div class="rc-main"><b>${it.name}</b><small>${it.description}</small>${extra}</div>
+                <div class="rc-side"><button class="btn btn-blue sm ${s.gems < cost ? 'poor' : ''}" data-act="buy" data-arg="${it.id}" ${avail ? '' : 'disabled'}>${avail ? `${icon('gem', 'ic sm')}${cost}` : 'Maks'}</button></div>
+              </div>`;
+            }).join('')}`;
+        },
+        act: (act, arg) => { if (act === 'buy' && this.fail(G().buyShopItem(arg!))) host.sfx('reward'); },
+      },
+
+      stats: {
+        title: 'İstatistikler', icon: 'chart', tone: 'gold',
+        body: () => {
+          const s = S(), st = s.stats;
+          const row = (k: string, v: string) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+          const produced = PRODUCTS.filter((p) => (st[`produced_${p.id}`] ?? 0) > 0).map((p) => row(`${p.name} üretimi`, fmt(st[`produced_${p.id}`]))).join('');
+          return `<div class="stat-grid">
+            ${row('Oyuncu seviyesi', String(s.level))}
+            ${row('Gelir (anlık)', `${fmt(G().incomePerSecond())}/sn`)}
+            ${row('Bu turda kazanılan', fmt(s.run.earned))}
+            ${row('Toplam kazanç', fmt(st.totalEarned ?? 0))}
+            ${row('Çiftlik aşaması', `${s.stage} · ${STAGES.find((x) => x.id === s.stage)!.name}`)}
+            ${row('Kamyon seferi', fmt(st.trips ?? 0))}
+            ${row('Elle toplama', fmt(st.taps ?? 0))}
+            ${row('Geliştirme', fmt(st.upgrades ?? 0))}
+            ${row('Teslim edilen sipariş', fmt(st.orders ?? 0))}
+            ${row('İşe alınan personel', fmt(st.hires ?? 0))}
+            ${row('Miras yatırımı', fmt(s.prestige.count))}
+            ${row('Altın Başak', fmt(s.prestige.tokens))}
+            ${row('Oyun süresi', fmtTime(st.playSeconds ?? 0))}
+            ${row('Binalar', `${BUILDINGS.filter((b) => s.buildings[b.id].built).length}/${BUILDINGS.length}`)}
+            ${produced}
+          </div>`;
+        },
+      },
+
+      settings: {
+        title: 'Ayarlar', icon: 'gear', tone: 'gray', static: true,
+        body: () => {
+          const s = S().settings;
+          const qBtn = (v: string, l: string) => `<button data-act="quality" data-arg="${v}" class="${s.quality === v ? 'on' : ''}">${l}</button>`;
+          return `
+            <div class="set-row"><span>${icon('sound')}Ses efektleri</span><button class="switch ${s.sfx ? 'on' : ''}" data-act="sfx" aria-pressed="${s.sfx}"><i></i></button></div>
+            <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
+            <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>
+            <h3 class="sub">Kayıt</h3>
+            <p class="hint">Oyun her ${CONFIG.autosaveSeconds} saniyede ve kapatılırken otomatik kaydedilir.</p>
+            <div class="btn-row"><button class="btn btn-green sm" data-act="save">Şimdi kaydet</button><button class="btn btn-blue sm" data-act="export">Dışa aktar</button></div>
+            <textarea data-ref="saveText" placeholder="Kayıt kodunu buraya yapıştır" rows="3" spellcheck="false"></textarea>
+            <div class="btn-row"><button class="btn btn-gold sm" data-act="import">İçe aktar</button><button class="btn btn-red sm" data-act="reset">${this.confirmReset ? 'Emin misin? Tekrar dokun' : 'Oyunu sıfırla'}</button></div>
+            <h3 class="sub">Kontroller</h3>
+            <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: yakınlaştır · Sağ tık veya iki parmakla çevir: döndür · Klavye: WASD, Q/E, +/-</p>
+            <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
+        },
+        act: (act, arg, _el) => {
+          const s = S().settings;
+          const ta = this.box.querySelector<HTMLTextAreaElement>('[data-ref="saveText"]');
+          if (act === 'sfx') { s.sfx = !s.sfx; host.applySettings(); }
+          if (act === 'music') { s.music = !s.music; host.applySettings(); }
+          if (act === 'quality') { s.quality = arg as typeof s.quality; host.saveNow().then(() => location.reload()); }
+          if (act === 'save') host.saveNow().then((ok) => G().toast(ok ? 'Oyun kaydedildi' : 'Kayıt başarısız oldu', ok ? 'good' : 'warn'));
+          if (act === 'export' && ta) {
+            const text = host.exportSave();
+            ta.value = text;
+            ta.select();
+            navigator.clipboard?.writeText(text).then(() => G().toast('Kayıt kodu panoya kopyalandı', 'good'), () => G().toast('Kayıt kodu kutuya yazıldı; elle kopyala', 'info'));
+            return 'keep';
+          }
+          if (act === 'import' && ta) {
+            if (!ta.value.trim()) { G().toast('Önce kayıt kodunu yapıştır', 'warn'); return 'keep'; }
+            if (host.importSave(ta.value)) { G().toast('Kayıt yüklendi', 'good'); this.close(); } else G().toast('Kayıt kodu geçersiz', 'warn');
+            return 'keep';
+          }
+          if (act === 'reset') {
+            if (!this.confirmReset) { this.confirmReset = true; }
+            else { host.resetGame(); this.close(); return; }
+          }
+          host.sfx('click');
+        },
+      },
+
+      prestige: {
+        title: 'Miras yatırımı', icon: 'sheaf', tone: 'gold',
+        body: () => {
+          const s = S();
+          const gain = G().prestigeAvailable();
+          const curBonus = Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100);
+          const newBonus = Math.round((s.prestige.tokens + gain) * CONFIG.prestige.profitPerToken * 100);
+          return `<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, mağaza geliştirmeleri ve <b>Altın Başaklar</b> kalır.</p>
+            <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${gain} Altın Başak</b><small>Kâr bonusu: +%${curBonus} → +%${newBonus}</small></div></div>
+            <div class="kv"><span>Bu turda kazanılan</span><b>${fmt(s.run.earned)}</b></div>
+            <div class="kv"><span>Gerekli asgari kazanç</span><b>${fmt(CONFIG.prestige.minRunEarnings)}</b></div>
+            <p class="hint">Daha fazla kazandıkça daha çok başak alırsın (kazancın karekökü ile artar). Her başak tüm satışlara kalıcı +%${CONFIG.prestige.profitPerToken * 100} ekler.</p>
+            <button class="btn btn-gold wide big" data-act="prestige" ${gain > 0 ? '' : 'disabled'}>${icon('sheaf')}<b>${this.confirmPrestige ? 'Onaylıyor musun? Tekrar dokun' : 'Yatırım yap ve yeniden başla'}</b></button>`;
+        },
+        act: (act) => {
+          if (act !== 'prestige') return;
+          if (!this.confirmPrestige) { this.confirmPrestige = true; host.sfx('click'); return; }
+          if (this.fail(G().prestige())) { host.sfx('levelUp'); this.close(); }
+        },
+      },
+
+      offline: {
+        title: 'Tekrar hoş geldin!', icon: 'moon', tone: 'purple', static: true,
+        body: () => {
+          const r = this.offline;
+          if (!r) return '';
+          const capped = r.seconds > r.cappedSeconds;
+          const items = Object.entries(r.produced).map(([p, n]) => `<span class="chipp">${icon(PRODUCT_MAP[p].icon)}${fmt(n)}</span>`).join('');
+          return `<p class="desc">Sen yokken ${fmtTime(r.seconds)} geçti. İşçilerin çiftliği çalıştırmaya devam etti.</p>
+            <div class="big-reward">${icon('coin', 'ic xl')}<b>+${fmt(r.revenue)}</b></div>
+            ${items ? `<div class="contents center">${items}</div>` : '<p class="hint center">Otomatik üretim yoktu. İşçi alırsan çiftlik sen yokken de çalışır.</p>'}
+            ${capped ? `<p class="hint center">Çevrimdışı kazanç ${fmtTime(r.cappedSeconds)} ile sınırlı. Mağazadaki "Gece Vardiyası" sınırı uzatır.</p>` : ''}
+            <div class="btn-row center"><button class="btn btn-green" data-act="ok">Harika!</button>${r.revenue > 0 ? `<button class="btn btn-blue" data-act="double">×2 al ${icon('gem', 'ic sm')}10</button>` : ''}</div>`;
+        },
+        act: (act) => {
+          if (act === 'ok') { this.close(); host.sfx('coin'); }
+          if (act === 'double') {
+            const s = S();
+            if (s.gems < 10) { this.fail({ ok: false, reason: 'Yeterli elmas yok' }); return; }
+            s.gems -= 10;
+            s.gold += this.offline!.revenue;
+            s.run.earned += this.offline!.revenue;
+            s.stats.totalEarned = (s.stats.totalEarned ?? 0) + this.offline!.revenue;
+            host.sfx('reward');
+            this.close();
+          }
+        },
+      },
+
+      stage: {
+        title: 'Yeni aşama!', icon: 'trophy', tone: 'gold', static: true,
+        body: () => {
+          const st = STAGES.find((x) => x.id === this.stageShown);
+          if (!st) return '';
+          const unlocked = BUILDINGS.filter((b) => b.stageRequired === st.id);
+          return `<div class="stage-hero"><span class="num big">${st.id}</span><h3>${st.name}</h3><p>${st.description}</p></div>
+            <div class="kv"><span>Kalıcı kâr çarpanı</span><b>×${st.profitMult}</b></div>
+            ${unlocked.length ? `<h3 class="sub">Açılan binalar</h3><div class="contents">${unlocked.map((b) => `<button class="chipp out" data-act="goto" data-arg="${b.id}">${icon('hammer')}${b.name}</button>`).join('')}</div>` : ''}
+            <div class="btn-row center"><button class="btn btn-green" data-act="ok">Devam et</button></div>`;
+        },
+        act: (act, arg) => {
+          if (act === 'ok') this.close();
+          if (act === 'goto') { this.close(); host.focusBuilding(arg!); }
+        },
+      },
+    };
+  }
+}
+

@@ -1,0 +1,22 @@
+import type { ProductId } from '../data';
+
+export interface GameEvents extends Record<string, unknown> {
+  collected: { building: string; product: ProductId; amount: number; manual: boolean };
+  produced: { building: string; product: ProductId; amount: number };
+  truckDepart: { cargo: Record<ProductId, number>; value: number };
+  sold: { revenue: number; cargo: Record<ProductId, number> };
+  truckReturn: Record<string, never>;
+  built: { building: string };
+  upgraded: { building: string; from: number; to: number; tierChanged: boolean };
+  hired: { building: string; role: 'worker' | 'manager' };
+  stageUp: { stage: number };
+  levelUp: { level: number; gems: number };
+  questReady: { id: string; title: string };
+  rewardClaimed: { title: string; gold: number; gems: number };
+  achievement: { id: string; title: string; tier: number; gems: number };
+  orderDelivered: { id: string; gold: number; gems: number };
+  toast: { text: string; kind: 'info' | 'good' | 'warn' };
+  /** Whole state replaced (load, prestige, reset). Views must rebuild. */
+  reset: Record<string, never>;
+  storageFull: { category: string };
+}

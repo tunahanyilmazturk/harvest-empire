@@ -1,0 +1,125 @@
+import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
+import type { BuildingId, ProductId, SellMode } from '../data';
+
+export interface BuildingState {
+  built: boolean;
+  level: number;
+  worker: boolean;
+  manager: boolean;
+  /** Seconds into the current cycle. */
+  progress: number;
+  running: boolean;
+  /** Batches started in the current cycle (inputs already consumed). */
+  batches: number;
+  /** Finished output waiting to be collected. */
+  pending: Record<ProductId, number>;
+}
+
+export type TruckPhase = 'idle' | 'out' | 'back';
+
+export interface TruckState {
+  phase: TruckPhase;
+  t: number;
+  waited: number;
+  cargo: Record<ProductId, number>;
+  /** Gold value of the current cargo, locked in at departure for display. */
+  cargoValue: number;
+}
+
+export interface OrderState {
+  id: string;
+  product: ProductId;
+  amount: number;
+  gold: number;
+  gems: number;
+  expiresAt: number;
+}
+
+export interface DailyQuestState {
+  id: string;
+  template: string;
+  title: string;
+  type: string;
+  target?: string;
+  amount: number;
+  baseline: number;
+  gold: number;
+  gems: number;
+  claimed: boolean;
+}
+
+export type Quality = 'auto' | 'low' | 'medium' | 'high';
+export type BuyMode = number | 'max';
+
+export interface Settings {
+  quality: Quality;
+  sfx: boolean;
+  music: boolean;
+  buyMode: BuyMode;
+}
+
+export interface GameState {
+  version: number;
+  createdAt: number;
+  lastSaved: number;
+  gold: number;
+  /** Premium currency. Earned in play only (no real-money purchases yet). */
+  gems: number;
+  xp: number;
+  level: number;
+  stage: number;
+  inventory: Record<ProductId, number>;
+  sell: Record<ProductId, SellMode>;
+  buildings: Record<BuildingId, BuildingState>;
+  truck: TruckState;
+  run: { earned: number; startedAt: number };
+  prestige: { tokens: number; count: number };
+  quests: {
+    mainIndex: number;
+    mainBaseline: number;
+    daily: { day: string; list: DailyQuestState[] };
+    achievements: Record<string, number>;
+  };
+  /** Lifetime statistics. Survive prestige. */
+  stats: Record<string, number>;
+  orders: { list: OrderState[]; nextRefreshAt: number; seq: number };
+  boosts: { profitMult: number; profitUntil: number };
+  shop: { purchases: Record<string, number> };
+  settings: Settings;
+  flags: Record<string, boolean>;
+}
+
+export function createBuildingState(built: boolean): BuildingState {
+  return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {} };
+}
+
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'truck' | 'run' | 'stage' | 'gold' | 'orders'>, now: number): void {
+  state.gold = CONFIG.startGold;
+  state.stage = 1;
+  state.run = { earned: 0, startedAt: now };
+  state.inventory = Object.fromEntries(PRODUCTS.map((p) => [p.id, 0]));
+  state.sell = Object.fromEntries(PRODUCTS.map((p) => [p.id, p.defaultSell]));
+  state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
+  state.truck = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+  state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
+}
+
+export function createNewState(now: number = Date.now()): GameState {
+  const s = {
+    version: CONFIG.saveVersion,
+    createdAt: now,
+    lastSaved: now,
+    gems: CONFIG.startGems,
+    xp: 0,
+    level: 1,
+    prestige: { tokens: 0, count: 0 },
+    quests: { mainIndex: 0, mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
+    stats: {},
+    boosts: { profitMult: 1, profitUntil: 0 },
+    shop: { purchases: {} },
+    settings: { quality: 'auto', sfx: true, music: true, buyMode: 1 },
+    flags: {},
+  } as unknown as GameState;
+  createRunState(s, now);
+  return s;
+}

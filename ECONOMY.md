@@ -1,0 +1,77 @@
+# Ekonomi ve Dengeleme
+
+Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
+- Ürünler: `src/data/products.ts` · Binalar: `src/data/buildings.ts` · Aşamalar: `src/data/stages.ts` · Genel ayarlar: `src/data/config.ts` · Mağaza: `src/data/shop.ts` · Görevler: `src/data/quests.ts`
+- Formüller: `src/game/economy.ts` (saf fonksiyonlar)
+
+## Formüller
+- **Geliştirme maliyeti** (seviye L'den n seviye): `base · g^(L-1) · (g^n − 1)/(g − 1)`
+- **MAKS:** `n = ⌊log(gold·(g−1)/first + 1) / log g⌋`
+- **Üretim:** parti/döngü = `seviye × çıktıÇarpanı(kilometre taşları)`; döngü süresi = `temel / (hızÇarpanı × yöneticiHızı)`
+- **İşleme:** girdi stoğu yetersizse kısmi parti çalışır (tam sayı parti).
+- **Depo kapasitesi:** `(temel + seviyeBaşı·(L−1)) × kilometreTaşı × yönetici`; Ambar = ham, Depo = işlenmiş, ürünler kapasiteyi paylaşır.
+- **Kamyon:** kapasite `(12 + 8·(L−1)) × kTaşı`, sefer `10 sn / hız`; satış yarı yolda (pazarda) gerçekleşir.
+- **Satış fiyatı:** `temelFiyat × pazarÇarpanı × aşamaÇarpanı × (1 + başak·0,02) × bonus`
+- **Pazar çarpanı:** `(1 + 0,06·(L−1)) × kTaşı × yönetici`
+- **"Fazlası" yedeği:** ürünü tüketen her bina için `girdi × parti × 2`
+- **XP eşiği:** `30 · seviye^1,55`
+- **Miras:** `⌊50 · √(turKazancı / 1e9)⌋`, asgari tur kazancı 1Mn
+
+## Ürünler
+| Ürün | Kategori | Temel fiyat | Varsayılan satış |
+| --- | --- | --- | --- |
+| Buğday | ham | 1 | Fazlası |
+| Un | işlenmiş | 3,6 | Fazlası |
+| Ekmek | işlenmiş | 17 | Sat |
+| Süt | ham | 60 | Fazlası |
+| Peynir | işlenmiş | 420 | Sat |
+| Elma | ham | 2.600 | Fazlası |
+| Meyve suyu | işlenmiş | 15.000 | Sat |
+
+## Binalar
+| Bina | İnşa | Gel. tabanı | Büyüme | Tarif | Döngü | İşçi | Yönetici (sv) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Buğday Tarlası | başta | 12 | 1,16 | → 4 buğday | 5 sn | 60 | 3B (25) |
+| Ambar | başta | 25 | 1,18 | kap. 60 +40/sv | – | – | 2,5B (15) |
+| Değirmen | 120 | 60 | 1,17 | 2 buğday → 1 un | 4 sn | 500 | 20B (25) |
+| Fırın | 1,2B | 500 | 1,18 | 3 un → 1 ekmek | 6 sn | 5B | 200B (25) |
+| Depo | başta | 60 | 1,18 | kap. 40 +30/sv | – | – | 6B (15) |
+| Nakliye | başta | 30 | 1,18 | kap. 12 +8/sv | 10 sn | 200 | 8B (25) |
+| Pazar | başta | 200 | 1,22 | fiyat +%6/sv | – | – | 15B (10) |
+| İnek Ahırı (A2) | 40B | 900 | 1,18 | 2 buğday → 1 süt | 6 sn | 60B | 2,4Mn |
+| Mandıra (A2) | 150B | 5B | 1,19 | 4 süt → 1 peynir | 8 sn | 250B | 10Mn |
+| Elma Bahçesi (A3) | 3Mn | 50B | 1,19 | → 2 elma | 8 sn | 5Mn | 200Mn |
+| Meyve Suyu (A3) | 10Mn | 120B | 1,20 | 3 elma → 1 su | 10 sn | 20Mn | 800Mn |
+
+(B = bin, Mn = milyon, Mr = milyar, Tn = trilyon)
+
+**Kilometre taşları (üretim):** 10: hız×2 (görünüm 1), 25: hız×2 (görünüm 2), 50: üretim×2 (görünüm 3), 100/150/200: üretim×2, 250: üretim×3.
+Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
+
+## Aşamalar
+| Aşama | Gerekli tur kazancı | Kalıcı kâr |
+| --- | --- | --- |
+| 1 Aile Çiftliği | 0 | ×1 |
+| 2 Modern İşletme | 60B | ×1,25 |
+| 3 Üretim Tesisleri | 40Mn | ×1,5 |
+| 4 Endüstriyel Kompleks | 300Mr | ×2 |
+| 5 Tarım İmparatorluğu | 1 katrilyon | ×3 (prestij gerektirir) |
+
+## Tempo hedefleri (test botu ile doğrulanır)
+`npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
+- Aşama 2 ≈ 27 dk · Aşama 3 ≈ 65 dk · Aşama 4 ≈ 3,8 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart)
+Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Darboğaz tasarımı
+- Ortak depolar: ham ürünler Ambar'ı paylaşır (buğday, süt, elma) → depo geliştirmesi şart.
+- Buğday hem değirmene hem ahıra gider → seviye dengesi önemli.
+- Kamyon kapasitesi birim bazlıdır; çok sayıda ucuz ürün (buğday) kamyonu tıkayabilir → satış modlarıyla yönetilir.
+- Panel her binada üretim/tüketim hızını ve stoğu gösterir; oyuncu darboğazı görebilir.
+
+## Siparişler ve görev ödülleri
+- Sipariş miktarı ≈ üretici binanın 45–135 sn'lik üretimi; ödül = miktar × güncel fiyat × 2,4; %25 şansla 2–4 elmas; 10 dk süre; boş slot 45 sn'de dolar.
+- Günlük görev altın ödülü ≈ en iyi binanın 4 dakikalık değeri; elmas 5–8.
+
+## Gelecek gelir modeli ilkeleri (uygulanmadı)
+- Elmas her zaman oynayarak kazanılabilir kalır; satın alma sadece hızlandırır.
+- İçerik kilidi, ganimet kutusu, zorunlu reklam yok; ödüllü reklamlar isteğe bağlı (örn. çevrimdışı ×2).

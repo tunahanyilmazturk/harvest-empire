@@ -1,0 +1,117 @@
+import { BUILDING_MAP } from '../data';
+import type { Game } from '../game/Game';
+import type { GameScene } from '../render/GameScene';
+import type { AudioManager, Sfx } from '../audio/AudioManager';
+import { categoryCapacity, categoryUsed } from '../game/economy';
+import { currentMainQuest, mainQuestProgress } from '../game/progression';
+import { fmt } from '../core/format';
+import { BuildingPanel } from './BuildingPanel';
+import { HUD } from './HUD';
+import { Modals, type ModalHost } from './Modals';
+import { Overlay } from './Overlay';
+import { Toasts } from './Toasts';
+
+/** Composes every UI module and wires them to the game, scene and audio. */
+export class UI {
+  readonly hud: HUD;
+  readonly overlay: Overlay;
+  readonly panel: BuildingPanel;
+  readonly modals: Modals;
+  readonly toasts: Toasts;
+  private acc = 0;
+
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding'>) {
+    this.overlay = new Overlay(root, game, scene);
+    this.hud = new HUD(root, game);
+    this.panel = new BuildingPanel(root, game);
+    this.toasts = new Toasts(root);
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id) });
+
+    scene.controller.onTap = (x, y) => {
+      if (this.modals.isOpen) return;
+      const id = scene.pick(x, y);
+      if (id) this.select(id);
+      else this.deselect();
+    };
+    this.overlay.onSelect = (id) => this.select(id);
+    this.overlay.onAction = (id, kind) => {
+      if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect'); }
+      if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
+    };
+    this.panel.onClose = () => scene.select(null);
+    this.panel.onSfx = (n) => this.sfx(n);
+    this.panel.onOpenPrestige = () => this.modals.open('prestige');
+    this.hud.onAction = (act) => this.hudAction(act);
+
+    const bus = game.bus;
+    bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
+    bus.on('sold', () => this.sfx('coin'));
+    bus.on('levelUp', ({ level, gems }) => { this.sfx('levelUp'); this.toasts.show(`Seviye ${level}! +${gems} elmas`, 'good', 'star'); });
+    bus.on('questReady', () => this.sfx('reward'));
+    bus.on('rewardClaimed', ({ gold, gems }) => this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));
+    bus.on('achievement', ({ title, tier, gems }) => this.toasts.show(`Başarım: ${title} ${tier}. kademe · +${gems} elmas`, 'good', 'trophy'));
+    bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
+    bus.on('stageUp', ({ stage }) => { this.sfx('levelUp'); setTimeout(() => this.modals.showStage(stage), 600); });
+    bus.on('built', ({ building }) => this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer'));
+    bus.on('hired', ({ building, role }) => {
+      const def = BUILDING_MAP[building];
+      const st = role === 'worker' ? def.worker : def.manager;
+      if (st) this.toasts.show(`${st.name} (${st.title}) işe başladı`, 'good', role === 'worker' ? 'worker' : 'manager');
+    });
+    bus.on('reset', () => { this.panel.close(); this.deselect(); });
+    let lastFullWarn = 0;
+    bus.on('storageFull', ({ category }) => {
+      const now = performance.now();
+      if (now - lastFullWarn > 20000 && this.game.state.buildings.wheat_field.worker) {
+        lastFullWarn = now;
+        this.toasts.show(`${category === 'raw' ? 'Ambar' : 'Depo'} doldu, üretim yavaşladı. Depoyu geliştir veya daha çok sat.`, 'warn');
+      }
+    });
+  }
+
+  sfx(n: Sfx) { this.audio.play(n); }
+
+  select(id: string) {
+    this.scene.select(id);
+    this.panel.open(id);
+    this.sfx('open');
+  }
+
+  deselect() {
+    if (this.panel.openId) this.sfx('close');
+    this.panel.close();
+    this.scene.select(null);
+  }
+
+  focus(id: string) {
+    this.select(id);
+  }
+
+  private hudAction(act: string) {
+    if (act === 'quest') {
+      const p = mainQuestProgress(this.game.state);
+      if (p?.done) { this.game.claimMainQuest(); this.sfx('reward'); return; }
+      const q = currentMainQuest(this.game.state);
+      if (q?.focus) this.focus(q.focus);
+      else if (q?.goal.type === 'orders') this.modals.open('orders');
+      return;
+    }
+    this.sfx('click');
+    this.modals.open(act);
+  }
+
+  frame(dt: number) {
+    this.overlay.update(dt);
+    this.acc += dt;
+    if (this.acc >= 0.1) {
+      this.hud.update(this.acc);
+      this.panel.update();
+      const s = this.game.state;
+      this.hud.setStorageWarning(categoryUsed(s, 'raw') >= categoryCapacity(s, 'raw') || categoryUsed(s, 'goods') >= categoryCapacity(s, 'goods'));
+      this.acc = 0;
+    }
+    this.modalAcc += dt;
+    if (this.modalAcc > 0.5) { this.modals.update(); this.modalAcc = 0; }
+  }
+  private modalAcc = 0;
+}

@@ -1,0 +1,131 @@
+import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
+import { hashString } from '../core/format';
+import { createBuildingState, createNewState, type GameState } from '../game/state';
+import type { StorageAdapter } from '../platform/StorageAdapter';
+import { MIGRATIONS } from './migrations';
+
+interface Envelope {
+  v: number;
+  savedAt: number;
+  checksum: string;
+  data: GameState;
+}
+
+/**
+ * Versioned, checksummed saves with a rolling backup slot.
+ *  - Every save writes the previous primary into the backup slot first.
+ *  - On load, a corrupt primary falls back to the backup.
+ *  - Older versions are upgraded step by step via MIGRATIONS.
+ *  - Missing fields (new content added in an update) are filled from defaults.
+ */
+export class SaveManager {
+  private readonly key = CONFIG.saveKey;
+  private readonly backupKey = CONFIG.saveKey + '.backup';
+
+  constructor(private storage: StorageAdapter) {}
+
+  serialize(state: GameState, now = Date.now()): string {
+    state.lastSaved = now;
+    state.version = CONFIG.saveVersion;
+    const json = JSON.stringify(state);
+    const env: Envelope = { v: CONFIG.saveVersion, savedAt: now, checksum: hashString(json), data: state };
+    return JSON.stringify(env);
+  }
+
+  async save(state: GameState): Promise<boolean> {
+    try {
+      const prev = await this.storage.get(this.key);
+      if (prev) await this.storage.set(this.backupKey, prev);
+      await this.storage.set(this.key, this.serialize(state));
+      return true;
+    } catch (err) {
+      console.error('[Save] failed', err);
+      return false;
+    }
+  }
+
+  saveSync(state: GameState): void {
+    try {
+      this.storage.setSync?.(this.key, this.serialize(state));
+    } catch (err) {
+      console.error('[Save] sync save failed', err);
+    }
+  }
+
+  async load(): Promise<{ state: GameState; source: 'primary' | 'backup' | 'new' }> {
+    for (const [slot, source] of [[this.key, 'primary'], [this.backupKey, 'backup']] as const) {
+      const raw = await this.storage.get(slot).catch(() => null);
+      if (!raw) continue;
+      const state = this.parse(raw);
+      if (state) return { state, source };
+      console.warn(`[Save] ${source} slot unreadable, trying next`);
+    }
+    return { state: createNewState(), source: 'new' };
+  }
+
+  /** Parses an envelope (or exported string). Returns undefined if invalid. */
+  parse(raw: string): GameState | undefined {
+    try {
+      const env = JSON.parse(raw) as Envelope;
+      if (!env || typeof env !== 'object' || !env.data) return undefined;
+      if (env.checksum && hashString(JSON.stringify(env.data)) !== env.checksum) {
+        console.warn('[Save] checksum mismatch');
+        return undefined;
+      }
+      return normalize(migrate(env.data, env.v ?? 1));
+    } catch {
+      return undefined;
+    }
+  }
+
+  exportString(state: GameState): string {
+    return btoa(unescape(encodeURIComponent(this.serialize(state))));
+  }
+
+  importString(text: string): GameState | undefined {
+    try {
+      return this.parse(decodeURIComponent(escape(atob(text.trim()))));
+    } catch {
+      return undefined;
+    }
+  }
+
+  async wipe(): Promise<void> {
+    await this.storage.remove(this.key);
+    await this.storage.remove(this.backupKey);
+  }
+}
+
+export function migrate(data: any, fromVersion: number): any {
+  let v = fromVersion;
+  while (v < CONFIG.saveVersion) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new Error(`No migration from save version ${v}`);
+    data = step(data);
+    v += 1;
+  }
+  data.version = CONFIG.saveVersion;
+  return data;
+}
+
+/** Deep-fills missing keys from a fresh state so new content never breaks old saves. */
+export function normalize(data: any): GameState {
+  const fresh = createNewState(data.createdAt ?? Date.now()) as any;
+  const fill = (target: any, def: any) => {
+    for (const k of Object.keys(def)) {
+      if (target[k] === undefined || target[k] === null) target[k] = structuredClone(def[k]);
+      else if (typeof def[k] === 'object' && !Array.isArray(def[k]) && typeof target[k] === 'object') fill(target[k], def[k]);
+    }
+  };
+  fill(data, fresh);
+  for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
+  for (const p of PRODUCTS) {
+    if (typeof data.inventory[p.id] !== 'number' || !isFinite(data.inventory[p.id])) data.inventory[p.id] = 0;
+    const sm = data.sell[p.id];
+    if (sm === true) data.sell[p.id] = 'all';
+    else if (sm === false) data.sell[p.id] = 'none';
+    else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none') data.sell[p.id] = p.defaultSell;
+  }
+  if (!isFinite(data.gold)) data.gold = 0;
+  return data as GameState;
+}

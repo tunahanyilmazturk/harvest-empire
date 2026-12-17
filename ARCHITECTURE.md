@@ -1,0 +1,90 @@
+# Teknik Mimari
+
+## Teknoloji seçimi ve gerekçesi
+| Karar | Neden |
+| --- | --- |
+| **Three.js r187 (WebGL)** | Gölgeler `PCFShadowMap` (r18x'te PCF varsayılan olarak yumuşak, `shadow.radius` ile ayarlanır; `PCFSoftShadowMap` kaldırıldı). Kurulum gerektirmeden tarayıcıda gerçek 3D; gölge, instancing, özel shader; mobilde iyi performans. Unity/Unreal ortamda yok ve web çıktısı ağır. |
+| **TypeScript 7** | Yerel (Go) derleyici, çok daha hızlı tip denetimi. Büyük, uzun ömürlü kod tabanında tip güvenliği; veri şemaları derleme zamanında doğrulanır. |
+| **Vite 8** | Hızlı geliştirme, statik `dist/` çıktısı; Capacitor/Tauri ile doğrudan paketlenebilir. Paketleyici Rolldown: Three.js ayrı parçaya `build.rolldownOptions.output.codeSplitting.groups` ile ayrılır (eski `manualChunks` nesne biçimi artık desteklenmiyor). |
+| **Prosedürel modeller** | Lisans riski yok, indirme boyutu küçük, her bina seviyeye göre koddan yeniden üretilebilir. |
+| **DOM tabanlı UI** | Her ekran yoğunluğunda keskin metin, erişilebilirlik (odak, klavye), hızlı iterasyon. |
+| **WebAudio sentezi** | Ses dosyası/lisans yok; küçük boyut. |
+
+## Katmanlar
+```
+data/      İçerik ve denge değerleri (saf veri)          ← tasarımcılar burada çalışır
+core/      Olay yolu, sayı biçimleme, hash               ← bağımlılıksız yardımcılar
+game/      Durum, ekonomi, simülasyon, görevler, Game     ← render/UI bilmez; Node'da test edilir
+save/      Sürümlü kayıt, göçler, normalizasyon
+platform/  Depolama ve gelir modeli soyutlamaları        ← platforma özgü kod buraya
+render/    Three.js sahne, dünya, modeller, efektler      ← durumu OKUR, asla değiştirmez
+ui/        HUD, paneller, modallar, dünya üstü katman     ← yalnızca Game eylemleri çağırır
+audio/     Prosedürel ses
+main.ts    Önyükleme, döngü, otomatik kayıt, yaşam döngüsü
+```
+Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `render/` veya `ui/` içe aktarmaz.
+
+## Veri akışı
+1. `main.ts` her karede `game.tick(dt)` çağırır (dt ≤ 0,25 sn).
+2. `simulation.ts` binaları, kamyonu, aşama/XP'yi ilerletir; olayları `EventBus` üzerinden yayınlar (`collected`, `sold`, `upgraded`, `stageUp`...).
+3. `GameScene` her karede durumu okur (bina durumu, ilerleme, kademe) ve olaylara efektle tepki verir.
+4. `UI` 10 Hz'de HUD/paneli, 2 Hz'de modalları günceller; dünya katmanı her karede.
+5. Oyuncu eylemleri yalnızca `Game` metotlarıyla yapılır (`upgrade`, `hire`, `collect`, `dispatchTruck`, `deliverOrder`...) ve `{ ok, reason }` döner.
+
+## Tek simülasyon, üç kullanım
+`simulate(ctx, dt)` canlı oyun, **çevrimdışı ilerleme** (`fastForward`) ve **zaman atlaması** için aynıdır. Büyük `dt` değerlerinde her bina kendi döngülerini sınırlı bir döngüyle işler, bu yüzden 8 saatlik çevrimdışı hesap ~20.000 adımda doğru sonuç verir (test: canlı ile çevrimdışı farkı < %5).
+
+## Durum modeli (`game/state.ts`)
+`GameState` tamamen JSON-serileştirilebilir. Önemli alanlar: `buildings[id] {built, level, worker, manager, progress, running, batches, pending}`, `inventory`, `sell` (all/surplus/none), `truck`, `run` (tur kazancı), `prestige`, `quests`, `stats` (ömür boyu), `orders`, `boosts`, `shop`, `settings`, `flags`.
+
+## Kayıt sistemi (`save/`)
+- Zarf: `{ v, savedAt, checksum, data }`; checksum veri bütünlüğünü doğrular.
+- Her kayıtta önceki birincil kayıt **yedek** slota kopyalanır; bozuk birincil → yedekten yüklenir.
+- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez.
+- `normalize()`: yeni eklenen binalar/ürünler/alanlar için eksik değerleri varsayılanla doldurur → içerik güncellemeleri eski kayıtları bozmaz.
+- Otomatik kayıt 15 sn + sekme gizlenince + `pagehide`/`beforeunload`'da senkron kayıt.
+- Dışa/içe aktarma (base64) Ayarlar'da.
+- `StorageAdapter` arayüzü: bulut kayıt veya Capacitor Preferences buraya takılır.
+
+## Render (`render/`)
+- `GameScene`: renderer, ışıklar (yarıküre + gölgeli güneş; güneş kamerayı takip eder, gölge alanı yakınlaştırmaya göre ayarlanır), bina görünümleri, kamyon, seçim halkası, picking.
+- `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (şerit mesh), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar, kuşlar, aşamaya bağlı dekor grupları.
+- `models/`: `ModelFactory(tier, stage, quality) → { group, anchorY, update(t, dt, info) }`. Kayıt defteri `models/index.ts`. Bina verisi modele `model` anahtarıyla bağlanır.
+- `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.
+- `Effects`: havuzlanmış instanced parçacıklar (sikke, tane, ışıltı, toz, konfeti) ve halka efekti — çalışma zamanında bellek ayırma yok.
+- `CameraController`: kaydırma/yakınlaştırma/döndürme, atalet, sınırlar, `flyTo`; dokunmatik çoklu parmak desteği.
+- **Kalite seviyeleri** (Düşük/Orta/Yüksek/Otomatik): piksel oranı, antialias, gölge haritası boyutu, arazi çözünürlüğü, bitki yoğunluğu, başak yoğunluğu, parçacık havuzu. Otomatik tespit + düşük FPS uyarısı.
+
+## UI (`ui/`)
+- `HUD`, `BuildingPanel`, `Modals`, `Overlay`, `Toasts`, `UI` (birleştirici).
+- `onTapAction`: `data-act` delegasyonu; canlı güncellenen listelerde parmak altındaki buton yeniden çizilse bile dokunuş kaybolmaz.
+- `icons.ts`: el yapımı SVG ikon seti.
+- `styles.css`: tasarım token'ları (`--ink`, `--wheat`, `--meadow`...), duyarlı yerleşim (telefon alt sayfa / masaüstü yan kart / yatay mod), `prefers-reduced-motion`.
+
+## Nasıl genişletilir
+### Yeni üretim zinciri (ör. sebze → konserve)
+1. `data/products.ts`: `tomato`, `canned` ürünlerini ekle (kategori, fiyat, ikon, varsayılan satış).
+2. `ui/icons.ts`: ikonları ekle.
+3. `data/buildings.ts`: `greenhouse` (tarif: → domates) ve `cannery` (domates → konserve) ekle; `stageRequired`, maliyetler, işçi/yönetici, `model`, `position`.
+4. `render/models/`: iki `ModelFactory` yaz, `models/index.ts`'e kaydet.
+5. İsteğe bağlı: `data/quests.ts`'e görev, başarım ekle; `World.ts`'te yol bağlantısı.
+6. `npm test` → tempo botu yeni zinciri otomatik kullanır.
+Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
+
+### Yeni harita/bölge
+Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/regions.ts` (arazi tohumu, nehir eğrisi, bina konumları) + `World`'ü bölge verisinden kurmak yeterli (ROADMAP).
+
+### Çok oyunculu / bulut / sezon
+- `Game` eylemleri deterministik ve `{ok, reason}` döndürür → sunucu doğrulamasına uygun.
+- `StorageAdapter` → bulut kayıt; `EventBus` → analiz/telemetri; `GameState.flags` ve `stats` → etkinlik/sezon ilerlemesi.
+
+## Performans notları
+- Paylaşılan geometri ve malzeme önbellekleri (`geom.ts`, `materials.ts`).
+- Instancing: başaklar, ağaçlar, çalılar, çiçekler, sazlar, elmalar, parçacıklar.
+- Dünya üstü DOM katmanı yalnızca değişen metni yazar (`setText`/`setHTML`).
+- Sekme gizliyken render durur; geri dönüldüğünde çevrimdışı hesap yapılır.
+- Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
+
+## Test
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç, görev, prestij, tempo botu.
+- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler.

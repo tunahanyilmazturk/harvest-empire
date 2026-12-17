@@ -1,0 +1,30 @@
+import type * as THREE from 'three';
+
+import type { BuildingStatus } from '../../game/status';
+export type { BuildingStatus };
+
+/** Live data a building model may animate from. */
+export interface ViewInfo {
+  status: BuildingStatus;
+  /** 0..1 progress of the current cycle. */
+  progress: number;
+  level: number;
+  tier: number;
+  worker: boolean;
+  manager: boolean;
+  stage: number;
+  /** Storage fill ratio 0..1 (storage buildings). */
+  fill: number;
+}
+
+export interface BuildingModel {
+  group: THREE.Group;
+  /** Local-space height where status bubbles float. */
+  anchorY: number;
+  update?(time: number, dt: number, info: ViewInfo): void;
+  /** Optional hook played when the player collects output. */
+  onCollect?(): void;
+  dispose?(): void;
+}
+
+export type ModelFactory = (tier: number, stage: number, quality: number) => BuildingModel;

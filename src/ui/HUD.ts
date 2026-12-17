@@ -1,0 +1,97 @@
+import { CONFIG, MAIN_QUESTS } from '../data';
+import type { Game } from '../game/Game';
+import { xpForLevel } from '../game/economy';
+import { achievementTier, currentMainQuest, dailyProgress, mainQuestProgress } from '../game/progression';
+import { ACHIEVEMENTS } from '../data';
+import { fmt, fmtRate, fmtTime } from '../core/format';
+import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
+import { icon } from './icons';
+
+/** Always-visible heads-up display: currencies, level, quest tracker and dock. */
+export class HUD {
+  readonly el = h('div', 'hud');
+  onAction?: (act: string, arg?: string) => void;
+  private goldShown = 0;
+
+  constructor(root: HTMLElement, private game: Game) {
+    this.el.innerHTML = `
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="lvl-badge" data-act="stats" role="button" tabindex="0" aria-label="Oyuncu seviyesi"><div class="ring" data-ref="ring"></div><b data-ref="lvl">1</b></div>
+          <div class="wallet">
+            <div class="pill gold" data-act="inventory" role="button" tabindex="0">${icon('coin', 'ic pill-ic')}<b data-ref="gold">0</b><small data-ref="income">0/sn</small></div>
+            <div class="pill gem" data-act="shop" role="button" tabindex="0">${icon('gem', 'ic pill-ic')}<b data-ref="gems">0</b></div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="boost" data-ref="boost">${icon('boost')}<b data-ref="boostText"></b></div>
+          <button class="round-btn" data-act="settings" aria-label="Ayarlar">${icon('gear')}</button>
+        </div>
+      </div>
+      <div class="tracker" data-act="quest" role="button" tabindex="0" data-ref="tracker">
+        <div class="tracker-ic">${icon('scroll')}</div>
+        <div class="tracker-body"><span data-ref="qTitle"></span><div class="bar thin"><i data-ref="qBar"></i></div></div>
+        <div class="tracker-claim" data-ref="qClaim">${icon('star', 'ic sm')}Ödülü al</div>
+      </div>
+      <nav class="dock" aria-label="Ana menü">
+        <button data-act="quests">${icon('calendar')}<span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
+        <button data-act="orders">${icon('orders')}<span>Siparişler</span><i class="badge" data-ref="bOrders"></i></button>
+        <button data-act="inventory">${icon('crate')}<span>Depo</span><i class="badge warn" data-ref="bInv"></i></button>
+        <button data-act="shop">${icon('shop')}<span>Mağaza</span></button>
+        <button data-act="stats">${icon('chart')}<span>İstatistik</span></button>
+      </nav>`;
+    root.appendChild(this.el);
+    onTapAction(this.el, (act, arg) => this.onAction?.(act, arg));
+    this.el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+      if (t && t.tagName !== 'BUTTON') { e.preventDefault(); this.onAction?.(t.dataset.act!); }
+    });
+  }
+
+  private ref(r: string) { return q(this.el, `[data-ref="${r}"]`); }
+
+  update(dt: number) {
+    const g = this.game, s = g.state;
+    // count-up animation for gold
+    const diff = s.gold - this.goldShown;
+    this.goldShown = Math.abs(diff) < 1 || Math.abs(diff) > s.gold * 0.5 ? s.gold : this.goldShown + diff * Math.min(1, dt * 8);
+    setText(this.ref('gold'), fmt(this.goldShown));
+    setText(this.ref('income'), fmtRate(g.incomePerSecond()));
+    setText(this.ref('gems'), fmt(s.gems));
+    setText(this.ref('lvl'), String(s.level));
+    this.ref('ring').style.setProperty('--p', `${Math.min(100, (s.xp / xpForLevel(s.level)) * 100).toFixed(1)}%`);
+
+    const boosting = g.now() < s.boosts.profitUntil;
+    toggle(this.ref('boost'), 'show', boosting);
+    if (boosting) setText(this.ref('boostText'), `×${s.boosts.profitMult} · ${fmtTime((s.boosts.profitUntil - g.now()) / 1000)}`);
+
+    const mq = currentMainQuest(s);
+    const tr = this.ref('tracker');
+    toggle(tr, 'hidden', !mq);
+    if (mq) {
+      const p = mainQuestProgress(s)!;
+      setText(this.ref('qTitle'), `${s.quests.mainIndex + 1}/${MAIN_QUESTS.length} · ${mq.title}`);
+      this.ref('qBar').style.width = `${((p.value / p.target) * 100).toFixed(1)}%`;
+      toggle(tr, 'done', p.done);
+    }
+
+    const dailies = s.quests.daily.list.filter((d) => !d.claimed && dailyProgress(s, d) >= d.amount).length;
+    const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
+    this.badge('bQuests', dailies + ach);
+    this.badge('bOrders', s.orders.list.filter((o) => s.inventory[o.product] >= o.amount).length);
+    void CONFIG;
+  }
+
+  private badge(r: string, n: number) {
+    const el = this.ref(r);
+    setHTML(el, n > 0 ? String(n) : '');
+    toggle(el, 'show', n > 0);
+  }
+
+  setStorageWarning(on: boolean) {
+    const el = this.ref('bInv');
+    setHTML(el, on ? '!' : '');
+    toggle(el, 'show', on);
+  }
+}

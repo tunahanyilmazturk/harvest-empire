@@ -1,0 +1,59 @@
+/** Minimal DOM helpers – keeps UI code declarative without a framework. */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html) el.innerHTML = html;
+  return el;
+}
+
+export function q<T extends HTMLElement = HTMLElement>(root: ParentNode, sel: string): T {
+  const el = root.querySelector(sel);
+  if (!el) throw new Error(`UI element not found: ${sel}`);
+  return el as T;
+}
+
+/** Sets text only when it changed (avoids layout thrash in per-frame updates). */
+export function setText(el: Element, text: string) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+export function setHTML(el: Element, html: string) {
+  if ((el as any)._html !== html) {
+    el.innerHTML = html;
+    (el as any)._html = html;
+  }
+}
+
+export function toggle(el: Element, cls: string, on: boolean) {
+  if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
+}
+
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+/**
+ * Tap-action delegation. Resolves the `[data-act]` element under the finger on
+ * pointerup, so taps still register if a live-updating list re-rendered the
+ * button between pointerdown and pointerup. Scroll gestures are ignored.
+ */
+export function onTapAction(root: HTMLElement, handler: (act: string, arg: string | undefined, el: HTMLElement) => void) {
+  let sx = 0, sy = 0, down = false;
+  root.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; down = true; });
+  root.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    down = false;
+    if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    const btn = target?.closest<HTMLElement>('[data-act]');
+    if (!btn || !root.contains(btn) || btn.hasAttribute('disabled')) return;
+    handler(btn.dataset.act!, btn.dataset.arg, btn);
+  });
+  // keyboard activation (Enter/Space on focused buttons)
+  root.addEventListener('click', (e) => {
+    if ((e as MouseEvent).detail !== 0) return; // pointer clicks handled above
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!btn || btn.hasAttribute('disabled')) return;
+    handler(btn.dataset.act!, btn.dataset.arg, btn);
+  });
+}

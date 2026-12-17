@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#6FBF4B" />
+    <meta name="description" content="Harvest Empire – küçük bir tarladan dünya çapında bir tarım imparatorluğuna uzanan 3D idle çiftlik tycoon oyunu." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Harvest Empire</title>
+    <meta name="claude:search" content="Harvest Empire, tarayıcıda oynanan 3D stilize bir idle çiftlik tycoon oyunu. Oyuncu buğday hasat eder, değirmen, fırın, ahır ve fabrikalar kurar, kamyonla ürünleri pazara taşıyıp satar, işçi alarak üretimi otomatikleştirir. Low-poly çizgi film görünümlü bir vadi, nehir ve kasaba içerir. Çiftlik simülasyonu, işletme yönetimi ve üretim zinciri türünde." />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="world" aria-label="3D çiftlik"></canvas>
+      <div id="ui"></div>
+      <div id="loader">
+        <div class="loader-card">
+          <div class="logo"><span class="logo-top">Harvest</span><span class="logo-bottom">Empire</span></div>
+          <div class="loader-bar"><i id="loader-fill"></i></div>
+          <p id="loader-text">Tohumlar ekiliyor…</p>
+        </div>
+      </div>
+      <noscript>Bu oyun JavaScript gerektirir.</noscript>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
