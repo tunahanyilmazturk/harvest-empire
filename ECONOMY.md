@@ -63,9 +63,22 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
-- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 48 Tn (v0.1'de 1,5 Tn — sebze zinciri Aşama 4'ü canlandırdı)
+- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 159 Tn (v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: liman ve ihracatla; bot limanı ≈ 82. seviyeye çıkarıyor)
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Liman ve ihracat (v0.3)
+| Bina | İnşa | Gel. tabanı | Büyüme | Kapasite | Sefer | İşçi | Yönetici (sv) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Liman (A4, Nakliye gerekir) | 120Mr | 3Mn | 1,18 | 150 +60/sv | 40 sn | 200Mr (Kaptan) | 8Tn (25), fiyat ×1,25 |
+
+- **İhracat fiyatı:** `satışFiyatı × talep(ürün, zaman) × limanÇarpanı`
+- **Talep:** 1800 sn'lik pencerelerde hash ile `0,15 + 0,95·h` aralığında ×1,15–×2,1; son %25'te bir sonraki pencereye doğrusal geçiş. Ülke de aynı hash ile seçilir.
+- **Liman çarpanı:** `(1 + 0,01·(L−1)) × yönetici`. İlk sürümde +%2/sv idi; 8 saatlik tempo testinde 258 Tn üretip pazarı gereksiz kıldığı için +%1'e indirildi.
+- **Kilometre taşları:** 10: hız ×1,5 (görünüm 1) · 25: kapasite ×2 (görünüm 2) · 50: hız ×1,5 + kapasite ×2 (görünüm 3) · 100: ×3 · 150/200: ×2.
+- **Gemi kapasitesi:** `(150 + 60·(L−1)) × kTaşı × Büyük Kasalar (+%50/sv)`.
+- **Kaptan:** hazır yük ≥ kapasitenin %60'ı veya 8 sn bekleme → yola çıkar.
+- Pazardaki satış fiyatına göre ihracat ortalama ≈ ×1,6–×2,6 öder ama yalnızca "İhraç" işaretli ürünler için ve gemi kapasitesiyle sınırlıdır; kamyon/pazar hâlâ ana kanal olarak kalır.
 
 ## Miras Mağazası
 | Geliştirme | Etki | Seviye maliyetleri (Altın Başak) |

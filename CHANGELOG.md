@@ -2,6 +2,24 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.3.0] – 2026-12-17
+### Eklendi
+- **Liman ve ihracat (Aşama 4):** Yeni bina Liman (120Mr, Nakliye gerektirir) ve ikinci satış kanalı. Depoda yeni **"İhraç"** satış modu: bu ürünleri kamyon değil, limandaki kargo gemisi taşır (işleyen binaların yedeği korunur).
+- **Ülke talepleri:** 8 ülke (Almanya, Japonya, Brezilya, Kanada, Mısır, Norveç, Hindistan, Avustralya). Her ürün için 30 dakikalık pencerelerde deterministik talep (×1,15–×2,1), pencerenin son %25'inde yumuşak geçiş. Gemi en yüksek ihracat fiyatlı ürünleri önce yükler; fiyat yükleme anında sabitlenir.
+- **İhracat panosu** (liman paneli): ürün başına ülke bayrağı, talep, 5 dk sonrası için ▲/▼ eğilim, ihracat ve pazar fiyatı karşılaştırması; "Gemiyi yola çıkar" ve "İhraç edilecek ürünleri seç" düğmeleri.
+- **Kaptan (işçi)** gemiyi otomatik gönderir (kapasitenin %60'ı dolunca ya da 8 sn bekleyince); **İhracat Müdürü** ihracat fiyatı ×1,25.
+- 3D: 4 görsel kademeli prosedürel liman (rıhtım, iskele, konteyner yığınları, döner vinç → portal vinç, liman ofisi ve bayrak, deniz feneri, liman işçisi) ve nehirden açılan kargo gemisi (dolan konteynerler, ambar kapakları, bacadan duman, ülke bayrağı, dalgada sallanma). Gemi üstünde bayrak + yük değeri etiketi, satışta uçan altın, gemi düdüğü sesi.
+- 2 hikâye görevi (Liman, 10 sefer; toplam 31), "Kaptan" başarımı (10/100/1000 sefer).
+- Testler: talep determinizmi ve sınırları, kamyon/gemi ayrımı ve sabitlenen fiyat, yedek koruma, çevrimdışı kaptan otomasyonu, kayıt göçü v3→v4 (toplam 23); tarayıcı testine liman paneli → İhraç modu → gemi gönderme adımı.
+
+### Değişti
+- Kayıt sürümü 4: `ship` durumu ve `export` satış modu; araya eklenen 2 görev için `mainIndex` göçü.
+- Miras Mağazası'ndaki **Büyük Kasalar** gemi kapasitesini de artırır.
+- Tempo: 8 saatte tur kazancı ≈ 159 Tn (v0.2: 48 Tn); aşama süreleri değişmedi.
+
+### Düzeltildi
+- İhracat panosu talep geçişi sırasında "0sn sonra" yerine "talepler şu an değişiyor" yazar.
+
 ## [0.2.0] – 2026-12-17
 ### Eklendi
 - **Sebze → konserve zinciri (Aşama 4):** Sera (domates) ve Konserve Fabrikası (konserve), yeni ürünler Domates (90B) ve Konserve (650B); 4 görsel kademeli prosedürel modeller (cam seralar, olgunlaşan domatesler, açılan çatı havalandırması, yağmur tankı; tuğla fabrika, buharlı baca, kazanlar, kutu bandı, dolan paletler, forklift). Yeni yollar, ikonlar, 3 hikâye görevi (toplam 29), "Kiler Dolu" başarımı.

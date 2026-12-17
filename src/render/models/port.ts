@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+import { box, cone, cyl, gableRoof, group, panel, roundSphere } from '../geom';
+import { PAL, mat } from '../materials';
+import { makeWorker, patrol } from './characters';
+import { smokePuffs } from './farmCore';
+import type { ModelFactory } from './types';
+
+/**
+ * Export port on the river bank. Local +X points at the water: the quay wall
+ * stands at x = 5 and the wooden pier reaches to x ≈ 9.5 where the cargo ship
+ * moors. Tiers add a gantry crane, more container stacks and a lighthouse.
+ */
+const CONTAINER_COLORS = [0xd2483a, 0x3f7fb8, 0xf2b630, 0x4f9a35, 0xe0803a, 0x7f8891];
+
+export const port: ModelFactory = (tier) => {
+  const g = new THREE.Group();
+  // ground slab + quay wall dropping into the river
+  const slab = box(11, 0.25, 11, PAL.stone, -0.5, 0, 0);
+  slab.castShadow = false;
+  g.add(slab);
+  g.add(box(0.6, 2, 11, PAL.stoneDark, 4.8, -1.75, 0));
+  for (let z = -4.5; z <= 4.5; z += 1.5) g.add(cyl(0.14, 0.18, 0.4, PAL.black, 4.3, 0.25, z, 8));
+  // pier with piles
+  g.add(box(4.6, 0.2, 2.2, PAL.plank, 7.3, 0.15, 0));
+  for (let x = 5.6; x <= 9.4; x += 1.25) for (const z of [-0.95, 0.95]) g.add(cyl(0.15, 0.15, 2, PAL.woodDark, x, -1.7, z, 6));
+  for (const x of [6.5, 9.2]) g.add(cyl(0.12, 0.15, 0.35, PAL.black, x, 0.35, 0.85, 8));
+
+  // warehouse shed
+  g.add(box(4.2, 2.6, 4, 0x6f8aa6, -3.4, 0.25, -2.8));
+  g.add(gableRoof(4.2, 1.1, 4, PAL.roofGray, -3.4, 2.85, -2.8, 0.2));
+  g.add(panel(2, 2, PAL.metalDark, -3.4, 0.25, -0.78));
+  for (const x of [-4.8, -2]) g.add(panel(0.7, 0.6, PAL.glass, x, 1.6, -0.78));
+
+  // container stacks (grow with tier)
+  const stacks = [3, 5, 7, 9][tier];
+  for (let i = 0; i < stacks; i++) {
+    const col = i % 3, row = Math.floor(i / 3);
+    const h = 1 + ((i * 7) % 3);
+    for (let k = 0; k < h; k++) g.add(box(2.2, 0.9, 1, CONTAINER_COLORS[(i * 2 + k) % CONTAINER_COLORS.length], -4 + col * 2.4, 0.25 + k * 0.92, 1.2 + row * 1.15));
+  }
+
+  // crane: a jib crane at first, a moving gantry crane from tier 1
+  let trolley: THREE.Group | undefined;
+  let hook: THREE.Mesh | undefined;
+  let jib: THREE.Group | undefined;
+  if (tier === 0) {
+    jib = new THREE.Group();
+    jib.add(box(0.3, 0.3, 4, PAL.yellow, 0, 0, 1.6), box(0.08, 1.6, 0.08, PAL.black, 0, -1.6, 3.4));
+    jib.position.set(0, 4.6, 0);
+    const post = group(cyl(0.25, 0.32, 4.6, PAL.yellow, 0, 0, 0, 8), box(0.8, 0.6, 0.8, PAL.metalDark, 0, 4.5, 0), jib);
+    post.position.set(3.6, 0.25, 2.6);
+    g.add(post);
+  } else {
+    const gz = -2.6;
+    // land legs stand on the quay, water legs go down to the river bed
+    for (const dz of [-0.9, 0.9]) g.add(box(0.28, 5.9, 0.28, PAL.orange, 2.6, 0.25, gz + dz), box(0.28, 7.75, 0.28, PAL.orange, 8.6, -1.6, gz + dz));
+    g.add(box(8, 0.5, 2.1, PAL.orange, 5.6, 6.1, gz), box(1.4, 1, 1.4, PAL.white, 3.3, 6.6, gz));
+    trolley = group(box(1, 0.4, 1.2, PAL.metalDark, 0, 0, 0));
+    hook = box(0.06, 2.4, 0.06, PAL.black, 0, -2.4, 0);
+    trolley.add(hook, box(1.4, 0.7, 0.8, CONTAINER_COLORS[1], 0, -3.1, 0));
+    trolley.position.set(5, 5.9, gz);
+    g.add(trolley);
+  }
+  // lighthouse at the end of the quay
+  let lamp: THREE.Mesh | undefined;
+  if (tier >= 3) {
+    const lh = new THREE.Group();
+    for (let k = 0; k < 4; k++) lh.add(cyl(0.75 - k * 0.08, 0.8 - k * 0.08, 1.2, k % 2 ? PAL.red : PAL.white, 0, k * 1.2, 0, 12));
+    lh.add(cyl(0.6, 0.6, 0.2, PAL.black, 0, 4.8, 0, 12));
+    lamp = roundSphere(0.45, mat(PAL.yellow, { emissive: 0x806010 }), 0, 5.35, 0, 10);
+    lh.add(lamp, cone(0.65, 0.6, PAL.red, 0, 5.8, 0, 12));
+    lh.position.set(3.9, 0.25, 4.6);
+    g.add(lh);
+  }
+  // harbour office with a flag (tier 2+)
+  if (tier >= 2) {
+    g.add(box(2.2, 2, 2, PAL.cream, -0.2, 0.25, -4), gableRoof(2.2, 0.8, 2, PAL.roofBlue, -0.2, 2.25, -4, 0.15));
+    g.add(panel(0.6, 0.6, PAL.glass, -0.6, 1.2, -2.98), panel(0.6, 0.6, PAL.glass, 0.4, 1.2, -2.98));
+    g.add(cyl(0.05, 0.05, 4, PAL.white, 1.3, 0.25, -4.6, 6), box(0.9, 0.55, 0.04, PAL.red, 1.75, 3.6, -4.6));
+  }
+  // dock worker walks the quay
+  const worker = makeWorker(0x3f7fb8, PAL.orange, 'cap');
+  g.add(worker);
+  const walk = patrol(worker, [new THREE.Vector3(3.6, 0.25, -3.5), new THREE.Vector3(3.6, 0.25, 3.5), new THREE.Vector3(7.5, 0.25, 0)], 1.2, 2);
+
+  return {
+    group: g, anchorY: 7.5,
+    update(t, dt, info) {
+      const loading = info.status === 'idle';
+      if (trolley && hook) {
+        // shuttle containers between quay and ship while the ship is moored
+        const k = loading ? (Math.sin(t * 0.6) + 1) / 2 : 0.15;
+        trolley.position.x += (3.4 + k * 4.8 - trolley.position.x) * Math.min(1, dt * 3);
+        const lift = loading ? Math.abs(Math.sin(t * 1.2)) : 0;
+        trolley.children[2].position.y = -3.1 + lift * 1.6;
+        hook.scale.y = 1 - lift * 0.6;
+        hook.position.y = -2.4 + lift * 0.8;
+      }
+      if (jib) jib.rotation.y = loading ? Math.sin(t * 0.5) * 0.9 : jib.rotation.y * 0.98;
+      if (lamp) lamp.rotation.y = t * 2;
+      worker.visible = info.worker || loading;
+      walk(t, dt, true);
+    },
+  };
+};
+
+/** Cargo ship. `setLoad(0..1)` shows containers, `setFlag(colors)` paints the stern flag. */
+export function makeShip(tier: number) {
+  const g = new THREE.Group();
+  const L = [6, 7, 8.5, 10][tier], W = [2.2, 2.4, 2.6, 2.9][tier];
+  // hull: red underside, navy topsides, pointed bow along +Z
+  g.add(box(W, 0.6, L, PAL.redDark, 0, -0.5, 0), box(W + 0.05, 0.75, L, 0x24476b, 0, 0.1, 0));
+  const bow = box(W * 0.72, 1.35, W * 0.72, 0x24476b, 0, -0.5, L / 2);
+  bow.rotation.y = Math.PI / 4;
+  bow.scale.set(1, 1, 1.4);
+  g.add(bow);
+  g.add(box(W - 0.2, 0.08, L - 0.3, PAL.stone, 0, 0.85, 0));
+  // hatch covers so an empty deck still reads as a cargo ship
+  for (let z = -L / 2 + 2.4; z < L / 2 - 1.2; z += 1.15) g.add(box(W - 0.6, 0.1, 0.95, 0x5d6168, 0, 0.88, z + 0.5));
+  g.add(box(0.12, 0.25, L - 1, PAL.white, W / 2 - 0.06, 0.85, 0.3), box(0.12, 0.25, L - 1, PAL.white, -W / 2 + 0.06, 0.85, 0.3));
+  // bridge at the stern
+  const bz = -L / 2 + 1;
+  g.add(box(W - 0.4, 1.4, 1.4, PAL.white, 0, 0.85, bz), box(W - 0.2, 0.15, 1.6, PAL.white, 0, 2.25, bz));
+  for (const x of [-W / 4, W / 4]) g.add(panel(0.45, 0.35, PAL.glass, x, 1.75, bz + 0.71));
+  g.add(cyl(0.22, 0.26, 1.1, PAL.red, 0, 2.4, bz - 0.3, 10), cyl(0.23, 0.23, 0.2, PAL.black, 0, 3.4, bz - 0.3, 10));
+  const smoke = smokePuffs(g, 0, 3.6, bz - 0.3, 3);
+  // flag
+  const flag = new THREE.Group();
+  const stripes = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.7), new THREE.MeshLambertMaterial({ color: 0xffffff })); m.position.set(0, 0.18 - i * 0.18, -0.35); flag.add(m); return m; });
+  flag.position.set(0, 3.4, -L / 2 + 0.1);
+  g.add(cyl(0.04, 0.04, 2.4, PAL.white, 0, 1.2, -L / 2 + 0.1, 6), flag);
+  // containers on deck
+  const containers: THREE.Mesh[] = [];
+  const rows = Math.floor((L - 2.6) / 1.15);
+  for (let layer = 0; layer < (tier >= 2 ? 2 : 1); layer++) for (let r = 0; r < rows; r++) for (const x of [-W / 4, W / 4]) {
+    const c = box(W / 2 - 0.15, 0.6, 1.05, CONTAINER_COLORS[(r * 3 + (x > 0 ? 1 : 0) + layer * 2) % CONTAINER_COLORS.length], x, 0.93 + layer * 0.62, bz + 1.3 + r * 1.15);
+    g.add(c);
+    containers.push(c);
+  }
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  return {
+    group: g,
+    /** Square-root scale: even a small load shows a few containers. */
+    setLoad(f: number) { const k = f > 0 ? Math.sqrt(f) : 0; containers.forEach((c, i) => (c.visible = (i + 0.5) / containers.length <= k)); },
+    setFlag(colors: string[]) { stripes.forEach((m, i) => (m.material as THREE.MeshLambertMaterial).color.set(colors[i] ?? colors[0])); },
+    update(t: number, moving: boolean) { smoke(t, moving); },
+    length: L,
+  };
+}

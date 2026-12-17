@@ -3,14 +3,19 @@
 ## v0.1 ✅
 3D vadi, 12 bina, 3 zincir (ekmek, süt/peynir, meyve suyu), 5 aşama, işçi/yönetici, kilometre taşları ve görsel kademeler, kamyon lojistiği, satış modları, siparişler, ana/günlük görevler, başarımlar, elmas mağazası, miras (prestij), çevrimdışı kazanç, sürümlü kayıt, kalite ayarları, prosedürel ses.
 
-## v0.2 (bu sürüm) ✅
+## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
+
+## v0.3 (bu sürüm) ✅
+Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik talep, ihracat panosu, kaptan/ihracat müdürü, gemi düdüğü.
 
 ## Kısa vade (v0.3)
 - [x] Sebze → konserve zinciri (sera + konserve fabrikası) – Aşama 4'e alındı (Aşama 4'te yeni içerik yoktu)
 - [ ] Şeker pancarı → şeker → tatlı zinciri – Aşama 4
 - [ ] Koyun → yün → tekstil zinciri – Aşama 4
-- [ ] Liman ve uluslararası ihracat (ikinci pazar, gemi animasyonu, ülke bazlı fiyat dalgalanmaları) – Aşama 5
+- [x] Liman ve uluslararası ihracat (ikinci pazar, gemi animasyonu, ülke bazlı fiyat dalgalanmaları) – Aşama 4'e alındı (Aşama 5'e erişim prestij gerektirdiği için)
+- [ ] İhracat sözleşmeleri: belirli ülkeye süreli büyük teslimat, elmas ödüllü
+- [ ] İkinci gemi / uçak kargo
 - [x] Miras mağazası: başaklarla kalıcı yükseltmeler (başlangıç altını, otomatik işçi, depo, kamyon, sipariş, çevrimdışı)
 - [ ] Birden fazla kamyon / lojistik hatları; ikinci tarla gibi aynı binadan çoklu örnek
 - [x] Hava durumu ve gün-gece döngüsü (görsel) · [ ] küçük üretim etkileri (çevrimdışı simülasyonla deterministik olacak şekilde tasarlanmalı)

@@ -21,4 +21,9 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 25) d.quests.mainIndex += 3;
     return d;
   },
+  /** v0.3 inserted "build the port" and "10 voyages" before "reach stage 5" (index 28). */
+  3: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 28) d.quests.mainIndex += 2;
+    return d;
+  },
 };

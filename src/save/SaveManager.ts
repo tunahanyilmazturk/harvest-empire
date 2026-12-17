@@ -124,7 +124,7 @@ export function normalize(data: any): GameState {
     const sm = data.sell[p.id];
     if (sm === true) data.sell[p.id] = 'all';
     else if (sm === false) data.sell[p.id] = 'none';
-    else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none') data.sell[p.id] = p.defaultSell;
+    else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none' && sm !== 'export') data.sell[p.id] = p.defaultSell;
   }
   if (!isFinite(data.gold)) data.gold = 0;
   return data as GameState;

@@ -76,6 +76,37 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('legacy perk:', JSON.stringify(perk));
   if (perk.perks.lg_start_gold !== 1 || perk.spent !== 3) errors.push('legacy perk purchase failed');
   await page.screenshot({ path: out + 'legacy-shop.png' });
+  await page.locator('.modal [data-act="close"]').click();
+  await page.waitForTimeout(300);
+  // 8) Port & export: build the port, mark canned goods for export via the port panel → inventory, send the ship
+  await page.evaluate(() => {
+    const g = window.__game; const s = g.state;
+    s.gold = 1e15; s.run.earned = 6e11; s.stage = 4;
+    for (const id of Object.keys(s.buildings)) { if (!s.buildings[id].built) g.build(id); }
+    s.inventory.canned = 500;
+    g.bus.emit('reset', {});
+    window.__scene.controller.flyTo(24, 37, 30);
+  });
+  await page.waitForTimeout(1500);
+  const pp = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
+  await page.mouse.click(pp.x, pp.y);
+  await page.waitForTimeout(800);
+  console.log('port panel:', await page.locator('.sheet.open h2').textContent());
+  await page.locator('.sheet [data-act="inventory"]').click();
+  await page.waitForTimeout(500);
+  await page.locator('[data-act="sell"][data-arg="canned:export"]').click();
+  await page.waitForTimeout(300);
+  const mode = await page.evaluate(() => window.__game.state.sell.canned);
+  await page.locator('.modal [data-act="close"]').click();
+  await page.waitForTimeout(300);
+  await page.mouse.click(pp.x, pp.y);
+  await page.waitForTimeout(800);
+  await page.locator('.sheet [data-act="export"]').click();
+  await page.waitForTimeout(500);
+  const ship = await page.evaluate(() => { const s = window.__game.state.ship; return { phase: s.phase, cargo: s.cargo, value: s.cargoValue, country: s.country }; });
+  console.log('export mode:', mode, 'ship:', JSON.stringify(ship));
+  if (mode !== 'export' || ship.phase !== 'out' || !(ship.value > 0)) errors.push('port export flow failed');
+  await page.screenshot({ path: out + 'port-panel.png' });
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close();
 })();

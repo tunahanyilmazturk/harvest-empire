@@ -1,4 +1,4 @@
-import { BUILDING_MAP } from '../data';
+import { BUILDING_MAP, COUNTRY_MAP } from '../data';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import type { AudioManager, Sfx } from '../audio/AudioManager';
@@ -37,15 +37,20 @@ export class UI {
     this.overlay.onAction = (id, kind) => {
       if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect'); }
       if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
+      if (kind === 'export') { const r = game.dispatchShip(); if (r.ok) this.sfx('horn'); else game.toast(r.reason!, 'warn'); }
     };
     this.panel.onClose = () => scene.select(null);
     this.panel.onSfx = (n) => this.sfx(n);
     this.panel.onOpenPrestige = () => this.modals.open('prestige');
+    this.panel.onOpenInventory = () => this.modals.open('inventory');
     this.hud.onAction = (act) => this.hudAction(act);
 
     const bus = game.bus;
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
     bus.on('sold', () => this.sfx('coin'));
+    bus.on('shipDepart', () => this.sfx('horn'));
+    // automated voyages (captain hired) stay quiet apart from the coin sound
+    bus.on('shipSold', ({ revenue, country }) => { this.sfx('coin'); if (!game.state.buildings.port.worker) this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ihracatı tamamlandı · +${fmt(revenue)} altın`, 'good', 'ship'); });
     bus.on('levelUp', ({ level, gems }) => { this.sfx('levelUp'); this.toasts.show(`Seviye ${level}! +${gems} elmas`, 'good', 'star'); });
     bus.on('questReady', () => this.sfx('reward'));
     bus.on('rewardClaimed', ({ gold, gems }) => this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));

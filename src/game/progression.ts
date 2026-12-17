@@ -11,6 +11,7 @@ export function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undef
   switch (goal.type) {
     case 'taps': return 'taps';
     case 'trips': return 'trips';
+    case 'voyages': return 'voyages';
     case 'upgrades': return 'upgrades';
     case 'orders': return 'orders';
     case 'earn': return 'totalEarned';

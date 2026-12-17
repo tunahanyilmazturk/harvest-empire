@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
-import { truckTripTime } from '../game/economy';
+import { shipCapacity, shipTripTime, truckTripTime } from '../game/economy';
 import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
 import { HIT_MATERIAL } from './materials';
-import { MODEL_FACTORIES, constructionSite, makeTruck, type BuildingModel, type ViewInfo } from './models';
+import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
-import { TRUCK_ROUTE, World } from './World';
+import { TRUCK_ROUTE, World, riverX } from './World';
 
 interface BuildingView {
   def: BuildingDef;
@@ -42,6 +42,10 @@ export class GameScene {
   private truck?: THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } };
   private truckTier = -1;
   private truckCurve: THREE.CatmullRomCurve3;
+  private ship?: ReturnType<typeof makeShip>;
+  private shipTier = -1;
+  private shipCurve: THREE.CatmullRomCurve3;
+  private shipFlag = '';
   private selectRing: THREE.Mesh;
   private time = 0;
   private stage = 0;
@@ -89,6 +93,12 @@ export class GameScene {
     this.scene.add(this.selectRing);
 
     this.truckCurve = new THREE.CatmullRomCurve3(TRUCK_ROUTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    // ship: from the port pier downstream (south) to the edge of the valley
+    const pd = BUILDING_MAP.port;
+    const pz = pd ? pd.position[1] : 37;
+    const shipPts = [new THREE.Vector3(pd ? pd.position[0] + 10.7 : 34.7, 0, pz)];
+    for (let z = pz + 8; z <= 118; z += 8) shipPts.push(new THREE.Vector3(riverX(z), 0, z));
+    this.shipCurve = new THREE.CatmullRomCurve3(shipPts, false, 'centripetal');
 
     this.controller = new CameraController(this.camera, canvas, { minX: -45, maxX: 62, minZ: -45, maxZ: 48 });
     for (const def of BUILDINGS) this.createView(def);
@@ -181,7 +191,7 @@ export class GameScene {
       this.syncAll();
       this.effects.confetti(this.views.get('farmhouse')!.root.position.clone().setY(4));
     });
-    bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.truckTier = -1; });
+    bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.truckTier = -1; this.shipTier = -1; });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -216,6 +226,10 @@ export class GameScene {
     return { x: (p.x * 0.5 + 0.5) * this.canvas.clientWidth, y: (-p.y * 0.5 + 0.5) * this.canvas.clientHeight, visible };
   }
 
+  shipWorldPos(): THREE.Vector3 | null {
+    return this.ship?.group.visible ? this.ship.group.position.clone().setY(4.2) : null;
+  }
+
   truckWorldPos(): THREE.Vector3 | null {
     return this.truck ? this.truck.position.clone().setY(3.2) : null;
   }
@@ -230,6 +244,45 @@ export class GameScene {
     // keep the farm framed on tall phone screens
     this.camera.fov = w / h < 0.8 ? 46 : 34;
     this.camera.updateProjectionMatrix();
+  }
+
+  private updateShip() {
+    const s = this.game.state;
+    const built = !!s.buildings.port?.built;
+    if (!built) { if (this.ship) this.ship.group.visible = false; return; }
+    const tier = buildingTier(s, 'port');
+    if (tier !== this.shipTier) {
+      if (this.ship) this.scene.remove(this.ship.group);
+      this.ship = makeShip(tier);
+      this.scene.add(this.ship.group);
+      this.shipTier = tier;
+      this.shipFlag = '';
+    }
+    const ship = this.ship!;
+    ship.group.visible = true;
+    const sh = s.ship;
+    const trip = shipTripTime(s);
+    let u = 0;
+    if (sh.phase === 'out') u = Math.min(1, sh.t / (trip / 2));
+    else if (sh.phase === 'back') u = Math.max(0, 1 - (sh.t - trip / 2) / (trip / 2));
+    const e = u * u * (3 - 2 * u);
+    const p = this.shipCurve.getPoint(e);
+    const ahead = this.shipCurve.getPoint(Math.min(1, e + 0.01));
+    const dir = ahead.sub(p);
+    if (sh.phase === 'back') dir.negate();
+    ship.group.position.set(p.x, -0.45 + Math.sin(this.time * 1.3) * 0.06, p.z);
+    if (dir.lengthSq() > 1e-8) ship.group.rotation.y = Math.atan2(dir.x, dir.z);
+    else ship.group.rotation.y = 0;
+    ship.group.rotation.z = Math.sin(this.time * 0.9) * 0.02;
+    // containers show the cargo while sailing out; at the pier they show what is waiting
+    const cap = shipCapacity(s);
+    let load = 0;
+    if (sh.phase === 'out') load = Math.min(1, Object.values(sh.cargo).reduce((a, n) => a + n, 0) / cap);
+    else if (sh.phase === 'idle') load = Math.min(1, Object.keys(s.inventory).reduce((a, k) => a + (s.sell[k] === 'export' ? s.inventory[k] : 0), 0) / cap);
+    ship.setLoad(load);
+    const flagKey = sh.country || 'tr';
+    if (flagKey !== this.shipFlag) { ship.setFlag(COUNTRY_MAP[flagKey]?.colors ?? ['#E30A17', '#FFFFFF', '#E30A17']); this.shipFlag = flagKey; }
+    ship.update(this.time, sh.phase !== 'idle');
   }
 
   private updateTruck(dt: number) {
@@ -313,6 +366,7 @@ export class GameScene {
     } else this.selectRing.visible = false;
 
     this.updateTruck(dt);
+    this.updateShip();
     this.world.update(this.time, dt);
     this.effects.update(dt);
     this.renderer.render(this.scene, this.camera);

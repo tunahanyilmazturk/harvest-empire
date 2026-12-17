@@ -1,7 +1,7 @@
 import { ACHIEVEMENTS, BUILDINGS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
-import { categoryCapacity, categoryUsed, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
+import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
 import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { escapeHtml, h, onTapAction, setHTML } from './dom';
@@ -207,6 +207,9 @@ export class Modals {
         title: 'Depo ve satış', icon: 'crate', tone: 'brown',
         body: () => {
           const s = S(), now = G().now();
+          const port = s.buildings.port?.built;
+          const modes: SellMode[] = port ? ['all', 'surplus', 'export', 'none'] : ['all', 'surplus', 'none'];
+          const label: Record<SellMode, string> = { all: 'Sat', surplus: 'Fazlası', export: 'İhraç', none: 'Tut' };
           const section = (cat: 'raw' | 'goods', name: string) => {
             const used = categoryUsed(s, cat), cap = categoryCapacity(s, cat);
             const prods = PRODUCTS.filter((p) => p.category === cat && (buildingProducing(p.id) && s.buildings[buildingProducing(p.id)!].built || s.inventory[p.id] > 0));
@@ -216,12 +219,12 @@ export class Modals {
                 const res = sellReserve(s, p.id);
                 return `<div class="inv-row">
                   <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
-                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet · ${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${mode === 'surplus' && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small></div>
-                  <div class="seg sm">${(['all', 'surplus', 'none'] as SellMode[]).map((m) => `<button data-act="sell" data-arg="${p.id}:${m}" class="${mode === m ? 'on' : ''}">${{ all: 'Sat', surplus: 'Fazlası', none: 'Tut' }[m]}</button>`).join('')}</div>
+                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet · ${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${port ? ` · ihracat ${fmt(exportPrice(s, p.id, now))}` : ''}${(mode === 'surplus' || mode === 'export') && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small></div>
+                  <div class="seg sm">${modes.map((m) => `<button data-act="sell" data-arg="${p.id}:${m}" class="${mode === m ? 'on' : ''}">${label[m]}</button>`).join('')}</div>
                 </div>`;
               }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
           };
-          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
+          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''}</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
         },
         act: (act, arg) => {
           if (act === 'sell') { const [p, m] = arg!.split(':'); G().setSell(p, m as SellMode); host.sfx('click'); }

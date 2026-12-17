@@ -1,17 +1,18 @@
-import { BUILDING_MAP, CONFIG, PRODUCT_MAP, STAGES } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRY_MAP, PRODUCT_MAP, STAGES } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import {
   categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
   prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, truckTripTime, upgradeCost,
+  exportCountry, exportDemand, exportPrice, exportWindowRemaining, exportableAmount, portPriceMult, shipCapacity, shipTripTime,
 } from '../game/economy';
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
-import { icon } from './icons';
+import { flagHtml, icon } from './icons';
 
-const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core' };
+const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export' };
 const STATUS_TEXT: Record<string, [string, string]> = {
   working: ['Çalışıyor', 'ok'], ready: ['Toplanmayı bekliyor', 'ready'], full: ['Depo dolu', 'warn'], noInput: ['Girdi bekleniyor', 'idle'],
   idle: ['Hazır', 'ok'], locked: ['Kilitli', 'idle'], buildable: ['İnşa edilebilir', 'ready'],
@@ -19,7 +20,7 @@ const STATUS_TEXT: Record<string, [string, string]> = {
 
 function buildingIcon(def: BuildingDef): string {
   if (def.recipe) return PRODUCT_MAP[def.recipe.outputs[0].product].icon;
-  return { storage: 'crate', logistics: 'truck', market: 'market', hq: 'home', producer: 'wheat' }[def.kind];
+  return { storage: 'crate', logistics: 'truck', market: 'market', hq: 'home', producer: 'wheat', port: 'ship' }[def.kind];
 }
 
 const perMin = (perSec: number) => `${fmt(perSec * 60)}/dk`;
@@ -36,6 +37,7 @@ export class BuildingPanel {
   onClose?: () => void;
   onSfx?: (name: 'upgrade' | 'build' | 'hire' | 'error' | 'collect' | 'truck' | 'click') => void;
   onOpenPrestige?: () => void;
+  onOpenInventory?: () => void;
 
   constructor(root: HTMLElement, private game: Game) {
     root.appendChild(this.el);
@@ -73,6 +75,8 @@ export class BuildingPanel {
       case 'manager': r = g.hire(id, 'manager'); if (r.ok) this.onSfx?.('hire'); break;
       case 'collect': r = g.collect(id); if (r.ok) this.onSfx?.('collect'); break;
       case 'ship': r = g.dispatchTruck(); if (r.ok) this.onSfx?.('truck'); break;
+      case 'export': r = g.dispatchShip(); if (r.ok) this.onSfx?.('truck'); break;
+      case 'inventory': this.onOpenInventory?.(); return;
       case 'prestige': this.onOpenPrestige?.(); return;
     }
     if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
@@ -105,6 +109,7 @@ export class BuildingPanel {
         <div class="info" data-ref="info"></div>
         ${def.kind === 'producer' ? `<button class="btn btn-gold wide" data-act="collect" data-ref="collect">${icon('wheat')}<span>Topla</span></button>` : ''}
         ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button>` : ''}
+        ${def.kind === 'port' ? `<button class="btn btn-gold wide" data-act="export" data-ref="ship">${icon('ship')}<span>Gemiyi yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>İhraç edilecek ürünleri seç</span></button>` : ''}
         <div class="milestone" data-ref="milestone"></div>
         <div class="upgrade-box">
           <div class="seg" role="group" aria-label="Satın alma miktarı">
@@ -224,6 +229,31 @@ export class BuildingPanel {
         ${s.truck.phase === 'out' ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}</b></div>` : ''}`;
       const sb = ref('ship')!;
       toggle(sb, 'hidden', b.worker || s.truck.phase !== 'idle');
+    } else if (def.kind === 'port') {
+      const p = buildingProgress(s, id);
+      bar.style.width = `${(p * 100).toFixed(1)}%`;
+      const now = g.now();
+      const dest = COUNTRY_MAP[s.ship.country];
+      setText(barText, s.ship.phase === 'idle' ? 'Limanda yükleniyor' : s.ship.phase === 'out' ? `${dest?.name ?? 'Yurt dışı'} yolunda` : 'Dönüyor');
+      const prods = Object.keys(PRODUCT_MAP).filter((pid) => (s.stats[`produced_${pid}`] ?? 0) > 0 || s.sell[pid] === 'export');
+      prods.sort((a, b2) => exportPrice(s, b2, now) - exportPrice(s, a, now));
+      const left = exportWindowRemaining(now);
+      const rows = prods.map((pid) => {
+        const pr = PRODUCT_MAP[pid];
+        const d = exportDemand(pid, now), soon = exportDemand(pid, now + 5 * 60_000);
+        const c = exportCountry(pid, now);
+        const tr = soon > d * 1.01 ? `<span class="trend-up">▲</span>` : soon < d * 0.99 ? `<span class="trend-down">▼</span>` : '';
+        const on = s.sell[pid] === 'export';
+        return `<div class="ex-row ${on ? '' : 'off'}">${icon(pr.icon, 'ic lg')}<div><b>${pr.name}</b><small>${flagHtml(c)}${c.name} · talep ×${d.toFixed(2)} ${tr}${on ? ` · ${fmt(exportableAmount(s, pid))} hazır` : ' · ihraç seçili değil'}</small></div><div class="ex-price">${icon('coin', 'ic sm')}${fmt(exportPrice(s, pid, now))}<small>pazar ${fmt(sellPrice(s, pid, now))}</small></div></div>`;
+      }).join('');
+      info = `<div class="kv"><span>Gemi kapasitesi</span><b>${fmt(shipCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${shipTripTime(s).toFixed(0)}sn</b></div>
+        <div class="kv"><span>İhracat fiyat bonusu</span><b>×${portPriceMult(s).toFixed(2)}</b></div>
+        ${s.ship.phase === 'out' ? `<div class="kv"><span>Yük değeri (sabitlendi)</span><b>${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}</b></div>` : ''}
+        <h3 class="sub">${icon('globe', 'ic sm')}İhracat panosu <small>· ${left > 0 ? `talepler ${fmtTime(Math.ceil(left))} sonra değişmeye başlar` : 'talepler şu an değişiyor'}</small></h3>
+        <div class="export-board">${rows || '<small class="hint">Henüz ürün yok.</small>'}</div>
+        <p class="hint">Fiyat, yükleme anında sabitlenir. Gemi önce en yüksek ihracat fiyatlı ürünleri yükler; işleyen binaların ihtiyacı kadar yedek bırakılır.</p>`;
+      const sb = ref('ship')!;
+      toggle(sb, 'hidden', b.worker || s.ship.phase !== 'idle');
     } else if (def.kind === 'market') {
       bar.style.width = '100%';
       setText(barText, `Fiyat ×${marketMult(s).toFixed(2)}`);
@@ -237,7 +267,7 @@ export class BuildingPanel {
     if (nm) {
       const prev = prevMilestoneLevel(def, b.level);
       const pct = ((b.level - prev) / (nm.level - prev)) * 100;
-      const parts = [nm.speedMult ? `Hız ×${nm.speedMult}` : '', nm.outputMult ? (def.kind === 'storage' || def.kind === 'logistics' ? `Kapasite ×${nm.outputMult}` : def.kind === 'market' ? `Fiyat ×${nm.outputMult}` : `Üretim ×${nm.outputMult}`) : '', nm.tier !== undefined ? 'Yeni görünüm' : ''].filter(Boolean).join(' + ');
+      const parts = [nm.speedMult ? `Hız ×${nm.speedMult}` : '', nm.outputMult ? (def.kind === 'storage' || def.kind === 'logistics' || def.kind === 'port' ? `Kapasite ×${nm.outputMult}` : def.kind === 'market' ? `Fiyat ×${nm.outputMult}` : `Üretim ×${nm.outputMult}`) : '', nm.tier !== undefined ? 'Yeni görünüm' : ''].filter(Boolean).join(' + ');
       setHTML(ref('milestone')!, `<div class="ms-top"><span>${icon('star', 'ic sm')}Seviye ${nm.level}: <b>${parts}</b></span><span>${b.level}/${nm.level}</span></div><div class="bar thin"><i style="width:${pct.toFixed(1)}%"></i></div>`);
     } else setHTML(ref('milestone')!, '');
 
@@ -276,6 +306,7 @@ export class BuildingPanel {
       case 'producer': return `${perMin(outputRateAt(s, def.id, from))} → ${perMin(outputRateAt(s, def.id, to))}`;
       case 'storage': return `Kapasite ${fmt(storageCapacityOf(s, def.id, from))} → ${fmt(storageCapacityOf(s, def.id, to))}`;
       case 'logistics': return `Kapasite ${fmt(truckCapacity(s, from))} → ${fmt(truckCapacity(s, to))}`;
+      case 'port': return `Kapasite ${fmt(shipCapacity(s, from))} → ${fmt(shipCapacity(s, to))} · fiyat ×${portPriceMult(s, from).toFixed(2)} → ×${portPriceMult(s, to).toFixed(2)}`;
       case 'market': return `Fiyat ×${marketMult(s, from).toFixed(2)} → ×${marketMult(s, to).toFixed(2)}`;
       default: return '';
     }

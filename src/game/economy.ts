@@ -1,5 +1,5 @@
-import { BUILDING_MAP, CONFIG, LEGACY_PERKS, PRODUCT_MAP, STAGES } from '../data';
-import type { BuildingDef, LegacyEffect, Milestone, ProductCategory } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRIES, LEGACY_PERKS, PRODUCT_MAP, STAGES } from '../data';
+import type { BuildingDef, CountryDef, LegacyEffect, Milestone, ProductCategory } from '../data';
 import type { GameState } from './state';
 
 /** Pure balancing formulas. No side effects – safe to call from UI and tests. */
@@ -207,6 +207,87 @@ export function sellableAmount(state: GameState, productId: string): number {
 
 export function sellPrice(state: GameState, productId: string, now: number): number {
   return PRODUCT_MAP[productId].basePrice * marketMult(state) * globalProfitMult(state, now);
+}
+
+// ---- Export port --------------------------------------------------------------
+
+/** Deterministic 0..1 hash of a string (FNV-1a + avalanche). */
+function hash01(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+function demandWindow(now: number): { w: number; f: number } {
+  const x = now / 1000 / CONFIG.export.demandWindowSeconds;
+  const w = Math.floor(x);
+  return { w, f: x - w };
+}
+
+function windowDemand(productId: string, w: number): number {
+  const { demandMin, demandMax } = CONFIG.export;
+  return demandMin + (demandMax - demandMin) * hash01(`${productId}:${w}`);
+}
+
+/**
+ * Export demand multiplier for a product at a wall-clock moment. Constant for
+ * most of each window, then blends smoothly into the next window's value.
+ * Pure function of time → identical live, offline and in tests.
+ */
+export function exportDemand(productId: string, now: number): number {
+  const { w, f } = demandWindow(now);
+  const b = CONFIG.export.blendFraction;
+  const a = windowDemand(productId, w);
+  if (f < 1 - b) return a;
+  const k = (f - (1 - b)) / b;
+  return a + (windowDemand(productId, w + 1) - a) * k * k * (3 - 2 * k);
+}
+
+/** Country currently paying the most for this product (flavour + ship flag). */
+export function exportCountry(productId: string, now: number): CountryDef {
+  const { w, f } = demandWindow(now);
+  const ww = f >= 1 - CONFIG.export.blendFraction / 2 ? w + 1 : w;
+  return COUNTRIES[Math.floor(hash01(`${productId}#${ww}`) * COUNTRIES.length)];
+}
+
+/** Seconds until the current demand window starts blending into the next. */
+export function exportWindowRemaining(now: number): number {
+  const { f } = demandWindow(now);
+  return Math.max(0, (1 - CONFIG.export.blendFraction - f) * CONFIG.export.demandWindowSeconds);
+}
+
+/** Port export price multiplier (level bonus × milestones × manager). */
+export function portPriceMult(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.port;
+  const b = state.buildings.port;
+  if (!def?.port || !b) return 1;
+  const lv = level ?? Math.max(1, b.level);
+  return (1 + def.port.priceBonusPerLevel * (lv - 1)) * managerMult(def, b.manager, 'price');
+}
+
+export function exportPrice(state: GameState, productId: string, now: number): number {
+  return sellPrice(state, productId, now) * exportDemand(productId, now) * portPriceMult(state);
+}
+
+export function shipCapacity(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.port;
+  const lv = level ?? Math.max(1, state.buildings.port.level);
+  const P = def.port!;
+  return Math.floor((P.baseCapacity + P.perLevel * (lv - 1)) * milestoneMults(def, lv).output * legacyTruckMult(state));
+}
+
+export function shipTripTime(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.port;
+  const lv = level ?? Math.max(1, state.buildings.port.level);
+  return def.port!.tripTime / milestoneMults(def, lv).speed;
+}
+
+/** Units of a product the ship may take right now (export mode, keeps the reserve). */
+export function exportableAmount(state: GameState, productId: string): number {
+  if (state.sell[productId] !== 'export' || !state.buildings.port?.built) return 0;
+  const have = Math.floor(state.inventory[productId] ?? 0);
+  return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
 }
 
 // ---- Player progression -----------------------------------------------------

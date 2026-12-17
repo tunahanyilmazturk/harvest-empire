@@ -2,15 +2,17 @@ import type { ModelFactory } from './types';
 import { bakery, farmhouse, market, mill, silo, truckDepot, warehouse, wheatField } from './farmCore';
 import { cowBarn, creamery, juicer, orchard } from './farmExpansion';
 import { cannery, greenhouse } from './farmVeggie';
+import { port } from './port';
 
 /**
  * Registry: building data refers to models by key (BuildingDef.model).
  * Adding a new production chain = new data entry + new factory here.
  */
 export const MODEL_FACTORIES: Record<string, ModelFactory> = {
-  farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery,
+  farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port,
 };
 
 export { constructionSite } from './farmExpansion';
 export { makeTruck, makeWorker, makeCow } from './characters';
+export { makeShip } from './port';
 export type { BuildingModel, BuildingStatus, ViewInfo, ModelFactory } from './types';

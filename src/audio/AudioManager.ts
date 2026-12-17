@@ -3,7 +3,7 @@
  * there are no audio files to license. Unlocked on the first user gesture
  * (browser autoplay policy). Music is a slow generative pentatonic pad.
  */
-export type Sfx = 'click' | 'collect' | 'coin' | 'upgrade' | 'build' | 'hire' | 'levelUp' | 'error' | 'open' | 'close' | 'truck' | 'reward';
+export type Sfx = 'click' | 'collect' | 'coin' | 'upgrade' | 'build' | 'hire' | 'levelUp' | 'error' | 'open' | 'close' | 'truck' | 'reward' | 'horn';
 
 export class AudioManager {
   private ctx?: AudioContext;
@@ -136,6 +136,7 @@ export class AudioManager {
       case 'levelUp': [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.14, i * 0.09)); break;
       case 'reward': [784, 988, 1175].forEach((f, i) => this.tone(f, 0.2, 'sine', 0.14, i * 0.07)); this.tone(1568, 0.4, 'triangle', 0.08, 0.22); break;
       case 'error': this.tone(220, 0.15, 'square', 0.08, 0, 160); break;
+      case 'horn': this.tone(147, 0.9, 'sawtooth', 0.05, 0, 139); this.tone(220, 0.9, 'triangle', 0.05, 0, 208); break;
       case 'truck': this.tone(90, 0.5, 'sawtooth', 0.05, 0, 140); this.tone(660, 0.08, 'square', 0.04, 0.05); this.tone(660, 0.08, 'square', 0.04, 0.2); break;
     }
   }

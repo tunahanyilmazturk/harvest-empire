@@ -38,6 +38,16 @@ const MARKET_MILESTONES: Milestone[] = [
   { level: 100, outputMult: 2 },
 ];
 
+/** Port: outputMult = ship capacity, speedMult = voyage speed, priceMult = export price. */
+const PORT_MILESTONES: Milestone[] = [
+  { level: 10, speedMult: 1.5, tier: 1 },
+  { level: 25, outputMult: 2, tier: 2 },
+  { level: 50, speedMult: 1.5, outputMult: 2, tier: 3 },
+  { level: 100, outputMult: 3 },
+  { level: 150, outputMult: 2 },
+  { level: 200, outputMult: 2 },
+];
+
 export const BUILDINGS: BuildingDef[] = [
   {
     id: 'farmhouse', name: 'Çiftlik Evi', chain: 'core', kind: 'hq',
@@ -172,6 +182,16 @@ export const BUILDINGS: BuildingDef[] = [
     worker: { name: 'Yusuf', title: 'Hat Şefi', cost: 150_000_000_000, description: 'Kazanları ve kapak makinesini otomatik çalıştırır.' },
     manager: { name: 'Derya', title: 'Üretim Direktörü', cost: 6_000_000_000_000, levelRequired: 25, description: 'Yeni dolum hattıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
     milestones: PRODUCER_MILESTONES, model: 'cannery', position: [6, 28], rotation: -0.1, radius: 5.5,
+  },
+  {
+    id: 'port', name: 'Liman', chain: 'export', kind: 'port',
+    description: 'Kargo gemisi ürünleri yurt dışına taşır. İhracat fiyatları ülkelerin talebine göre dalgalanır, genelde pazardan çok daha yüksektir.',
+    stageRequired: 4, requires: ['truck_depot'], buildCost: 120_000_000_000,
+    upgrade: { baseCost: 3_000_000, growth: 1.18, maxLevel: 300 },
+    port: { baseCapacity: 150, perLevel: 60, tripTime: 40, priceBonusPerLevel: 0.01 },
+    worker: { name: 'Rıza', title: 'Kaptan', cost: 200_000_000_000, description: 'Ambar yeterince dolunca gemiyi kendiliğinden yola çıkarır.' },
+    manager: { name: 'Nil', title: 'İhracat Müdürü', cost: 8_000_000_000_000, levelRequired: 25, description: 'Uzun vadeli sözleşmelerle ihracat fiyatlarını artırır.', effect: { type: 'price', mult: 1.25 } },
+    milestones: PORT_MILESTONES, model: 'port', position: [24, 37], rotation: 0, radius: 6,
   },
 ];
 

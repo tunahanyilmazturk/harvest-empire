@@ -2,7 +2,10 @@ import { BUILDINGS, BUILDING_MAP, CONFIG, PRODUCT_MAP, STAGES } from '../data';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from './events';
 import type { GameState } from './state';
-import { batchesPerCycle, cycleTime, freeSpaceFor, sellableAmount, sellPrice, truckCapacity, truckTripTime, xpForLevel } from './economy';
+import {
+  batchesPerCycle, cycleTime, exportCountry, exportPrice, exportableAmount, freeSpaceFor, sellableAmount, sellPrice, shipCapacity, shipTripTime, truckCapacity,
+  truckTripTime, xpForLevel,
+} from './economy';
 
 /**
  * Deterministic production simulation. Advances every building, the truck and
@@ -215,6 +218,99 @@ function advanceTruck(ctx: SimContext, dt: number): void {
   }
 }
 
+/** Loads the ship with export-mode goods, best export price first. Value is locked now. */
+export function dispatchShip(ctx: SimContext): boolean {
+  const s = ctx.state;
+  const sh = s.ship;
+  if (sh.phase !== 'idle' || !s.buildings.port?.built) return false;
+  let cap = shipCapacity(s);
+  const candidates = Object.keys(s.inventory)
+    .filter((p) => exportableAmount(s, p) >= 1)
+    .sort((a, b) => exportPrice(s, b, ctx.now) - exportPrice(s, a, ctx.now));
+  if (candidates.length === 0) return false;
+  const cargo: Record<string, number> = {};
+  let value = 0;
+  for (const p of candidates) {
+    if (cap <= 0) break;
+    const take = Math.min(exportableAmount(s, p), cap);
+    if (take <= 0) continue;
+    s.inventory[p] -= take;
+    cargo[p] = take;
+    cap -= take;
+    value += take * exportPrice(s, p, ctx.now);
+  }
+  sh.cargo = cargo;
+  sh.cargoValue = value;
+  sh.country = exportCountry(candidates[0], ctx.now).id;
+  sh.phase = 'out';
+  sh.t = 0;
+  sh.waited = 0;
+  ctx.bus?.emit('shipDepart', { cargo, value, country: sh.country });
+  return true;
+}
+
+function sellShipCargo(ctx: SimContext): void {
+  const s = ctx.state;
+  const sh = s.ship;
+  let xp = 0;
+  for (const p in sh.cargo) {
+    const n = sh.cargo[p];
+    xp += n * PRODUCT_MAP[p].xp;
+    addStat(s, `sold_${p}`, n);
+    addStat(s, 'sold_total', n);
+    addStat(s, 'exported_total', n);
+  }
+  const revenue = sh.cargoValue;
+  addStat(s, 'exportEarned', revenue);
+  earnGold(ctx, revenue);
+  addXp(ctx, xp);
+  ctx.bus?.emit('shipSold', { revenue, cargo: sh.cargo, country: sh.country });
+  sh.cargo = {};
+  sh.cargoValue = 0;
+}
+
+function advanceShip(ctx: SimContext, dt: number): void {
+  const s = ctx.state;
+  const sh = s.ship;
+  const port = s.buildings.port;
+  if (!port?.built) return;
+  let time = dt;
+  for (let guard = 0; guard < 10_000 && time > 0; guard++) {
+    if (sh.phase === 'idle') {
+      if (!port.worker) return;
+      const ready = Object.keys(s.inventory).reduce((a, p) => a + exportableAmount(s, p), 0);
+      if (ready <= 0) { sh.waited = 0; return; }
+      const { autoWaitSeconds, autoMinFill } = CONFIG.export;
+      if (ready < shipCapacity(s) * autoMinFill && sh.waited < autoWaitSeconds) {
+        const step = Math.min(time, autoWaitSeconds - sh.waited);
+        sh.waited += step;
+        time -= step;
+        continue;
+      }
+      if (!dispatchShip(ctx)) return;
+    }
+    const trip = shipTripTime(s);
+    const half = trip / 2;
+    if (sh.phase === 'out') {
+      const need = half - sh.t;
+      if (time < need) { sh.t += time; return; }
+      time -= need;
+      sh.t = half;
+      sellShipCargo(ctx);
+      sh.phase = 'back';
+    }
+    if (sh.phase === 'back') {
+      const need = trip - sh.t;
+      if (time < need) { sh.t += time; return; }
+      time -= need;
+      sh.phase = 'idle';
+      sh.t = 0;
+      addStat(s, 'voyages', 1);
+      ctx.bus?.emit('shipReturn', {});
+    }
+  }
+}
+
 export function simulate(ctx: SimContext, dt: number): void {
   for (const def of BUILDINGS) {
     if (def.kind !== 'producer') continue;
@@ -222,6 +318,7 @@ export function simulate(ctx: SimContext, dt: number): void {
     advanceProducer(ctx, def.id, dt);
   }
   advanceTruck(ctx, dt);
+  advanceShip(ctx, dt);
 }
 
 /**

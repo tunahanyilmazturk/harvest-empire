@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası ve ekonomi tempo botu (18 test) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman ve ihracat ve ekonomi tempo botu (23 test) |
 | `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
 | `npm run typecheck` | Yalnızca TypeScript kontrolü |
 
@@ -39,10 +39,11 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu pazara yolla → altın kazan.
 3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
 4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
-5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *Tut*.
+5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *İhraç* (liman kurulunca), *Tut*.
 6. Aşamalar ilerledikçe ahır, mandıra, elma bahçesi, meyve suyu tesisi, sera ve konserve fabrikası açılır; dünya görsel olarak değişir.
-7. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
-8. Vadide gün batar, gece pencereler yanar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
+7. Aşama 4'te **Liman**ı kur: Depo'da ürünleri *İhraç* olarak işaretle, kargo gemisi onları ülke talebine göre çok daha yüksek fiyata yurt dışına satar. Liman panelindeki ihracat panosu hangi ülkenin ne istediğini ve fiyatın yükselip düştüğünü gösterir.
+8. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
+9. Vadide gün batar, gece pencereler yanar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
 
 Kontroller: sürükle = gez, tekerlek/iki parmak = yakınlaştır, sağ tık sürükle/iki parmak çevirme = döndür. Klavye: WASD/oklar, Q/E, +/-.
 

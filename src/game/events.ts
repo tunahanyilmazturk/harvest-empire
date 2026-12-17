@@ -6,6 +6,9 @@ export interface GameEvents extends Record<string, unknown> {
   truckDepart: { cargo: Record<ProductId, number>; value: number };
   sold: { revenue: number; cargo: Record<ProductId, number> };
   truckReturn: Record<string, never>;
+  shipDepart: { cargo: Record<ProductId, number>; value: number; country: string };
+  shipSold: { revenue: number; cargo: Record<ProductId, number>; country: string };
+  shipReturn: Record<string, never>;
   built: { building: string };
   upgraded: { building: string; from: number; to: number; tierChanged: boolean };
   hired: { building: string; role: 'worker' | 'manager' };

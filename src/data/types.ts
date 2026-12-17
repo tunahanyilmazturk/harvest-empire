@@ -16,8 +16,9 @@ export type ProductCategory = 'raw' | 'goods';
  * all     – truck ships every unit
  * surplus – truck keeps a reserve for buildings that consume the product
  * none    – never shipped (kept for processing or orders)
+ * export  – only the port's cargo ship takes it (keeps the same reserve as surplus)
  */
-export type SellMode = 'all' | 'surplus' | 'none';
+export type SellMode = 'all' | 'surplus' | 'none' | 'export';
 
 export interface ProductDef {
   id: ProductId;
@@ -48,7 +49,7 @@ export interface Recipe {
   cycleTime: number;
 }
 
-export type BuildingKind = 'producer' | 'storage' | 'logistics' | 'market' | 'hq';
+export type BuildingKind = 'producer' | 'storage' | 'logistics' | 'market' | 'hq' | 'port';
 
 export interface Milestone {
   level: number;
@@ -93,6 +94,8 @@ export interface BuildingDef {
   storage?: { categories: ProductCategory[]; baseCapacity: number; perLevel: number };
   logistics?: { baseCapacity: number; perLevel: number; tripTime: number };
   market?: { priceBonusPerLevel: number };
+  /** Export port: ship capacity/trip like logistics, plus an export price bonus per level. */
+  port?: { baseCapacity: number; perLevel: number; tripTime: number; priceBonusPerLevel: number };
   /** Worker = automation. Omitted for buildings that need no hands. */
   worker?: StaffDef;
   manager?: ManagerDef;
@@ -126,6 +129,7 @@ export type GoalType =
   | 'hire' // hire worker at building (or any count)
   | 'hireManager'
   | 'trips' // truck trips completed
+  | 'voyages' // export voyages completed
   | 'stage' // reach stage
   | 'upgrades' // number of upgrade purchases
   | 'orders' // complete delivery orders
@@ -170,6 +174,13 @@ export interface DailyTemplate {
   base: number;
   usesProduct?: boolean;
   reward: Reward;
+}
+
+/** Export destination. Colours are flag stripes (used in UI and on the ship's flag). */
+export interface CountryDef {
+  id: string;
+  name: string;
+  colors: string[];
 }
 
 /** Permanent upgrade bought with Golden Sheaves in the Legacy shop. */

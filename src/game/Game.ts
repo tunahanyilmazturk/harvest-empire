@@ -7,7 +7,7 @@ import { createRunState, type BuyMode, type GameState } from './state';
 import {
   legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
 } from './economy';
-import { addStat, collectPending, dispatchTruck, earnGold, fastForward, simulate, type SimContext } from './simulation';
+import { addStat, collectPending, dispatchShip, dispatchTruck, earnGold, fastForward, simulate, type SimContext } from './simulation';
 import {
   achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeOrder, refreshDailies,
 } from './progression';
@@ -124,6 +124,14 @@ export class Game {
   dispatchTruck(): ActionResult {
     if (this.state.truck.phase !== 'idle') return fail('Kamyon yolda');
     if (!dispatchTruck(this.ctx())) return fail('Satılacak ürün yok. Envanterden satış seçimlerini kontrol et.');
+    return OK;
+  }
+
+  dispatchShip(): ActionResult {
+    const s = this.state;
+    if (!s.buildings.port?.built) return fail('Liman inşa edilmemiş');
+    if (s.ship.phase !== 'idle') return fail('Gemi seferde');
+    if (!dispatchShip(this.ctx())) return fail('İhraç edilecek ürün yok. Depo menüsünden ürünleri "İhraç" olarak işaretle.');
     return OK;
   }
 

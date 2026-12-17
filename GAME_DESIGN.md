@@ -24,7 +24,18 @@ Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın 
 3. **Meyve (Aşama 3):** Elma Bahçesi → (elma) → Meyve Suyu Tesisi → (meyve suyu)
 4. **Sebze ve konserve (Aşama 4):** Sera → (domates) → Konserve Fabrikası → (konserve). Önceden içerik eklemeyen Aşama 4'e yeni hedef ve gelir katmanı verir. Sera: cam evler, domates sıraları (döngüyle olgunlaşır), açılan çatı havalandırması, yağmur suyu tankı. Fabrika: tuğla bina, pişirme kazanları, kutu bandı, dolan paletler, forklift (kademe 2+).
 
-Sonraki zincirler (şeker/tatlı, yün/tekstil, ihracat) ROADMAP'te.
+5. **İhracat (Aşama 4, v0.3):** Liman, zincir değil ikinci bir **satış kanalıdır**; aşağıya bakın.
+
+Sonraki zincirler (şeker/tatlı, yün/tekstil) ROADMAP'te.
+
+## Liman ve ihracat (v0.3)
+- **Neden:** Geç oyunda tek pazar olunca kararlar azalıyordu. İhracat, "hangi ürünü nerede satayım?" kararını geri getirir ve pazara alternatif bir gelir katmanı ekler.
+- **Satış modu "İhraç":** Depo menüsünde (liman kurulunca görünür). Bu ürünleri kamyon taşımaz; limandaki gemi, işleyen binaların ihtiyacı kadar yedek bırakarak yükler.
+- **Ülke talebi:** Her ürün 30 dakikada bir rastgele ama deterministik bir ülkeye ve talep çarpanına (×1,15–×2,1) geçer; geçiş pencerenin son %25'inde yumuşaktır. Hash tabanlı olduğu için çevrimdışı simülasyon ve testler aynı sonucu verir. Panodaki ▲/▼ 5 dk sonrasının eğilimini gösterir: oyuncu yükselen ürünü bekletip düşeni hemen yollayabilir.
+- **Gemi:** Kamyon gibi çalışır (yükle → yola çık → sat → dön) ama daha büyük kapasite ve daha uzun sefer süresiyle. Değer yükleme anında **sabitlenir**, böylece yoldayken talep düşse bile oyuncu kaybetmez. Önce en yüksek ihracat fiyatlı ürünler yüklenir; geminin bayrağı en değerli yükün ülkesidir.
+- **Liman seviyesi:** kapasite +60/sv, ihracat fiyatı +%1/sv; kilometre taşlarında hız ve kapasite artar ve görünüm değişir (döner vinç → portal vinç → ofis ve bayrak → deniz feneri).
+- **Otomasyon:** Kaptan (işçi) gemi %60 dolunca ya da 8 sn bekleyince yola çıkar. İhracat Müdürü (yönetici) fiyatı ×1,25 artırır.
+- **Bayraklar:** Gerçek ülke bayrakları değil, üç şeritli soyut renk bantlarıdır (ülkeyi çağrıştırır, simge içermez).
 
 ## Binalar
 Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.

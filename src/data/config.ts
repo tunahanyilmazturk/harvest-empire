@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 3,
+  saveVersion: 4,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -25,6 +25,12 @@ export const CONFIG = {
 
   /** Day/night + weather (visual only; no effect on the simulation). */
   dayNight: { cycleSeconds: 600, rainEverySeconds: [240, 480] as [number, number], rainSeconds: [50, 90] as [number, number] },
+
+  /**
+   * Export: each product's demand multiplier changes every window and blends
+   * into the next one during the last `blendFraction` of the window.
+   */
+  export: { demandWindowSeconds: 1800, demandMin: 1.15, demandMax: 2.1, blendFraction: 0.25, autoWaitSeconds: 8, autoMinFill: 0.6 },
 
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 

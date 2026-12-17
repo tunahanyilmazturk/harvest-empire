@@ -1,6 +1,6 @@
 import { BUILDING_MAP, PRODUCT_MAP } from '../data';
 import type { GameState } from './state';
-import { categoryCapacity, categoryUsed, cycleTime, milestoneMults, storageCapacityOf, truckTripTime } from './economy';
+import { categoryCapacity, categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, truckTripTime } from './economy';
 import { hasPending } from './simulation';
 import { isUnlockable } from './progression';
 
@@ -20,6 +20,7 @@ export function buildingStatus(state: GameState, id: string): BuildingStatus {
     return 'noInput';
   }
   if (def.kind === 'logistics') return state.truck.phase === 'idle' ? 'idle' : 'working';
+  if (def.kind === 'port') return state.ship.phase === 'idle' ? 'idle' : 'working';
   return 'idle';
 }
 
@@ -28,6 +29,7 @@ export function buildingProgress(state: GameState, id: string): number {
   const b = state.buildings[id];
   if (def.kind === 'producer') return b.running ? Math.min(1, b.progress / cycleTime(state, id)) : hasPending(state, id) ? 1 : 0;
   if (def.kind === 'logistics') return state.truck.phase === 'idle' ? 0 : Math.min(1, state.truck.t / truckTripTime(state));
+  if (def.kind === 'port') return state.ship.phase === 'idle' ? 0 : Math.min(1, state.ship.t / shipTripTime(state));
   return 0;
 }
 

@@ -3,10 +3,13 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, LEGACY_PERKS, MAIN_QUESTS, STAGES } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CONFIG, LEGACY_PERKS, MAIN_QUESTS, STAGES } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
-import { globalProfitMult, maxAffordable, offlineCapSeconds, truckCapacity, upgradeCost, storageCapacityOf } from '../src/game/economy';
+import {
+  exportDemand, exportPrice, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+} from '../src/game/economy';
+import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
@@ -207,6 +210,72 @@ async function main() {
     assert(Math.abs(ratio - 1.3) < 0.06, `reward ratio ${ratio}`);
   });
 
+  console.log('Port & export');
+  await test('export demand is deterministic, bounded and blends between windows', () => {
+    const W = CONFIG.export.demandWindowSeconds * 1000;
+    const t0 = 1_700_000_000_000 - (1_700_000_000_000 % W); // window start
+    for (const p of ['bread', 'cheese', 'juice', 'canned']) {
+      for (let k = 0; k < 40; k++) {
+        const d = exportDemand(p, t0 + k * W * 0.37);
+        assert(d >= CONFIG.export.demandMin - 1e-9 && d <= CONFIG.export.demandMax + 1e-9, `${p} ${d}`);
+      }
+      assert(exportDemand(p, t0 + 1000) === exportDemand(p, t0 + W * 0.7), 'flat inside the window');
+      assert(Math.abs(exportDemand(p, t0 + W - 1) - exportDemand(p, t0 + W)) < 1e-3, 'continuous at window edge');
+    }
+  });
+  const portGame = () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.stage = 4; s.gold = 1e15;
+    for (const id of ['mill', 'bakery', 'port']) m.g.build(id);
+    s.inventory.bread = 300; s.inventory.flour = 40;
+    s.sell.bread = 'export';
+    return m;
+  };
+  await test('truck ignores export goods; ship loads them and pays the locked price', () => {
+    const { g, advance, time } = portGame();
+    const s = g.state;
+    s.sell.flour = 'none'; // keep the truck out of the gold comparison
+    s.gold = 0; // avoid float rounding at 1e15
+    assert(!g.dispatchTruck().ok, 'truck must not take export goods');
+    const now = time();
+    const expected = Math.min(300, shipCapacity(s)) * exportPrice(s, 'bread', now);
+    assert(exportPrice(s, 'bread', now) > sellPrice(s, 'bread', now), 'export beats the market');
+    assert(g.dispatchShip().ok);
+    assert(s.ship.phase === 'out' && Math.abs(s.ship.cargoValue - expected) < expected * 1e-9, 'value locked at departure');
+    const gold = s.gold;
+    advance(BUILDING_MAP.port.port!.tripTime + 1, 0.5);
+    assert((s.ship.phase as string) === 'idle' && s.stats.voyages === 1, 'voyage finished');
+    assert(Math.abs(s.gold - gold - expected) < expected * 1e-6, `paid ${s.gold - gold} vs ${expected}`);
+    assert(s.stats.sold_bread === Math.min(300, shipCapacity(s)), 'counts toward sell quests');
+  });
+  await test('export keeps the processing reserve and needs a built port', () => {
+    const { g } = portGame();
+    const s = g.state;
+    s.inventory.flour = 500; s.sell.flour = 'export'; s.sell.bread = 'none';
+    assert(g.dispatchShip().ok);
+    assert(s.inventory.flour > 0, 'bakery reserve left behind');
+    const fresh = makeGame().g;
+    assert(!fresh.dispatchShip().ok, 'no port, no ship');
+  });
+  await test('captain automates voyages offline (same simulation)', () => {
+    const { g, time } = portGame();
+    const s = g.state;
+    g.hire('port', 'worker');
+    s.inventory.bread = 5000;
+    const r = fastForward(s, time(), 600);
+    assert((s.stats.voyages ?? 0) >= 10, `voyages ${s.stats.voyages}`);
+    assert(r.revenue > 0 && s.inventory.bread < 5000);
+  });
+  await test('migration v3 -> v4 keeps the story position and adds the ship', () => {
+    const v3: any = createNewState(1);
+    delete v3.ship; delete v3.buildings.port;
+    v3.quests.mainIndex = 28; // old index of "reach stage 5"
+    const s = normalize(migrate(v3, 3));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
+  });
+
   console.log('Economy pacing (greedy bot)');
   await test('bot reaches stages at reasonable times', () => {
     const { g, advance } = makeGame();
@@ -218,6 +287,7 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (s.truck.phase === 'idle' && !s.buildings.truck_depot.worker) g.dispatchTruck();
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
       if (t % 5 === 0) botSpend(g);
       if (!stageTimes[s.stage]) stageTimes[s.stage] = t;
     }
@@ -227,6 +297,7 @@ async function main() {
     assert(stageTimes[2] !== undefined && stageTimes[2] > 5 * 60 && stageTimes[2] < 60 * 60, 'stage 2 between 5 and 60 min');
     assert(stageTimes[3] !== undefined && stageTimes[3] < 4 * 3600, 'stage 3 within 4h of active play');
     assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
+    assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);
@@ -253,6 +324,8 @@ function botSpend(g: Game) {
     // Like a real player, save up for an unlocked building once it is within reach.
     let reserve = 0;
     for (const d of BUILDINGS) if (!s.buildings[d.id].built && d.buildCost > 0 && isUnlockable(s, d.id).ok && d.buildCost <= s.run.earned * 0.5) reserve = Math.max(reserve, d.buildCost);
+    // route the most valuable goods to export once the port exists
+    if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese']) if (s.sell[p] === 'all') s.sell[p] = 'export';
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

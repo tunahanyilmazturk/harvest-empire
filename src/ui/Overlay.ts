@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
-import { sellableAmount } from '../game/economy';
+import { exportableAmount, sellableAmount } from '../game/economy';
 import { currentMainQuest } from '../game/progression';
 import { fmt } from '../core/format';
 import { h, setHTML, toggle } from './dom';
-import { icon } from './icons';
+import { flagHtml, icon } from './icons';
 
 interface Bubble { id: string; el: HTMLElement; kind: string }
 
@@ -21,6 +21,7 @@ export class Overlay {
   private bubbles = new Map<string, Bubble>();
   private floatPool: HTMLElement[] = [];
   private truckTag = h('div', 'truck-tag');
+  private shipTag = h('div', 'truck-tag ship-cargo');
   private pointer = h('div', 'tut-pointer', '<span></span>');
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
   onSelect?: (id: string) => void;
@@ -29,6 +30,7 @@ export class Overlay {
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
     root.appendChild(this.layer);
     this.layer.appendChild(this.truckTag);
+    this.layer.appendChild(this.shipTag);
     this.layer.appendChild(this.pointer);
     for (const def of BUILDINGS) {
       const el = h('button', 'bubble');
@@ -37,7 +39,7 @@ export class Overlay {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         const b = this.bubbles.get(def.id)!;
-        if (b.kind === 'ready' || b.kind === 'ship') this.onAction?.(def.id, b.kind);
+        if (b.kind === 'ready' || b.kind === 'ship' || b.kind === 'export') this.onAction?.(def.id, b.kind);
         else this.onSelect?.(def.id);
       });
       this.layer.appendChild(el);
@@ -56,6 +58,7 @@ export class Overlay {
         this.autoAgg.set(building, a);
       }
     });
+    game.bus.on('shipSold', ({ revenue }) => this.float(this.scene.anchor('port').setY(8), `+${fmt(revenue)}`, 'coin', true));
     game.bus.on('sold', ({ revenue }) => this.float(this.scene.anchor('market').setY(7), `+${fmt(revenue)}`, 'coin', true));
   }
 
@@ -96,6 +99,10 @@ export class Overlay {
       const n = Object.keys(s.inventory).reduce((a, p) => a + sellableAmount(s, p), 0);
       if (n > 0) return { kind: 'ship', html: `${icon('truck')}<b>Gönder</b>`, cls: 'collect ship' };
     }
+    if (def.kind === 'port' && !b.worker && s.ship.phase === 'idle') {
+      const n = Object.keys(s.inventory).reduce((a, p) => a + exportableAmount(s, p), 0);
+      if (n > 0) return { kind: 'export', html: `${icon('ship')}<b>Gönder</b>`, cls: 'collect ship' };
+    }
     return { kind: '', html: '', cls: '' };
   }
 
@@ -129,6 +136,15 @@ export class Overlay {
       setHTML(this.truckTag, `${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}`);
       this.truckTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
     } else toggle(this.truckTag, 'show', false);
+    // ship cargo tag: destination flag + locked value while sailing out
+    const sp = this.scene.shipWorldPos();
+    if (sp && s.ship.phase === 'out' && s.ship.cargoValue > 0) {
+      const p = this.scene.project(sp);
+      toggle(this.shipTag, 'show', p.visible);
+      const c = COUNTRY_MAP[s.ship.country];
+      setHTML(this.shipTag, `${c ? flagHtml(c) : ''}${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}`);
+      this.shipTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    } else toggle(this.shipTag, 'show', false);
     // tutorial pointer for the first story quests
     const q = currentMainQuest(s);
     const showPtr = q && s.quests.mainIndex < 4 && q.focus && !this.scene.selected;
