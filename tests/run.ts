@@ -3,14 +3,14 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, MAIN_QUESTS, STAGES } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, LEGACY_PERKS, MAIN_QUESTS, STAGES } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
-import { maxAffordable, upgradeCost, storageCapacityOf } from '../src/game/economy';
+import { globalProfitMult, maxAffordable, offlineCapSeconds, truckCapacity, upgradeCost, storageCapacityOf } from '../src/game/economy';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
-import { mainQuestProgress } from '../src/game/progression';
+import { isUnlockable, mainQuestProgress, makeOrder } from '../src/game/progression';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void | Promise<void>) {
@@ -134,6 +134,17 @@ async function main() {
     const s = normalize(migrate(old, 1));
     assert(s.gold === 99 && s.buildings.wheat_field.level === 7 && s.buildings.mill && s.inventory.cheese === 0 && s.truck.cargoValue === 0);
   });
+  await test('migration v2 -> v3 keeps players on their story quest and adds v0.2 fields', () => {
+    const v2: any = createNewState(1);
+    delete v2.buildings.greenhouse; delete v2.inventory.tomato; delete v2.prestige.spent; delete v2.prestige.perks; delete v2.settings.dayNight;
+    v2.quests.mainIndex = 25; // old index of "reach stage 5"
+    const s = normalize(migrate(v2, 2));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(s.buildings.greenhouse && !s.buildings.greenhouse.built && s.inventory.tomato === 0 && s.sell.canned === 'all');
+    assert(s.prestige.spent === 0 && typeof s.prestige.perks === 'object' && s.settings.dayNight === true);
+    const early: any = createNewState(1); early.quests.mainIndex = 10;
+    assert(normalize(migrate(early, 2)).quests.mainIndex === 10, 'earlier quests untouched');
+  });
 
   console.log('Quests & prestige');
   await test('main quest progression and claim', () => {
@@ -152,6 +163,48 @@ async function main() {
     assert(tokens === 100, `tokens ${tokens}`);
     assert(g.prestige().ok);
     assert(g.state.gold === 0 && g.state.stage === 1 && g.state.prestige.tokens === 100 && !g.state.buildings.mill.built);
+  });
+
+  console.log('Legacy shop');
+  await test('buying perks spends sheaves but keeps the profit bonus', () => {
+    const { g } = makeGame();
+    g.state.prestige.tokens = 30;
+    const before = globalProfitMult(g.state, 0);
+    assert(g.buyLegacy('lg_storage').ok && g.buyLegacy('lg_storage').ok);
+    assert(g.state.prestige.spent === 13 && g.sheavesAvailable() === 17, `spent ${g.state.prestige.spent}`);
+    assert(globalProfitMult(g.state, 0) === before, 'bonus unchanged');
+    g.state.prestige.tokens = g.state.prestige.spent; // nothing left
+    assert(!g.buyLegacy('lg_truck').ok, 'cannot overspend');
+    g.state.prestige.tokens = 1000;
+    assert(g.buyLegacy('lg_auto_workers').ok && !g.buyLegacy('lg_auto_workers').ok, 'single-level perk maxes out');
+    assert(g.legacyCost('lg_auto_workers') === undefined);
+    for (const p of LEGACY_PERKS) assert(p.costs.length > 0 && p.costs.every((c, i) => i === 0 || c > p.costs[i - 1]), `${p.id} costs rise`);
+  });
+  await test('perk effects: storage, truck, offline cap, start gold, auto workers', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    const silo0 = storageCapacityOf(s, 'silo'), truck0 = truckCapacity(s), off0 = offlineCapSeconds(s);
+    s.prestige.perks = { lg_storage: 2, lg_truck: 1, lg_offline: 1, lg_start_gold: 2, lg_auto_workers: 1 };
+    assert(storageCapacityOf(s, 'silo') === Math.floor(silo0 * 2), 'storage ×2');
+    assert(truckCapacity(s) === Math.floor(truck0 * 1.5), 'truck ×1.5');
+    assert(offlineCapSeconds(s) === off0 + 7200, 'offline +2h');
+    s.run.earned = 4e9;
+    assert(g.prestige().ok);
+    assert(s.gold === 20_000, `start gold ${s.gold}`);
+    assert(s.buildings.wheat_field.worker && s.buildings.truck_depot.worker, 'starting buildings staffed');
+    s.gold = 1e6;
+    assert(g.build('mill').ok && s.buildings.mill.worker, 'new building staffed for free');
+  });
+  await test('order rewards scale with the Sadık Müşteriler perk', () => {
+    const { g } = makeGame();
+    const seq = () => { let r = 0; return () => (r = (r + 0.37) % 1); };
+    const base = makeOrder(g.state, 0, seq())!;
+    g.state.prestige.perks.lg_orders = 1;
+    g.state.orders.seq = 0;
+    const boosted = makeOrder(g.state, 0, seq())!;
+    assert(base.product === boosted.product && base.amount === boosted.amount, 'same order');
+    const ratio = boosted.gold / base.gold;
+    assert(Math.abs(ratio - 1.3) < 0.06, `reward ratio ${ratio}`);
   });
 
   console.log('Economy pacing (greedy bot)');
@@ -173,6 +226,7 @@ async function main() {
     console.log('    levels: ' + BUILDINGS.filter((b) => s.buildings[b.id].built).map((b) => `${b.id}:${s.buildings[b.id].level}${s.buildings[b.id].worker ? 'W' : ''}`).join(' '));
     assert(stageTimes[2] !== undefined && stageTimes[2] > 5 * 60 && stageTimes[2] < 60 * 60, 'stage 2 between 5 and 60 min');
     assert(stageTimes[3] !== undefined && stageTimes[3] < 4 * 3600, 'stage 3 within 4h of active play');
+    assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);
@@ -196,7 +250,10 @@ function botSpend(g: Game) {
       if (d.kind === 'market') c *= 1.5;
       if (c < bestCost) { bestCost = c; best = d.id; }
     }
-    if (!best || bestCost > s.gold) return;
+    // Like a real player, save up for an unlocked building once it is within reach.
+    let reserve = 0;
+    for (const d of BUILDINGS) if (!s.buildings[d.id].built && d.buildCost > 0 && isUnlockable(s, d.id).ok && d.buildCost <= s.run.earned * 0.5) reserve = Math.max(reserve, d.buildCost);
+    if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }
 }

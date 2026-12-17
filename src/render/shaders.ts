@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 /** Shared time uniform – updated once per frame by the renderer. */
-export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
+/** uLight: overall light tint for unlit shaders (water) – driven by the day/night cycle. */
+export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight: { value: new THREE.Color(1, 1, 1) } };
 
 /**
  * Wheat material: grows (scale Y), sways in the wind per instance and blends
@@ -81,7 +82,7 @@ export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLamb
 export function makeWaterMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { uTime: globalUniforms.uTime },
+    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight },
     vertexShader: `
       varying vec2 vUv; varying vec3 vW;
       uniform float uTime;
@@ -95,7 +96,7 @@ export function makeWaterMaterial(): THREE.ShaderMaterial {
       }`,
     fragmentShader: `
       varying vec2 vUv; varying vec3 vW;
-      uniform float uTime;
+      uniform float uTime; uniform vec3 uLight;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -113,7 +114,7 @@ export function makeWaterMaterial(): THREE.ShaderMaterial {
         col += streak * 0.35;
         float foam = 1.0 - smoothstep(0.0, 0.06, edge);
         col = mix(col, vec3(0.95, 0.98, 1.0), foam * (0.6 + 0.4 * noise(vec2(vUv.y * 80.0, uTime))));
-        gl_FragColor = vec4(col, 0.92);
+        gl_FragColor = vec4(col * uLight, 0.92);
         #include <colorspace_fragment>
       }`,
   });

@@ -172,6 +172,25 @@ export interface DailyTemplate {
   reward: Reward;
 }
 
+/** Permanent upgrade bought with Golden Sheaves in the Legacy shop. */
+export type LegacyEffect =
+  | { type: 'startGold'; values: number[] }
+  | { type: 'autoWorkers' }
+  | { type: 'storageMult'; perLevel: number }
+  | { type: 'truckCapacity'; perLevel: number }
+  | { type: 'orderReward'; perLevel: number }
+  | { type: 'offlineCap'; secondsPerLevel: number };
+
+export interface LegacyPerkDef {
+  id: string;
+  name: string;
+  description: string;
+  icon: IconId;
+  /** Cost in Golden Sheaves for each level (length = max level). */
+  costs: number[];
+  effect: LegacyEffect;
+}
+
 export interface ShopItemDef {
   id: string;
   name: string;

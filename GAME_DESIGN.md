@@ -18,12 +18,13 @@ Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın 
 | Sat | Pazar fiyat çarpanı uygular; en değerli ürünler önce yüklenir |
 | Otomatikleştir | İşçi = otomatik toplama/sefer; Yönetici = hız/kapasite/fiyat bonusu |
 
-## Üretim zincirleri (v0.1)
+## Üretim zincirleri (v0.2)
 1. **Ekmek:** Buğday Tarlası → (buğday) → Değirmen → (un) → Fırın → (ekmek)
 2. **Süt ve peynir (Aşama 2):** Buğday → İnek Ahırı → (süt) → Mandıra → (peynir)  — buğday iki zincir arasında paylaşılır, bilinçli bir karar noktası.
 3. **Meyve (Aşama 3):** Elma Bahçesi → (elma) → Meyve Suyu Tesisi → (meyve suyu)
+4. **Sebze ve konserve (Aşama 4):** Sera → (domates) → Konserve Fabrikası → (konserve). Önceden içerik eklemeyen Aşama 4'e yeni hedef ve gelir katmanı verir. Sera: cam evler, domates sıraları (döngüyle olgunlaşır), açılan çatı havalandırması, yağmur suyu tankı. Fabrika: tuğla bina, pişirme kazanları, kutu bandı, dolan paletler, forklift (kademe 2+).
 
-Sonraki zincirler (sebze/konserve, şeker/tatlı, yün/tekstil, ihracat) ROADMAP'te.
+Sonraki zincirler (şeker/tatlı, yün/tekstil, ihracat) ROADMAP'te.
 
 ## Binalar
 Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
@@ -37,19 +38,25 @@ Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı
 Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 1. Aile Çiftliği – başlangıç
 2. Modern İşletme – ahır, mandıra; yollar genişler, sokak lambaları, çiçeklikler; çiftlik evi büyür
-3. Üretim Tesisleri – meyve zinciri; sera, elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
-4. Endüstriyel Kompleks – rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
+3. Üretim Tesisleri – meyve zinciri; elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
+4. Endüstriyel Kompleks – sebze/konserve zinciri; rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
 5. Tarım İmparatorluğu – şirket renklerinde sıcak hava balonu, altın çatılı merkez
 
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
-- **Ana görevler (hikâye/öğretici):** 26 sıralı görev; takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
+- **Ana görevler (hikâye/öğretici):** 29 sıralı görev (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
 - **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.
 - **Oyuncu seviyesi:** Satılan ürünlerden XP; seviye başına elmas.
 - **Miras (prestij):** Bu turda ≥1Mn kazanınca açılır. Altın Başak = ⌊50·√(kazanç/1Mr)⌋; her başak +%2 kalıcı kâr.
+- **Miras Mağazası (v0.2):** Başaklar kalıcı geliştirmelere de harcanır. Harcamak kâr bonusunu **düşürmez**: bonus kazanılmış tüm başaklardan hesaplanır, mağaza ayrı bir bütçeden (kazanılan − harcanan) çalışır. Böylece "harca mı, sakla mı" ikilemi yerine her yatırım net bir kazanç olur. Geliştirmeler: Başlangıç Sermayesi (5 sv), Sadık Çalışanlar (inşa edilen binanın işçisi bedava), Geniş Ambarlar (+%50 kapasite/sv), Büyük Kasalar (+%50 kamyon/sv), Sadık Müşteriler (+%30 sipariş ödülü/sv), Gece Bekçisi (+2 sa çevrimdışı sınır/sv). Veriler `src/data/legacy.ts`.
+
+## Gün-gece ve hava durumu (v0.2)
+- 10 dakikalık döngü: uzun gündüz, altın saat gün batımı, kısa ve okunaklı mavi gece, pembe şafak. Gece pencereler ve sokak lambaları yanar, yıldızlar çıkar, nehir kararır.
+- Ara sıra (4–8 dk'da bir, 50–90 sn) yağmur: gri bulutlar, eğik yağmur çizgileri, kısalan sis, kısılan güneş, hafif yağmur sesi.
+- **Yalnızca görseldir**; simülasyona dokunmaz, böylece çevrimdışı hesap ve testler deterministik kalır. Ayarlar'dan kapatılabilir.
 
 ## Idle ve çevrimdışı
 - Çevrimdışı kazanç gerçek geçen süreye göre (kayıttaki zaman damgası) **aynı simülasyonla** hesaplanır; darboğazlar ve depo dolması dahil. Varsayılan sınır 4 saat, mağazadan +2 saatlik artışlar.

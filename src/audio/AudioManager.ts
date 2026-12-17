@@ -12,6 +12,8 @@ export class AudioManager {
   private musicGain?: GainNode;
   private musicTimer?: number;
   private lastPlay = new Map<Sfx, number>();
+  private rainGain?: GainNode;
+  private rainLevel = 0;
   sfxOn = true;
   musicOn = true;
 
@@ -44,6 +46,35 @@ export class AudioManager {
     this.musicGain.gain.linearRampToValueAtTime(on ? 0.16 : 0, now + 1.5);
     if (on && !this.musicTimer) this.scheduleMusic();
     if (!on && this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = undefined; }
+  }
+
+  /**
+   * Rain ambience: a looping band-passed noise bed whose volume follows the
+   * weather (0..1). Built lazily the first time it rains.
+   */
+  setRain(level: number) {
+    const target = this.sfxOn ? level : 0;
+    if (Math.abs(target - this.rainLevel) < 0.01) return;
+    this.rainLevel = target;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    if (!this.rainGain) {
+      if (target <= 0) return;
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+      this.rainGain = ctx.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(hp).connect(lp).connect(this.rainGain).connect(this.master!);
+      src.start();
+    }
+    this.rainGain.gain.setTargetAtTime(target * 0.09, ctx.currentTime, 0.4);
   }
 
   /** Pause audio while the tab is hidden. */

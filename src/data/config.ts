@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 2,
+  saveVersion: 3,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -22,6 +22,9 @@ export const CONFIG = {
     divisor: 1e9,
     profitPerToken: 0.02,
   },
+
+  /** Day/night + weather (visual only; no effect on the simulation). */
+  dayNight: { cycleSeconds: 600, rainEverySeconds: [240, 480] as [number, number], rainSeconds: [50, 90] as [number, number] },
 
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 

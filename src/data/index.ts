@@ -4,4 +4,5 @@ export { BUILDINGS, BUILDING_MAP } from './buildings';
 export { STAGES } from './stages';
 export { MAIN_QUESTS, DAILY_TEMPLATES, ACHIEVEMENTS } from './quests';
 export { SHOP_ITEMS } from './shop';
+export { LEGACY_PERKS, LEGACY_MAP } from './legacy';
 export { CONFIG } from './config';

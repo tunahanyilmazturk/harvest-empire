@@ -291,7 +291,7 @@ export class BuildingPanel {
       ${next ? `<div class="ms-top"><span>Sonraki: <b>${next.name}</b></span><span>${fmt(s.run.earned)} / ${fmt(next.earningsRequired)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : '<p class="hint">En yüksek aşamadasın.</p>'}
       <ol class="stages">${STAGES.map((st) => `<li class="${st.id <= s.stage ? 'done' : ''}">${st.id <= s.stage ? icon('check', 'ic sm') : `<span class="num">${st.id}</span>`}<span>${st.name}</span><em>Kâr ×${st.profitMult}</em></li>`).join('')}</ol>`);
     const tokens = g.prestigeAvailable();
-    setHTML(ref('prestige')!, `${icon('sheaf', 'ic lg')}<div><b>${s.prestige.tokens} Altın Başak</b><small>Kalıcı kâr bonusu +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}. ${tokens > 0 ? `Şimdi yatırım yaparsan +${tokens} kazanırsın.` : `Bu turda ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanınca açılır.`}</small></div>`);
+    setHTML(ref('prestige')!, `${icon('sheaf', 'ic lg')}<div><b>${s.prestige.tokens} Altın Başak</b><small>Kalıcı kâr bonusu +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)} · Mağazada harcanabilir: ${fmt(g.sheavesAvailable())}. ${tokens > 0 ? `Şimdi yatırım yaparsan +${tokens} kazanırsın.` : `Bu turda ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanınca açılır.`}</small></div>`);
   }
 }
 

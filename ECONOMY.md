@@ -27,6 +27,8 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Peynir | işlenmiş | 420 | Sat |
 | Elma | ham | 2.600 | Fazlası |
 | Meyve suyu | işlenmiş | 15.000 | Sat |
+| Domates | ham | 90.000 | Fazlası |
+| Konserve | işlenmiş | 650.000 | Sat |
 
 ## Binalar
 | Bina | İnşa | Gel. tabanı | Büyüme | Tarif | Döngü | İşçi | Yönetici (sv) |
@@ -42,6 +44,8 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Mandıra (A2) | 150B | 5B | 1,19 | 4 süt → 1 peynir | 8 sn | 250B | 10Mn |
 | Elma Bahçesi (A3) | 3Mn | 50B | 1,19 | → 2 elma | 8 sn | 5Mn | 200Mn |
 | Meyve Suyu (A3) | 10Mn | 120B | 1,20 | 3 elma → 1 su | 10 sn | 20Mn | 800Mn |
+| Sera (A4) | 25Mr | 2Mn | 1,19 | → 2 domates | 10 sn | 40Mr | 1,5Tn |
+| Konserve Fabrikası (A4) | 80Mr | 5Mn | 1,20 | 3 domates → 1 konserve | 12 sn | 150Mr | 6Tn |
 
 (B = bin, Mn = milyon, Mr = milyar, Tn = trilyon)
 
@@ -59,8 +63,21 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
-- Aşama 2 ≈ 27 dk · Aşama 3 ≈ 65 dk · Aşama 4 ≈ 3,8 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart)
-Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 48 Tn (v0.1'de 1,5 Tn — sebze zinciri Aşama 4'ü canlandırdı)
+- v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
+Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Miras Mağazası
+| Geliştirme | Etki | Seviye maliyetleri (Altın Başak) |
+| --- | --- | --- |
+| Başlangıç Sermayesi | Tura 500 / 20B / 1Mn / 50Mn / 2Mr altınla başla | 3, 8, 25, 80, 250 |
+| Sadık Çalışanlar | İnşa edilen binanın işçisi bedava | 12 |
+| Geniş Ambarlar | Depolama +%50 / sv | 4, 9, 20, 45, 100 |
+| Büyük Kasalar | Kamyon kapasitesi +%50 / sv | 4, 9, 20, 45, 100 |
+| Sadık Müşteriler | Sipariş ödülü +%30 / sv | 5, 12, 30, 70 |
+| Gece Bekçisi | Çevrimdışı sınır +2 sa / sv | 6, 15, 40 |
+
+İlk miras genelde Aşama 3 civarında (40Mn tur kazancı ≈ 10 başak) yapılır: ilk tur Başlangıç Sermayesi + bir depolama/kamyon seviyesi alır; ikinci-üçüncü turda Sadık Çalışanlar erken oyunu otomatikleştirir. Harcama kâr bonusunu düşürmez (bkz. GAME_DESIGN.md).
 
 ## Darboğaz tasarımı
 - Ortak depolar: ham ürünler Ambar'ı paylaşır (buğday, süt, elma) → depo geliştirmesi şart.

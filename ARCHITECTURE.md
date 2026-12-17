@@ -35,12 +35,12 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 `simulate(ctx, dt)` canlı oyun, **çevrimdışı ilerleme** (`fastForward`) ve **zaman atlaması** için aynıdır. Büyük `dt` değerlerinde her bina kendi döngülerini sınırlı bir döngüyle işler, bu yüzden 8 saatlik çevrimdışı hesap ~20.000 adımda doğru sonuç verir (test: canlı ile çevrimdışı farkı < %5).
 
 ## Durum modeli (`game/state.ts`)
-`GameState` tamamen JSON-serileştirilebilir. Önemli alanlar: `buildings[id] {built, level, worker, manager, progress, running, batches, pending}`, `inventory`, `sell` (all/surplus/none), `truck`, `run` (tur kazancı), `prestige`, `quests`, `stats` (ömür boyu), `orders`, `boosts`, `shop`, `settings`, `flags`.
+`GameState` tamamen JSON-serileştirilebilir. Önemli alanlar: `buildings[id] {built, level, worker, manager, progress, running, batches, pending}`, `inventory`, `sell` (all/surplus/none), `truck`, `run` (tur kazancı), `prestige` (`tokens` toplam kazanılan, `spent`, `perks`), `quests`, `stats` (ömür boyu), `orders`, `boosts`, `shop`, `settings`, `flags`.
 
 ## Kayıt sistemi (`save/`)
 - Zarf: `{ v, savedAt, checksum, data }`; checksum veri bütünlüğünü doğrular.
 - Her kayıtta önceki birincil kayıt **yedek** slota kopyalanır; bozuk birincil → yedekten yüklenir.
-- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez.
+- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır).
 - `normalize()`: yeni eklenen binalar/ürünler/alanlar için eksik değerleri varsayılanla doldurur → içerik güncellemeleri eski kayıtları bozmaz.
 - Otomatik kayıt 15 sn + sekme gizlenince + `pagehide`/`beforeunload`'da senkron kayıt.
 - Dışa/içe aktarma (base64) Ayarlar'da.
@@ -51,6 +51,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 - `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (şerit mesh), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar, kuşlar, aşamaya bağlı dekor grupları.
 - `models/`: `ModelFactory(tier, stage, quality) → { group, anchorY, update(t, dt, info) }`. Kayıt defteri `models/index.ts`. Bina verisi modele `model` anahtarıyla bağlanır.
 - `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.
+- `Atmosphere`: gün-gece ve yağmur. Anahtar karelerden gökyüzü, sis, güneş/ay rengi-yönü, ortam ışığı; gece pencere (cam malzemeleri) ve lamba ışıması, yıldız noktaları, kameraya bağlı geri dönüştürülen yağmur çizgileri, ışıksız su shader'ı için `uLight`. Oyun durumunu okumaz/değiştirmez.
 - `Effects`: havuzlanmış instanced parçacıklar (sikke, tane, ışıltı, toz, konfeti) ve halka efekti — çalışma zamanında bellek ayırma yok.
 - `CameraController`: kaydırma/yakınlaştırma/döndürme, atalet, sınırlar, `flyTo`; dokunmatik çoklu parmak desteği.
 - **Kalite seviyeleri** (Düşük/Orta/Yüksek/Otomatik): piksel oranı, antialias, gölge haritası boyutu, arazi çözünürlüğü, bitki yoğunluğu, başak yoğunluğu, parçacık havuzu. Otomatik tespit + düşük FPS uyarısı.
@@ -86,5 +87,5 @@ Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/reg
 - Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
 
 ## Test
-- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç, görev, prestij, tempo botu.
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v3), görev, prestij, Miras Mağazası etkileri, tempo botu.
 - `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler.

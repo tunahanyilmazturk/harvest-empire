@@ -134,6 +134,7 @@ async function boot() {
       game.tick(dt);
       const rdt = Math.min(raw, 0.1);
       scene.render(rdt);
+      audio.setRain(scene.atmosphere.rain);
       ui.frame(rdt);
       // adaptive hint: suggest lower quality if the device struggles
       fpsAcc += raw; frames++;

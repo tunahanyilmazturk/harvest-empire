@@ -1,5 +1,5 @@
-import { BUILDING_MAP, CONFIG, PRODUCT_MAP, STAGES } from '../data';
-import type { BuildingDef, Milestone, ProductCategory } from '../data';
+import { BUILDING_MAP, CONFIG, LEGACY_PERKS, PRODUCT_MAP, STAGES } from '../data';
+import type { BuildingDef, LegacyEffect, Milestone, ProductCategory } from '../data';
 import type { GameState } from './state';
 
 /** Pure balancing formulas. No side effects – safe to call from UI and tests. */
@@ -23,6 +23,48 @@ export function prevMilestoneLevel(def: BuildingDef, level: number): number {
   let prev = 0;
   for (const m of def.milestones) if (m.level <= level) prev = m.level;
   return prev;
+}
+
+// ---- Legacy perks -----------------------------------------------------------
+
+export function perkLevel(state: GameState, id: string): number {
+  return state.prestige.perks?.[id] ?? 0;
+}
+
+/** Level of the (first) perk with the given effect type. */
+function perkOf<T extends LegacyEffect['type']>(state: GameState, type: T): { level: number; effect: Extract<LegacyEffect, { type: T }> } | undefined {
+  const def = LEGACY_PERKS.find((p) => p.effect.type === type);
+  if (!def) return undefined;
+  return { level: perkLevel(state, def.id), effect: def.effect as Extract<LegacyEffect, { type: T }> };
+}
+
+/** Golden Sheaves available to spend in the Legacy shop. */
+export function sheavesAvailable(state: GameState): number {
+  return Math.max(0, state.prestige.tokens - (state.prestige.spent ?? 0));
+}
+
+export function legacyStartGold(state: GameState): number {
+  const p = perkOf(state, 'startGold');
+  return p && p.level > 0 ? p.effect.values[Math.min(p.level, p.effect.values.length) - 1] : 0;
+}
+
+export function legacyAutoWorkers(state: GameState): boolean {
+  return (perkOf(state, 'autoWorkers')?.level ?? 0) > 0;
+}
+
+export function legacyStorageMult(state: GameState): number {
+  const p = perkOf(state, 'storageMult');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
+}
+
+export function legacyTruckMult(state: GameState): number {
+  const p = perkOf(state, 'truckCapacity');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
+}
+
+export function legacyOrderMult(state: GameState): number {
+  const p = perkOf(state, 'orderReward');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
 function managerMult(def: BuildingDef, hasManager: boolean, type: 'speed' | 'capacity' | 'price'): number {
@@ -93,7 +135,7 @@ export function storageCapacityOf(state: GameState, id: string, level?: number):
   const b = state.buildings[id];
   if (!def.storage) return 0;
   const lv = level ?? b.level;
-  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity'));
+  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state));
 }
 
 export function storageFor(category: ProductCategory): BuildingDef | undefined {
@@ -126,7 +168,7 @@ export function truckCapacity(state: GameState, level?: number): number {
   const def = BUILDING_MAP.truck_depot;
   const lv = level ?? state.buildings.truck_depot.level;
   const L = def.logistics!;
-  return Math.floor((L.baseCapacity + L.perLevel * (lv - 1)) * milestoneMults(def, lv).output);
+  return Math.floor((L.baseCapacity + L.perLevel * (lv - 1)) * milestoneMults(def, lv).output * legacyTruckMult(state));
 }
 
 export function truckTripTime(state: GameState, level?: number): number {
@@ -181,7 +223,8 @@ export function prestigeTokensClaimable(state: GameState): number {
 
 export function offlineCapSeconds(state: GameState): number {
   const extra = (state.shop.purchases['offline_cap'] ?? 0) * 7200;
-  return CONFIG.offline.baseCapSeconds + extra;
+  const p = perkOf(state, 'offlineCap');
+  return CONFIG.offline.baseCapSeconds + extra + (p ? p.level * p.effect.secondsPerLevel : 0);
 }
 
 /** Cycle time at an arbitrary level (for "next level" previews). */

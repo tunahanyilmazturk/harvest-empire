@@ -1,10 +1,12 @@
-import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { SellMode } from '../data';
 import { EventBus } from '../core/EventBus';
 import { fmt, fmtTime } from '../core/format';
 import type { GameEvents } from './events';
 import { createRunState, type BuyMode, type GameState } from './state';
-import { maxAffordable, milestoneMults, offlineCapSeconds, prestigeTokensClaimable, upgradeCost } from './economy';
+import {
+  legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
+} from './economy';
 import { addStat, collectPending, dispatchTruck, earnGold, fastForward, simulate, type SimContext } from './simulation';
 import {
   achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeOrder, refreshDailies,
@@ -135,6 +137,7 @@ export class Game {
     this.state.gold -= def.buildCost;
     b.built = true;
     b.level = 1;
+    if (def.worker && legacyAutoWorkers(this.state)) b.worker = true;
     this.bus.emit('built', { building: id });
     return OK;
   }
@@ -296,9 +299,44 @@ export class Game {
     s.prestige.count += 1;
     addStat(s, 'prestiges', 1);
     createRunState(s, this.now());
+    this.applyRunPerks();
     // Counter quests keep their baseline; state quests re-evaluate naturally.
     this.bus.emit('reset', {});
     this.toast(`${tokens} Altın Başak kazandın! Tüm kârlar +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}`, 'good');
+    return OK;
+  }
+
+  /** Legacy perks that act at the start of every run. */
+  private applyRunPerks(): void {
+    const s = this.state;
+    s.gold += legacyStartGold(s);
+    if (legacyAutoWorkers(s)) for (const id in s.buildings) if (s.buildings[id].built && BUILDING_MAP[id].worker) s.buildings[id].worker = true;
+  }
+
+  sheavesAvailable(): number {
+    return sheavesAvailable(this.state);
+  }
+
+  /** Cost of the next level of a Legacy perk, or undefined when maxed. */
+  legacyCost(id: string): number | undefined {
+    const def = LEGACY_MAP[id];
+    return def?.costs[perkLevel(this.state, id)];
+  }
+
+  buyLegacy(id: string): ActionResult {
+    const def = LEGACY_MAP[id];
+    if (!def) return fail('Bilinmeyen geliştirme');
+    const cost = this.legacyCost(id);
+    if (cost === undefined) return fail('Maksimum seviye');
+    if (sheavesAvailable(this.state) < cost) return fail('Yeterli Altın Başak yok');
+    const s = this.state;
+    s.prestige.spent += cost;
+    s.prestige.perks[id] = perkLevel(s, id) + 1;
+    addStat(s, 'legacyPerks', 1);
+    // perks that matter immediately
+    if (def.effect.type === 'autoWorkers') for (const bid in s.buildings) if (s.buildings[bid].built && BUILDING_MAP[bid].worker) s.buildings[bid].worker = true;
+    this.bus.emit('legacy', { perk: id, level: s.prestige.perks[id] });
+    this.toast(`${def.name} → Seviye ${s.prestige.perks[id]}`, 'good');
     return OK;
   }
 

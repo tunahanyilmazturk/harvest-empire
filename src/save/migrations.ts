@@ -13,4 +13,12 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.truck && d.truck.cargoValue === undefined) d.truck.cargoValue = 0;
     return d;
   },
+  /**
+   * v0.2 inserted three story quests (greenhouse, cannery, canned goods) before
+   * "reach stage 5" (old index 25). Keep players on the quest they were on.
+   */
+  2: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 25) d.quests.mainIndex += 3;
+    return d;
+  },
 };

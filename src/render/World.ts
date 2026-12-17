@@ -16,6 +16,8 @@ const ROADS: P[][] = [
   [[7, 7], [6, 12], [3, 17]],
   [[4, 0], [9, -4], [13, -10], [13, -16]],
   [[9, -4], [15, -2], [18, -2.5]],
+  [[-6, -6], [-12, -9], [-16, -12.5], [-21, -15]],
+  [[3, 17], [4, 23]],
 ];
 /** Delivery truck route, depot → market (reversed on the way back). */
 export const TRUCK_ROUTE: P[] = [[13, 14.5], [16, 18], [22, 20], [27, 20.4], [riverX(20.5) - 5, 20.5], [riverX(20.5) + 5, 20.6], [40, 22], [43, 24]];
@@ -104,6 +106,10 @@ export class World {
   private turbines: THREE.Object3D[] = [];
   private balloon?: THREE.Group;
   private birds: THREE.Group[] = [];
+  /** Own material so weather can grey the clouds without touching other white meshes. */
+  private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  private cloudDay = new THREE.Color(0xffffff);
+  private cloudStorm = new THREE.Color(0x8d97a3);
 
   constructor(private quality: number) {
     this.buildTerrain();
@@ -275,7 +281,7 @@ export class World {
   }
 
   private buildClouds() {
-    const cm = mat(0xffffff, { flat: true });
+    const cm = this.cloudMat;
     for (let i = 0; i < 9; i++) {
       const c = new THREE.Group();
       const n = 3 + Math.floor(Math.random() * 3);
@@ -319,21 +325,12 @@ export class World {
       s2.add(box(2.4, 0.3, 1.2, PAL.woodDark, x, 0, z));
       for (let k = 0; k < 6; k++) s2.add(sphere(0.2, [PAL.red, PAL.yellow, PAL.pink][k % 3], x - 0.9 + (k % 3) * 0.9, 0.45, z - 0.25 + Math.floor(k / 3) * 0.5, 0));
     }
-    // Stage 3: power poles + greenhouse
+    // Stage 3: power poles along the truck route
     const s3 = new THREE.Group();
     for (let i = 0; i < TRUCK_ROUTE.length; i += 2) {
       const [x, z] = TRUCK_ROUTE[i];
       s3.add(group(cyl(0.12, 0.15, 6, PAL.woodDark, x - 2.2, 0, z - 2, 6), box(1.6, 0.12, 0.12, PAL.woodDark, x - 2.2, 5.4, z - 2)));
     }
-    const gh = new THREE.Group();
-    gh.add(box(8, 0.2, 4, PAL.stone, 0, 0, 0));
-    const glass = mat(PAL.glass, { opacity: 0.55 });
-    gh.add(box(7.6, 2.2, 3.6, glass, 0, 0.2, 0));
-    const ghRoof = gableRoof(7.6, 1.2, 3.6, PAL.glass, 0, 2.4, 0, 0.05); ghRoof.material = glass; gh.add(ghRoof);
-    for (let k = 0; k < 10; k++) gh.add(sphere(0.35, PAL.leafLight, -3.2 + k * 0.7, 0.6, (k % 2) - 0.5, 0));
-    gh.position.set(-24, 0, -17);
-    gh.rotation.y = 0.3;
-    s3.add(gh);
     // Stage 4: wind turbines on the hills + solar field
     const s4 = new THREE.Group();
     for (let i = 0; i < 5; i++) {
@@ -371,6 +368,12 @@ export class World {
     for (const g of this.stageGroups) { g.visible = false; this.group.add(g); }
   }
 
+  /** 0 = clear, 1 = full rain. Clouds turn grey and drift faster. */
+  setWeather(rain: number, night: number) {
+    this.cloudMat.color.copy(this.cloudDay).lerp(this.cloudStorm, rain).multiplyScalar(1 - night * 0.45);
+    for (const c of this.clouds) c.userData.rainBoost = 1 + rain * 1.5;
+  }
+
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
     this.roadMat.color.setHex(stage >= 4 ? PAL.asphalt : stage >= 2 ? 0xcfae7e : PAL.road);
@@ -378,7 +381,7 @@ export class World {
 
   update(t: number, dt: number) {
     for (const c of this.clouds) {
-      c.position.x += c.userData.speed * dt;
+      c.position.x += c.userData.speed * (c.userData.rainBoost ?? 1) * dt;
       if (c.position.x > 110) c.position.x = -110;
     }
     for (const r of this.turbines) r.rotation.z -= dt * 1.2;

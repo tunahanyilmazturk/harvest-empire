@@ -52,6 +52,30 @@ require('fs').mkdirSync(out, { recursive: true });
     await page.waitForTimeout(300);
     console.log('modal ok:', m, title);
   }
+  // 6) day/night switch in settings
+  await page.locator('.round-btn[data-act="settings"]').click();
+  await page.waitForTimeout(450);
+  await page.locator('[data-act="dayNight"]').click();
+  const dn = await page.evaluate(() => window.__game.state.settings.dayNight);
+  await page.locator('[data-act="dayNight"]').click();
+  await page.locator('.modal [data-act="close"]').click();
+  console.log('day/night toggle:', dn === false ? 'ok' : 'FAILED');
+  if (dn !== false) errors.push('day/night toggle did not change the setting');
+  // 7) Legacy shop: buy a perk through the HQ panel → Miras screen → shop tab
+  await page.evaluate(() => { window.__game.state.prestige.tokens = 10; });
+  const hq = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('farmhouse').setY(1)); });
+  await page.mouse.click(hq.x, hq.y);
+  await page.waitForTimeout(800);
+  await page.locator('.sheet [data-act="prestige"]').click();
+  await page.waitForTimeout(500);
+  await page.locator('.tabs [data-arg="perks"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('[data-act="perk"][data-arg="lg_start_gold"]').click();
+  await page.waitForTimeout(300);
+  const perk = await page.evaluate(() => window.__game.state.prestige);
+  console.log('legacy perk:', JSON.stringify(perk));
+  if (perk.perks.lg_start_gold !== 1 || perk.spent !== 3) errors.push('legacy perk purchase failed');
+  await page.screenshot({ path: out + 'legacy-shop.png' });
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close();
 })();

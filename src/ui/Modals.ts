@@ -1,11 +1,26 @@
-import { ACHIEVEMENTS, BUILDINGS, CONFIG, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
-import type { SellMode } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import type { LegacyPerkDef, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
 import { categoryCapacity, categoryUsed, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
 import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { escapeHtml, h, onTapAction, setHTML } from './dom';
 import { icon } from './icons';
+
+/** "Now → next" summary of a Legacy perk's effect. */
+function legacyEffectText(p: LegacyPerkDef, lv: number): string {
+  const max = p.costs.length;
+  const e = p.effect;
+  const at = (l: number): string => {
+    switch (e.type) {
+      case 'startGold': return l > 0 ? fmt(e.values[l - 1]) + ' altın' : 'yok';
+      case 'autoWorkers': return l > 0 ? 'açık' : 'kapalı';
+      case 'storageMult': case 'truckCapacity': case 'orderReward': return `+%${Math.round(l * e.perLevel * 100)}`;
+      case 'offlineCap': return l > 0 ? `+${fmtTime(l * e.secondsPerLevel)}` : 'yok';
+    }
+  };
+  return lv >= max ? `Şu an: ${at(lv)}` : `Şu an: ${at(lv)} → Sonraki: ${at(lv + 1)}`;
+}
 
 export interface ModalHost {
   game: Game;
@@ -250,7 +265,7 @@ export class Modals {
             ${row('Teslim edilen sipariş', fmt(st.orders ?? 0))}
             ${row('İşe alınan personel', fmt(st.hires ?? 0))}
             ${row('Miras yatırımı', fmt(s.prestige.count))}
-            ${row('Altın Başak', fmt(s.prestige.tokens))}
+            ${row('Altın Başak (toplam / harcanabilir)', `${fmt(s.prestige.tokens)} / ${fmt(G().sheavesAvailable())}`)}
             ${row('Oyun süresi', fmtTime(st.playSeconds ?? 0))}
             ${row('Binalar', `${BUILDINGS.filter((b) => s.buildings[b.id].built).length}/${BUILDINGS.length}`)}
             ${produced}
@@ -266,6 +281,8 @@ export class Modals {
           return `
             <div class="set-row"><span>${icon('sound')}Ses efektleri</span><button class="switch ${s.sfx ? 'on' : ''}" data-act="sfx" aria-pressed="${s.sfx}"><i></i></button></div>
             <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
+            <div class="set-row"><span>${icon('sun')}Gün-gece ve hava durumu</span><button class="switch ${s.dayNight ? 'on' : ''}" data-act="dayNight" aria-pressed="${s.dayNight}"><i></i></button></div>
+            <p class="hint">Yalnızca görseldir; üretimi etkilemez.</p>
             <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>
             <h3 class="sub">Kayıt</h3>
             <p class="hint">Oyun her ${CONFIG.autosaveSeconds} saniyede ve kapatılırken otomatik kaydedilir.</p>
@@ -276,11 +293,19 @@ export class Modals {
             <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: yakınlaştır · Sağ tık veya iki parmakla çevir: döndür · Klavye: WASD, Q/E, +/-</p>
             <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
         },
-        act: (act, arg, _el) => {
+        act: (act, arg, el) => {
           const s = S().settings;
           const ta = this.box.querySelector<HTMLTextAreaElement>('[data-ref="saveText"]');
           if (act === 'sfx') { s.sfx = !s.sfx; host.applySettings(); }
           if (act === 'music') { s.music = !s.music; host.applySettings(); }
+          if (act === 'dayNight') {
+            s.dayNight = !s.dayNight;
+            host.applySettings();
+            el?.classList.toggle('on', s.dayNight);
+            el?.setAttribute('aria-pressed', String(s.dayNight));
+            host.sfx('click');
+            return 'keep';
+          }
           if (act === 'quality') { s.quality = arg as typeof s.quality; host.saveNow().then(() => location.reload()); }
           if (act === 'save') host.saveNow().then((ok) => G().toast(ok ? 'Oyun kaydedildi' : 'Kayıt başarısız oldu', ok ? 'good' : 'warn'));
           if (act === 'export' && ta) {
@@ -305,8 +330,23 @@ export class Modals {
 
       prestige: {
         title: 'Miras yatırımı', icon: 'sheaf', tone: 'gold',
-        body: () => {
+        tabs: [['invest', 'Yatırım'], ['perks', 'Miras Mağazası']],
+        body: (tab) => {
           const s = S();
+          if (tab === 'perks') {
+            const avail = G().sheavesAvailable();
+            return `<div class="prestige-card">${icon('sheaf', 'ic lg')}<div><b>${fmt(avail)} Altın Başak harcanabilir</b><small>Harcamak kâr bonusunu düşürmez: bonus, şimdiye kadar kazandığın tüm başaklardan (${fmt(s.prestige.tokens)}) hesaplanır.</small></div></div>
+              ${LEGACY_PERKS.map((p) => {
+                const lv = s.prestige.perks[p.id] ?? 0;
+                const cost = G().legacyCost(p.id);
+                const pips = p.costs.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+                return `<div class="row-card">
+                  <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
+                  <div class="rc-main"><b>${p.name}</b><small>${p.description}</small><div class="pips">${pips}</div><small class="hint">${legacyEffectText(p, lv)}</small></div>
+                  <div class="rc-side">${cost === undefined ? '<span class="tag-max">Maks</span>' : `<button class="btn btn-gold sm ${avail < cost ? 'poor' : ''}" data-act="perk" data-arg="${p.id}">${icon('sheaf', 'ic sm')}${cost}</button>`}</div>
+                </div>`;
+              }).join('')}`;
+          }
           const gain = G().prestigeAvailable();
           const curBonus = Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100);
           const newBonus = Math.round((s.prestige.tokens + gain) * CONFIG.prestige.profitPerToken * 100);
@@ -314,10 +354,11 @@ export class Modals {
             <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${gain} Altın Başak</b><small>Kâr bonusu: +%${curBonus} → +%${newBonus}</small></div></div>
             <div class="kv"><span>Bu turda kazanılan</span><b>${fmt(s.run.earned)}</b></div>
             <div class="kv"><span>Gerekli asgari kazanç</span><b>${fmt(CONFIG.prestige.minRunEarnings)}</b></div>
-            <p class="hint">Daha fazla kazandıkça daha çok başak alırsın (kazancın karekökü ile artar). Her başak tüm satışlara kalıcı +%${CONFIG.prestige.profitPerToken * 100} ekler.</p>
+            <p class="hint">Daha fazla kazandıkça daha çok başak alırsın (kazancın karekökü ile artar). Her başak tüm satışlara kalıcı +%${CONFIG.prestige.profitPerToken * 100} ekler. Başaklarını <b>Miras Mağazası</b> sekmesinde kalıcı geliştirmelere de harcayabilirsin.</p>
             <button class="btn btn-gold wide big" data-act="prestige" ${gain > 0 ? '' : 'disabled'}>${icon('sheaf')}<b>${this.confirmPrestige ? 'Onaylıyor musun? Tekrar dokun' : 'Yatırım yap ve yeniden başla'}</b></button>`;
         },
-        act: (act) => {
+        act: (act, arg) => {
+          if (act === 'perk') { if (this.fail(G().buyLegacy(arg!))) host.sfx('reward'); return; }
           if (act !== 'prestige') return;
           if (!this.confirmPrestige) { this.confirmPrestige = true; host.sfx('click'); return; }
           if (this.fail(G().prestige())) { host.sfx('levelUp'); this.close(); }

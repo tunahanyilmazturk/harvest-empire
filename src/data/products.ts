@@ -8,6 +8,8 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'cheese', name: 'Peynir', category: 'goods', basePrice: 420, xp: 20, color: '#FFC93C', icon: 'cheese', defaultSell: 'all' },
   { id: 'apple', name: 'Elma', category: 'raw', basePrice: 2600, xp: 60, color: '#E63B2E', icon: 'apple', defaultSell: 'surplus' },
   { id: 'juice', name: 'Meyve Suyu', category: 'goods', basePrice: 15000, xp: 250, color: '#FF9F1C', icon: 'juice', defaultSell: 'all' },
+  { id: 'tomato', name: 'Domates', category: 'raw', basePrice: 90_000, xp: 300, color: '#E8412C', icon: 'tomato', defaultSell: 'surplus' },
+  { id: 'canned', name: 'Konserve', category: 'goods', basePrice: 650_000, xp: 1_500, color: '#D9A441', icon: 'can', defaultSell: 'all' },
 ];
 
 export const PRODUCT_MAP: Record<string, ProductDef> = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));

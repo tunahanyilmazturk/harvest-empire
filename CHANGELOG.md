@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.2.0] – 2026-12-17
+### Eklendi
+- **Sebze → konserve zinciri (Aşama 4):** Sera (domates) ve Konserve Fabrikası (konserve), yeni ürünler Domates (90B) ve Konserve (650B); 4 görsel kademeli prosedürel modeller (cam seralar, olgunlaşan domatesler, açılan çatı havalandırması, yağmur tankı; tuğla fabrika, buharlı baca, kazanlar, kutu bandı, dolan paletler, forklift). Yeni yollar, ikonlar, 3 hikâye görevi (toplam 29), "Kiler Dolu" başarımı.
+- **Miras Mağazası:** Altın Başaklarla 6 kalıcı geliştirme (Başlangıç Sermayesi, Sadık Çalışanlar, Geniş Ambarlar, Büyük Kasalar, Sadık Müşteriler, Gece Bekçisi). Harcama kâr bonusunu düşürmez. Miras ekranında yeni sekme, Çiftlik Evi panelinde harcanabilir başak sayısı, "Aile Yadigârı" başarımı.
+- **Gün-gece döngüsü ve yağmur** (`render/Atmosphere.ts`): 10 dk döngü, gün batımı/gece/şafak renkleri, ay ışığı, yıldızlar, geceleri yanan pencereler ve lambalar, kararan nehir; rastgele yağmur (gri bulutlar, yağmur çizgileri, sis, sentez yağmur sesi). Yalnızca görsel; Ayarlar'da aç/kapa.
+- Testler: kayıt göçü v2→v3, Miras Mağazası harcama/etkileri/sipariş ödülü (toplam 18); tarayıcı testine gün-gece anahtarı ve Miras satın alma adımları.
+
+### Değişti
+- Kayıt sürümü 3: araya eklenen görevler için `mainIndex` göçü; yeni alanlar (`prestige.spent/perks`, `settings.dayNight`) otomatik doldurulur.
+- Aşama 3'teki dekoratif sera kaldırıldı (artık gerçek bina).
+- Tempo botu açılmış binalara para biriktiriyor; Aşama 4 ≈ 3,4 sa, 8 saatte tur kazancı ≈ 48 Tn.
+
 ## [0.1.1] – 2026-12-17
 ### Değişti
 - Bağımlılıklar en güncel sürümlere yükseltildi: three 0.170 → 0.187, @types/three 0.170 → 0.187, vite 6.4 → 8.4 (Rolldown paketleyici), typescript 5.9 → 7.0 (yerel derleyici), @types/node 22 → 26. @fontsource/fredoka 5.3.1 ve tsx 4.23 zaten günceldi.

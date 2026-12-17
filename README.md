@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij ve ekonomi tempo botu |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası ve ekonomi tempo botu (18 test) |
 | `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
 | `npm run typecheck` | Yalnızca TypeScript kontrolü |
 
@@ -40,8 +40,9 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
 4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
 5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *Tut*.
-6. Aşamalar ilerledikçe ahır, mandıra, elma bahçesi ve meyve suyu tesisi açılır; dünya görsel olarak değişir.
-7. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan.
+6. Aşamalar ilerledikçe ahır, mandıra, elma bahçesi, meyve suyu tesisi, sera ve konserve fabrikası açılır; dünya görsel olarak değişir.
+7. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
+8. Vadide gün batar, gece pencereler yanar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
 
 Kontroller: sürükle = gez, tekerlek/iki parmak = yakınlaştır, sağ tık sürükle/iki parmak çevirme = döndür. Klavye: WASD/oklar, Q/E, +/-.
 

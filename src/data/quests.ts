@@ -27,6 +27,9 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_juicer', title: 'Meyve suyu tesisini kur', goal: { type: 'build', target: 'juicer', amount: 1 }, reward: { gold: 3_000_000, gems: 15 }, focus: 'juicer' },
   { id: 'q_prestige', title: 'İlk Miras yatırımını yap', goal: { type: 'prestige', amount: 1 }, reward: { gems: 50 }, focus: 'farmhouse' },
   { id: 'q_stage4', title: 'Endüstriyel Kompleks aşamasına ulaş', goal: { type: 'stage', amount: 4 }, reward: { gems: 50 }, focus: 'farmhouse' },
+  { id: 'q_greenhouse', title: 'Serayı kur', goal: { type: 'build', target: 'greenhouse', amount: 1 }, reward: { gems: 20 }, focus: 'greenhouse' },
+  { id: 'q_cannery', title: 'Konserve fabrikasını kur', goal: { type: 'build', target: 'cannery', amount: 1 }, reward: { gems: 25 }, focus: 'cannery' },
+  { id: 'q_canned', title: '500 konserve sat', goal: { type: 'sell', target: 'canned', amount: 500 }, reward: { gems: 30 }, focus: 'cannery' },
   { id: 'q_stage5', title: 'Tarım İmparatorluğu aşamasına ulaş', goal: { type: 'stage', amount: 5 }, reward: { gems: 100 }, focus: 'farmhouse' },
 ];
 
@@ -45,6 +48,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_wheat', title: 'Başak Ustası', description: 'Buğday üret', stat: 'produced_wheat', thresholds: [100, 5_000, 250_000, 1e7], gems: [5, 10, 20, 40] },
   { id: 'a_bread', title: 'Ekmek Teknesi', description: 'Ekmek üret', stat: 'produced_bread', thresholds: [50, 2_000, 100_000, 5e6], gems: [5, 10, 20, 40] },
   { id: 'a_cheese', title: 'Peynir Ustası', description: 'Peynir üret', stat: 'produced_cheese', thresholds: [50, 5_000, 500_000], gems: [10, 20, 40] },
+  { id: 'a_canned', title: 'Kiler Dolu', description: 'Konserve üret', stat: 'produced_canned', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
+  { id: 'a_legacy', title: 'Aile Yadigârı', description: 'Miras Mağazası geliştirmesi al', stat: 'legacyPerks', thresholds: [1, 5, 15], gems: [10, 20, 40] },
   { id: 'a_trips', title: 'Yol Arkadaşı', description: 'Kamyon seferi tamamla', stat: 'trips', thresholds: [10, 100, 1_000, 10_000], gems: [5, 10, 20, 40] },
   { id: 'a_taps', title: 'Çalışkan Eller', description: 'Elle toplama yap', stat: 'taps', thresholds: [50, 500, 5_000], gems: [5, 10, 20] },
   { id: 'a_upgrades', title: 'Mimar', description: 'Geliştirme satın al', stat: 'upgrades', thresholds: [25, 250, 2_500, 25_000], gems: [5, 10, 20, 40] },

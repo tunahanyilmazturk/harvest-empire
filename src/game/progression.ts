@@ -2,7 +2,7 @@ import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, DAILY_TEMPLATES, MAIN_QU
 import type { Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { DailyQuestState, GameState, OrderState } from './state';
-import { outputRate, sellPrice } from './economy';
+import { legacyOrderMult, outputRate, sellPrice } from './economy';
 
 /** Quest, daily task, achievement and order bookkeeping. */
 
@@ -140,7 +140,7 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   const producer = producerOf(product)!;
   const rate = Math.max(0.05, outputRate(state, producer));
   const amount = Math.max(5, niceRound(rate * (45 + rand() * 90)));
-  const gold = niceRound(amount * sellPrice(state, product, now) * CONFIG.orders.rewardMult);
+  const gold = niceRound(amount * sellPrice(state, product, now) * CONFIG.orders.rewardMult * legacyOrderMult(state));
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
   return { id: `o${state.orders.seq}`, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };

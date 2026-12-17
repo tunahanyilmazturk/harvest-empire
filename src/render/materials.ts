@@ -35,4 +35,9 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
   return m;
 }
 
+/** Every cached material (used by the day/night system to light windows). */
+export function cachedMaterials(): IterableIterator<THREE.Material> {
+  return cache.values();
+}
+
 export const HIT_MATERIAL = new THREE.MeshBasicMaterial({ visible: false });

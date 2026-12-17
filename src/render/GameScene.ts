@@ -4,6 +4,7 @@ import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
 import { truckTripTime } from '../game/economy';
+import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
 import { HIT_MATERIAL } from './materials';
@@ -34,6 +35,7 @@ export class GameScene {
   readonly camera: THREE.PerspectiveCamera;
   readonly controller: CameraController;
   private world: World;
+  readonly atmosphere: Atmosphere;
   private effects: Effects;
   private views = new Map<string, BuildingView>();
   private sun: THREE.DirectionalLight;
@@ -59,7 +61,8 @@ export class GameScene {
     this.camera = new THREE.PerspectiveCamera(34, 1, 1, 700);
     this.scene.fog = new THREE.Fog(0xcfe9f2, 120, 260);
 
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), makeSkyMaterial(0x5fb4e8, 0xd9f0f5));
+    const skyMat = makeSkyMaterial(0x5fb4e8, 0xd9f0f5);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 12), skyMat);
     this.scene.add(sky);
 
     const hemi = new THREE.HemisphereLight(0xd4ecff, 0x7d9a4c, 1.0);
@@ -75,6 +78,7 @@ export class GameScene {
 
     this.world = new World(quality);
     this.scene.add(this.world.group);
+    this.atmosphere = new Atmosphere({ scene: this.scene, sun: this.sun, hemi, sky: skyMat, quality });
     this.effects = new Effects(quality);
     this.scene.add(this.effects.group);
 
@@ -276,7 +280,11 @@ export class GameScene {
     const ext = THREE.MathUtils.clamp(this.controller.distance * 0.75, 25, 80);
     const cam = this.sun.shadow.camera;
     if (cam.right !== ext) { cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 220; cam.updateProjectionMatrix(); }
-    this.sun.position.set(tgt.x + 48, 58, tgt.z - 20);
+    this.atmosphere.enabled = s.settings.dayNight !== false;
+    this.atmosphere.update(dt, tgt);
+    this.world.setWeather(this.atmosphere.rain, this.atmosphere.night);
+    const so = this.atmosphere.sunOffset;
+    this.sun.position.set(tgt.x + so.x, so.y, tgt.z + so.z);
     this.sun.target.position.copy(tgt);
 
     for (const [id, v] of this.views) {

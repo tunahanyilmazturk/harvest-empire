@@ -58,7 +58,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'silo', name: 'Ambar', chain: 'core', kind: 'storage',
-    description: 'Buğday, süt ve elma gibi ham ürünleri saklar. Dolduğunda üretim durur.',
+    description: 'Buğday, süt, elma ve domates gibi ham ürünleri saklar. Dolduğunda üretim durur.',
     stageRequired: 1, requires: [], buildCost: 0,
     upgrade: { baseCost: 25, growth: 1.18, maxLevel: 300 },
     storage: { categories: ['raw'], baseCapacity: 60, perLevel: 40 },
@@ -87,7 +87,7 @@ export const BUILDINGS: BuildingDef[] = [
   },
   {
     id: 'warehouse', name: 'Depo', chain: 'core', kind: 'storage',
-    description: 'Un, ekmek, peynir ve meyve suyu gibi işlenmiş ürünleri saklar.',
+    description: 'Un, ekmek, peynir, meyve suyu ve konserve gibi işlenmiş ürünleri saklar.',
     stageRequired: 1, requires: [], buildCost: 0,
     upgrade: { baseCost: 60, growth: 1.18, maxLevel: 300 },
     storage: { categories: ['goods'], baseCapacity: 40, perLevel: 30 },
@@ -152,6 +152,26 @@ export const BUILDINGS: BuildingDef[] = [
     worker: { name: 'Can', title: 'Hat Operatörü', cost: 20_000_000, description: 'Sıkma hattını otomatik çalıştırır.' },
     manager: { name: 'Ece', title: 'Fabrika Müdürü', cost: 800_000_000, levelRequired: 25, description: 'Yeni şişeleme hattıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
     milestones: PRODUCER_MILESTONES, model: 'juicer', position: [19, -7], rotation: 0, radius: 5.5,
+  },
+  {
+    id: 'greenhouse', name: 'Sera', chain: 'veggie', kind: 'producer',
+    description: 'Cam altında, mevsim dinlemeden olgunlaşan domatesler.',
+    stageRequired: 4, requires: [], buildCost: 25_000_000_000,
+    upgrade: { baseCost: 2_000_000, growth: 1.19, maxLevel: 300 },
+    recipe: { inputs: [], outputs: [{ product: 'tomato', amount: 2 }], cycleTime: 10 },
+    worker: { name: 'Sevgi', title: 'Sera Bahçıvanı', cost: 40_000_000_000, description: 'Fideleri bakar, domatesleri otomatik toplar.' },
+    manager: { name: 'Orhan', title: 'İklim Uzmanı', cost: 1_500_000_000_000, levelRequired: 25, description: 'Isı ve nem kontrolüyle hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
+    milestones: PRODUCER_MILESTONES, model: 'greenhouse', position: [-25, -19], rotation: 0.3, radius: 6,
+  },
+  {
+    id: 'cannery', name: 'Konserve Fabrikası', chain: 'veggie', kind: 'producer',
+    description: 'Domatesleri pişirir, kavanozlar ve uzun ömürlü, pahalı konserveye çevirir.',
+    stageRequired: 4, requires: ['greenhouse'], buildCost: 80_000_000_000,
+    upgrade: { baseCost: 5_000_000, growth: 1.2, maxLevel: 300 },
+    recipe: { inputs: [{ product: 'tomato', amount: 3 }], outputs: [{ product: 'canned', amount: 1 }], cycleTime: 12 },
+    worker: { name: 'Yusuf', title: 'Hat Şefi', cost: 150_000_000_000, description: 'Kazanları ve kapak makinesini otomatik çalıştırır.' },
+    manager: { name: 'Derya', title: 'Üretim Direktörü', cost: 6_000_000_000_000, levelRequired: 25, description: 'Yeni dolum hattıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
+    milestones: PRODUCER_MILESTONES, model: 'cannery', position: [6, 28], rotation: -0.1, radius: 5.5,
   },
 ];
 

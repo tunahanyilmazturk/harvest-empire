@@ -19,4 +19,5 @@ export interface GameEvents extends Record<string, unknown> {
   /** Whole state replaced (load, prestige, reset). Views must rebuild. */
   reset: Record<string, never>;
   storageFull: { category: string };
+  legacy: { perk: string; level: number };
 }

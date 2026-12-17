@@ -56,6 +56,8 @@ export interface Settings {
   sfx: boolean;
   music: boolean;
   buyMode: BuyMode;
+  /** Day/night cycle and weather (visual only). */
+  dayNight: boolean;
 }
 
 export interface GameState {
@@ -73,7 +75,11 @@ export interface GameState {
   buildings: Record<BuildingId, BuildingState>;
   truck: TruckState;
   run: { earned: number; startedAt: number };
-  prestige: { tokens: number; count: number };
+  /**
+   * tokens: every Golden Sheaf ever earned (drives the profit bonus).
+   * spent: sheaves spent in the Legacy shop. perks: perk id → level.
+   */
+  prestige: { tokens: number; count: number; spent: number; perks: Record<string, number> };
   quests: {
     mainIndex: number;
     mainBaseline: number;
@@ -112,12 +118,12 @@ export function createNewState(now: number = Date.now()): GameState {
     gems: CONFIG.startGems,
     xp: 0,
     level: 1,
-    prestige: { tokens: 0, count: 0 },
+    prestige: { tokens: 0, count: 0, spent: 0, perks: {} },
     quests: { mainIndex: 0, mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },
     shop: { purchases: {} },
-    settings: { quality: 'auto', sfx: true, music: true, buyMode: 1 },
+    settings: { quality: 'auto', sfx: true, music: true, buyMode: 1, dayNight: true },
     flags: {},
   } as unknown as GameState;
   createRunState(s, now);

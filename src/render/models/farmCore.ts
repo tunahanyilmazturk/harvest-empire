@@ -17,7 +17,7 @@ function windowsRow(g: THREE.Group, count: number, w: number, y: number, z: numb
   }
 }
 
-function smokePuffs(parent: THREE.Group, x: number, y: number, z: number, count = 4) {
+export function smokePuffs(parent: THREE.Group, x: number, y: number, z: number, count = 4) {
   const puffs: THREE.Mesh[] = [];
   const m = mat(0xeeeeee, { opacity: 0.85 });
   for (let i = 0; i < count; i++) {
