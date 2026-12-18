@@ -205,13 +205,16 @@ export class GameScene {
     return hits.length ? (hits[0].object.userData.buildingId as string) : null;
   }
 
-  select(id: string | null, focus = true) {
+  /**
+   * Highlights a building and flies the camera to it. `offset` (screen pixels
+   * from the centre) places it in the area the UI leaves free; `zoom` > 1 pulls
+   * back when that area is small.
+   */
+  select(id: string | null, focus = true, offset?: { x: number; y: number }, zoom = 1) {
     this.selected = id;
     if (id && focus) {
       const v = this.views.get(id)!;
-      // offset the focus so the building sits above the bottom sheet on phones
-      const mobile = window.innerWidth < 760;
-      this.controller.flyTo(v.def.position[0], v.def.position[1] + (mobile ? 6 : 0), Math.max(28, v.def.radius * 5));
+      this.controller.flyTo(v.def.position[0], v.def.position[1], Math.max(28, v.def.radius * 5) * zoom, offset);
     }
   }
 

@@ -1,4 +1,5 @@
-import { BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
+import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import type { AudioManager, Sfx } from '../audio/AudioManager';
@@ -43,7 +44,8 @@ export class UI {
     this.panel.onSfx = (n) => this.sfx(n);
     this.panel.onOpenPrestige = () => this.modals.open('prestige');
     this.panel.onOpenInventory = () => this.modals.open('inventory');
-    this.hud.onAction = (act) => this.hudAction(act);
+    this.panel.onNavigate = (dir) => this.navigate(dir);
+    this.hud.onAction = (act, arg) => this.hudAction(act, arg);
 
     const bus = game.bus;
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
@@ -86,9 +88,35 @@ export class UI {
   sfx(n: Sfx) { this.audio.play(n); }
 
   select(id: string) {
-    this.scene.select(id);
+    // open first so the panel can be measured, then frame the building in the space it leaves free
     this.panel.open(id);
+    const f = this.freeArea();
+    this.scene.select(id, true, f.offset, f.zoom);
     this.sfx('open');
+  }
+
+  /** Centre of the screen area not covered by the building panel, and how much to zoom out for it. */
+  private freeArea(): { offset: { x: number; y: number }; zoom: number } {
+    const W = window.innerWidth, H = window.innerHeight, el = this.panel.el;
+    if (!this.panel.isBottomSheet()) {
+      const covered = el.offsetWidth + 24;
+      return { offset: { x: -covered / 2, y: 12 }, zoom: Math.min(1.4, W / Math.max(200, W - covered)) * 0.9 };
+    }
+    const top = 72; // currency bar
+    const bottom = H - el.offsetHeight;
+    const free = Math.max(120, bottom - top);
+    // the building rises above its ground point, so aim a little below the middle
+    return { offset: { x: 0, y: (top + bottom) / 2 - H / 2 + 18 }, zoom: Math.min(1.7, Math.max(1, (H * 0.55) / free)) };
+  }
+
+  /** Steps to the previous/next building that is built or ready to build. */
+  private navigate(dir: number) {
+    const s = this.game.state;
+    const ids = BUILDINGS.map((b) => b.id).filter((id) => s.buildings[id].built || buildingStatus(s, id) === 'buildable');
+    if (!ids.length) return;
+    const cur = this.panel.openId ? ids.indexOf(this.panel.openId) : -1;
+    const next = ids[(cur + dir + ids.length) % ids.length];
+    this.select(next);
   }
 
   deselect() {
@@ -101,13 +129,30 @@ export class UI {
     this.select(id);
   }
 
-  private hudAction(act: string) {
+  private hudAction(act: string, arg?: string) {
+    if (act === 'cam') {
+      const c = this.scene.controller;
+      if (arg === 'in') c.zoom(0.72);
+      if (arg === 'out') c.zoom(1.38);
+      if (arg === 'rotL') c.rotate(1);
+      if (arg === 'rotR') c.rotate(-1);
+      if (arg === 'home') { this.deselect(); c.home(); }
+      this.sfx('click');
+      return;
+    }
     if (act === 'quest') {
       const p = mainQuestProgress(this.game.state);
       if (p?.done) { this.game.claimMainQuest(); this.sfx('reward'); return; }
       const q = currentMainQuest(this.game.state);
       if (q?.focus) this.focus(q.focus);
       else if (q?.goal.type === 'orders') this.modals.open('orders');
+      else if (q?.goal.type === 'hireManager') {
+        // the building closest to unlocking its manager
+        const s = this.game.state;
+        const best = BUILDINGS.filter((b) => b.manager && s.buildings[b.id].built && !s.buildings[b.id].manager)
+          .sort((a, b) => (a.manager!.levelRequired - s.buildings[a.id].level) - (b.manager!.levelRequired - s.buildings[b.id].level))[0];
+        if (best) this.focus(best.id);
+      }
       return;
     }
     this.sfx('click');

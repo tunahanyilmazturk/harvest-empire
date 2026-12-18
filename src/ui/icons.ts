@@ -60,6 +60,13 @@ export const ICONS: Record<string, string> = {
   calendar: s(`<rect x="4" y="6" width="24" height="22" rx="3" fill="#FFF3D6" stroke="${O}" stroke-width="2.2"/><path d="M4 12h24" stroke="${O}" stroke-width="2"/><rect x="4" y="6" width="24" height="6" fill="#E2574C" stroke="${O}" stroke-width="2"/><path d="M10 3v6M22 3v6" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><path d="M10 18l3 3 6-6" stroke="#3E8E28" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
   warn: s(`<path d="M16 4l13 23H3z" fill="#F5C23E" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 12v7" stroke="${O}" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="23" r="1.6" fill="${O}"/>`),
   pause: s(`<circle cx="16" cy="16" r="12" fill="#D8DEE4" stroke="${O}" stroke-width="2.2"/><path d="M13 11v10M19 11v10" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`),
+  plus: s(`<path d="M16 7v18M7 16h18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>`),
+  minus: s(`<path d="M7 16h18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>`),
+  rotL: s(`<path d="M9 11a9 9 0 1 1-1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M4 6v7h7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`),
+  rotR: s(`<path d="M23 11a9 9 0 1 0 1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M28 6v7h-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`),
+  chevL: s(`<path d="M20 7l-9 9 9 9" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`),
+  chevR: s(`<path d="M12 7l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`),
+  target: s(`<circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`),
 };
 
 export function icon(name: string, cls = 'ic'): string {

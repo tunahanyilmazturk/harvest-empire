@@ -46,7 +46,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 9. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
 10. Vadide gün batar, gece pencereler yanar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
 
-Kontroller: sürükle = gez, tekerlek/iki parmak = yakınlaştır, sağ tık sürükle/iki parmak çevirme = döndür. Klavye: WASD/oklar, Q/E, +/-.
+Kontroller: sürükle = gez, tekerlek/iki parmak = imlecin olduğu yere yakınlaştır, çift dokunuş = o noktaya yakınlaş, sağ tık sürükle/iki parmak çevirme = döndür. Sağ kenardaki düğmeler: yakınlaştır/uzaklaştır, 45° döndür, tüm çiftliği göster. Bina panelinde ‹ › ile binalar arasında gez; Geliştir'i basılı tutarak art arda geliştir; telefonda paneli aşağı sürükleyerek kapat. Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat.
 
 ## Mobil / masaüstü paketleme (gelecek)
 

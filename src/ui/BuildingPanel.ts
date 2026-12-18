@@ -39,13 +39,84 @@ export class BuildingPanel {
   onSfx?: (name: 'upgrade' | 'build' | 'hire' | 'error' | 'collect' | 'truck' | 'click') => void;
   onOpenPrestige?: () => void;
   onOpenInventory?: () => void;
+  onNavigate?: (dir: number) => void;
+  /** Upgrades done by the current press-and-hold; the release tap is skipped when > 0. */
+  private heldUpgrades = 0;
 
   constructor(root: HTMLElement, private game: Game) {
     root.appendChild(this.el);
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.el.addEventListener('wheel', (e) => e.stopPropagation());
-    onTapAction(this.el, (act, arg) => { if (this.id) this.act(act, arg); });
+    onTapAction(this.el, (act, arg) => {
+      if (!this.id) return;
+      // the press already upgraded on its own (hold-to-repeat)
+      if (act === 'upgrade' && this.heldUpgrades > 0) { this.heldUpgrades = 0; return; }
+      this.act(act, arg);
+    });
+    this.bindHold();
+    this.bindSwipe();
+    window.addEventListener('keydown', (e) => {
+      if (!this.id || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.key === 'Escape' && !document.querySelector('.backdrop.open')) this.close();
+      if (e.key === '[' || e.key === ']') this.onNavigate?.(e.key === ']' ? 1 : -1);
+    });
   }
+
+  /**
+   * Press and hold "Geliştir": after a short delay it keeps upgrading, faster
+   * the longer the finger stays down, and stops when gold runs out.
+   */
+  private bindHold() {
+    let timer = 0, sx = 0, sy = 0;
+    const stop = () => { clearTimeout(timer); timer = 0; };
+    const tick = (delay: number) => {
+      timer = window.setTimeout(() => {
+        if (!this.id) return stop();
+        const r = this.game.upgrade(this.id);
+        if (!r.ok) { stop(); if (this.heldUpgrades > 0) { this.onSfx?.('error'); this.update(); } return; } // a failure on the first step is reported by the tap itself
+        this.heldUpgrades++;
+        this.onSfx?.('upgrade');
+        this.update();
+        tick(Math.max(70, delay * 0.82));
+      }, delay);
+    };
+    this.el.addEventListener('pointerdown', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act="upgrade"]');
+      if (!btn || btn.hasAttribute('disabled')) return;
+      sx = e.clientX; sy = e.clientY;
+      this.heldUpgrades = 0;
+      stop();
+      timer = window.setTimeout(() => tick(0), 380);
+    });
+    window.addEventListener('pointermove', (e) => { if (timer && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) stop(); });
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  }
+
+  /** Bottom sheet: drag the coloured header down to dismiss it. */
+  private bindSwipe() {
+    let sy = -1;
+    this.el.addEventListener('pointerdown', (e) => {
+      const onHeader = (e.target as HTMLElement).closest('.packet') && !(e.target as HTMLElement).closest('button');
+      sy = onHeader && this.isBottomSheet() ? e.clientY : -1;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (sy < 0) return;
+      const dy = Math.max(0, e.clientY - sy);
+      this.el.style.transform = dy > 4 ? `translateY(${dy}px)` : '';
+      this.el.style.transition = dy > 4 ? 'none' : '';
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (sy < 0) return;
+      const dy = e.clientY - sy;
+      sy = -1;
+      this.el.style.transition = '';
+      this.el.style.transform = '';
+      if (dy > 70) this.close();
+    });
+  }
+
+  isBottomSheet() { return this.el.offsetWidth > window.innerWidth * 0.8; }
 
   get openId() { return this.id; }
 
@@ -69,6 +140,7 @@ export class BuildingPanel {
     let r: { ok: boolean; reason?: string } = { ok: true };
     switch (action) {
       case 'close': this.close(); return;
+      case 'nav': this.onNavigate?.(Number(arg)); return;
       case 'mode': g.state.settings.buyMode = arg === 'max' ? 'max' : Number(arg); this.onSfx?.('click'); break;
       case 'upgrade': r = g.upgrade(id); if (r.ok) this.onSfx?.('upgrade'); break;
       case 'build': r = g.build(id); if (r.ok) this.onSfx?.('build'); break;
@@ -100,9 +172,14 @@ export class BuildingPanel {
           <h2>${def.name}</h2>
           <div class="packet-meta">${b.built && def.kind !== 'hq' ? `<span class="lvl" data-ref="lvl"></span><span class="stars">${stars}</span>` : def.kind === 'hq' ? `<span class="lvl">Aşama ${s.stage}</span>` : '<span class="lvl">İnşa edilmedi</span>'}</div>
         </div>
+        <div class="sheet-nav">
+          <button data-act="nav" data-arg="-1" aria-label="Önceki bina" title="Önceki bina">${icon('chevL')}</button>
+          <button data-act="nav" data-arg="1" aria-label="Sonraki bina" title="Sonraki bina">${icon('chevR')}</button>
+        </div>
         <button class="x" data-act="close" aria-label="Kapat">${icon('close')}</button>
       </header>`;
     let body = '';
+    let foot = '';
     if (!b.built) body = this.renderUnbuilt(def);
     else if (def.kind === 'hq') body = this.renderHQ();
     else {
@@ -114,6 +191,8 @@ export class BuildingPanel {
         ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button>` : ''}
         ${def.kind === 'port' ? `<button class="btn btn-gold wide" data-act="export" data-ref="ship">${icon('ship')}<span>Gemiyi yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>İhraç edilecek ürünleri seç</span></button>` : ''}
         <div class="milestone" data-ref="milestone"></div>
+        ${this.renderStaff(def)}`;
+      foot = `
         <div class="upgrade-box">
           <div class="seg" role="group" aria-label="Satın alma miktarı">
             <button data-act="mode" data-arg="1">×1</button><button data-act="mode" data-arg="10">×10</button><button data-act="mode" data-arg="max">MAKS</button>
@@ -123,11 +202,10 @@ export class BuildingPanel {
             <span class="up-sub" data-ref="upSub"></span>
             <span class="price" data-ref="upCost"></span>
           </button>
-        </div>
-        ${this.renderStaff(def)}`;
+        </div>`;
     }
     this.el.className = `sheet open ${CHAIN_CLASS[def.chain] ?? ''}`;
-    this.el.innerHTML = `${header}<div class="sheet-body">${body}</div>`;
+    this.el.innerHTML = `${header}<div class="sheet-body">${body}</div>${foot ? `<footer class="sheet-foot">${foot}</footer>` : ''}`;
   }
 
   private renderStaff(def: BuildingDef): string {

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.7 (bu sürüm) ✅
+## v0.8 (bu sürüm) ✅
+Oyun akışı ve kontroller: imlece yakınlaştırma, çift dokunuş, kamera düğmeleri, binayı panelin bıraktığı alana çerçeveleme, sabit Geliştir düğmesi, basılı tutarak geliştirme, binalar arası geçiş, yatay telefon düzeni.
+
+## v0.7 ✅
 Aşama 5 · Kahvaltı Vadisi: arılık, zeytinlik, zeytinyağı fabrikası, kahvaltı konağı (4 girdili tarif); iki geç oyun miras geliştirmesi; prestij dengesi; bulut, bildirim, satış modu ve zaman atlaması düzeltmeleri.
 
 ## v0.6 ✅

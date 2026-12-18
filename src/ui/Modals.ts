@@ -297,7 +297,7 @@ export class Modals {
             <textarea data-ref="saveText" placeholder="Kayıt kodunu buraya yapıştır" rows="3" spellcheck="false"></textarea>
             <div class="btn-row"><button class="btn btn-gold sm" data-act="import">İçe aktar</button><button class="btn btn-red sm" data-act="reset">${this.confirmReset ? 'Emin misin? Tekrar dokun' : 'Oyunu sıfırla'}</button></div>
             <h3 class="sub">Kontroller</h3>
-            <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: yakınlaştır · Sağ tık veya iki parmakla çevir: döndür · Klavye: WASD, Q/E, +/-</p>
+            <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: imlecin olduğu yere yakınlaştır · Çift dokun: o noktaya yakınlaş · Sağ tık veya iki parmakla çevir: döndür · Sağdaki düğmeler: yakınlaştır, döndür, tüm çiftlik · Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat · Geliştir düğmesini basılı tutarak art arda geliştir</p>
             <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
         },
         act: (act, arg, el) => {

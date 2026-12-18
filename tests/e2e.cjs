@@ -41,7 +41,33 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(600);
   console.log('after upgrade+hire', await st());
   await page.screenshot({ path: out + 'e2e-panel.png' });
-  await page.locator('.sheet [data-act="close"]').click();
+  // 4b) press-and-hold upgrades repeatedly; the release does not add an extra step
+  await page.evaluate(() => { window.__game.state.gold += 1e6; });
+  const lvBefore = await page.evaluate(() => window.__game.state.buildings.wheat_field.level);
+  const ub = await page.locator('.sheet [data-act="upgrade"]').boundingBox();
+  await page.mouse.move(ub.x + ub.width / 2, ub.y + ub.height / 2);
+  await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
+  const lvHeld = await page.evaluate(() => window.__game.state.buildings.wheat_field.level);
+  console.log('hold upgrade', lvBefore, '->', lvHeld);
+  if (lvHeld < lvBefore + 3) errors.push('hold-to-upgrade did not repeat');
+  // 4c) next-building arrow opens another building and frames it
+  await page.locator('.sheet-nav [data-arg="1"]').click();
+  await page.waitForTimeout(600);
+  const nextId = await page.evaluate(() => window.__ui.panel.openId);
+  console.log('next building', nextId);
+  if (!nextId || nextId === 'wheat_field') errors.push('building navigation failed');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  if (await page.evaluate(() => window.__ui.panel.openId)) errors.push('Esc did not close the panel');
+  // 4d) camera buttons: rotate snaps to 45°, overview returns home
+  await page.locator('.cam-ctl [data-arg="rotL"]').click();
+  await page.waitForTimeout(1500);
+  const yaw1 = await page.evaluate(() => window.__scene.controller.yaw);
+  await page.locator('.cam-ctl [data-arg="home"]').click();
+  await page.waitForTimeout(1800);
+  const cam = await page.evaluate(() => { const c = window.__scene.controller; return { yaw: c.yaw, d: c.distance }; });
+  console.log('camera', yaw1.toFixed(2), JSON.stringify(cam));
+  if (Math.abs(yaw1 - Math.PI / 2) > 0.05 || Math.abs(cam.yaw - Math.PI / 4) > 0.05 || Math.abs(cam.d - 74) > 2) errors.push('camera buttons failed');
   // 5) modals
   for (const m of ['quests', 'orders', 'inventory', 'shop', 'stats', 'settings']) {
     await page.locator(m === 'settings' ? '.round-btn[data-act="settings"]' : `.dock [data-act="${m}"]`).click();
@@ -99,7 +125,9 @@ require('fs').mkdirSync(out, { recursive: true });
   const mode = await page.evaluate(() => window.__game.state.sell.canned);
   await page.locator('.modal [data-act="close"]').click();
   await page.waitForTimeout(300);
-  await page.mouse.click(pp.x, pp.y);
+  // the camera framed the port beside the panel, so project it again
+  const pp2 = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
+  await page.mouse.click(pp2.x, pp2.y);
   await page.waitForTimeout(800);
   await page.locator('.sheet [data-act="export"]').click();
   await page.waitForTimeout(500);

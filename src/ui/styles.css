@@ -381,3 +381,51 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .contract .ct-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .contract .urgent { color: #C8443A; font-weight: 700; }
 .kv small.short { color: #C8443A; font-weight: 700; }
+
+/* ---- v0.8: building sheet footer, navigation, camera controls ---- */
+/* primary action stays in reach: the upgrade box is pinned under the scrolling body */
+.sheet-foot { flex: none; padding: 8px 12px calc(10px + var(--safe-b)); background: var(--paper); border-top: 2px dashed rgba(59, 42, 30, 0.35); box-shadow: 0 -8px 12px -10px rgba(59, 42, 30, 0.45); }
+.sheet-body:has(+ .sheet-foot) { padding-bottom: 12px; }
+.sheet-foot .upgrade-box { flex-direction: row; align-items: stretch; margin: 0; padding: 0; background: none; border: none; }
+.sheet-foot .upgrade-box .seg { flex-direction: column; align-self: stretch; justify-content: space-between; background: var(--paper-2); }
+.sheet-foot .upgrade-box .seg button { padding: 3px 10px; font-size: 13px; flex: 1; }
+.sheet-foot .upgrade { flex: 1; min-width: 0; }
+.upgrade { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.sheet .packet { touch-action: none; padding-right: 128px; }
+.sheet-nav { position: absolute; top: 14px; right: 58px; display: flex; gap: 4px; }
+.sheet-nav button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(255, 255, 255, 0.92); color: var(--ink); display: grid; place-items: center; padding: 5px; box-shadow: 0 3px 0 var(--ink); }
+.sheet-nav button .ic { width: 100%; height: 100%; }
+.sheet-nav button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+/* grab handle hint on bottom sheets */
+.sheet .packet::before { content: ''; position: absolute; top: 5px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: rgba(59, 42, 30, 0.35); }
+
+.cam-ctl { pointer-events: auto; position: absolute; right: calc(10px + var(--safe-r)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 5px; background: rgba(59, 42, 30, 0.55); border-radius: 26px; border: 2px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); transition: right 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.2s; z-index: 4; }
+.cam-ctl button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); display: grid; place-items: center; padding: 7px; box-shadow: 0 3px 0 var(--ink); }
+.cam-ctl button .ic { width: 100%; height: 100%; }
+.cam-ctl button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.cam-ctl button:focus-visible, .sheet-nav button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* touch screens zoom with two fingers; keep only rotate + overview there */
+@media (pointer: coarse) { .cam-ctl .zoom { display: none; } }
+
+@media (max-width: 899px) {
+  .sheet { max-height: min(58vh, 560px); }
+  /* the bottom sheet needs the top of the screen for the building itself */
+  #ui:has(.sheet.open) .tracker, #ui:has(.sheet.open) .cam-ctl { opacity: 0; pointer-events: none; }
+}
+@media (min-width: 900px) {
+  .sheet .packet::before { display: none; }
+  #ui:has(.sheet.open) .cam-ctl { right: calc(430px + var(--safe-r)); }
+}
+/* landscape phones: the sheet becomes a side card so the farm stays visible */
+@media (max-height: 520px) and (orientation: landscape) {
+  .sheet { left: auto; right: calc(8px + var(--safe-r)); top: calc(8px + var(--safe-t)); bottom: calc(8px + var(--safe-b)); width: min(380px, 48vw); max-height: none; border: 3px solid var(--ink); border-radius: var(--r-lg); transform: translateX(calc(100% + 30px)); }
+  .sheet.open { transform: none; }
+  .sheet .packet::before { display: none; }
+  #ui:has(.sheet.open) .tracker, #ui:has(.sheet.open) .cam-ctl { opacity: 0; pointer-events: none; }
+  .cam-ctl { top: auto; bottom: calc(8px + var(--safe-b)); transform: none; flex-direction: row; }
+  /* keep the dock clear of the side card */
+  .dock { left: calc(10px + var(--safe-l)); transform: none; gap: 4px; padding: 5px; }
+  .dock button { width: 60px; }
+  .dock button span { font-size: 11px; }
+}

@@ -33,6 +33,13 @@ export class HUD {
         <div class="tracker-body"><span data-ref="qTitle"></span><div class="bar thin"><i data-ref="qBar"></i></div></div>
         <div class="tracker-claim" data-ref="qClaim">${icon('star', 'ic sm')}Ödülü al</div>
       </div>
+      <div class="cam-ctl" role="group" aria-label="Kamera">
+        <button class="zoom" data-act="cam" data-arg="in" aria-label="Yakınlaştır" title="Yakınlaştır (+)">${icon('plus')}</button>
+        <button class="zoom" data-act="cam" data-arg="out" aria-label="Uzaklaştır" title="Uzaklaştır (-)">${icon('minus')}</button>
+        <button data-act="cam" data-arg="rotL" aria-label="Sola döndür" title="Sola döndür (Q)">${icon('rotL')}</button>
+        <button data-act="cam" data-arg="rotR" aria-label="Sağa döndür" title="Sağa döndür (E)">${icon('rotR')}</button>
+        <button data-act="cam" data-arg="home" aria-label="Tüm çiftliği göster" title="Tüm çiftliği göster (H)">${icon('target')}</button>
+      </div>
       <nav class="dock" aria-label="Ana menü">
         <button data-act="quests">${icon('calendar')}<span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
         <button data-act="orders">${icon('orders')}<span>Siparişler</span><i class="badge" data-ref="bOrders"></i></button>

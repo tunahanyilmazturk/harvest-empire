@@ -2,6 +2,26 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.8.0] – 2026-12-18
+### Eklendi
+- **Kamera düğmeleri** (sağ kenar): yakınlaştır, uzaklaştır, 45° sola/sağa döndür, "tüm çiftliği göster". Dokunmatik ekranlarda yakınlaştırma iki parmakla yapıldığı için yalnızca döndür ve tüm çiftlik düğmeleri görünür. Bina paneli açılınca düğmeler panelin soluna kayar.
+- **Çift dokunuş / çift tık:** dokunulan noktaya yakınlaşır.
+- **Binalar arası geçiş:** bina panelinin başlığında ‹ › düğmeleri (klavyede [ ]). Kurulu ya da kurulabilir binalar arasında dolaşır, kamera her birine uçar. Bütün binaları sırayla geliştirmek artık tek elle yapılabiliyor.
+- **Basılı tutarak geliştir:** Geliştir düğmesini basılı tutunca kısa bir beklemeden sonra art arda geliştirir, giderek hızlanır, altın bitince durur.
+- Bina paneli telefonda başlıktan aşağı sürüklenerek kapatılabilir (tutma çizgisi ile). Esc paneli de kapatır.
+- Klavye: H / Home tüm çiftlik görünümü; WASD/oklar basılı tutulunca kesintisiz kaydırır.
+
+### Değişti
+- **Yakınlaştırma imlece doğru:** fare tekerleği ve iki parmak, imlecin ya da parmakların altındaki noktayı yerinde tutarak yakınlaşır (önceden hep ekran ortasına yakınlaşıyordu).
+- **Bina seçimi binayı görünür alanın ortasına getirir:** kamera, panelin kapattığı alanı hesaba katarak binayı masaüstünde panelin soluna, telefonda üst boşluğa yerleştirir ve gerekirse biraz uzaklaşır. Önceden telefonda bina panelin altında tamamen kayboluyordu, masaüstünde yarısı panelin altında kalıyordu.
+- **Geliştir düğmesi panelin altına sabitlendi:** panel içeriği kaydırılsa da ana eylem hep elinin altında. ×1/×10/MAKS seçici düğmenin yanına dikey olarak alındı; panel kısaldı.
+- Telefonda bina paneli ekranın en fazla %58'ini kaplıyor. Panel açıkken görev kartı ve kamera düğmeleri gizleniyor.
+- Yatay telefonda bina paneli alttan değil sağdan açılan bir karta dönüştü (önceden ekranın %80'ini kapatıyordu), menü çubuğu sola alındı.
+- Döndürme 45° adımlara oturur; "tüm çiftlik" en kısa yoldan döner.
+- Kaydırma ataleti kare hızından bağımsız: yavaş cihazlarda da aynı mesafeyi kayar. Parmak durduktan sonra kaldırılırsa harita fırlamıyor.
+- "İlk yöneticini işe al" görevine dokunmak, yöneticisini açmaya en yakın binaya götürür.
+- Ayarlar'daki kontrol listesi yeni hareketlerle güncellendi.
+
 ## [0.7.0] – 2026-12-18
 ### Eklendi
 - **Aşama 5 · Kahvaltı Vadisi (meyve bahçesinin kuzeyi):** Arılık (150Tn, Pastane gerekir) → Zeytinlik (400Tn) → Zeytinyağı Fabrikası (1,2Kn) → Kahvaltı Konağı (4Kn, Mandıra ve Fırın da gerekir). Yeni ürünler: Bal (60Mn), Zeytin (40Mn), Zeytinyağı (260Mn), Kahvaltı Sepeti (1,3Mr).

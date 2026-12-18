@@ -67,7 +67,7 @@ Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
-- **Ana görevler (hikâye/öğretici):** 48 sıralı görev (v0.7: Kahvaltı Vadisi görevleri, 10 sözleşme, 3 miras daha) (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
+- **Ana görevler (hikâye/öğretici):** 48 sıralı görev (v0.7: Kahvaltı Vadisi görevleri, 10 sözleşme, 3 miras daha) (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür (bina panelin bıraktığı boş alanda çerçevelenir); ilk görevlerde yönlendirme oku.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
 - **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.

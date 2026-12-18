@@ -65,7 +65,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 - `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.
 - `Atmosphere`: gün-gece ve yağmur. Anahtar karelerden gökyüzü, sis, güneş/ay rengi-yönü, ortam ışığı; gece pencere (cam malzemeleri) ve lamba ışıması, yıldız noktaları, kameraya bağlı geri dönüştürülen yağmur çizgileri, ışıksız su shader'ı için `uLight`. Oyun durumunu okumaz/değiştirmez.
 - `Effects`: havuzlanmış instanced parçacıklar (sikke, tane, ışıltı, toz, konfeti) ve halka efekti — çalışma zamanında bellek ayırma yok.
-- `CameraController`: kaydırma/yakınlaştırma/döndürme, atalet, sınırlar, `flyTo`; dokunmatik çoklu parmak desteği.
+- `CameraController`: kaydırma/yakınlaştırma/döndürme, sınırlar; dokunmatik çoklu parmak desteği. Her şey bir hedef poza (goal) yumuşakça yaklaşır. Yakınlaştırma imlecin altındaki zemin noktasını (y=0 düzlemine ışın) yerinde tutar. Atalet px/sn cinsinden, kare hızından bağımsız. `zoom`/`rotate` (45° adım)/`home` UI düğmeleri için. `flyTo(x, z, mesafe, ekranOfseti)`, hedef noktayı ekran merkezinden verilen piksel kadar uzağa yerleştirir: `UI.freeArea()` panelin kapladığı alanı ölçer (yan kart / alt sayfa) ve binayı boş alanın ortasına koyar.
 - **Kalite seviyeleri** (Düşük/Orta/Yüksek/Otomatik): piksel oranı, antialias, gölge haritası boyutu, arazi çözünürlüğü, bitki yoğunluğu, başak yoğunluğu, parçacık havuzu. Otomatik tespit + düşük FPS uyarısı.
 
 ## UI (`ui/`)
