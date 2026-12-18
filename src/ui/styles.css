@@ -87,7 +87,7 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 
 /* --------------------------------------------------------------- overlay -- */
 .overlay { position: absolute; inset: 0; overflow: hidden; }
-.bubble { position: absolute; left: 0; top: 0; display: none; pointer-events: auto; border: 3px solid var(--ink); background: var(--paper); box-shadow: var(--shadow); font-weight: 700; white-space: nowrap; will-change: transform; }
+.bubble { position: absolute; left: 0; top: 0; display: none; pointer-events: auto; border: 3px solid var(--ink); background: var(--paper); box-shadow: var(--shadow); font-weight: 700; white-space: nowrap; will-change: transform; backface-visibility: hidden; }
 .bubble.show { display: flex; align-items: center; gap: 4px; }
 .bubble.collect { padding: 6px 12px 6px 8px; border-radius: 18px; font-size: 17px; animation: bob 1.2s ease-in-out infinite; }
 .bubble.collect::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: var(--paper); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
@@ -109,14 +109,14 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .bubble.sign.afford em { color: var(--meadow-dark); }
 .bubble.sign.locked { background: #ece6da; opacity: 0.9; }
 .bubble.sign.locked em { color: var(--ink-soft); }
-.truck-tag { position: absolute; left: 0; top: 0; display: none; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 10px; background: rgba(59, 42, 30, 0.85); color: #ffe39a; font-weight: 600; font-size: 13px; }
+.truck-tag { position: absolute; left: 0; top: 0; will-change: transform; backface-visibility: hidden; display: none; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 10px; background: rgba(59, 42, 30, 0.85); color: #ffe39a; font-weight: 600; font-size: 13px; }
 .truck-tag.show { display: flex; }
 .floater { position: absolute; left: 0; top: 0; translate: -50% -50%; display: none; align-items: center; gap: 4px; font-weight: 700; font-size: 18px; color: #fff; paint-order: stroke; -webkit-text-stroke: 4px var(--ink); text-shadow: 0 3px 0 rgba(59, 42, 30, 0.5); pointer-events: none; }
 .floater b { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .floater .ic { width: 26px; height: 26px; }
 .floater.big { font-size: 24px; color: #ffe39a; }
 .floater.go { display: flex; animation: floatUp 1.25s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-.tut-pointer { position: absolute; left: 0; top: 0; display: none; width: 44px; height: 54px; pointer-events: none; }
+.tut-pointer { position: absolute; left: 0; top: 0; will-change: transform; display: none; width: 44px; height: 54px; pointer-events: none; }
 .tut-pointer.show { display: block; }
 .tut-pointer span { position: absolute; inset: 0; background: var(--wheat); border: 3px solid var(--ink); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); animation: point 0.9s ease-in-out infinite; }
 .tut-pointer::before { content: ''; position: absolute; inset: -3px; background: var(--ink); clip-path: polygon(27% -2%, 73% -2%, 73% 47%, 106% 47%, 50% 106%, -6% 47%, 27% 47%); animation: point 0.9s ease-in-out infinite; }

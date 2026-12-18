@@ -93,7 +93,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 - Ses düzeyleri ayarlarda (`musicVol`, `sfxVol`, `ambVol`, 0..1) saklanır ve karesel bir eğriyle uygulanır. Yeni alanlar kayıt yüklenirken `normalize` ile varsayılanlarla dolar; kayıt sürümü değişmedi.
 
 ## UI (`ui/`)
-- Dünyaya bağlı etiketler (balon, kamyon/gemi rozeti, öğretici işaretçisi) `dom.placeAt` ile konumlanır: öğenin boyutu önbelleğe alınır ve `translate3d` tam piksellere yuvarlanır. CSS'te yüzde öteleme kullanılmaz; kesirli konum kamera hareketinde titremeye yol açıyordu.
+- Dünyaya bağlı etiketler (balon, kamyon/gemi rozeti, öğretici işaretçisi) `dom.placeAt` ile konumlanır: öğenin boyutu önbelleğe alınır ve `translate3d` kesirli piksellerle yazılır. Etiketler `will-change: transform` ile ayrı birleştirici katmanlardır; tarayıcı yazıyı yeniden çizmeden hazır görüntüyü kaydırır, bu yüzden kesirli konum titremez. Tam piksele yuvarlamak (v0.11) kamera yavaşlarken etiketin birkaç kare donup 1 piksel zıplamasına yol açıyordu. CSS'te yüzde öteleme kullanılmaz.
 - `HUD`, `BuildingPanel`, `Modals`, `Overlay`, `Toasts`, `UI` (birleştirici).
 - `onTapAction`: `data-act` delegasyonu; canlı güncellenen listelerde parmak altındaki buton yeniden çizilse bile dokunuş kaybolmaz.
 - `icons.ts`: el yapımı SVG ikon seti.

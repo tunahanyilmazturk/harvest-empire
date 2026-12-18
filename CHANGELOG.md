@@ -2,6 +2,10 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.12.1] – 2026-12-18
+### Düzeltildi
+- Kamera hareket ederken bina etiketleri ("Mandıra Aşama 2" gibi), kamyon/gemi rozetleri ve öğretici işaretçisi donup zıplıyor, dalgalanıyordu. v0.11'de etiketler tam piksellere yuvarlanıyordu; kamera yavaşlarken bina piksel altı kayarken etiket birkaç kare yerinde kalıp sonra zıplıyordu. Etiketler artık piksel altı hassasiyetle, binayla birlikte akıcı hareket ediyor. Ayrı GPU katmanında oldukları için yazı titremiyor.
+
 ## [0.12.0] – 2026-12-18
 ### Eklendi
 - **Yeni müzik:** rastgele notalar yerine çalışan bir besteci.
