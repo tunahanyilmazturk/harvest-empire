@@ -54,7 +54,7 @@ export const BUILDINGS: BuildingDef[] = [
     description: 'Şirketinizin kalbi. Çiftliğin gelişim aşamasını ve uzun vadeli hedefleri buradan izleyin.',
     stageRequired: 1, requires: [], buildCost: 0,
     upgrade: { baseCost: 0, growth: 1, maxLevel: 1 },
-    milestones: [], model: 'farmhouse', position: [-9, -15], rotation: 0.35, radius: 6,
+    milestones: [], model: 'farmhouse', position: [-8, -16], rotation: 0.35, radius: 6,
   },
   {
     id: 'wheat_field', name: 'Buğday Tarlası', chain: 'bread', kind: 'producer',
@@ -161,7 +161,7 @@ export const BUILDINGS: BuildingDef[] = [
     recipe: { inputs: [{ product: 'apple', amount: 3 }], outputs: [{ product: 'juice', amount: 1 }], cycleTime: 10 },
     worker: { name: 'Can', title: 'Hat Operatörü', cost: 20_000_000, description: 'Sıkma hattını otomatik çalıştırır.' },
     manager: { name: 'Ece', title: 'Fabrika Müdürü', cost: 800_000_000, levelRequired: 25, description: 'Yeni şişeleme hattıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'juicer', position: [19, -7], rotation: 0, radius: 5.5,
+    milestones: PRODUCER_MILESTONES, model: 'juicer', position: [17.5, -8.4], rotation: 0, radius: 5.5,
   },
   {
     id: 'sheep_farm', name: 'Koyun Çiftliği', chain: 'wool', kind: 'producer',
@@ -201,7 +201,7 @@ export const BUILDINGS: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'tomato', amount: 2 }], cycleTime: 10 },
     worker: { name: 'Sevgi', title: 'Sera Bahçıvanı', cost: 40_000_000_000, description: 'Fideleri bakar, domatesleri otomatik toplar.' },
     manager: { name: 'Orhan', title: 'İklim Uzmanı', cost: 1_500_000_000_000, levelRequired: 25, description: 'Isı ve nem kontrolüyle hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'greenhouse', position: [-25, -19], rotation: 0.3, radius: 6,
+    milestones: PRODUCER_MILESTONES, model: 'greenhouse', position: [-28, -22], rotation: 0.3, radius: 6,
   },
   {
     id: 'cannery', name: 'Konserve Fabrikası', chain: 'veggie', kind: 'producer',
@@ -221,7 +221,7 @@ export const BUILDINGS: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'beet', amount: 2 }], cycleTime: 10 },
     worker: { name: 'Kemal', title: 'Pancar Çiftçisi', cost: 8_000_000_000_000, description: 'Pancarları söker ve otomatik toplar.' },
     manager: { name: 'Aylin', title: 'Toprak Uzmanı', cost: 40_000_000_000_000, levelRequired: 25, description: 'Gübreleme planıyla hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'beetField', position: [47, -14], rotation: 0.15, radius: 9,
+    milestones: PRODUCER_MILESTONES, model: 'beetField', position: [47, -16], rotation: 0.15, radius: 9,
   },
   {
     id: 'sugar_mill', name: 'Şeker Fabrikası', chain: 'sugar', kind: 'producer',
@@ -231,7 +231,7 @@ export const BUILDINGS: BuildingDef[] = [
     recipe: { inputs: [{ product: 'beet', amount: 3 }], outputs: [{ product: 'sugar', amount: 1 }], cycleTime: 12 },
     worker: { name: 'Halil', title: 'Kazan Ustası', cost: 25_000_000_000_000, description: 'Difüzör ve kazanları otomatik çalıştırır.' },
     manager: { name: 'Zehra', title: 'Rafineri Müdürü', cost: 150_000_000_000_000, levelRequired: 25, description: 'Buharlaştırıcıları yenileyerek üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'sugarMill', position: [44, 3], rotation: -0.25, radius: 6,
+    milestones: PRODUCER_MILESTONES, model: 'sugarMill', position: [47, 1.5], rotation: -0.25, radius: 6,
   },
   {
     id: 'patisserie', name: 'Pastane', chain: 'sugar', kind: 'producer',
@@ -251,7 +251,7 @@ export const BUILDINGS: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'honey', amount: 2 }], cycleTime: 10 },
     worker: { name: 'Bayram', title: 'Arıcı', cost: 250_000_000_000_000, description: 'Körükle arıları sakinleştirir, petekleri otomatik toplar.' },
     manager: { name: 'Gülşen', title: 'Ana Arı Uzmanı', cost: 1_500_000_000_000_000, levelRequired: 25, description: 'Güçlü kolonilerle bal üretimini hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'apiary', position: [17.5, -46], rotation: 0, radius: 7,
+    milestones: PRODUCER_MILESTONES, model: 'apiary', position: [18.5, -47.5], rotation: 0, radius: 7,
   },
   {
     id: 'olive_grove', name: 'Zeytinlik', chain: 'breakfast', kind: 'producer',
@@ -284,7 +284,7 @@ export const BUILDINGS: BuildingDef[] = [
     },
     worker: { name: 'Hatice', title: 'Konak Aşçıbaşı', cost: 6_000_000_000_000_000, description: 'Sepetleri otomatik hazırlar ve paketler.' },
     manager: { name: 'Selim', title: 'Marka Direktörü', cost: 30_000_000_000_000_000, levelRequired: 25, description: 'Dünya çapındaki itibarıyla sepetleri daha hızlı hazırlatır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'breakfastHouse', position: [4, -42], rotation: 0, radius: 6.5,
+    milestones: PRODUCER_MILESTONES, model: 'breakfastHouse', position: [3, -43], rotation: 0, radius: 6.5,
   },
   {
     id: 'port', name: 'Liman', chain: 'export', kind: 'port',

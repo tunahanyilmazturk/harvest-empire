@@ -3,36 +3,14 @@ import { BUILDINGS } from '../data';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from './geom';
 import { PAL, mat } from './materials';
 import { globalUniforms, makeSwayMaterial, makeWaterMaterial } from './shaders';
+import { ROADS, TRUCK_ROUTE, riverX, RIVER_HALF } from './roads';
+import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 
-/** River centreline x for a given z, and its half width. */
-export const riverX = (z: number) => 31 + 3 * Math.sin(z * 0.06);
-export const RIVER_HALF = 3.6;
-
+export { riverX, RIVER_HALF, TRUCK_ROUTE };
 type P = [number, number];
-const ROADS: P[][] = [
-  [[-9, -10.5], [-6, -6], [-2, -2], [4, 0], [7, 7], [10, 12], [13, 14]],
-  [[-2, -2], [-4, 4], [-8, 9.5], [-12, 15], [-15, 23], [-20, 29.5], [-28, 29.5]],
-  [[-12, 15], [-10, 21]],
-  [[7, 7], [6, 12], [3, 17]],
-  [[4, 0], [9, -4], [13, -10], [13, -16]],
-  [[9, -4], [15, -2], [18, -2.5]],
-  [[-6, -6], [-12, -9], [-16, -12.5], [-21, -15]],
-  [[3, 17], [4, 23]],
-  [[22, 20], [22.5, 26], [23, 32]],
-  // south (v0.6 wool chain): dairy road → pasture gate → spinning mill → textile workshop
-  [[-20, 29.5], [-19, 33.5], [-12, 34], [-4, 36], [0, 37.5]],
-  // east bank (v0.5 sugar chain): bridge → sugar mill → beet field, branch to the patisserie
-  [[41, 22.5], [42.5, 15], [43.5, 9], [45, 2], [46, -4.5]],
-  [[42.5, 15], [47, 16.5], [51, 17]],
-  // north (v0.7 Kahvaltı Vadisi): greenhouse road → oil press → konak, branch to the olive grove gate
-  [[-16, -12.5], [-17, -21], [-16, -27], [-12, -31.5], [-4, -32.5], [3, -33], [6, -33.5]],
-  [[-16, -27], [-22, -27.6], [-29, -27.8]],
-];
-/** Delivery truck route, depot → market (reversed on the way back). */
-export const TRUCK_ROUTE: P[] = [[13, 14.5], [16, 18], [22, 20], [27, 20.4], [riverX(20.5) - 5, 20.5], [riverX(20.5) + 5, 20.6], [40, 22], [43, 24]];
 
 const TOWN_HOUSES: [number, number, number, number][] = [
-  [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [40, 12, -0.2, PAL.roofGreen],
+  [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [59, 1, -0.2, PAL.roofGreen],
 ];
 
 function hash(x: number, z: number) {
@@ -109,7 +87,7 @@ function ribbon(points: P[], width: number, y: number, material: THREE.Material,
  */
 export class World {
   readonly group = new THREE.Group();
-  private roadMat = new THREE.MeshLambertMaterial({ color: PAL.road, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  private roads!: RoadNetwork;
   private stageGroups: THREE.Group[] = [];
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
@@ -122,8 +100,8 @@ export class World {
 
   constructor(private quality: number) {
     this.buildTerrain();
-    this.buildWater();
     this.buildRoads();
+    this.buildWater();
     this.buildTown();
     this.buildVegetation();
     this.buildClouds();
@@ -165,6 +143,7 @@ export class World {
     for (let z = -120; z <= 125; z += 6) pts.push([riverX(z), z]);
     const water = ribbon(pts, RIVER_HALF * 2 + 1.5, -0.45, makeWaterMaterial(), 3);
     water.receiveShadow = false;
+    water.renderOrder = -2000; // under the (transparent) roads at the bridge approaches
     this.group.add(water);
     // bridge
     const bz = 20.5, bx = riverX(bz);
@@ -186,23 +165,24 @@ export class World {
     const count = this.quality >= 1 ? 220 : 90;
     const reeds = new THREE.InstancedMesh(reedGeo, reedMat, count);
     const m4 = new THREE.Matrix4();
+    let placed = 0;
     for (let i = 0; i < count; i++) {
       const z = -90 + Math.random() * 180;
       const side = Math.random() < 0.5 ? -1 : 1;
       const x = riverX(z) + side * (RIVER_HALF + 0.3 + Math.random() * 1.2);
-      if (Math.abs(z - bz) < 3) continue;
+      // skipped slots must not keep their default (identity) matrix, or a reed appears at the origin
+      if (Math.abs(z - bz) < 3 || this.roads.clearance(x, z) < 0.3) continue;
       const s = 0.6 + Math.random() * 0.8;
       m4.compose(new THREE.Vector3(x, terrainHeight(x, z) - 0.1, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
-      reeds.setMatrixAt(i, m4);
+      reeds.setMatrixAt(placed++, m4);
     }
+    reeds.count = placed;
     this.group.add(reeds);
   }
 
   private buildRoads() {
-    for (const line of [...ROADS, TRUCK_ROUTE]) {
-      const r = ribbon(line, line === TRUCK_ROUTE ? 3.4 : 2.4, 0.2, this.roadMat, 10, (x, z) => Math.max(0, terrainHeight(x, z)));
-      this.group.add(r);
-    }
+    this.roads = buildRoadNetwork(terrainHeight);
+    this.group.add(this.roads.group);
   }
 
   private buildTown() {
@@ -220,7 +200,32 @@ export class World {
     }
   }
 
-  private blocked(x: number, z: number, margin: number): boolean {
+  /**
+   * Evenly spaced spots beside a road (`side` 1 = left of travel, -1 = right,
+   * 0 = alternate), skipping spots that land on buildings, other roads or the river.
+   */
+  private roadside(pts: P[], spacing: number, offset: number, start = spacing / 2, side: 0 | 1 | -1 = 0) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    const len = curve.getLength();
+    const out: { x: number; z: number; nx: number; nz: number; tx: number; tz: number }[] = [];
+    let k = 0;
+    for (let d = start; d < len - 1; d += spacing, k++) {
+      const t = curve.getUtoTmapping(d / len, 0);
+      const p = curve.getPoint(t), tan = curve.getTangent(t);
+      const sgn = side === 0 ? (k % 2 ? -1 : 1) : side;
+      const nx = -tan.z * sgn, nz = tan.x * sgn;
+      const x = p.x + nx * offset, z = p.z + nz * offset;
+      if (this.roads.clearance(x, z) < 0.15) continue;
+      if (Math.abs(x - riverX(z)) < RIVER_HALF + 1.5) continue;
+      if (BUILDINGS.some((b) => Math.hypot(x - b.position[0], z - b.position[1]) < b.radius * 0.95 + 0.4)) continue;
+      // nx/nz point from the spot towards the road
+      out.push({ x, z, nx: -nx, nz: -nz, tx: tan.x, tz: tan.z });
+    }
+    return out;
+  }
+
+  /** `roadMargin`: free space to keep from road shoulders (tree canopies need more than rocks). */
+  private blocked(x: number, z: number, margin: number, roadMargin = margin + 0.6): boolean {
     for (const b of BUILDINGS) {
       const r = b.radius + margin + (b.id === 'wheat_field' ? 0 : 1);
       if (b.id === 'wheat_field') { if (Math.abs(x - b.position[0]) < 11 && Math.abs(z - b.position[1]) < 10.5) return true; continue; }
@@ -228,7 +233,7 @@ export class World {
       if (b.id === 'cow_barn') { if (Math.abs(x - (b.position[0] - 0.5)) < 11 && Math.abs(z - b.position[1]) < 7.5) return true; continue; }
       if (Math.hypot(x - b.position[0], z - b.position[1]) < r) return true;
     }
-    for (const line of [...ROADS, TRUCK_ROUTE]) if (distToPolyline(x, z, line) < 2.6) return true;
+    if (this.roads.clearance(x, z) < roadMargin) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
     if (x > 36 && x < 52 && z > -36 && z < -27) return true; // solar field
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
@@ -246,7 +251,7 @@ export class World {
       // denser towards the edges, a few groves inside
       const r = Math.random() < 0.75 ? 48 + Math.random() * 55 : Math.random() * 50;
       const x = 6 + Math.cos(a) * r, z = 4 + Math.sin(a) * r;
-      if (this.blocked(x, z, 1.5)) continue;
+      if (this.blocked(x, z, 1.5, 2.8)) continue;
       const y = terrainHeight(x, z);
       const s = 0.8 + Math.random() * 0.7;
       const isPine = y > 3 ? Math.random() < 0.7 : Math.random() < 0.25;
@@ -325,25 +330,49 @@ export class World {
   }
 
   private buildStageDecor() {
-    // Stage 2: lamp posts and flower beds along the main road
+    // Stage 2: lamp posts along the farm spine and the south street, flower beds by the spine
     const s2 = new THREE.Group();
-    for (const line of ROADS.slice(0, 2)) for (let i = 0; i < line.length - 1; i++) {
-      const [x, z] = line[i];
-      const lamp = group(cyl(0.08, 0.1, 3, PAL.black, 0, 0, 0, 6), box(0.5, 0.12, 0.12, PAL.black, 0.2, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.42, 2.75, 0, 8));
-      (lamp.children[2] as THREE.Mesh).material = mat(PAL.yellow, { emissive: 0x806010 });
-      lamp.position.set(x + 1.6, 0, z + 1.2);
-      s2.add(lamp);
+    const lampHead = mat(PAL.yellow, { emissive: 0x806010 });
+    for (const road of [ROADS[0], ROADS[2]]) {
+      for (const p of this.roadside(road.pts, 10, road.w / 2 + 0.9)) {
+        const lamp = group(cyl(0.08, 0.1, 3, PAL.black, 0, 0, 0, 6), box(0.55, 0.12, 0.12, PAL.black, 0.22, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8));
+        (lamp.children[2] as THREE.Mesh).material = lampHead;
+        lamp.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+        lamp.rotation.y = Math.atan2(-p.nz, p.nx); // local +x (the arm) points at the road
+        s2.add(lamp);
+      }
     }
-    for (const [x, z] of [[-3, -12], [-14, -12], [5, 5]] as P[]) {
-      s2.add(box(2.4, 0.3, 1.2, PAL.woodDark, x, 0, z));
-      for (let k = 0; k < 6; k++) s2.add(sphere(0.2, [PAL.red, PAL.yellow, PAL.pink][k % 3], x - 0.9 + (k % 3) * 0.9, 0.45, z - 0.25 + Math.floor(k / 3) * 0.5, 0));
+    for (const p of this.roadside(ROADS[0].pts, 13, ROADS[0].w / 2 + 1.6, 5, -1).slice(0, 4)) {
+      const bed = new THREE.Group();
+      bed.add(box(2.4, 0.3, 1.1, PAL.woodDark, 0, 0, 0));
+      for (let k = 0; k < 6; k++) bed.add(sphere(0.2, [PAL.red, PAL.yellow, PAL.pink][k % 3], -0.9 + (k % 3) * 0.9, 0.45, -0.25 + Math.floor(k / 3) * 0.5, 0));
+      bed.position.set(p.x, terrainHeight(p.x, p.z), p.z);
+      bed.rotation.y = Math.atan2(-p.tz, p.tx); // long side along the road
+      s2.add(bed);
     }
-    // Stage 3: power poles along the truck route
+    // Stage 3: power line along the truck route
     const s3 = new THREE.Group();
-    for (let i = 0; i < TRUCK_ROUTE.length; i += 2) {
-      const [x, z] = TRUCK_ROUTE[i];
-      s3.add(group(cyl(0.12, 0.15, 6, PAL.woodDark, x - 2.2, 0, z - 2, 6), box(1.6, 0.12, 0.12, PAL.woodDark, x - 2.2, 5.4, z - 2)));
-    }
+    const poles = this.roadside(TRUCK_ROUTE, 9, 3.4 / 2 + 1.5, 2, 1);
+    const wire = new THREE.LineBasicMaterial({ color: 0x2b2420 });
+    poles.forEach((p, i) => {
+      const y = terrainHeight(p.x, p.z);
+      const pole = group(cyl(0.12, 0.15, 6, PAL.woodDark, 0, 0, 0, 6), box(1.6, 0.12, 0.12, PAL.woodDark, 0, 5.4, 0));
+      pole.position.set(p.x, y, p.z);
+      pole.rotation.y = Math.atan2(-p.nz, p.nx); // cross-arm across the line
+      s3.add(pole);
+      const q = poles[i + 1];
+      if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 16) return; // gap over the river: no wire
+      const yq = terrainHeight(q.x, q.z);
+      for (const side of [-0.65, 0.65]) {
+        const pts: THREE.Vector3[] = [];
+        const ox = p.nx * side, oz = p.nz * side;
+        for (let k = 0; k <= 8; k++) {
+          const t = k / 8;
+          pts.push(new THREE.Vector3(p.x + (q.x - p.x) * t + ox, y + (yq - y) * t + 5.5 - Math.sin(t * Math.PI) * 0.6, p.z + (q.z - p.z) * t + oz));
+        }
+        s3.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire));
+      }
+    });
     // Stage 4: wind turbines on the hills + solar field
     const s4 = new THREE.Group();
     for (let i = 0; i < 5; i++) {
@@ -392,7 +421,7 @@ export class World {
 
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
-    this.roadMat.color.setHex(stage >= 4 ? PAL.asphalt : stage >= 2 ? 0xcfae7e : PAL.road);
+    this.roads.setStage(stage);
   }
 
   update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {

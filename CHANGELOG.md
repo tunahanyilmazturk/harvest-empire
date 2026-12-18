@@ -2,6 +2,23 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.9.0] – 2026-12-18
+### Düzeltildi
+- **Binaların içinden geçen yollar:** yol ağı baştan çizildi. Silo, şeker fabrikası, depo, kamyon garajı ve çiftlik evinin içinden geçen yollar artık binaların yanından dolaşıyor. Her binanın gerçek taban alanı ölçülerek doğrulandı.
+- Buğday tarlası ve arılığa giden yol yoktu; ikisi de artık yol ağına bağlı.
+- Nehir kenarına yerleştirilemeyen sazlar haritanın ortasında beliriyordu; artık hiç oluşturulmuyorlar.
+- Ağaçlar ve sazlar artık yolun üstünde ya da kenarında bitmiyor.
+
+### Değişti
+- **Yeni yol görünümü, aşamaya göre:**
+  - Aşama 1: tekerlek izli toprak yol, dar yollarda ortası çimenli.
+  - Aşama 2–3: bordür taşlı parke taşı.
+  - Aşama 4–5: beton bordürlü, beyaz kenar çizgili asfalt; ana yolda sarı orta şerit.
+- Kavşaklar ve çıkmaz uçlar temiz, yuvarlak birleşiyor; yolların çimenle buluştuğu kenar yumuşak geçişli. Kesişen yolların kenar çizgileri birbirinin üstüne taşmıyor.
+- Sokak lambaları ve çiçeklikler yolun kenarına, yola dönük diziliyor. Elektrik direkleri kamyon yolu boyunca uzanıyor ve aralarında sarkan teller var.
+- Yollara yer açmak için birkaç bina biraz kaydırıldı: çiftlik evi, meyve suyu fabrikası, sera, şeker fabrikası, pancar tarlası, kahvaltı konağı, arılık ve bir kasaba evi.
+- Yeni testler (toplam 48): hiçbir yol bir binanın içinden geçmiyor, her binanın yakınında bir yol var, nehri yalnızca köprü geçiyor.
+
 ## [0.8.0] – 2026-12-18
 ### Eklendi
 - **Kamera düğmeleri** (sağ kenar): yakınlaştır, uzaklaştır, 45° sola/sağa döndür, "tüm çiftliği göster". Dokunmatik ekranlarda yakınlaştırma iki parmakla yapıldığı için yalnızca döndür ve tüm çiftlik düğmeleri görünür. Bina paneli açılınca düğmeler panelin soluna kayar.

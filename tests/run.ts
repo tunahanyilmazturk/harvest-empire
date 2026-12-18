@@ -14,6 +14,8 @@ import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
 import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
+import * as THREE from 'three';
+import { ROADS, TRUCK_ROAD, riverX, RIVER_HALF } from '../src/render/roads';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void | Promise<void>) {
@@ -460,6 +462,32 @@ async function main() {
     const s = normalize(migrate(v4, 4));
     assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
     assert(s.contracts && Array.isArray(s.contracts.offers) && s.contracts.active === null && s.contracts.streak === 0 && s.ship.contract === false);
+  });
+
+  console.log('Map');
+  const roadSamples = [...ROADS, TRUCK_ROAD].map((r) => ({ r, pts: new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getSpacedPoints(300) }));
+  await test('no road runs through a building', () => {
+    for (const b of BUILDINGS) for (const { r, pts } of roadSamples) {
+      // the truck starts in the depot yard and unloads on the market square
+      if (r === TRUCK_ROAD && (b.id === 'truck_depot' || b.id === 'market')) continue;
+      for (const p of pts) {
+        const edge = Math.hypot(p.x - b.position[0], p.z - b.position[1]) - r.w / 2;
+        assert(edge >= b.radius * 0.65, `road at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) cuts into ${b.id}`);
+      }
+    }
+  });
+  await test('every building is reached by a road', () => {
+    for (const b of BUILDINGS) {
+      let near = Infinity;
+      for (const { r, pts } of roadSamples) for (const p of pts) near = Math.min(near, Math.hypot(p.x - b.position[0], p.z - b.position[1]) - r.w / 2);
+      assert(near <= b.radius + 4, `${b.id} has no road nearby (${near.toFixed(1)})`);
+    }
+  });
+  await test('only the bridge crosses the river', () => {
+    for (const { r, pts } of roadSamples) for (const p of pts) {
+      const wet = Math.abs(p.x - riverX(p.z)) < RIVER_HALF + r.w / 2;
+      assert(!wet || (r === TRUCK_ROAD && Math.abs(p.z - 20.55) < 1.2), `road in the river at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+    }
   });
 
   console.log('Kahvaltı Vadisi (Stage 5)');

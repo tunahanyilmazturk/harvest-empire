@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.8 (bu sürüm) ✅
+## v0.9 (bu sürüm) ✅
+Yol ağı yenilendi: binalardan geçen yollar düzeltildi, aşamaya göre toprak/parke/asfalt yollar, temiz kavşaklar, yol kenarı lambaları ve elektrik telleri, yol-bina testleri.
+
+## v0.8 ✅
 Oyun akışı ve kontroller: imlece yakınlaştırma, çift dokunuş, kamera düğmeleri, binayı panelin bıraktığı alana çerçeveleme, sabit Geliştir düğmesi, basılı tutarak geliştirme, binalar arası geçiş, yatay telefon düzeni.
 
 ## v0.7 ✅

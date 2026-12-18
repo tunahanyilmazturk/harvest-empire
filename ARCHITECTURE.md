@@ -60,7 +60,8 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 
 ## Render (`render/`)
 - `GameScene`: renderer, ışıklar (yarıküre + gölgeli güneş; güneş kamerayı takip eder, gölge alanı yakınlaştırmaya göre ayarlanır), bina görünümleri, kamyon, seçim halkası, picking.
-- `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (şerit mesh), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar (kameraya yaklaşınca ya da bakış hattına girince saydamlaşır), kuşlar, aşamaya bağlı dekor grupları.
+- **Yollar:** `roads.ts` yalnızca veridir (yol orta çizgileri, genişlikler, kamyon rotası, nehir eğrisi). Render bilmediği için Node testleri tarafından okunur. `roadMesh.ts` ağı çizer: her yol centripetal Catmull-Rom eğrisinden 0,5 birimde bir örneklenen şerit mesh'tir, nehrin üstünde kesilir. Her yol iki katmanda çizilir: önce kenar geçişli tam genişlik, sonra yalnızca yol yüzeyi. Böylece bir yolun kenarı başka bir yolun yüzeyinin üstüne çıkmaz. Kavşak ve çıkmaz uçlara yuvarlak yamalar konur. Malzemeler saydam, `depthWrite: false`. `renderOrder` −1000'den başlar ve diğer saydam nesnelerden önce çizilir; su −2000'dedir. Dokular aşamaya göre (toprak <2, parke 2–3, asfalt ≥4) canvas'ta tohumlu rastgele sayılarla üretilir. `clearance(x, z)` bir noktanın en yakın yol kenarına uzaklığını verir: ağaç, saz ve yol kenarı süsleri bununla yoldan uzak tutulur. `tests/run.ts` "Map" testleri hiçbir yolun bir binanın çekirdeğinden geçmediğini, her binaya bir yolun ulaştığını ve nehri yalnızca köprünün geçtiğini doğrular. Bina konumu ya da yol değişince bu testler çalıştırılmalı.
+- `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (`roadMesh`), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar (kameraya yaklaşınca ya da bakış hattına girince saydamlaşır), kuşlar, aşamaya bağlı dekor grupları.
 - `models/`: `ModelFactory(tier, stage, quality) → { group, anchorY, update(t, dt, info) }`. Kayıt defteri `models/index.ts`. Bina verisi modele `model` anahtarıyla bağlanır. Model yeniden kurulunca `GameScene.disposeModel` modele özel geometri/malzemeleri serbest bırakır; `geom.ts` ve `materials.ts` önbelleğindeki ortak kaynaklara (`isSharedGeometry`/`isSharedMaterial`) dokunmaz. **Kural:** önbellekten gelen geometri veya malzeme asla değiştirilmez (ör. `cone()` geometrisini döndürmek bütün koni kullanan modelleri bozar); farklı bir şekil gerekiyorsa yeni geometri oluşturulur (bkz. `farmBreakfast.ts` `hipRoof`).
 - `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.
 - `Atmosphere`: gün-gece ve yağmur. Anahtar karelerden gökyüzü, sis, güneş/ay rengi-yönü, ortam ışığı; gece pencere (cam malzemeleri) ve lamba ışıması, yıldız noktaları, kameraya bağlı geri dönüştürülen yağmur çizgileri, ışıksız su shader'ı için `uLight`. Oyun durumunu okumaz/değiştirmez.
@@ -81,7 +82,7 @@ Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en k�
 2. `ui/icons.ts`: ikonları ekle.
 3. `data/buildings.ts`: `greenhouse` (tarif: → domates) ve `cannery` (domates → konserve) ekle; `stageRequired`, maliyetler, işçi/yönetici, `model`, `position`.
 4. `render/models/`: iki `ModelFactory` yaz, `models/index.ts`'e kaydet.
-5. İsteğe bağlı: `data/quests.ts`'e görev, başarım ekle; `World.ts`'te yol bağlantısı.
+5. İsteğe bağlı: `data/quests.ts`'e görev, başarım ekle; `render/roads.ts`'te yol bağlantısı (`npm test` yolun binalardan geçmediğini doğrular).
 6. `npm test` → tempo botu yeni zinciri otomatik kullanır.
 Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 

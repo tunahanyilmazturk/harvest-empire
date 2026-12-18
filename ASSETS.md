@@ -5,6 +5,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Varlık | Kaynak | Lisans |
 | --- | --- | --- |
 | Tüm 3D modeller (binalar, liman, kargo gemisi, şeker, yün ve kahvaltı zincirleri, koyunlar, arılar, Osmanlı konağı, karakterler, hayvanlar, araçlar, ağaçlar, arazi) | `src/render/models/*`, `src/render/World.ts` içinde kodla prosedürel üretildi | Proje kodu (proje sahibine ait) |
+| Yol dokuları (toprak, parke taşı, asfalt) | `src/render/roadMesh.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
 | Shader'lar (başak, su, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
 | UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
 | Ses efektleri ve müzik | `src/audio/AudioManager.ts` – WebAudio ile çalışma anında sentezlenir | Proje kodu |
