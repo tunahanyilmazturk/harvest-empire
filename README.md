@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, yün, şeker ve kahvaltı zincirleri ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri (48 test) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, yün, şeker ve kahvaltı zincirleri ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri (51 test) |
 | `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
 | `npm run typecheck` | Yalnızca TypeScript kontrolü |
 

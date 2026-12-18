@@ -24,6 +24,8 @@ export interface BuildingModel {
   update?(time: number, dt: number, info: ViewInfo): void;
   /** Optional hook played when the player collects output. */
   onCollect?(): void;
+  /** Vehicles that kick up dust from the soil while they move (e.g. the field tractor). */
+  dusters?: THREE.Object3D[];
   dispose?(): void;
 }
 

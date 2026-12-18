@@ -187,6 +187,7 @@ export const wheatField: ModelFactory = (tier, _stage, quality) => {
   const zMax = plotCenter((rows - 1) * 2)[1] + PLOT_D / 2 - 0.5;
 
   return {
+    dusters: [tractor],
     group: g, anchorY: 3,
     update(t, dt, info) {
       const target = info.status === 'working' ? info.progress : info.status === 'ready' || info.status === 'full' ? 1 : 0;

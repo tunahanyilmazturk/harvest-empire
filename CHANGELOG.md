@@ -2,6 +2,35 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.11.0] – 2026-12-18
+### Eklendi
+- **Toz fiziği:** kamyon toprak yolda arka tekerleklerinden toz kaldırıyor. Toz bulutları sürtünmeyle yavaşlıyor, hafifçe yükseliyor, rüzgârla sürükleniyor, büyüyüp dağılıyor.
+  - Parke yolda daha az toz çıkıyor, asfalt ve köprüde hiç çıkmıyor. Yağmurda toz kalkmıyor.
+  - Buğday tarlasındaki traktör de toz kaldırıyor.
+  - Parçacık sayısı kalite ayarına göre sınırlı (Düşük'te yarı yoğunluk).
+- **Kamyon süspansiyonu:** kamyon araziyi takip ediyor, yol yüzeyine göre sallanıyor. Toprak yolda en çok, asfaltta neredeyse hiç sallanmıyor.
+- **Bina taban alanları:** her binanın en yüksek kademedeki taban alanı veride tanımlı. Tarayıcı testi her modelin bu alana sığdığını ölçüyor.
+
+### Değişti
+- **Yollar binalara kendiliğinden bağlanıyor:** bir binanın yakınında biten yol, binanın önüne kadar uzayıp kenarında temiz biçimde bitiyor. Yol binanın içine girmiyor.
+- **Binaların altındaki arazi düzleşiyor:** binalar artık eğimli zemine gömülmüyor, çevreleriyle yumuşak bir geçişle birleşiyor.
+- **Kavşaklar:** T kavşaklarda yan yolun yüzeyi ana yolun kenarında kesiliyor, kenar çizgileri üst üste binmiyor. Birden çok yolun buluştuğu kavşaklara daire yerine kolları kapsayan köşeli bir kavşak yüzeyi çiziliyor.
+- **Yol ağı yeniden düzenlendi:**
+  - Kamyon artık ana caddenin üzerinden gidiyor; caddeye paralel ikinci bir yol yok.
+  - Doğu yolu pazarın içinden değil yanından ayrılıyor.
+  - Kuzey yolu ve çiftlik evi girişi yeniden çizildi.
+  - Elektrik direkleri yolları çapraz kesmek yerine caddeyi takip ediyor.
+- Meyve suyu fabrikası, fırın, pazar, arılık, inek ahırı ve çiftlik evi biraz kaydırıldı; artık yollara ve nehre değmiyorlar.
+
+### Düzeltildi
+- Meyve suyu fabrikasının turuncu tankları nehre taşıyordu. Tanklar binanın arkasına sıralandı, fabrika nehirden uzaklaştırıldı.
+- Kamera hareket ederken bina etiketleri ve kamyon rozetleri titriyordu. Etiketler artık tam piksellere yerleştiriliyor.
+- Bazı yollar üst üste biniyor ya da çok dar açıyla birleşiyordu.
+- Toprak yol kamyon garajının içine giriyordu; artık garajın önündeki alanda bitiyor.
+
+### Testler
+- Harita testleri yeniden yazıldı (51 test): hiçbir yol izin verilen bina dışında bir binaya girmiyor, her binaya yakın bir yol var, binalar nehre değmiyor, yollar yalnızca kavşaklarda buluşuyor ve yan yollar en az 40° açıyla bağlanıyor.
+
 ## [0.10.0] – 2026-12-18
 ### Eklendi
 - **Görüntü sonrası işleme** (Orta ve Yüksek kalite):

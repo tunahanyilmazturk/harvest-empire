@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.10 (bu sürüm) ✅
+## v0.11 (bu sürüm) ✅
+Yollar ve fizik: yollar binalara kendiliğinden bağlanıyor, bina altında arazi düzleşmesi, temiz T ve çok kollu kavşaklar, üst üste binen yollar düzeltildi, toprak yolda kamyon ve traktör tozu, kamyon süspansiyonu, titremeyen etiketler, nehre taşan tanklar düzeltildi.
+
+## v0.10 ✅
 Görsel kalite: renk düzenleme ve kenar karartması, gece ışık parlaması, ortam gölgesi (Yüksek), temas gölgeleri, çimen dokusu, lamba ışık halkaları, daha okunur gece.
 
 ## v0.9 ✅

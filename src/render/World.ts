@@ -3,7 +3,7 @@ import { BUILDINGS } from '../data';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from './geom';
 import { PAL, mat } from './materials';
 import { globalUniforms, makeSwayMaterial, makeWaterMaterial } from './shaders';
-import { ROADS, TRUCK_ROUTE, riverX, RIVER_HALF } from './roads';
+import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, nearestFootprint } from './roads';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from './contact';
 
@@ -43,6 +43,10 @@ export function terrainHeight(x: number, z: number): number {
   const hill = THREE.MathUtils.smoothstep(r, 62, 95);
   h += hill * (6 + vnoise(x * 0.06, z * 0.06) * 10);
   h += (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
+  // level ground under buildings, blending back over a few metres, so pads,
+  // yards and road ends sit flush instead of grass poking through them
+  const fd = nearestFootprint(x, z).d;
+  if (fd < 3.5) h *= THREE.MathUtils.smoothstep(fd, 0.2, 3.5);
   const dr = Math.abs(x - riverX(z));
   if (dr < RIVER_HALF + 2.5) {
     const k = 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF - 1.2, RIVER_HALF + 2.5);
@@ -441,7 +445,9 @@ export class World {
     }
     // Stage 3: power line along the truck route
     const s3 = new THREE.Group();
-    const poles = this.roadside(TRUCK_ROUTE, 9, 3.4 / 2 + 1.5, 2, 1);
+    // along the south street and over the river with the bridge road, on the open (river-side) verge
+    const line = [...ROADS[2].pts.slice(3), ...BRIDGE_ROAD.pts.slice(1)];
+    const poles = this.roadside(line, 9, 3.4 / 2 + 1.5, 0, 1);
     const wire = new THREE.LineBasicMaterial({ color: 0x2b2420 });
     poles.forEach((p, i) => {
       const y = terrainHeight(p.x, p.z);

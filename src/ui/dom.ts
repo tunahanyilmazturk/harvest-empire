@@ -24,6 +24,20 @@ export function setHTML(el: Element, html: string) {
   }
 }
 
+/**
+ * Positions a world-anchored label so its bottom-centre sits on (x, y), on
+ * whole pixels. Centring with a CSS -50% translate lands odd-width labels on
+ * half pixels, and fractional positions re-snap the text every frame, which
+ * reads as shimmering while the camera moves. The size is measured only when
+ * the label's content or class changes.
+ */
+export function placeAt(el: HTMLElement, x: number, y: number) {
+  const e = el as any;
+  const key = el.className + '|' + (e._html ?? '');
+  if (e._pk !== key || !e._pw) { e._pw = el.offsetWidth; e._ph = el.offsetHeight; e._pk = key; }
+  el.style.transform = `translate3d(${Math.round(x - e._pw / 2)}px, ${Math.round(y - e._ph)}px, 0)`;
+}
+
 export function toggle(el: Element, cls: string, on: boolean) {
   if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
 }

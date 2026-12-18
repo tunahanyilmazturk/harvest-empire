@@ -1,7 +1,14 @@
 /**
  * Road network data (pure, no Three.js objects) so it can be validated in
- * tests: no road may cross a building footprint or the river.
+ * tests: no road may cross a building footprint or the river, roads may only
+ * touch at junctions, and junctions must not meet at a grazing angle.
+ *
+ * Road ends that stop near a building are extended automatically into the
+ * building's footprint and cut just inside its edge, so every lane runs up to
+ * a yard, a gate or a pad instead of ending in the grass.
  */
+import { BUILDINGS } from '../data';
+
 export type P = [number, number];
 
 /** River centreline x for a given z, and its half width. */
@@ -16,33 +23,158 @@ export interface Road {
   main?: boolean;
 }
 
+/** A road after automatic connection: which building (if any) each end runs into. */
+export interface ResolvedRoad extends Road {
+  /** Building id at the start / end of the road, or null (junction or open end). */
+  into: [string | null, string | null];
+}
+
 const BRIDGE_Z = 20.5;
 const BX = riverX(BRIDGE_Z);
 
-/** Delivery truck route, depot yard → bridge → market (reversed on the way back). Indices 4/5 are the bridge ends. */
-export const TRUCK_ROUTE: P[] = [[13, 15], [16.5, 19.6], [22, 21], [27, 20.6], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [40, 22], [43, 24]];
+/**
+ * Delivery truck path: out of the depot garage, onto the south street, over
+ * the bridge to the market (reversed on the way back). It drives on roads
+ * that are drawn anyway, so it is not a road itself.
+ */
+export const TRUCK_ROUTE: P[] = [[13, 15.2], [12.6, 18.4], [13.4, 20.6], [15.5, 21.35], [18.5, 21.2], [22, 21], [27, 20.6], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [40, 22], [43, 24]];
+/** Indices of the bridge ends in TRUCK_ROUTE. */
+export const TRUCK_BRIDGE: [number, number] = [7, 8];
 
 export const ROADS: Road[] = [
-  // farm spine: farmhouse gate → between silo and mill → hub → juice factory front → joins the bridge road
-  { main: true, w: 2.4, pts: [[-6.6, -10.8], [-7.2, -4.5], [-3.5, -0.4], [3.5, 0.2], [8.5, -2.25], [16.5, -2.3], [21, 0.2], [22.6, 7], [22.8, 14], [22, 21]] },
-  // west lane: along the wheat field and the silo, between the cow barn and the dairy, to the pastures
-  { w: 2.2, pts: [[-7.2, -4.5], [-11, -1.2], [-13.4, 3], [-13.4, 10], [-13.8, 15], [-15.3, 20.5], [-15.3, 28], [-17, 32.3], [-24, 32.6], [-32, 32.4]] },
-  // south street: west lane → behind the dairy → warehouse and depot fronts → bridge road
-  { w: 2.4, pts: [[-13.8, 15], [-9.5, 19.4], [-2, 20.8], [6, 21.3], [14, 21.4], [18.5, 21.2], [22, 21]] },
-  // wool road: pasture corner → behind the spinning mill
-  { w: 2.2, pts: [[-17, 32.3], [-11, 32.4], [-4, 32.4]] },
-  // orchard road
-  { w: 2.2, pts: [[8.5, -2.25], [9.6, -5], [10.2, -10], [10.2, -15.3]] },
-  // north road: farmhouse → greenhouse → Kahvaltı Vadisi (oil press, konak) → apiary
-  { w: 2.4, pts: [[-7.2, -4.5], [-10.5, -5.5], [-12.9, -7.3], [-13.7, -10.1], [-14.6, -13], [-16.8, -16], [-17.6, -20], [-17.6, -24], [-16.8, -29], [-13, -33], [-4, -34.6], [4, -34.8], [10.2, -35.4], [12.6, -38.4], [12.9, -40.6]] },
-  { w: 2.2, pts: [[-16.8, -29], [-21, -29.4]] },
-  // port road and the back lane to the textile workshop
+  // 0 farm spine: farmhouse junction → between silo and mill → hub → juice factory front → crossroads by the bridge
+  { main: true, w: 2.4, pts: [[-7.2, -4.5], [-3.5, -0.4], [3.5, 0.2], [8.5, -2.25], [16.5, -2.3], [21, 0.2], [22.6, 7], [22.8, 14], [22, 21]] },
+  // 1 west lane: along the wheat field and the silo, between the cow barn and the dairy, down to the pasture road
+  { w: 2.2, pts: [[-7.2, -4.5], [-11, -1.2], [-13.6, 3], [-13.6, 10], [-13.9, 15], [-15.8, 20.5], [-15.8, 28], [-16.4, 32.4]] },
+  // 2 south street: west lane → behind the dairy → warehouse and depot fronts → crossroads
+  { w: 2.4, pts: [[-13.9, 15], [-9.5, 19.4], [-2, 20.8], [6, 21.3], [14, 21.4], [18.5, 21.2], [22, 21]] },
+  // 3 pasture road: sheep farm → past the end of the west lane → behind the spinning mill
+  { w: 2.2, pts: [[-33, 34.8], [-29, 33.2], [-24, 32.6], [-17, 32.4], [-11, 32.4], [-4, 32.4]] },
+  // 4 orchard road, straight off the spine
+  { w: 2.2, pts: [[8.6, -2.3], [8.6, -5.5], [8.7, -10], [8.8, -15.3]] },
+  // 5 north road: off the west lane, between the farmhouse and the wheat field → greenhouse → Kahvaltı Vadisi (oil press, konak) → apiary
+  { w: 2.4, pts: [[-10.6, -1.55], [-11.9, -5.2], [-13.2, -8.6], [-14, -11.6], [-15.2, -14.2], [-16.6, -16.8], [-17.2, -20], [-17.6, -24], [-16.8, -29], [-13, -33], [-4, -34.6], [4, -34.8], [10.2, -35.4], [12.6, -38.4], [12.9, -40.6]] },
+  // 6 olive grove branch
+  { w: 2.2, pts: [[-16.8, -29], [-19, -31.5], [-21, -33]] },
+  // 7 port road and 8 the back lane to the textile workshop
   { w: 2.6, pts: [[22, 21], [23.5, 26.5], [24, 30]] },
-  { w: 2.2, pts: [[23.2, 25.5], [16.6, 30.5], [14.6, 36.6], [11.5, 38.4], [7, 38.6]] },
-  // east bank: market → along the river past the sugar mill → beet field gate; branch to the patisserie
-  { w: 2.4, pts: [[40, 20.5], [38.4, 14], [37.6, 5], [37.9, -2], [40, -5.8], [44.5, -6.6]] },
-  { w: 2.2, pts: [[38.4, 13.2], [44, 13.2], [48.4, 13.5]] },
+  { w: 2.2, pts: [[23.2, 25.5], [19, 27.4], [15.6, 30.2], [14.6, 36.6], [11.5, 38.4], [7, 38.6]] },
+  // 9 east bank: off the bridge road → along the river past the sugar mill → beet field gate; 10 branch to the patisserie
+  { w: 2.4, pts: [[39.4, 20.85], [40, 17.5], [39.4, 14], [37.6, 5], [37.9, -2], [40, -5.8], [44.5, -6.6]] },
+  { w: 2.2, pts: [[39.24, 13.2], [44, 13.2], [48.4, 13.5]] },
+  // 11 bridge road: crossroads → over the river → market square
+  { main: true, w: 3.4, pts: [[22, 21], [27, 20.6], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [40, 22], [43, 24]] },
+  // 12 depot drive: garage apron → south street
+  { w: 2.6, pts: [[12.5, 17.4], [12.8, 19.8], [13.4, 21.35]] },
+  // 13 farmhouse drive
+  { main: true, w: 2.4, pts: [[-7.2, -4.5], [-6.6, -10.8]] },
 ];
 
-/** The truck route as a road (wider, main). */
-export const TRUCK_ROAD: Road = { pts: TRUCK_ROUTE, w: 3.4, main: true };
+/** The road the delivery truck crosses the river on (for the bridge and its power line). */
+export const BRIDGE_ROAD = ROADS[11];
+
+// ------------------------------------------------------------ footprints --
+
+export interface Footprint { id: string; x: number; z: number; cos: number; sin: number; cx: number; cz: number; hx: number; hz: number }
+
+/** World-space building footprints (oriented rectangles) from the building data. */
+export const FOOTPRINTS: Footprint[] = BUILDINGS.map((b) => {
+  const [x0, z0, x1, z1] = b.footprint;
+  return { id: b.id, x: b.position[0], z: b.position[1], cos: Math.cos(b.rotation), sin: Math.sin(b.rotation), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
+});
+
+function toLocal(f: Footprint, x: number, z: number): P {
+  const dx = x - f.x, dz = z - f.z;
+  return [dx * f.cos - dz * f.sin, dx * f.sin + dz * f.cos];
+}
+function toWorld(f: Footprint, lx: number, lz: number): P {
+  return [f.x + lx * f.cos + lz * f.sin, f.z - lx * f.sin + lz * f.cos];
+}
+
+/** Signed distance from (x, z) to a footprint's edge (negative inside). */
+export function footprintDistance(f: Footprint, x: number, z: number): number {
+  const [lx, lz] = toLocal(f, x, z);
+  const qx = Math.abs(lx - f.cx) - f.hx, qz = Math.abs(lz - f.cz) - f.hz;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+}
+
+/** Nearest footprint to (x, z) and the signed distance to it. */
+export function nearestFootprint(x: number, z: number): { f: Footprint; d: number } {
+  let best = FOOTPRINTS[0], bd = Infinity;
+  for (const f of FOOTPRINTS) { const d = footprintDistance(f, x, z); if (d < bd) { bd = d; best = f; } }
+  return { f: best, d: bd };
+}
+
+// --------------------------------------------------------- auto-connect --
+
+/** How far a road end may be from a building to be connected to it. */
+export const CONNECT_REACH = 5.5;
+/** How deep a road end tucks under a building's edge before it is cut. */
+export const TUCK = 0.6;
+
+function distToPolyline(x: number, z: number, pts: P[]) {
+  let d = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return d;
+}
+
+/** Does this end point lie on another road (a junction)? */
+export function isJunction(p: P, self: Road, roads: Road[] = ROADS) {
+  return roads.some((r) => r !== self && distToPolyline(p[0], p[1], r.pts) < 1.2);
+}
+
+/**
+ * Extends one open road end into the nearest building within reach: a point
+ * on the building's edge facing the road, then one just inside it, so the
+ * lane meets the building squarely and tucks under its pad.
+ */
+function connectEnd(end: P, prev: P): { pts: P[]; into: string | null } {
+  const { f, d } = nearestFootprint(end[0], end[1]);
+  if (d > CONNECT_REACH) return { pts: [], into: null };
+  if (d <= 0.3) {
+    // already at the edge: one more step inwards along the road
+    const dx = end[0] - prev[0], dz = end[1] - prev[1], l = Math.hypot(dx, dz) || 1;
+    return { pts: [[end[0] + (dx / l) * (TUCK + 0.6), end[1] + (dz / l) * (TUCK + 0.6)]], into: f.id };
+  }
+  // nearest point on the rectangle, and the inward normal of that side
+  const [lx, lz] = toLocal(f, end[0], end[1]);
+  const ex = Math.max(f.cx - f.hx, Math.min(f.cx + f.hx, lx));
+  const ez = Math.max(f.cz - f.hz, Math.min(f.cz + f.hz, lz));
+  const ox = lx - ex, oz = lz - ez; // outward from the edge point to the road end
+  const ol = Math.hypot(ox, oz) || 1;
+  const edge = toWorld(f, ex + (ox / ol) * 0.8, ez + (oz / ol) * 0.8);
+  const inside = toWorld(f, ex - (ox / ol) * (TUCK + 0.6), ez - (oz / ol) * (TUCK + 0.6));
+  const pts: P[] = [];
+  if (d > 1.6) pts.push(edge);
+  pts.push(inside);
+  return { pts, into: f.id };
+}
+
+let resolved: ResolvedRoad[] | null = null;
+
+/** The drawn network: ROADS with open ends connected to nearby buildings. */
+export function resolveRoads(): ResolvedRoad[] {
+  if (resolved) return resolved;
+  resolved = ROADS.map((r) => {
+    const pts = r.pts.slice();
+    const into: [string | null, string | null] = [null, null];
+    if (!isJunction(pts[0], r)) {
+      const c = connectEnd(pts[0], pts[1]);
+      pts.unshift(...c.pts.reverse());
+      into[0] = c.into;
+    }
+    const n = pts.length;
+    if (!isJunction(pts[n - 1], r)) {
+      const c = connectEnd(pts[n - 1], pts[n - 2]);
+      pts.push(...c.pts);
+      into[1] = c.into;
+    }
+    return { ...r, pts, into };
+  });
+  return resolved;
+}

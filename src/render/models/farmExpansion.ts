@@ -156,7 +156,8 @@ export const orchard: ModelFactory = (tier) => {
 export const juicer: ModelFactory = (tier) => {
   const g = new THREE.Group();
   const w = [5.5, 6.5, 7.5, 8.5][tier];
-  g.add(box(w + 4, 0.2, 7, PAL.asphalt, 1, 0, 0.5));
+  // yard: building in front, a row of juice tanks behind it
+  g.add(box(w + 3, 0.2, 9, PAL.asphalt, 0, 0, -0.5));
   g.add(box(w, 3.6, 4.2, PAL.cream, 0, 0.2, 0));
   g.add(box(w + 0.1, 0.4, 4.3, PAL.orange, 0, 3.8, 0));
   for (let i = 0; i < 3; i++) g.add(box(w / 3 - 0.2, 0.9, 4.1, PAL.roofGray, -w / 3 + i * (w / 3), 4.2, 0));
@@ -170,11 +171,11 @@ export const juicer: ModelFactory = (tier) => {
   const n = [2, 3, 4, 5][tier];
   for (let i = 0; i < n; i++) {
     const t = group(cyl(0.9, 0.9, 3.6, PAL.orange, 0, 0, 0, 14), cone(0.92, 0.6, PAL.metal, 0, 3.6, 0, 14), box(0.15, 3.6, 0.15, PAL.metalDark, 0.95, 0, 0));
-    t.position.set(w / 2 + 1.4 + (i % 2) * 2, 0.2, -1.4 + Math.floor(i / 2) * 2.1);
+    t.position.set(-w / 2 + 0.9 + i * 2, 0.2, -3.35);
     g.add(t);
     tanks.push(t);
   }
-  g.add(box(0.3, 0.3, 3, PAL.metal, w / 2 + 0.3, 3.0, -0.5));
+  g.add(box(w - 1, 0.3, 0.3, PAL.metal, 0, 3.0, -2.25));
   const bottles: THREE.Mesh[] = [];
   g.add(box(4, 0.6, 0.8, PAL.metalDark, -w / 4, 0.2, 3.3));
   for (let i = 0; i < 6; i++) { const b = cyl(0.12, 0.12, 0.4, PAL.orange, 0, 0.8, 3.3, 8); g.add(b); bottles.push(b); }

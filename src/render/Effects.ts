@@ -110,18 +110,96 @@ class RingPool {
   }
 }
 
+/**
+ * Dust puffs kicked up by wheels on dirt and soil. Each puff is a low-poly
+ * ball with a little physics: it leaves the wheel with the vehicle's backward
+ * motion plus a random sideways spread, slows down quickly in the air (drag),
+ * drifts up (warm air) and with the breeze, swells as it spreads and then
+ * shrinks away. Opaque and flat-shaded to match the cartoon style, so it
+ * costs one draw call and no sorting.
+ */
+class DustPool {
+  readonly mesh: THREE.InstancedMesh;
+  private pos: Float32Array; private vel: Float32Array;
+  private life: Float32Array; private max: Float32Array; private size: Float32Array; private rot: Float32Array;
+  private cursor = 0;
+  private live = 0;
+  private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
+  private v = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();
+
+  constructor(private capacity: number) {
+    const geo = new THREE.IcosahedronGeometry(0.5, 0);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.raycast = () => {};
+    this.pos = new Float32Array(capacity * 3); this.vel = new Float32Array(capacity * 3);
+    this.life = new Float32Array(capacity).fill(1); this.max = new Float32Array(capacity).fill(1);
+    this.size = new Float32Array(capacity); this.rot = new Float32Array(capacity);
+    for (let i = 0; i < capacity; i++) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); this.mesh.setColorAt(i, this.c.set(0xffffff)); }
+  }
+
+  /** One puff at `p` moving with `vx, vy, vz` (world units/s). */
+  puff(p: THREE.Vector3, vx: number, vy: number, vz: number, size: number, life: number, color: number) {
+    const i = this.cursor;
+    this.cursor = (this.cursor + 1) % this.capacity;
+    this.pos.set([p.x, p.y, p.z], i * 3);
+    this.vel.set([vx, vy, vz], i * 3);
+    this.life[i] = 0; this.max[i] = life * (0.75 + Math.random() * 0.5);
+    this.size[i] = size * (0.7 + Math.random() * 0.6); this.rot[i] = Math.random() * 6;
+    // vary the tone a little so a cloud reads as many puffs
+    this.c.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08);
+    this.mesh.setColorAt(i, this.c);
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.live = 2;
+  }
+
+  update(dt: number, wind: number) {
+    if (this.live <= 0) return;
+    let any = false;
+    const drag = Math.exp(-2.4 * dt);
+    for (let i = 0; i < this.capacity; i++) {
+      if (this.life[i] >= this.max[i]) continue;
+      any = true;
+      this.life[i] += dt;
+      const o = i * 3;
+      const k = this.life[i] / this.max[i];
+      if (k >= 1) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }
+      this.vel[o] = this.vel[o] * drag + wind * dt;
+      this.vel[o + 1] = this.vel[o + 1] * drag + 0.9 * dt; // buoyancy
+      this.vel[o + 2] = this.vel[o + 2] * drag + wind * 0.4 * dt;
+      this.pos[o] += this.vel[o] * dt; this.pos[o + 1] += this.vel[o + 1] * dt; this.pos[o + 2] += this.vel[o + 2] * dt;
+      if (this.pos[o + 1] < 0.15) { this.pos[o + 1] = 0.15; this.vel[o + 1] = Math.abs(this.vel[o + 1]) * 0.3; }
+      // swell fast, linger, shrink away
+      const grow = 1 - Math.pow(1 - Math.min(1, k * 3), 2);
+      const fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
+      const sc = this.size[i] * (0.35 + grow * 0.9) * fade;
+      this.rot[i] += dt * 0.8;
+      this.q.setFromEuler(this.e.set(this.rot[i], this.rot[i] * 0.6, 0));
+      this.m4.compose(this.v.set(this.pos[o], this.pos[o + 1], this.pos[o + 2]), this.q, this.s.set(sc, sc * 0.8, sc));
+      this.mesh.setMatrixAt(i, this.m4);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (!any) this.live--;
+  }
+}
+
 export class Effects {
   readonly group = new THREE.Group();
   private coins: ParticlePool;
   private bits: ParticlePool;
   private rings = new RingPool();
+  private dustPool: DustPool;
+  /** Breeze along +x for drifting dust (world units/s²). */
+  wind = 0.5;
 
   constructor(quality: number) {
     const coinGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12);
     coinGeo.rotateX(Math.PI / 2);
     this.coins = new ParticlePool(coinGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x553300 }), quality >= 1 ? 160 : 60);
     this.bits = new ParticlePool(new THREE.IcosahedronGeometry(0.12, 0), mat(0xffffff, { flat: true }), quality >= 1 ? 260 : 100);
-    this.group.add(this.coins.mesh, this.bits.mesh, this.rings.group);
+    this.dustPool = new DustPool(quality >= 2 ? 320 : quality === 1 ? 200 : 90);
+    this.group.add(this.coins.mesh, this.bits.mesh, this.rings.group, this.dustPool.mesh);
   }
 
   coinBurst(pos: THREE.Vector3, count = 14) {
@@ -136,6 +214,15 @@ export class Effects {
   dust(pos: THREE.Vector3, radius: number) {
     this.bits.emit(pos, 40, 0xd9c3a0, { speed: radius * 1.2, up: 3, life: 1.2, size: 2.4, gravity: 2, spread: radius });
   }
+  /**
+   * Dust from a wheel at `pos` on a vehicle moving along (fx, fz) at `speed`.
+   * Puffs are thrown backwards and sideways, faster vehicles throw bigger clouds.
+   */
+  wheelDust(pos: THREE.Vector3, fx: number, fz: number, speed: number, color: number, scale = 1) {
+    const side = (Math.random() - 0.5) * 2;
+    const back = speed * (0.25 + Math.random() * 0.2);
+    this.dustPool.puff(pos, -fx * back - fz * side * 0.9, 0.4 + Math.random() * 0.9, -fz * back + fx * side * 0.9, (0.55 + Math.min(1, speed / 8) * 0.6) * scale, 1.4 + Math.random() * 0.6, color);
+  }
   ring(pos: THREE.Vector3, radius: number, color = 0xffe27a) {
     this.rings.emit(pos, radius, color);
   }
@@ -146,5 +233,6 @@ export class Effects {
     this.coins.update(dt);
     this.bits.update(dt);
     this.rings.update(dt);
+    this.dustPool.update(dt, this.wind);
   }
 }

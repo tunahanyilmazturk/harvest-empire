@@ -162,6 +162,39 @@ require('fs').mkdirSync(out, { recursive: true });
   if (!con.active || conMode !== 'export') errors.push('contract accept flow failed');
   await page.screenshot({ path: out + 'contracts.png' });
   await page.locator('.modal [data-act="close"]').click();
+  // every model at its largest tier fits the footprint declared in the building data
+  // (roads, terrain levelling and the map tests rely on it)
+  const over = await page.evaluate(() => {
+    const g = window.__game; const s = g.state;
+    s.gold = 1e24; s.run.earned = 2e15; s.stage = 5;
+    for (const id of Object.keys(s.buildings)) { if (!s.buildings[id].built) g.build(id); }
+    for (const id of Object.keys(s.buildings)) { if (id !== 'farmhouse') g.upgrade(id, 200); }
+    g.bus.emit('reset', {});
+    window.__scene.render(0.016);
+    const bad = [];
+    for (const [id, v] of window.__scene.views) {
+      const [x0, z0, x1, z1] = v.def.footprint;
+      let worst = 0;
+      v.model.group.updateWorldMatrix(true, true);
+      const inv = v.root.matrixWorld.clone().invert();
+      v.model.group.traverse((o) => {
+        if (!o.isMesh || !o.visible || o.renderOrder === -500) return; // contact shadows sit around the model
+        let bb;
+        if (o.isInstancedMesh) { if (o.count === 0) return; o.computeBoundingBox(); bb = o.boundingBox; } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox; }
+        const e = o.matrixWorld.clone().premultiply(inv).elements;
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+          const wy = e[1] * x + e[5] * y + e[9] * z + e[13];
+          if (wy > 25 || wy < -0.5) continue; // flying birds, balloons, piers below ground
+          const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+          worst = Math.max(worst, x0 - wx, wx - x1, z0 - wz, wz - z1);
+        }
+      });
+      if (worst > 0.6) bad.push(`${id} +${worst.toFixed(2)}`);
+    }
+    return bad;
+  });
+  console.log('footprints:', over.length ? over.join(', ') : 'all models fit');
+  if (over.length) errors.push('models outside their footprint: ' + over.join(', '));
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close();
 })();

@@ -107,6 +107,13 @@ export interface BuildingDef {
   rotation: number;
   /** Radius used for picking and camera framing. */
   radius: number;
+  /**
+   * Ground footprint at the largest visual tier, in the building's local frame
+   * (before rotation): [minX, minZ, maxX, maxZ]. Roads stop at it, terrain is
+   * flattened under it, and tests keep it off roads and out of the river.
+   * The browser smoke test checks that the models really fit inside it.
+   */
+  footprint: [number, number, number, number];
 }
 
 export interface StageDef {

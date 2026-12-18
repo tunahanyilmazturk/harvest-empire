@@ -13,7 +13,8 @@ import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
-import { TRUCK_ROUTE, World, riverX } from './World';
+import { TRUCK_ROUTE, World, riverX, terrainHeight } from './World';
+import { TRUCK_BRIDGE } from './roads';
 
 interface BuildingView {
   def: BuildingDef;
@@ -45,6 +46,10 @@ export class GameScene {
   private sun: THREE.DirectionalLight;
   private truck?: THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } };
   private truckTier = -1;
+  private truckOdo = 0;
+  private truckDust = 0;
+  /** Dust density by quality (fewer puffs on low). */
+  private dustRate = 1;
   private truckCurve: THREE.CatmullRomCurve3;
   private ship?: ReturnType<typeof makeShip>;
   private shipTier = -1;
@@ -88,6 +93,7 @@ export class GameScene {
     this.scene.add(this.world.group);
     this.atmosphere = new Atmosphere({ scene: this.scene, sun: this.sun, hemi, sky: skyMat, quality });
     this.effects = new Effects(quality);
+    this.dustRate = quality >= 1 ? 1 : 0.5;
     this.scene.add(this.effects.group);
 
     const ringGeo = new THREE.RingGeometry(0.95, 1, 64);
@@ -320,18 +326,63 @@ export class GameScene {
     const behind = this.truckCurve.getPoint(Math.max(0, e - 0.01));
     const dir = t.phase === 'back' ? behind.sub(p) : ahead.sub(p);
     const truck = this.truck!;
-    const prev = truck.position.clone();
-    truck.position.set(p.x, 0.05, p.z);
-    // bridge deck height
-    const bridgeX = TRUCK_ROUTE[4][0], bridgeX2 = TRUCK_ROUTE[5][0];
-    if (p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5) truck.position.y = 0.8;
+    const prevX = truck.position.x, prevZ = truck.position.z;
+    // bridge deck height, otherwise follow the (levelled) ground
+    const bridgeX = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bridgeX2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
+    const onBridge = p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
+    const ground = onBridge ? 0.8 : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
     if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
     else if (t.phase === 'idle') truck.rotation.y = Math.atan2(TRUCK_ROUTE[1][0] - TRUCK_ROUTE[0][0], TRUCK_ROUTE[1][1] - TRUCK_ROUTE[0][1]);
-    const moved = truck.position.distanceTo(prev);
+    const moved = Math.hypot(p.x - prevX, p.z - prevZ);
+    this.truckOdo += moved;
     for (const w of truck.userData.wheels) w.rotation.x += moved / 0.32;
     truck.userData.cargo.visible = t.phase === 'out' || (t.phase === 'idle' && false);
-    if (t.phase !== 'idle') truck.position.y += Math.sin(this.time * 18) * 0.02;
-    void dt;
+    // suspension: bumps keyed to distance travelled, rougher on dirt than on cobbles or asphalt
+    const style = this.stage >= 4 || onBridge ? 0 : this.stage >= 2 ? 1 : 2;
+    const rough = [0.012, 0.03, 0.06][style];
+    const o = this.truckOdo;
+    const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * (moved > 1e-4 ? 1 : 0);
+    truck.position.set(p.x, ground + bump, p.z);
+    truck.rotation.z = (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * (moved > 1e-4 ? 1 : 0);
+    truck.rotation.x = Math.sin(o * 3.4 + 2.1) * rough * 0.4 * (moved > 1e-4 ? 1 : 0);
+    // dust from the rear wheels on dirt (a little on cobbles), none when the road is wet
+    const speed = dt > 0 ? moved / dt : 0;
+    const rate = [0, 0.35, 1][style] * (1 - this.atmosphere.rain) * this.dustRate;
+    if (rate > 0 && speed > 0.8) {
+      this.truckDust += speed * dt * rate * 1.6;
+      const fx = Math.sin(truck.rotation.y), fz = Math.cos(truck.rotation.y);
+      while (this.truckDust >= 1) {
+        this.truckDust -= 1;
+        for (const sideX of [-0.75, 0.75]) {
+          // rear axle, just behind the truck
+          this.tmpV.set(p.x - fx * 1.5 + fz * sideX, ground + 0.25, p.z - fz * 1.5 - fx * sideX);
+          this.effects.wheelDust(this.tmpV, fx, fz, speed, style === 2 ? 0xd6b98a : 0xd9cfb8, style === 2 ? 1 : 0.7);
+        }
+      }
+    }
+  }
+
+  /** Dust from vehicles inside building models (the field tractor) on soil. */
+  private updateDusters(dt: number) {
+    if (dt <= 0) return;
+    const wet = 1 - this.atmosphere.rain;
+    for (const v of this.views.values()) {
+      for (const d of v.model?.dusters ?? []) {
+        const st = (d.userData.dust ??= { x: NaN, z: NaN, acc: 0 }) as { x: number; z: number; acc: number };
+        d.getWorldPosition(this.tmpV);
+        const moved = Number.isNaN(st.x) ? 0 : Math.hypot(this.tmpV.x - st.x, this.tmpV.z - st.z);
+        const fx = moved > 1e-5 ? (this.tmpV.x - st.x) / moved : 0, fz = moved > 1e-5 ? (this.tmpV.z - st.z) / moved : 0;
+        st.x = this.tmpV.x; st.z = this.tmpV.z;
+        if (!d.visible || moved > 3) continue; // hidden or teleported (path wrap)
+        const speed = moved / dt;
+        st.acc += speed * dt * 0.9 * wet * this.dustRate;
+        while (st.acc >= 1) {
+          st.acc -= 1;
+          this.tmpV.y += 0.2;
+          this.effects.wheelDust(this.tmpV.clone().addScaledVector(new THREE.Vector3(fx, 0, fz), -1.1), fx, fz, speed, 0xa98a62, 0.8);
+        }
+      }
+    }
   }
 
   render(dt: number) {
@@ -379,6 +430,7 @@ export class GameScene {
     } else this.selectRing.visible = false;
 
     this.updateTruck(dt);
+    this.updateDusters(dt);
     this.updateShip();
     this.world.update(this.time, dt, this.camera.position, this.controller.target);
     this.effects.update(dt);

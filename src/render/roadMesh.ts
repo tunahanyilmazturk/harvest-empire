@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROADS, TRUCK_ROAD, riverX, RIVER_HALF, type P, type Road } from './roads';
+import { resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, type P, type ResolvedRoad } from './roads';
 
 /**
  * Road rendering. Each road is one ribbon whose texture carries the surface
@@ -8,6 +8,9 @@ import { ROADS, TRUCK_ROAD, riverX, RIVER_HALF, type P, type Road } from './road
  * same texture, so crossings look like one surface instead of two strips
  * fighting each other. Roads do not write depth and draw in a fixed order
  * just above the ground, so overlaps never flicker.
+ *
+ * A road that runs into a building is cut just inside the building's
+ * footprint, where its pad, yard or fence covers the cut; it gets no end cap.
  */
 
 type Style = 'dirt' | 'stone' | 'asphalt';
@@ -22,13 +25,13 @@ export interface RoadNetwork {
   clearance(x: number, z: number): number;
 }
 
-interface Sampled { road: Road; pts: THREE.Vector3[] }
+interface Sampled { road: ResolvedRoad; pts: THREE.Vector3[] }
 
 export function buildRoadNetwork(heightAt: (x: number, z: number) => number): RoadNetwork {
   const group = new THREE.Group();
   group.name = 'roads';
-  const roads = [...ROADS, TRUCK_ROAD];
-  const outer = (r: Road) => r.w / (1 - 2 * SHOULDER);
+  const roads = resolveRoads();
+  const outer = (r: ResolvedRoad) => r.w / (1 - 2 * SHOULDER);
   const yAt = (x: number, z: number) => Math.max(0, heightAt(x, z)) + 0.2;
 
   // sample every road once: used for meshes, junction detection and clearance queries
@@ -43,56 +46,102 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
   const matsLane = matsMain.clone();
   const matsPatch = matsMain.clone();
 
+  // How each road end meets the network. A "T" end lies on the middle of another
+  // road: that road runs through and this one stops just past its edge line.
+  // Ends that meet other ends (corners, crossroads) share a plain surface disc.
+  type EndKind = { t: 'tee'; main: number } | { t: 'node' } | { t: 'open' } | { t: 'building' } | { t: 'water' };
+  const ends: EndKind[][] = sampled.map((s, i) => [s.pts[0], s.pts[s.pts.length - 1]].map((end, k): EndKind => {
+    if (s.road.into[k]) return { t: 'building' };
+    if (Math.abs(end.x - riverX(end.z)) < RIVER_HALF + 1.5) return { t: 'water' };
+    let node = false;
+    for (let j = 0; j < sampled.length; j++) {
+      if (j === i) continue;
+      const o = sampled[j].pts;
+      let bi = -1, bd = 0.9;
+      o.forEach((q, n) => { const d = Math.hypot(q.x - end.x, q.z - end.z); if (d < bd) { bd = d; bi = n; } });
+      if (bi < 0) continue;
+      if (bi > 3 && bi < o.length - 4) return { t: 'tee', main: j };
+      node = true;
+    }
+    return node ? { t: 'node' } : { t: 'open' };
+  }));
+  // node ends: every arm stops at the widest arm's half width, the box between is filled
+  const nodeEnds = sampled.flatMap((s, i) => ends[i].map((e, k) => (e.t === 'node' ? { i, k, p: k === 0 ? s.pts[0] : s.pts[s.pts.length - 1] } : null)).filter((x): x is { i: number; k: number; p: THREE.Vector3 } => !!x));
+  const nodeReach = (p: THREE.Vector3) => Math.max(...nodeEnds.filter((n) => n.p.distanceTo(p) < 0.6).map((n) => sampled[n.i].road.w / 2)) + 0.05;
+  // a side road's surface must draw over the road it joins: order by depth in the "joins" graph
+  const depth = sampled.map(() => 0);
+  for (let pass = 0; pass < sampled.length; pass++) ends.forEach((e, i) => e.forEach((k) => { if (k.t === 'tee') depth[i] = Math.max(depth[i], depth[k.main] + 1); }));
+
   // Two layers: first every road at full width (surface + shoulders), then
   // every road again at surface width only. A shoulder can then never show on
   // top of another road's surface where roads meet.
-  const layerA = new THREE.Group(), layerB = new THREE.Group();
-  sampled.forEach((s) => {
+  const layerA: THREE.Mesh[] = [], layerB: { mesh: THREE.Mesh; depth: number }[] = [];
+  sampled.forEach((s, i) => {
     const W = outer(s.road);
-    // the truck route is cut at the bridge so its shoulders never float over the water
-    const parts: THREE.Vector3[][] = [[]];
-    for (const p of s.pts) {
-      const wet = Math.abs(p.x - riverX(p.z)) < RIVER_HALF + 1.2;
-      if (wet) { if (parts[parts.length - 1].length) parts.push([]); continue; }
-      parts[parts.length - 1].push(p);
-    }
-    for (const part of parts) {
-      if (part.length < 2) continue;
-      const m = s.road.main ? matsMain : matsLane;
-      layerA.add(new THREE.Mesh(ribbonGeometry(part, W, yAt, 0, 1), m));
-      layerB.add(new THREE.Mesh(ribbonGeometry(part, s.road.w, yAt, SHOULDER, 1 - SHOULDER), m));
-    }
+    // where a T end stops: just past the joined road's edge line, covering it and its kerb
+    const stops = ends[i].map((e, k) => {
+      const p = k === 0 ? s.pts[0] : s.pts[s.pts.length - 1];
+      if (e.t === 'tee') return { p, r: Math.max(0.2, sampled[e.main].road.w / 2 - 0.4) };
+      if (e.t === 'node') return { p, r: nodeReach(p) };
+      return null;
+    });
+    // cut at the bridge (shoulders never float over the water) and just inside buildings
+    const cut = (trimTees: boolean) => {
+      const parts: THREE.Vector3[][] = [[]];
+      for (const p of s.pts) {
+        const wet = Math.abs(p.x - riverX(p.z)) < RIVER_HALF + 1.2;
+        const under = nearestFootprint(p.x, p.z).d < -TUCK;
+        const inTee = trimTees && stops.some((st) => st && Math.hypot(p.x - st.p.x, p.z - st.p.z) < st.r);
+        if (wet || under || inTee) { if (parts[parts.length - 1].length) parts.push([]); continue; }
+        parts[parts.length - 1].push(p);
+      }
+      return parts.filter((q) => q.length >= 2);
+    };
+    const m = s.road.main ? matsMain : matsLane;
+    for (const part of cut(false)) layerA.push(new THREE.Mesh(ribbonGeometry(part, W, yAt, 0, 1), m));
+    for (const part of cut(true)) layerB.push({ mesh: new THREE.Mesh(ribbonGeometry(part, s.road.w, yAt, SHOULDER, 1 - SHOULDER), m), depth: depth[i] });
   });
+  layerB.sort((a, b) => a.depth - b.depth);
 
-  // junctions (an end that meets another road) and rounded dead ends
+  // rounded caps on open ends
   const patches: { x: number; z: number; r: number; junction: boolean }[] = [];
   sampled.forEach((s, i) => {
-    for (const end of [s.pts[0], s.pts[s.pts.length - 1]]) {
-      if (Math.abs(end.x - riverX(end.z)) < RIVER_HALF + 1.5) continue;
-      // dead end: a round cap as wide as the road; junction: just enough plain surface
-      // to interrupt the crossing roads' edge lines, ringed by a small kerb fillet
-      let r = outer(s.road) / 2;
-      let junction = false;
-      sampled.forEach((o, j) => {
-        if (i === j || nearest(o.pts, end.x, end.z) > 0.9) return;
-        junction = true;
-        r = Math.max(r, (Math.max(o.road.w, s.road.w) / 2) * 1.18 / 0.66);
-      });
-      const same = patches.find((p) => Math.hypot(p.x - end.x, p.z - end.z) < 0.6);
-      if (same) same.r = Math.max(same.r, r);
-      else patches.push({ x: end.x, z: end.z, r, junction });
+    for (const [k, end] of [s.pts[0], s.pts[s.pts.length - 1]].entries()) {
+      if (ends[i][k].t === 'open') patches.push({ x: end.x, z: end.z, r: outer(s.road) / 2, junction: false });
     }
+  });
+  // crossroads: a plain surface polygon spanning the cut arm ends (their corners' hull)
+  const boxes: THREE.Mesh[] = [];
+  const done = new Set<number>();
+  nodeEnds.forEach((n, a) => {
+    if (done.has(a)) return;
+    const arms = nodeEnds.filter((m, b) => { const hit = m.p.distanceTo(n.p) < 0.6; if (hit) done.add(b); return hit; });
+    const R = nodeReach(n.p);
+    const corners: [number, number][] = [];
+    for (const m of arms) {
+      const pts = sampled[m.i].pts;
+      // point on the arm at distance R from the node, and the arm direction there
+      const seq = m.k === 0 ? pts : [...pts].reverse();
+      let j = 1;
+      while (j < seq.length - 1 && seq[j].distanceTo(m.p) < R) j++;
+      const c = seq[j], d = seq[Math.min(j + 1, seq.length - 1)].clone().sub(seq[j - 1]).normalize();
+      const hw = sampled[m.i].road.w / 2;
+      corners.push([c.x - d.z * hw, c.z + d.x * hw], [c.x + d.z * hw, c.z - d.x * hw], [m.p.x, m.p.z]);
+    }
+    boxes.push(new THREE.Mesh(hullGeometry(hull(corners), yAt), matsPatch));
   });
   const inner = 1 - 2 * SHOULDER;
   const patchA: THREE.Mesh[] = [], patchB: THREE.Mesh[] = [];
   for (const p of patches) {
-    patchA.push(new THREE.Mesh(discGeometry(p.x, p.z, p.r, yAt, 1), matsPatch));
+    // dead ends get a rounded kerb; junctions only a plain surface disc, so the
+    // crossing roads' own kerbs meet at crisp corners instead of a ring
+    if (!p.junction) patchA.push(new THREE.Mesh(discGeometry(p.x, p.z, p.r, yAt, 1), matsPatch));
     // junctions: plain surface reaching past the roads' edge lines, like a kerb radius
     const rb = p.junction ? p.r * 0.66 : p.r * inner;
     patchB.push(new THREE.Mesh(discGeometry(p.x, p.z, rb, yAt, inner * 0.98), matsPatch));
   }
   let order = 1;
-  for (const m of [...layerA.children, ...patchA, ...layerB.children, ...patchB] as THREE.Mesh[]) {
+  for (const m of [...layerA, ...patchA, ...layerB.map((l) => l.mesh), ...boxes, ...patchB]) {
     m.receiveShadow = true;
     m.renderOrder = -1000 + order++; // before other transparent objects (clouds, effects, rings)
     group.add(m);
@@ -164,6 +213,30 @@ function ribbonGeometry(pts: THREE.Vector3[], width: number, yAt: (x: number, z:
 }
 
 /** Round patch for junctions and road ends; UVs map the radial patch texture. */
+/** Convex hull (monotone chain), counter-clockwise. */
+function hull(points: [number, number][]): [number, number][] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [], upper: [number, number][] = [];
+  for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+  for (const q of p.reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+/** Flat fan over a convex polygon; UVs stay in the plain-surface centre of the patch texture. */
+function hullGeometry(poly: [number, number][], yAt: (x: number, z: number) => number): THREE.BufferGeometry {
+  const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cz = poly.reduce((a, p) => a + p[1], 0) / poly.length;
+  const pos: number[] = [cx, yAt(cx, cz) + 0.005, cz], uv: number[] = [0.5, 0.5], idx: number[] = [];
+  for (const [x, z] of poly) { pos.push(x, yAt(x, z) + 0.005, z); uv.push(0.5 + (x - cx) * 0.035, 0.5 + (z - cz) * 0.035); }
+  for (let i = 0; i < poly.length; i++) idx.push(0, 1 + ((i + 1) % poly.length), 1 + i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function discGeometry(cx: number, cz: number, r: number, yAt: (x: number, z: number) => number, uvScale: number): THREE.BufferGeometry {
   const seg = 28, rings = 3;
   const pos: number[] = [cx, yAt(cx, cz) + 0.005, cz], uv: number[] = [0.5, 0.5], idx: number[] = [];

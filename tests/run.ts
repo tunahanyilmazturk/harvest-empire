@@ -15,7 +15,7 @@ import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
 import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 import * as THREE from 'three';
-import { ROADS, TRUCK_ROAD, riverX, RIVER_HALF } from '../src/render/roads';
+import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/roads';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void | Promise<void>) {
@@ -465,28 +465,75 @@ async function main() {
   });
 
   console.log('Map');
-  const roadSamples = [...ROADS, TRUCK_ROAD].map((r) => ({ r, pts: new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getSpacedPoints(300) }));
-  await test('no road runs through a building', () => {
-    for (const b of BUILDINGS) for (const { r, pts } of roadSamples) {
-      // the truck starts in the depot yard and unloads on the market square
-      if (r === TRUCK_ROAD && (b.id === 'truck_depot' || b.id === 'market')) continue;
+  const roads = resolveRoads();
+  const sample = (r: { pts: [number, number][] }) => new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getSpacedPoints(400);
+  const roadSamples = roads.map((r) => ({ r, pts: sample(r) }));
+  const fpOf = (id: string) => FOOTPRINTS.find((f) => f.id === id)!;
+  await test('no road runs through a building (only into the one it serves)', () => {
+    for (const { r, pts } of roadSamples) for (const f of FOOTPRINTS) {
+      if (r.into.includes(f.id)) continue;
       for (const p of pts) {
-        const edge = Math.hypot(p.x - b.position[0], p.z - b.position[1]) - r.w / 2;
-        assert(edge >= b.radius * 0.65, `road at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) cuts into ${b.id}`);
+        const d = footprintDistance(f, p.x, p.z);
+        assert(d >= r.w / 2, `road at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) cuts into ${f.id} (${(d - r.w / 2).toFixed(2)})`);
       }
     }
   });
   await test('every building is reached by a road', () => {
-    for (const b of BUILDINGS) {
+    for (const f of FOOTPRINTS) {
       let near = Infinity;
-      for (const { r, pts } of roadSamples) for (const p of pts) near = Math.min(near, Math.hypot(p.x - b.position[0], p.z - b.position[1]) - r.w / 2);
-      assert(near <= b.radius + 4, `${b.id} has no road nearby (${near.toFixed(1)})`);
+      for (const { r, pts } of roadSamples) {
+        if (r.into.includes(f.id)) near = -1;
+        for (const p of pts) near = Math.min(near, footprintDistance(f, p.x, p.z) - r.w / 2);
+      }
+      assert(near <= 4, `${f.id} has no road nearby (${near.toFixed(1)})`);
+    }
+    for (const id of ['truck_depot', 'market', 'farmhouse', 'orchard', 'apiary']) assert(roads.some((r) => r.into.includes(id)), `a road runs into ${id}`);
+  });
+  await test('buildings stay out of the river (the port pier excepted)', () => {
+    for (const b of BUILDINGS) {
+      if (b.id === 'port') continue;
+      const f = fpOf(b.id);
+      for (let x = -60; x <= 70; x += 0.5) for (let z = -60; z <= 60; z += 0.5) {
+        if (footprintDistance(f, x, z) > 0) continue;
+        assert(Math.abs(x - riverX(z)) >= RIVER_HALF + 1, `${b.id} reaches the river at (${x}, ${z})`);
+      }
     }
   });
-  await test('only the bridge crosses the river', () => {
+  await test('only the bridge road crosses the river', () => {
     for (const { r, pts } of roadSamples) for (const p of pts) {
       const wet = Math.abs(p.x - riverX(p.z)) < RIVER_HALF + r.w / 2;
-      assert(!wet || (r === TRUCK_ROAD && Math.abs(p.z - 20.55) < 1.2), `road in the river at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+      assert(!wet || (r === roads[ROADS.indexOf(BRIDGE_ROAD)] && Math.abs(p.z - 20.55) < 1.2), `road in the river at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+    }
+  });
+  // junctions: an end of one road lying on another road
+  const junctions: { x: number; z: number; a: number; b: number }[] = [];
+  roadSamples.forEach((A, a) => {
+    for (const e of [A.pts[0], A.pts[A.pts.length - 1]]) roadSamples.forEach((B, b) => {
+      if (a !== b && B.pts.some((q) => q.distanceTo(e) < 1.2)) junctions.push({ x: e.x, z: e.z, a, b });
+    });
+  });
+  await test('roads only touch at junctions', () => {
+    for (let a = 0; a < roadSamples.length; a++) for (let b = a + 1; b < roadSamples.length; b++) {
+      const near = junctions.filter((j) => (j.a === a && j.b === b) || (j.a === b && j.b === a));
+      const lim = (roads[a].w + roads[b].w) / 2 + 0.4;
+      for (const p of roadSamples[a].pts) {
+        if (near.some((j) => Math.hypot(p.x - j.x, p.z - j.z) < 6)) continue;
+        let d = Infinity;
+        for (const q of roadSamples[b].pts) d = Math.min(d, p.distanceTo(q));
+        assert(d >= lim, `roads ${a} and ${b} overlap at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+      }
+    }
+  });
+  await test('side roads join at a clear angle', () => {
+    for (const j of junctions) {
+      const A = roadSamples[j.a].pts, B = roadSamples[j.b].pts;
+      const atStart = Math.hypot(A[0].x - j.x, A[0].z - j.z) < 0.01;
+      const dirA = (atStart ? A[6].clone().sub(A[0]) : A[A.length - 7].clone().sub(A[A.length - 1])).normalize();
+      let bi = 0; B.forEach((q, i) => { if (q.distanceTo(A[atStart ? 0 : A.length - 1]) < B[bi].distanceTo(A[atStart ? 0 : A.length - 1])) bi = i; });
+      if (bi < 4 || bi > B.length - 5) continue; // end meets end: a continuation or a corner
+      const dirB = B[bi + 3].clone().sub(B[bi - 3]).normalize();
+      const angle = Math.acos(Math.min(1, Math.abs(dirA.dot(dirB)))) * 180 / Math.PI;
+      assert(angle >= 40, `road ${j.a} meets road ${j.b} at ${angle.toFixed(0)}° near (${j.x.toFixed(1)}, ${j.z.toFixed(1)})`);
     }
   });
 

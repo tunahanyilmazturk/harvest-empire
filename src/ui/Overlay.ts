@@ -6,7 +6,7 @@ import { buildingStatus } from '../game/status';
 import { exportableAmount, sellableAmount } from '../game/economy';
 import { currentMainQuest } from '../game/progression';
 import { fmt } from '../core/format';
-import { h, setHTML, toggle } from './dom';
+import { h, setHTML, toggle, placeAt } from './dom';
 import { flagHtml, icon } from './icons';
 
 interface Bubble { id: string; el: HTMLElement; kind: string }
@@ -125,7 +125,7 @@ export class Overlay {
       const cls = `bubble show ${c.cls}`;
       if (b.el.className !== cls) b.el.className = cls;
       setHTML(b.el, c.html);
-      b.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      placeAt(b.el, p.x, p.y);
     }
     // automated collections: aggregated floating numbers
     for (const [id, a] of this.autoAgg) {
@@ -141,7 +141,7 @@ export class Overlay {
       const p = this.scene.project(tp);
       toggle(this.truckTag, 'show', p.visible);
       setHTML(this.truckTag, `${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}`);
-      this.truckTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      placeAt(this.truckTag, p.x, p.y);
     } else toggle(this.truckTag, 'show', false);
     // ship cargo tag: destination flag + locked value while sailing out
     const sp = this.scene.shipWorldPos();
@@ -150,7 +150,7 @@ export class Overlay {
       toggle(this.shipTag, 'show', p.visible);
       const c = COUNTRY_MAP[s.ship.country];
       setHTML(this.shipTag, `${s.ship.contract ? icon('contract', 'ic sm') : ''}${c ? flagHtml(c) : ''}${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}`);
-      this.shipTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      placeAt(this.shipTag, p.x, p.y);
     } else toggle(this.shipTag, 'show', false);
     // tutorial pointer for the first story quests
     const q = currentMainQuest(s);
@@ -158,7 +158,7 @@ export class Overlay {
     if (showPtr) {
       const p = this.scene.project(this.scene.anchor(q.focus!).setY(this.scene.anchor(q.focus!).y + 3.2));
       toggle(this.pointer, 'show', p.visible);
-      this.pointer.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      placeAt(this.pointer, p.x, p.y);
     } else toggle(this.pointer, 'show', false);
   }
 }

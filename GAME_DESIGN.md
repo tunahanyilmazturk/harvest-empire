@@ -58,7 +58,7 @@ Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı
 
 ## Çiftlik aşamaları
 Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
-1. Aile Çiftliği – başlangıç; tekerlek izli toprak yollar
+1. Aile Çiftliği – başlangıç; tekerlek izli toprak yollar (kamyon ve traktör toz kaldırır)
 2. Modern İşletme – ahır, mandıra; yollar parke taşına döner, yol kenarına sokak lambaları, çiçeklikler; çiftlik evi büyür
 3. Üretim Tesisleri – meyve zinciri; elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
 4. Endüstriyel Kompleks – sebze/konserve zinciri; rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
