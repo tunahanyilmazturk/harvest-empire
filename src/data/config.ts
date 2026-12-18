@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 5,
+  saveVersion: 6,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 

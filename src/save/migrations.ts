@@ -32,4 +32,9 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.ship && d.ship.contract === undefined) d.ship.contract = false;
     return d;
   },
+  /** v0.5 inserted four sugar-chain quests before "reach stage 5" (index 31). */
+  5: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 31) d.quests.mainIndex += 4;
+    return d;
+  },
 };

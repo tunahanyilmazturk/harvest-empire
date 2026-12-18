@@ -2,6 +2,7 @@ import type { ModelFactory } from './types';
 import { bakery, farmhouse, market, mill, silo, truckDepot, warehouse, wheatField } from './farmCore';
 import { cowBarn, creamery, juicer, orchard } from './farmExpansion';
 import { cannery, greenhouse } from './farmVeggie';
+import { beetField, patisserie, sugarMill } from './farmSugar';
 import { port } from './port';
 
 /**
@@ -9,7 +10,7 @@ import { port } from './port';
  * Adding a new production chain = new data entry + new factory here.
  */
 export const MODEL_FACTORIES: Record<string, ModelFactory> = {
-  farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port,
+  farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port, beetField, sugarMill, patisserie,
 };
 
 export { constructionSite } from './farmExpansion';

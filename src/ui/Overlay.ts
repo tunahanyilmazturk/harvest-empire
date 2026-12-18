@@ -94,7 +94,11 @@ export class Overlay {
       return { kind: 'ready', html: `${icon(PRODUCT_MAP[p].icon)}<b>+${fmt(b.pending[p])}</b>`, cls: 'collect' };
     }
     if (st === 'full') return { kind: 'full', html: icon('warn'), cls: 'chip warn' };
-    if (st === 'noInput' && def.recipe && def.recipe.inputs.length) return { kind: 'noInput', html: `${icon(PRODUCT_MAP[def.recipe.inputs[0].product].icon)}${icon('pause', 'ic sm badge')}`, cls: 'chip idle' };
+    if (st === 'noInput' && def.recipe && def.recipe.inputs.length) {
+      // show the input that is actually missing (recipes may have several)
+      const miss = def.recipe.inputs.find((i) => s.inventory[i.product] < i.amount) ?? def.recipe.inputs[0];
+      return { kind: 'noInput', html: `${icon(PRODUCT_MAP[miss.product].icon)}${icon('pause', 'ic sm badge')}`, cls: 'chip idle' };
+    }
     if (def.kind === 'logistics' && !b.worker && s.truck.phase === 'idle') {
       const n = Object.keys(s.inventory).reduce((a, p) => a + sellableAmount(s, p), 0);
       if (n > 0) return { kind: 'ship', html: `${icon('truck')}<b>Gönder</b>`, cls: 'collect ship' };

@@ -29,6 +29,9 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Meyve suyu | işlenmiş | 15.000 | Sat |
 | Domates | ham | 90.000 | Fazlası |
 | Konserve | işlenmiş | 650.000 | Sat |
+| Şeker Pancarı | ham | 500.000 | Fazlası |
+| Şeker | işlenmiş | 3.200.000 | Fazlası |
+| Pasta | işlenmiş | 18.000.000 | Sat |
 
 ## Binalar
 | Bina | İnşa | Gel. tabanı | Büyüme | Tarif | Döngü | İşçi | Yönetici (sv) |
@@ -46,6 +49,9 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Meyve Suyu (A3) | 10Mn | 120B | 1,20 | 3 elma → 1 su | 10 sn | 20Mn | 800Mn |
 | Sera (A4) | 25Mr | 2Mn | 1,19 | → 2 domates | 10 sn | 40Mr | 1,5Tn |
 | Konserve Fabrikası (A4) | 80Mr | 5Mn | 1,20 | 3 domates → 1 konserve | 12 sn | 150Mr | 6Tn |
+| Şeker Pancarı Tarlası (A4) | 5Tn | 400Mn | 1,20 | → 2 pancar | 10 sn | 8Tn | 40Tn |
+| Şeker Fabrikası (A4) | 15Tn | 1,2Mr | 1,21 | 3 pancar → 1 şeker | 12 sn | 25Tn | 150Tn |
+| Pastane (A4) | 40Tn | 4Mr | 1,21 | 2 şeker + 4 süt → 1 pasta | 14 sn | 60Tn | 500Tn |
 
 (B = bin, Mn = milyon, Mr = milyar, Tn = trilyon)
 
@@ -63,9 +69,14 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
-- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 200–220 Tn (v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ihracat sözleşmeleriyle; teklifler rastgele olduğundan koşudan koşuya değişir)
+- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 595 Tn (v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ≈ 210 Tn sözleşmelerle · v0.5: şeker zinciriyle). Bot sabit bir rastgele tohumla çalışır, sipariş ve sözleşme teklifleri her koşuda aynıdır. Tohum değişince sonuç ≈ 440–750 Tn arasında oynar.
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Şeker zinciri dengesi (v0.5)
+- İlk deneme (pancar 1,2Mn, şeker 8Mn, pasta 45Mn; inşa 0,6/2/6 Tn) botu 6,4 saatte Aşama 5'e taşıdı, bu da "Aşama 5 prestij ister" kuralını bozdu. Fiyatlar ≈ %60 düşürüldü, inşa ve geliştirme maliyetleri 3–10 kat artırıldı.
+- Sonuç (sabit tohumlu bot): Liman 4,5 sa, Pancar Tarlası 5,3 sa, Şeker Fabrikası 6,1 sa, Pastane 6,7 sa. 8 saatte ≈ 595 Tn, Aşama 5 (1 katrilyon) ulaşılamıyor.
+- Pasta, katma değer oranı en yüksek ürün (girdi ≈ 6,4Mn → 18Mn, ×2,8). Bu yüzden zincirin sonundaki pahalı Pastane'ye ulaşmak hedef olur.
 
 ## Liman ve ihracat (v0.3)
 | Bina | İnşa | Gel. tabanı | Büyüme | Kapasite | Sefer | İşçi | Yönetici (sv) |

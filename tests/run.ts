@@ -7,7 +7,7 @@ import { BUILDINGS, BUILDING_MAP, CONFIG, LEGACY_PERKS, MAIN_QUESTS, STAGES } fr
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
-  contractPayout, exportDemand, exportPrice, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+  contractPayout, exportDemand, exportPrice, sellReserve, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -276,6 +276,66 @@ async function main() {
     assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
   });
 
+  console.log('Sugar chain');
+  const sugarGame = () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.stage = 4; s.gold = 1e17;
+    for (const id of ['cow_barn', 'greenhouse', 'cannery', 'beet_field', 'sugar_mill', 'patisserie']) assert(m.g.build(id).ok, `build ${id}`);
+    return m;
+  };
+  await test('sugar chain unlocks in order and needs the dairy barn', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.stage = 4; s.gold = 1e17;
+    assert(!isUnlockable(s, 'beet_field').ok, 'beet field needs the cannery');
+    m.g.build('greenhouse'); m.g.build('cannery');
+    assert(isUnlockable(s, 'beet_field').ok && !isUnlockable(s, 'sugar_mill').ok);
+    m.g.build('beet_field'); m.g.build('sugar_mill');
+    assert(!isUnlockable(s, 'patisserie').ok, 'patisserie needs the cow barn too');
+    m.g.build('cow_barn');
+    assert(isUnlockable(s, 'patisserie').ok);
+  });
+  await test('patisserie bakes cake only with both sugar and milk', () => {
+    const { g, advance } = sugarGame();
+    const s = g.state;
+    g.hire('patisserie', 'worker');
+    s.inventory.sugar = 10; s.inventory.milk = 0;
+    advance(30, 0.5);
+    assert((s.stats.produced_cake ?? 0) === 0 && s.inventory.sugar === 10, 'no milk, no cake');
+    s.inventory.milk = 40;
+    advance(30, 0.5);
+    assert((s.stats.produced_cake ?? 0) >= 2, `cakes ${s.stats.produced_cake}`);
+    assert(s.inventory.sugar < 10 && s.inventory.milk < 40, 'both inputs consumed');
+  });
+  await test('beets become sugar; "surplus" keeps milk for both the creamery and the patisserie', () => {
+    const { g, advance } = sugarGame();
+    const s = g.state;
+    for (const id of ['beet_field', 'sugar_mill']) g.hire(id, 'worker');
+    advance(90, 0.5);
+    assert((s.stats.produced_beet ?? 0) > 0 && (s.stats.produced_sugar ?? 0) > 0, 'beet → sugar');
+    g.build('creamery');
+    const r = sellReserve(s, 'milk');
+    assert(r >= (4 + 4) * 2, `milk reserve ${r} covers both recipes`);
+  });
+  await test('contracts offer cake (finished) but never sugar (still consumed)', () => {
+    const { g, time } = sugarGame();
+    const s = g.state;
+    g.build('port');
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { s.contracts.offers = []; const c = makeContract(s, time(), () => (i + 0.5) / 40); if (c) seen.add(c.product); }
+    assert(seen.has('cake') && !seen.has('sugar') && !seen.has('beet'), [...seen].join(','));
+  });
+  await test('migration v5 -> v6 keeps the story position', () => {
+    const v5: any = createNewState(1);
+    for (const id of ['beet_field', 'sugar_mill', 'patisserie']) delete v5.buildings[id];
+    delete v5.inventory.cake;
+    v5.quests.mainIndex = 31; // old index of "reach stage 5"
+    const s = normalize(migrate(v5, 5));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(s.buildings.patisserie && !s.buildings.patisserie.built && s.inventory.cake === 0);
+  });
+
   console.log('Export contracts');
   const contractGame = () => {
     const m = portGame();
@@ -369,9 +429,15 @@ async function main() {
 
   console.log('Economy pacing (greedy bot)');
   await test('bot reaches stages at reasonable times', () => {
+    // Orders and contract offers use Math.random; a fixed seed keeps the pacing reproducible.
+    let seed = 20261218;
+    const realRandom = Math.random;
+    Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    try {
     const { g, advance } = makeGame();
     const s = g.state;
     const stageTimes: Record<number, number> = {};
+    const builtAt: Record<string, number> = {};
     let t = 0;
     const tapEvery = 1; // an active player taps a lot early on
     for (; t < 8 * 3600 && s.stage < 5; t += tapEvery) {
@@ -382,6 +448,7 @@ async function main() {
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t % 5 === 0) botSpend(g);
       if (!stageTimes[s.stage]) stageTimes[s.stage] = t;
+      for (const id of ['port', 'beet_field', 'sugar_mill', 'patisserie']) if (s.buildings[id].built && builtAt[id] === undefined) builtAt[id] = t;
     }
     const line = STAGES.map((st) => `S${st.id}:${stageTimes[st.id] !== undefined ? (stageTimes[st.id] / 60).toFixed(1) + 'dk' : '-'}`).join('  ');
     console.log(`    ${line}  | gold ${fmt(s.gold)} earned ${fmt(s.run.earned)}`);
@@ -389,9 +456,13 @@ async function main() {
     assert(stageTimes[2] !== undefined && stageTimes[2] > 5 * 60 && stageTimes[2] < 60 * 60, 'stage 2 between 5 and 60 min');
     assert(stageTimes[3] !== undefined && stageTimes[3] < 4 * 3600, 'stage 3 within 4h of active play');
     assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
+    assert(s.buildings.beet_field.built && s.buildings.sugar_mill.built && s.buildings.patisserie.built, 'sugar chain gets built');
+    assert(stageTimes[5] === undefined, 'stage 5 still needs a prestige run');
     assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');
+    console.log('    built at: ' + Object.entries(builtAt).map(([k, v]) => `${k} ${(v / 3600).toFixed(1)}sa`).join(', '));
     console.log(`    contracts fulfilled ${s.stats.contracts ?? 0}, streak ${s.contracts.streak}, contract gold ${fmt(s.stats.contractEarned ?? 0)}`);
     assert((s.stats.contracts ?? 0) > 0, 'bot fulfils export contracts');
+    } finally { Math.random = realRandom; }
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

@@ -9,6 +9,9 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'apple', name: 'Elma', category: 'raw', basePrice: 2600, xp: 60, color: '#E63B2E', icon: 'apple', defaultSell: 'surplus' },
   { id: 'juice', name: 'Meyve Suyu', category: 'goods', basePrice: 15000, xp: 250, color: '#FF9F1C', icon: 'juice', defaultSell: 'all' },
   { id: 'tomato', name: 'Domates', category: 'raw', basePrice: 90_000, xp: 300, color: '#E8412C', icon: 'tomato', defaultSell: 'surplus' },
+  { id: 'beet', name: 'Şeker Pancarı', category: 'raw', basePrice: 500_000, xp: 2_000, color: '#9B2D5B', icon: 'beet', defaultSell: 'surplus' },
+  { id: 'sugar', name: 'Şeker', category: 'goods', basePrice: 3_200_000, xp: 9_000, color: '#F4F1EC', icon: 'sugar', defaultSell: 'surplus' },
+  { id: 'cake', name: 'Pasta', category: 'goods', basePrice: 18_000_000, xp: 40_000, color: '#F39BB5', icon: 'cake', defaultSell: 'all' },
   { id: 'canned', name: 'Konserve', category: 'goods', basePrice: 650_000, xp: 1_500, color: '#D9A441', icon: 'can', defaultSell: 'all' },
 ];
 

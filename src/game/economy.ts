@@ -122,10 +122,12 @@ export function outputRate(state: GameState, id: string): number {
   return (batchesPerCycle(state, id) * def.recipe.outputs[0].amount) / cycleTime(state, id);
 }
 
-export function inputRate(state: GameState, id: string): number {
+export function inputRate(state: GameState, id: string, productId?: string): number {
   const def = BUILDING_MAP[id];
   if (!def.recipe || def.recipe.inputs.length === 0) return 0;
-  return (batchesPerCycle(state, id) * def.recipe.inputs[0].amount) / cycleTime(state, id);
+  const inp = productId ? def.recipe.inputs.find((i) => i.product === productId) : def.recipe.inputs[0];
+  if (!inp) return 0;
+  return (batchesPerCycle(state, id) * inp.amount) / cycleTime(state, id);
 }
 
 // ---- Storage ----------------------------------------------------------------

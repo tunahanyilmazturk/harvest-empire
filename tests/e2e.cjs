@@ -114,7 +114,11 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(600);
   await page.locator('.dock [data-act="orders"]').click();
   await page.waitForTimeout(500);
-  await page.locator('.modal [data-act="contract"]').first().click({ force: true });
+  // the list re-renders every second (countdowns): tap by position like a finger would
+  await page.evaluate(() => document.querySelector('.modal [data-act="contract"]').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  const cb = await page.evaluate(() => { const r = document.querySelector('.modal [data-act="contract"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.click(cb.x, cb.y);
   await page.waitForTimeout(400);
   const con = await page.evaluate(() => { const c = window.__game.state.contracts; return { active: c.active && { product: c.active.product, amount: c.active.amount }, offers: c.offers.length }; });
   const conMode = await page.evaluate(() => { const c = window.__game.state.contracts.active; return c ? window.__game.state.sell[c.product] : null; });

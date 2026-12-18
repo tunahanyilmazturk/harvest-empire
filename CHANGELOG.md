@@ -2,6 +2,24 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.5.0] – 2026-12-18
+### Eklendi
+- **Şeker zinciri (Aşama 4, nehrin doğu yakası):** Şeker Pancarı Tarlası (5Tn, Konserve Fabrikası gerekir) → Şeker Fabrikası (15Tn) → Pastane (40Tn, İnek Ahırı da gerekir). Yeni ürünler: Şeker Pancarı (500B), Şeker (3,2Mn), Pasta (18Mn).
+- **İlk iki girdili tarif:** Pastane 2 şeker + 4 süt → 1 pasta. Süt artık hem mandıraya hem pastaneye gider: yeni bir karar noktası. "Fazlası" yedeği iki tarifi birlikte korur.
+- 3D, 4 görsel kademeli prosedürel modeller:
+  - Pancar tarlası: 1→4 parsel, rüzgârda sallanan yapraklar, döngüyle topraktan büyüyen mor pancarlar, sulama fıskiyeleri, örtülü pancar yığını, römorklu hasat traktörü.
+  - Şeker fabrikası: pancar haznesi ve hazneden yükselen bant, dönen difüzör tamburu, buharlı baca, beyaz şeker siloları, dolan şeker çuvalı paletleri, tanker kamyon.
+  - Pastane: pembe iki katlı dükkân, çizgili tente, vitrinde pastalar, çatıda dev pasta tabelası, kafe masaları ve şemsiyeler, pişirirken parlayan fırın penceresi, pembe dağıtım minibüsü, geceleri yanan ampul dizisi.
+- Nehrin doğu yakasına yeni yollar; ikonlar (pancar, şeker, pasta), pembe zincir rengi.
+- 4 hikâye görevi (toplam 36), "Tatlı Krallığı" başarımı. Pasta, ihracat sözleşmelerinde teklif edilebilir.
+- Testler: açılma sırası, iki girdili tarif, pancar → şeker, süt yedeği, sözleşme ürün seçimi, kayıt göçü v5→v6 (toplam 35). Tempo botu artık sabit tohumla çalışıyor, sonuç tekrarlanabilir.
+
+### Değişti
+- Bina panelinde bütün girdiler ayrı ayrı gösteriliyor (tüketim + stok; eksik olan kırmızı). "Girdi bekliyor" baloncuğu gerçekten eksik olan girdinin ikonunu gösteriyor.
+- Kasabadaki bir dekor ev kaldırıldı; yerine Pastane geldi.
+- Kayıt sürümü 6: araya eklenen 4 görev için `mainIndex` göçü.
+- Tempo: 8 saatte tur kazancı ≈ 595 Tn (v0.4: ≈ 200–220 Tn). Aşama 5 hâlâ ilk turda ulaşılamıyor, prestij gerekiyor.
+
 ## [0.4.0] – 2026-12-18
 ### Eklendi
 - **İhracat sözleşmeleri:** Liman kurulunca ülkelerden süreli büyük teslimat teklifleri gelir (en fazla 2 teklif, 15 dk geçerli, 90 sn'de bir yenilenir). Bir sözleşme kabul edilince ürün otomatik olarak "İhraç" moduna geçer, gemi önce onu yükler; tüm miktar 20–40 dakikalık süre içinde gemiye yüklenince ödül gemi varışında ödenir (satış gelirinin üstüne altın + 4–7 elmas). Bitince ürünün eski satış modu geri gelir.

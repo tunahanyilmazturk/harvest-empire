@@ -33,6 +33,10 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_port', title: 'Limanı inşa et', goal: { type: 'build', target: 'port', amount: 1 }, reward: { gems: 25 }, focus: 'port' },
   { id: 'q_voyages', title: '10 ihracat seferi tamamla', goal: { type: 'voyages', amount: 10 }, reward: { gems: 40 }, focus: 'port' },
   { id: 'q_contract', title: 'Bir ihracat sözleşmesini tamamla', goal: { type: 'contracts', amount: 1 }, reward: { gems: 30 }, focus: 'port' },
+  { id: 'q_beet', title: 'Şeker Pancarı Tarlası kur', goal: { type: 'build', target: 'beet_field', amount: 1 }, reward: { gems: 25 }, focus: 'beet_field' },
+  { id: 'q_sugar', title: 'Şeker Fabrikası kur', goal: { type: 'build', target: 'sugar_mill', amount: 1 }, reward: { gems: 30 }, focus: 'sugar_mill' },
+  { id: 'q_patisserie', title: 'Pastaneyi aç', goal: { type: 'build', target: 'patisserie', amount: 1 }, reward: { gems: 35 }, focus: 'patisserie' },
+  { id: 'q_cakes', title: '500 pasta üret', goal: { type: 'produce', target: 'cake', amount: 500 }, reward: { gems: 50 }, focus: 'patisserie' },
   { id: 'q_stage5', title: 'Tarım İmparatorluğu aşamasına ulaş', goal: { type: 'stage', amount: 5 }, reward: { gems: 100 }, focus: 'farmhouse' },
 ];
 
@@ -51,6 +55,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_wheat', title: 'Başak Ustası', description: 'Buğday üret', stat: 'produced_wheat', thresholds: [100, 5_000, 250_000, 1e7], gems: [5, 10, 20, 40] },
   { id: 'a_bread', title: 'Ekmek Teknesi', description: 'Ekmek üret', stat: 'produced_bread', thresholds: [50, 2_000, 100_000, 5e6], gems: [5, 10, 20, 40] },
   { id: 'a_cheese', title: 'Peynir Ustası', description: 'Peynir üret', stat: 'produced_cheese', thresholds: [50, 5_000, 500_000], gems: [10, 20, 40] },
+  { id: 'a_cake', title: 'Tatlı Krallığı', description: 'Pasta üret', stat: 'produced_cake', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
   { id: 'a_canned', title: 'Kiler Dolu', description: 'Konserve üret', stat: 'produced_canned', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
   { id: 'a_legacy', title: 'Aile Yadigârı', description: 'Miras Mağazası geliştirmesi al', stat: 'legacyPerks', thresholds: [1, 5, 15], gems: [10, 20, 40] },
   { id: 'a_voyages', title: 'Kaptan', description: 'İhracat seferi tamamla', stat: 'voyages', thresholds: [10, 100, 1_000], gems: [15, 30, 60] },

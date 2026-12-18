@@ -19,12 +19,15 @@ const ROADS: P[][] = [
   [[-6, -6], [-12, -9], [-16, -12.5], [-21, -15]],
   [[3, 17], [4, 23]],
   [[22, 20], [22.5, 26], [23, 32]],
+  // east bank (v0.5 sugar chain): bridge → sugar mill → beet field, branch to the patisserie
+  [[41, 22.5], [42.5, 15], [43.5, 9], [45, 2], [46, -4.5]],
+  [[42.5, 15], [47, 16.5], [51, 17]],
 ];
 /** Delivery truck route, depot → market (reversed on the way back). */
 export const TRUCK_ROUTE: P[] = [[13, 14.5], [16, 18], [22, 20], [27, 20.4], [riverX(20.5) - 5, 20.5], [riverX(20.5) + 5, 20.6], [40, 22], [43, 24]];
 
 const TOWN_HOUSES: [number, number, number, number][] = [
-  [56, 14, 0.4, PAL.roofBlue], [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [40, 12, -0.2, PAL.roofGreen],
+  [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [40, 12, -0.2, PAL.roofGreen],
 ];
 
 function hash(x: number, z: number) {
