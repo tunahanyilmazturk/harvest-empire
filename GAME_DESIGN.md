@@ -35,6 +35,7 @@ Sonraki zincirler (şeker/tatlı, yün/tekstil) ROADMAP'te.
 - **Gemi:** Kamyon gibi çalışır (yükle → yola çık → sat → dön) ama daha büyük kapasite ve daha uzun sefer süresiyle. Değer yükleme anında **sabitlenir**, böylece yoldayken talep düşse bile oyuncu kaybetmez. Önce en yüksek ihracat fiyatlı ürünler yüklenir; geminin bayrağı en değerli yükün ülkesidir.
 - **Liman seviyesi:** kapasite +60/sv, ihracat fiyatı +%1/sv; kilometre taşlarında hız ve kapasite artar ve görünüm değişir (döner vinç → portal vinç → ofis ve bayrak → deniz feneri).
 - **Otomasyon:** Kaptan (işçi) gemi %60 dolunca ya da 8 sn bekleyince yola çıkar. İhracat Müdürü (yönetici) fiyatı ×1,25 artırır.
+- **İhracat sözleşmeleri (v0.4):** Ülkeler süreli büyük teslimat teklif eder (ör. "Japonya, 30 dakikada 4.800 konserve"). Panoda en fazla 2 teklif olur; **aynı anda yalnızca biri** kabul edilebilir. Kabul edilen ürün otomatik "İhraç" moduna geçer ve gemi onu önce yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; son yük ülkeye varınca altın + elmas ödülü, normal satış gelirinin **üstüne** ödenir. Ardışık başarılar seri bonusu verir (+%10, en fazla ×1,5); süre dolması ya da vazgeçmek seriyi sıfırlar. Bu, ihracatı pasif bir kanaldan aktif bir planlama oyununa çevirir: hangi teklifi alacağını üretim hızına, gemi kapasitesine ve kalan süreye bakarak seçersin. Teklifler yalnızca başka binanın tüketmediği bitmiş ürünlerden gelir, böylece hiçbir zincir aç kalmaz.
 - **Bayraklar:** Gerçek ülke bayrakları değil, üç şeritli soyut renk bantlarıdır (ülkeyi çağrıştırır, simge içermez).
 
 ## Binalar

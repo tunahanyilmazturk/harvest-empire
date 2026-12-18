@@ -35,6 +35,29 @@ export interface ShipState {
   /** Export value locked in when the ship leaves (paid on arrival). */
   cargoValue: number;
   country: string;
+  /** True while the cargo includes goods for the active export contract. */
+  contract: boolean;
+}
+
+/** An export contract offer, or the active contract (expiresAt is then its deadline). */
+export interface ContractState {
+  id: string;
+  country: string;
+  product: ProductId;
+  amount: number;
+  /** Units loaded onto the ship so far (active contract only). */
+  progress: number;
+  /** Base gold reward; the streak bonus is applied at payout. */
+  gold: number;
+  gems: number;
+  /** Time allowed once accepted, seconds. */
+  duration: number;
+  /** Offer: when it disappears from the board. Active: the deadline. */
+  expiresAt: number;
+  /** All units loaded; paid when that ship arrives. */
+  shipped?: boolean;
+  /** Sell mode the product had before acceptance; restored afterwards. */
+  prevMode?: SellMode;
 }
 
 export interface OrderState {
@@ -101,6 +124,8 @@ export interface GameState {
   /** Lifetime statistics. Survive prestige. */
   stats: Record<string, number>;
   orders: { list: OrderState[]; nextRefreshAt: number; seq: number };
+  /** streak: contracts fulfilled in a row (bonus reward), kept across prestige. */
+  contracts: { offers: ContractState[]; active: ContractState | null; nextOfferAt: number; seq: number; streak: number };
   boosts: { profitMult: number; profitUntil: number };
   shop: { purchases: Record<string, number> };
   settings: Settings;
@@ -111,7 +136,7 @@ export function createBuildingState(built: boolean): BuildingState {
   return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {} };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'truck' | 'ship' | 'run' | 'stage' | 'gold' | 'orders'>, now: number): void {
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'truck' | 'ship' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -119,8 +144,12 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.sell = Object.fromEntries(PRODUCTS.map((p) => [p.id, p.defaultSell]));
   state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
   state.truck = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
-  state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '' };
+  state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
+  state.contracts = {
+    offers: [], active: null, nextOfferAt: now + CONFIG.contracts.firstOfferDelaySeconds * 1000,
+    seq: state.contracts?.seq ?? 0, streak: state.contracts?.streak ?? 0,
+  };
 }
 
 export function createNewState(now: number = Date.now()): GameState {

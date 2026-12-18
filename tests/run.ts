@@ -7,13 +7,13 @@ import { BUILDINGS, BUILDING_MAP, CONFIG, LEGACY_PERKS, MAIN_QUESTS, STAGES } fr
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
-  exportDemand, exportPrice, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+  contractPayout, exportDemand, exportPrice, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
-import { isUnlockable, mainQuestProgress, makeOrder } from '../src/game/progression';
+import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void | Promise<void>) {
@@ -276,6 +276,97 @@ async function main() {
     assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
   });
 
+  console.log('Export contracts');
+  const contractGame = () => {
+    const m = portGame();
+    const s = m.g.state;
+    s.sell.bread = 'all'; s.sell.flour = 'none';
+    s.gold = 0;
+    const c = makeContract(s, m.time(), () => 0.5)!;
+    s.contracts.offers.push(c);
+    return { ...m, c };
+  };
+  await test('offers are finished goods sized to production and ship capacity', () => {
+    const { g, c } = contractGame();
+    const s = g.state;
+    assert(c.product === 'bread', `bakery consumes flour, so only bread qualifies (got ${c.product})`);
+    assert(c.amount >= CONFIG.contracts.minAmount && c.gold > 0 && c.gems >= CONFIG.contracts.gemsMin);
+    const voyages = c.duration / BUILDING_MAP.port.port!.tripTime;
+    assert(c.amount <= shipCapacity(s) * voyages * CONFIG.contracts.shipLoadsFraction + 1e-9, 'fits the ship over the deadline');
+    s.contracts.offers.push(c);
+    const second = makeContract(s, 0, () => 0.5);
+    assert(!second || second.product !== 'bread', 'no second offer for the same product');
+  });
+  await test('accepting switches to export; the ship loads contract goods first and pays on arrival', () => {
+    const { g, c, advance } = contractGame();
+    const s = g.state;
+    s.inventory.juice = 0;
+    assert(g.acceptContract(c.id).ok);
+    assert(s.sell.bread === 'export' && s.contracts.active?.id === c.id && s.contracts.offers.length === 0);
+    assert(!g.acceptContract('nope').ok, 'one contract at a time');
+    s.inventory.bread = c.amount + 50;
+    const gems = s.gems;
+    const reward = contractPayout(s, c.gold);
+    let voyages = 0;
+    while (s.contracts.active && voyages < 50) {
+      if (s.ship.phase === 'idle') { s.inventory.bread = Math.max(s.inventory.bread, c.amount); assert(g.dispatchShip().ok); voyages++; assert(s.ship.contract, 'flagged as contract cargo'); }
+      advance(5, 0.5);
+    }
+    assert(!s.contracts.active, 'contract finished');
+    assert(s.stats.contracts === 1 && s.contracts.streak === 1, 'stats and streak');
+    assert(s.gems >= gems + c.gems, 'gems paid'); // level-ups from export XP may add more
+    assert((s.stats.contractEarned ?? 0) >= reward * 0.999, 'reward paid on top of the sale');
+    assert((s.sell.bread as string) === 'all', 'sell mode restored');
+  });
+  await test('missing the deadline (even offline) cancels the contract and resets the streak', () => {
+    const { g, c, time } = contractGame();
+    const s = g.state;
+    s.contracts.streak = 3;
+    s.inventory.bread = 0; s.buildings.bakery.worker = false;
+    assert(g.acceptContract(c.id).ok);
+    fastForward(s, time(), c.duration + 60);
+    assert(!s.contracts.active && s.contracts.streak === 0, 'failed and streak reset');
+    assert(s.sell.bread === 'all', 'sell mode restored');
+  });
+  await test('abandoning breaks the streak; the streak raises later rewards', () => {
+    const { g, c } = contractGame();
+    const s = g.state;
+    s.contracts.streak = 2;
+    const boosted = contractPayout(s, 1000);
+    assert(Math.abs(boosted - 1000 * (1 + 2 * CONFIG.contracts.streakBonus)) < 1e-9);
+    s.contracts.streak = 99;
+    assert(contractPayout(s, 1000) <= 1000 * (1 + CONFIG.contracts.streakBonus * CONFIG.contracts.streakMax) + 1e-9, 'bonus capped');
+    assert(g.acceptContract(c.id).ok && g.abandonContract().ok);
+    assert(!s.contracts.active && s.contracts.streak === 0);
+  });
+  await test('offers appear on the board only once the port is built', () => {
+    const m = makeGame();
+    m.advance(120, 1);
+    assert(m.g.state.contracts.offers.length === 0, 'no port, no offers');
+    const { g, advance } = portGame();
+    g.state.contracts.offers = [];
+    advance(CONFIG.contracts.firstOfferDelaySeconds + CONFIG.contracts.offerRefreshSeconds + 2, 1);
+    assert(g.state.contracts.offers.length >= 1, `offers ${g.state.contracts.offers.length}`);
+  });
+  await test('a captain fulfils a contract while offline', () => {
+    const { g, c, time } = contractGame();
+    const s = g.state;
+    s.gold = 1e15;
+    assert(g.hire('port', 'worker').ok, 'captain hired');
+    assert(g.acceptContract(c.id).ok);
+    s.inventory.bread = c.amount * 3;
+    fastForward(s, time(), c.duration * 0.9);
+    assert(s.stats.contracts === 1, 'completed offline');
+  });
+  await test('migration v4 -> v5 keeps the story position and adds contracts', () => {
+    const v4: any = createNewState(1);
+    delete v4.contracts; delete v4.ship.contract;
+    v4.quests.mainIndex = 30; // old index of "reach stage 5"
+    const s = normalize(migrate(v4, 4));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(s.contracts && Array.isArray(s.contracts.offers) && s.contracts.active === null && s.contracts.streak === 0 && s.ship.contract === false);
+  });
+
   console.log('Economy pacing (greedy bot)');
   await test('bot reaches stages at reasonable times', () => {
     const { g, advance } = makeGame();
@@ -288,6 +379,7 @@ async function main() {
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (s.truck.phase === 'idle' && !s.buildings.truck_depot.worker) g.dispatchTruck();
       if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t % 5 === 0) botSpend(g);
       if (!stageTimes[s.stage]) stageTimes[s.stage] = t;
     }
@@ -298,6 +390,8 @@ async function main() {
     assert(stageTimes[3] !== undefined && stageTimes[3] < 4 * 3600, 'stage 3 within 4h of active play');
     assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
     assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');
+    console.log(`    contracts fulfilled ${s.stats.contracts ?? 0}, streak ${s.contracts.streak}, contract gold ${fmt(s.stats.contractEarned ?? 0)}`);
+    assert((s.stats.contracts ?? 0) > 0, 'bot fulfils export contracts');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

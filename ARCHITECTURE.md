@@ -40,13 +40,19 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 - Olaylar: `shipDepart`, `shipSold`, `shipReturn` (UI sesi, toast, uçan altın).
 - Render: `models/port.ts` liman modelini ve `makeShip(tier)` gemisini üretir; `GameScene` gemiyi limandan nehir boyunca güneye uzanan bir eğri üzerinde, kamyondaki yumuşatma ile hareket ettirir ve `shipWorldPos` ile etiket konumunu verir.
 
+## İhracat sözleşmeleri (v0.4)
+- Durum: `contracts { offers[], active, nextOfferAt, seq, streak }`; `ContractState` aktifken `expiresAt` son tarihtir, `shipped` tüm miktarın gemide olduğunu, `prevMode` eski satış modunu tutar.
+- Teklif üretimi `Game.housekeeping` içinde (siparişler gibi, `Math.random`), kabul/vazgeçme `Game.acceptContract/abandonContract`.
+- Yükleme, son tarih kontrolü ve ödeme `simulation.ts` içindedir (`dispatchShip`, `simulate`, `sellShipCargo` → `completeContract`/`failContract`), bu yüzden çevrimdışı hesap ve zaman atlaması sözleşmeleri de doğru işler.
+- Olaylar: `contractOffer`, `contractAccepted`, `contractDone`, `contractFailed`. Kart HTML'i `ui/contracts.ts` içinde, liman paneli ve Siparişler ekranı ortak kullanır.
+
 ## Durum modeli (`game/state.ts`)
 `GameState` tamamen JSON-serileştirilebilir. Önemli alanlar: `buildings[id] {built, level, worker, manager, progress, running, batches, pending}`, `inventory`, `sell` (all/surplus/export/none), `truck`, `ship` (v0.3: `{phase, t, waited, cargo, cargoValue, country}`), `run` (tur kazancı), `prestige` (`tokens` toplam kazanılan, `spent`, `perks`), `quests`, `stats` (ömür boyu), `orders`, `boosts`, `shop`, `settings`, `flags`.
 
 ## Kayıt sistemi (`save/`)
 - Zarf: `{ v, savedAt, checksum, data }`; checksum veri bütünlüğünü doğrular.
 - Her kayıtta önceki birincil kayıt **yedek** slota kopyalanır; bozuk birincil → yedekten yüklenir.
-- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2.
+- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2. v4→v5: sözleşme görevi için `mainIndex ≥ 30` ise +1, `ship.contract` eklenir.
 - `normalize()`: yeni eklenen binalar/ürünler/alanlar için eksik değerleri varsayılanla doldurur → içerik güncellemeleri eski kayıtları bozmaz.
 - Otomatik kayıt 15 sn + sekme gizlenince + `pagehide`/`beforeunload`'da senkron kayıt.
 - Dışa/içe aktarma (base64) Ayarlar'da.
@@ -93,5 +99,5 @@ Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/reg
 - Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
 
 ## Test
-- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v4), görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), tempo botu.
-- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme.
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v5), görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, tempo botu.
+- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü.

@@ -103,6 +103,9 @@ export class Overlay {
       const n = Object.keys(s.inventory).reduce((a, p) => a + exportableAmount(s, p), 0);
       if (n > 0) return { kind: 'export', html: `${icon('ship')}<b>Gönder</b>`, cls: 'collect ship' };
     }
+    if (def.kind === 'port' && !s.contracts.active && s.contracts.offers.length > 0) {
+      return { kind: 'contract', html: `${icon('contract')}<b>Teklif</b>`, cls: 'collect offer' };
+    }
     return { kind: '', html: '', cls: '' };
   }
 
@@ -142,7 +145,7 @@ export class Overlay {
       const p = this.scene.project(sp);
       toggle(this.shipTag, 'show', p.visible);
       const c = COUNTRY_MAP[s.ship.country];
-      setHTML(this.shipTag, `${c ? flagHtml(c) : ''}${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}`);
+      setHTML(this.shipTag, `${s.ship.contract ? icon('contract', 'ic sm') : ''}${c ? flagHtml(c) : ''}${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}`);
       this.shipTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
     } else toggle(this.shipTag, 'show', false);
     // tutorial pointer for the first story quests

@@ -1,8 +1,8 @@
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP } from '../data';
 import type { Goal } from '../data';
 import { localDayKey } from '../core/format';
-import type { DailyQuestState, GameState, OrderState } from './state';
-import { legacyOrderMult, outputRate, sellPrice } from './economy';
+import type { ContractState, DailyQuestState, GameState, OrderState } from './state';
+import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime } from './economy';
 
 /** Quest, daily task, achievement and order bookkeeping. */
 
@@ -12,6 +12,7 @@ export function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undef
     case 'taps': return 'taps';
     case 'trips': return 'trips';
     case 'voyages': return 'voyages';
+    case 'contracts': return 'contracts';
     case 'upgrades': return 'upgrades';
     case 'orders': return 'orders';
     case 'earn': return 'totalEarned';
@@ -145,6 +146,42 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
   return { id: `o${state.orders.seq}`, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };
+}
+
+// ---- Export contracts -------------------------------------------------------
+
+/**
+ * Builds a contract offer for a finished good the player makes: products that no
+ * built building consumes, so a contract never starves a production chain.
+ * Amount fits both the producer's output and the ship's capacity over the deadline.
+ */
+export function makeContract(state: GameState, now: number, rand: () => number = Math.random): ContractState | undefined {
+  const C = CONFIG.contracts;
+  const made = new Set<string>();
+  const consumed = new Set<string>();
+  for (const def of BUILDINGS) {
+    const b = state.buildings[def.id];
+    if (def.kind !== 'producer' || !b.built || !def.recipe) continue;
+    for (const o of def.recipe.outputs) made.add(o.product);
+    for (const i of def.recipe.inputs) consumed.add(i.product);
+  }
+  const taken = new Set(state.contracts.offers.map((o) => o.product));
+  if (state.contracts.active) taken.add(state.contracts.active.product);
+  let choices = [...made].filter((p) => !consumed.has(p) && !taken.has(p));
+  if (choices.length === 0) choices = [...made].filter((p) => !taken.has(p));
+  if (choices.length === 0) return undefined;
+  const product = choices[Math.floor(rand() * choices.length)];
+  const country = COUNTRIES[Math.floor(rand() * COUNTRIES.length)].id;
+  const duration = Math.round((C.durationMinSeconds + rand() * (C.durationMaxSeconds - C.durationMinSeconds)) / 60) * 60;
+  const rate = Math.max(0.02, outputRate(state, producerOf(product)!));
+  const byProduction = rate * duration * (C.productionFractionMin + rand() * (C.productionFractionMax - C.productionFractionMin));
+  const byShip = shipCapacity(state) * (duration / shipTripTime(state)) * C.shipLoadsFraction;
+  const amount = Math.max(C.minAmount, niceRound(Math.min(byProduction, byShip)));
+  const avgDemand = (CONFIG.export.demandMin + CONFIG.export.demandMax) / 2;
+  const gold = niceRound(amount * sellPrice(state, product, now) * avgDemand * portPriceMult(state) * C.rewardMult * legacyOrderMult(state));
+  const gems = C.gemsMin + Math.floor(rand() * (C.gemsMax - C.gemsMin + 1));
+  state.contracts.seq += 1;
+  return { id: `c${state.contracts.seq}`, country, product, amount, progress: 0, gold, gems, duration, expiresAt: now + C.offerLifetimeSeconds * 1000 };
 }
 
 export function buildingProducing(productId: string): string | undefined {

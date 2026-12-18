@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.3 (bu sürüm) ✅
+## v0.4 (bu sürüm) ✅
+İhracat sözleşmeleri: ülkelerden süreli teslimat teklifleri, seri bonusu, sözleşme kartları, gemi mührü.
+
+## v0.3 ✅
 Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik talep, ihracat panosu, kaptan/ihracat müdürü, gemi düdüğü.
 
 ## Kısa vade (v0.3)
@@ -14,7 +17,8 @@ Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik 
 - [ ] Şeker pancarı → şeker → tatlı zinciri – Aşama 4
 - [ ] Koyun → yün → tekstil zinciri – Aşama 4
 - [x] Liman ve uluslararası ihracat (ikinci pazar, gemi animasyonu, ülke bazlı fiyat dalgalanmaları) – Aşama 4'e alındı (Aşama 5'e erişim prestij gerektirdiği için)
-- [ ] İhracat sözleşmeleri: belirli ülkeye süreli büyük teslimat, elmas ödüllü
+- [x] İhracat sözleşmeleri: belirli ülkeye süreli büyük teslimat, elmas ödüllü, seri bonusu
+- [ ] Sözleşme itibarı: ülke başına ilişki seviyesi, daha büyük/değerli teklifler
 - [ ] İkinci gemi / uçak kargo
 - [x] Miras mağazası: başaklarla kalıcı yükseltmeler (başlangıç altını, otomatik işçi, depo, kamyon, sipariş, çevrimdışı)
 - [ ] Birden fazla kamyon / lojistik hatları; ikinci tarla gibi aynı binadan çoklu örnek

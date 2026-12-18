@@ -1,4 +1,4 @@
-import { BUILDING_MAP, COUNTRY_MAP } from '../data';
+import { BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import type { AudioManager, Sfx } from '../audio/AudioManager';
@@ -55,6 +55,10 @@ export class UI {
     bus.on('questReady', () => this.sfx('reward'));
     bus.on('rewardClaimed', ({ gold, gems }) => this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));
     bus.on('achievement', ({ title, tier, gems }) => this.toasts.show(`Başarım: ${title} ${tier}. kademe · +${gems} elmas`, 'good', 'trophy'));
+    bus.on('contractOffer', ({ country, product }) => this.toasts.show(`Yeni ihracat teklifi: ${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ${PRODUCT_MAP[product].name.toLocaleLowerCase('tr')} istiyor`, 'info', 'contract'));
+    bus.on('contractAccepted', ({ product }) => this.toasts.show(`Sözleşme kabul edildi · ${PRODUCT_MAP[product].name} artık "İhraç" modunda`, 'info', 'contract'));
+    bus.on('contractDone', ({ country, gold, gems, streak }) => { this.sfx('reward'); this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi tamamlandı · +${fmt(gold)} altın, +${gems} elmas${streak > 1 ? ` · seri ${streak}` : ''}`, 'good', 'contract'); });
+    bus.on('contractFailed', ({ country, reason }) => this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi ${reason === 'expired' ? 'süresi dolduğu için iptal oldu' : 'bırakıldı'} · seri sıfırlandı`, 'warn', 'contract'));
     bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
     bus.on('stageUp', ({ stage }) => { this.sfx('levelUp'); setTimeout(() => this.modals.showStage(stage), 600); });
     bus.on('built', ({ building }) => this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer'));

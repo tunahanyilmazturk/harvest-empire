@@ -130,6 +130,7 @@ export type GoalType =
   | 'hireManager'
   | 'trips' // truck trips completed
   | 'voyages' // export voyages completed
+  | 'contracts' // export contracts fulfilled
   | 'stage' // reach stage
   | 'upgrades' // number of upgrade purchases
   | 'orders' // complete delivery orders

@@ -290,6 +290,17 @@ export function exportableAmount(state: GameState, productId: string): number {
   return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
 }
 
+/** Reward multiplier for fulfilling contracts in a row (+10% per streak, capped). */
+export function contractStreakMult(state: GameState): number {
+  const c = CONFIG.contracts;
+  return 1 + c.streakBonus * Math.min(state.contracts?.streak ?? 0, c.streakMax);
+}
+
+/** Gold actually paid for a contract right now (base reward × streak bonus). */
+export function contractPayout(state: GameState, gold: number): number {
+  return gold * contractStreakMult(state);
+}
+
 // ---- Player progression -----------------------------------------------------
 
 export function xpForLevel(level: number): number {

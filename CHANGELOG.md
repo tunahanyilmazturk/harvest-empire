@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.4.0] – 2026-12-18
+### Eklendi
+- **İhracat sözleşmeleri:** Liman kurulunca ülkelerden süreli büyük teslimat teklifleri gelir (en fazla 2 teklif, 15 dk geçerli, 90 sn'de bir yenilenir). Bir sözleşme kabul edilince ürün otomatik olarak "İhraç" moduna geçer, gemi önce onu yükler; tüm miktar 20–40 dakikalık süre içinde gemiye yüklenince ödül gemi varışında ödenir (satış gelirinin üstüne altın + 4–7 elmas). Bitince ürünün eski satış modu geri gelir.
+- **Seri bonusu:** Art arda tamamlanan her sözleşme ödülü %10 artırır (en fazla ×1,5). Süre dolarsa ya da "Vazgeç" denirse seri sıfırlanır. Aynı anda tek sözleşme yürütülür, bu yüzden hangi teklifi seçeceğin önemli.
+- Teklifler yalnızca başka bir binanın tüketmediği bitmiş ürünlerden (ekmek, peynir, meyve suyu, konserve) gelir; miktar hem üretim hızına hem gemi kapasitesine göre ölçeklenir, böylece her sözleşme yapılabilir ama zorlayıcıdır.
+- Arayüz: liman panelinde ve Siparişler ekranında ülke bayrağı şeritli sözleşme kartları (miktar, süre, ödül, ilerleme çubuğu, kalan süre, son 5 dakikada kırmızı uyarı). Limanda "Teklif" baloncuğu, gemi etiketinde sözleşme mührü, gemi sözleşme ülkesinin bayrağıyla açılır; yeni teklif, kabul, tamamlanma ve iptal bildirimleri.
+- 1 hikâye görevi ("Bir ihracat sözleşmesini tamamla"; toplam 32), "Güvenilir Tedarikçi" başarımı (3/25/150).
+- Testler: teklif boyutlandırma, kabul → yükleme önceliği → varışta ödeme, süre dolması (çevrimdışı da), vazgeçme ve seri bonusu, teklifin liman olmadan gelmemesi, çevrimdışı kaptanla tamamlama, kayıt göçü v4→v5 (toplam 30). Tempo botu sözleşme kabul ediyor. Tarayıcı testine Siparişler ekranından sözleşme kabul adımı eklendi.
+
+### Değişti
+- Kayıt sürümü 5: `contracts` durumu ve `ship.contract`; araya eklenen görev için `mainIndex` göçü.
+- Tempo: 8 saatte tur kazancı ≈ 200–220 Tn (v0.3: 159 Tn; sözleşme teklifleri rastgele olduğu için koşudan koşuya değişir). Aşama süreleri değişmedi.
+
 ## [0.3.0] – 2026-12-17
 ### Eklendi
 - **Liman ve ihracat (Aşama 4):** Yeni bina Liman (120Mr, Nakliye gerektirir) ve ikinci satış kanalı. Depoda yeni **"İhraç"** satış modu: bu ürünleri kamyon değil, limandaki kargo gemisi taşır (işleyen binaların yedeği korunur).

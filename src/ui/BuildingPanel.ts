@@ -9,6 +9,7 @@ import {
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
+import { contractsHtml } from './contracts';
 import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
 import { flagHtml, icon } from './icons';
 
@@ -77,6 +78,8 @@ export class BuildingPanel {
       case 'ship': r = g.dispatchTruck(); if (r.ok) this.onSfx?.('truck'); break;
       case 'export': r = g.dispatchShip(); if (r.ok) this.onSfx?.('truck'); break;
       case 'inventory': this.onOpenInventory?.(); return;
+      case 'contract': r = g.acceptContract(arg!); if (r.ok) this.onSfx?.('hire'); break;
+      case 'abandonContract': r = g.abandonContract(); if (r.ok) this.onSfx?.('error'); break;
       case 'prestige': this.onOpenPrestige?.(); return;
     }
     if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
@@ -249,6 +252,7 @@ export class BuildingPanel {
       info = `<div class="kv"><span>Gemi kapasitesi</span><b>${fmt(shipCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${shipTripTime(s).toFixed(0)}sn</b></div>
         <div class="kv"><span>İhracat fiyat bonusu</span><b>×${portPriceMult(s).toFixed(2)}</b></div>
         ${s.ship.phase === 'out' ? `<div class="kv"><span>Yük değeri (sabitlendi)</span><b>${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}</b></div>` : ''}
+        ${contractsHtml(s, now)}
         <h3 class="sub">${icon('globe', 'ic sm')}İhracat panosu <small>· ${left > 0 ? `talepler ${fmtTime(Math.ceil(left))} sonra değişmeye başlar` : 'talepler şu an değişiyor'}</small></h3>
         <div class="export-board">${rows || '<small class="hint">Henüz ürün yok.</small>'}</div>
         <p class="hint">Fiyat, yükleme anında sabitlenir. Gemi önce en yüksek ihracat fiyatlı ürünleri yükler; işleyen binaların ihtiyacı kadar yedek bırakılır.</p>`;

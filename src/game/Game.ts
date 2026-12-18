@@ -7,9 +7,9 @@ import { createRunState, type BuyMode, type GameState } from './state';
 import {
   legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
 } from './economy';
-import { addStat, collectPending, dispatchShip, dispatchTruck, earnGold, fastForward, simulate, type SimContext } from './simulation';
+import { addStat, collectPending, dispatchShip, dispatchTruck, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
-  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeOrder, refreshDailies,
+  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, refreshDailies,
 } from './progression';
 
 export interface OfflineReport {
@@ -65,6 +65,15 @@ export class Game {
       const o = makeOrder(s, now);
       if (o) s.orders.list.push(o);
       s.orders.nextRefreshAt = now + CONFIG.orders.refreshSeconds * 1000;
+    }
+    if (s.buildings.port?.built) {
+      const C = CONFIG.contracts;
+      s.contracts.offers = s.contracts.offers.filter((o) => o.expiresAt > now);
+      if (s.contracts.offers.length < C.offerSlots && now >= s.contracts.nextOfferAt) {
+        const c = makeContract(s, now);
+        if (c) { s.contracts.offers.push(c); this.bus.emit('contractOffer', { id: c.id, country: c.country, product: c.product }); }
+        s.contracts.nextOfferAt = now + C.offerRefreshSeconds * 1000;
+      }
     }
     refreshDailies(s, now);
     const mp = mainQuestProgress(s);
@@ -210,6 +219,29 @@ export class Game {
     s.orders.nextRefreshAt = Math.min(s.orders.nextRefreshAt, this.now() + CONFIG.orders.refreshSeconds * 1000);
     addStat(s, 'orders', 1);
     this.bus.emit('orderDelivered', { id: o.id, gold: o.gold, gems: o.gems });
+    return OK;
+  }
+
+  /** Takes a contract from the board. Its product switches to "export" until it ends. */
+  acceptContract(id: string): ActionResult {
+    const s = this.state;
+    if (!s.buildings.port?.built) return fail('Liman inşa edilmemiş');
+    if (s.contracts.active) return fail('Önce mevcut sözleşmeyi tamamla');
+    const c = s.contracts.offers.find((o) => o.id === id);
+    if (!c) return fail('Sözleşme artık geçerli değil');
+    const now = this.now();
+    s.contracts.offers = s.contracts.offers.filter((o) => o.id !== id);
+    s.contracts.active = { ...c, progress: 0, shipped: false, expiresAt: now + c.duration * 1000, prevMode: s.sell[c.product] };
+    s.sell[c.product] = 'export';
+    this.bus.emit('contractAccepted', { id: c.id, country: c.country, product: c.product });
+    return OK;
+  }
+
+  abandonContract(): ActionResult {
+    const con = this.state.contracts.active;
+    if (!con) return fail('Aktif sözleşme yok');
+    if (con.shipped) return fail('Ürünler yolda, sözleşme tamamlanmak üzere');
+    failContract(this.ctx(), 'abandoned');
     return OK;
   }
 

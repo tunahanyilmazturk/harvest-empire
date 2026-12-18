@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 4,
+  saveVersion: 5,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -31,6 +31,17 @@ export const CONFIG = {
    * into the next one during the last `blendFraction` of the window.
    */
   export: { demandWindowSeconds: 1800, demandMin: 1.15, demandMax: 2.1, blendFraction: 0.25, autoWaitSeconds: 8, autoMinFill: 0.6 },
+
+  /**
+   * Export contracts (v0.4): a country asks for a big amount of one product by a
+   * deadline. Offers wait on the port board; one contract can be active at a time.
+   */
+  contracts: {
+    offerSlots: 2, offerLifetimeSeconds: 900, offerRefreshSeconds: 90, firstOfferDelaySeconds: 20,
+    durationMinSeconds: 1200, durationMaxSeconds: 2400,
+    productionFractionMin: 0.3, productionFractionMax: 0.55, shipLoadsFraction: 0.5, minAmount: 20,
+    rewardMult: 1.0, streakBonus: 0.1, streakMax: 5, gemsMin: 4, gemsMax: 7,
+  },
 
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 

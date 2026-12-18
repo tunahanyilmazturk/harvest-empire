@@ -94,6 +94,8 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .bubble.collect .ic { width: 30px; height: 30px; }
 .bubble.ship { background: #fff3c4; }
 .bubble.ship::after { background: #fff3c4; }
+.bubble.offer { background: #FFE9B8; animation-duration: 1.8s; }
+.bubble.offer::after { background: #FFE9B8; }
 .bubble.chip { padding: 3px; border-radius: 50%; }
 .bubble.chip .ic { width: 28px; height: 28px; }
 .bubble.chip.idle { opacity: 0.85; position: absolute; }
@@ -347,3 +349,17 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .ex-row .ex-price small { display: block; font-weight: 600; }
 .trend-up { color: var(--meadow-dark); }
 .trend-down { color: var(--barn); }
+
+/* ---- Export contracts (v0.4): shipping-document cards with a flag stripe ---- */
+.contract { position: relative; margin-bottom: 8px; padding: 8px 10px 8px 16px; border: 2px solid var(--ink); border-radius: var(--r-md); background: #FFF8E8; overflow: hidden; }
+.contract::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: linear-gradient(var(--c1, #ccc) 0 33.3%, var(--c2, #eee) 33.3% 66.6%, var(--c3, #ccc) 66.6%); border-right: 2px solid var(--ink); }
+.contract.active { background: #FFF1C9; box-shadow: 0 0 0 3px var(--wheat, #F5C23E); }
+.contract .ct-head { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 4px; }
+.contract .ct-head small { margin-left: auto; color: var(--ink-soft); font-weight: 600; }
+.contract .ct-tag { margin-left: auto; padding: 1px 8px; border-radius: 99px; background: var(--ink); color: #FFF3D6; font-size: 11px; font-weight: 700; }
+.contract .ct-body { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; }
+.contract .ct-main b { display: block; font-size: 15px; }
+.contract .ct-main small { display: block; color: var(--ink-soft); font-size: 12px; }
+.contract .ct-main .bar { margin: 4px 0 2px; }
+.contract .ct-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.contract .urgent { color: #C8443A; font-weight: 700; }

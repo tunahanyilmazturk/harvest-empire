@@ -3,7 +3,7 @@ import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from './events';
 import type { GameState } from './state';
 import {
-  batchesPerCycle, cycleTime, exportCountry, exportPrice, exportableAmount, freeSpaceFor, sellableAmount, sellPrice, shipCapacity, shipTripTime, truckCapacity,
+  batchesPerCycle, contractPayout, cycleTime, exportCountry, exportPrice, exportableAmount, freeSpaceFor, sellableAmount, sellPrice, shipCapacity, shipTripTime, truckCapacity,
   truckTripTime, xpForLevel,
 } from './economy';
 
@@ -228,11 +228,28 @@ export function dispatchShip(ctx: SimContext): boolean {
     .filter((p) => exportableAmount(s, p) >= 1)
     .sort((a, b) => exportPrice(s, b, ctx.now) - exportPrice(s, a, ctx.now));
   if (candidates.length === 0) return false;
+  // Goods for the active contract are loaded first.
+  const con = s.contracts.active && !s.contracts.active.shipped ? s.contracts.active : null;
+  if (con) {
+    const i = candidates.indexOf(con.product);
+    if (i > 0) candidates.unshift(candidates.splice(i, 1)[0]);
+  }
   const cargo: Record<string, number> = {};
   let value = 0;
+  sh.contract = false;
   for (const p of candidates) {
     if (cap <= 0) break;
     const take = Math.min(exportableAmount(s, p), cap);
+    if (con && p === con.product) {
+      // Contract goods: load what the contract still needs; any surplus sells normally below.
+      const need = Math.max(0, con.amount - con.progress);
+      const forContract = Math.min(take, need);
+      if (forContract > 0) {
+        con.progress += forContract;
+        if (con.progress >= con.amount) con.shipped = true;
+        sh.contract = true;
+      }
+    }
     if (take <= 0) continue;
     s.inventory[p] -= take;
     cargo[p] = take;
@@ -241,7 +258,7 @@ export function dispatchShip(ctx: SimContext): boolean {
   }
   sh.cargo = cargo;
   sh.cargoValue = value;
-  sh.country = exportCountry(candidates[0], ctx.now).id;
+  sh.country = sh.contract && con ? con.country : exportCountry(candidates[0], ctx.now).id;
   sh.phase = 'out';
   sh.t = 0;
   sh.waited = 0;
@@ -265,8 +282,43 @@ function sellShipCargo(ctx: SimContext): void {
   earnGold(ctx, revenue);
   addXp(ctx, xp);
   ctx.bus?.emit('shipSold', { revenue, cargo: sh.cargo, country: sh.country });
+  const con = s.contracts.active;
+  if (sh.contract && con?.shipped) completeContract(ctx);
   sh.cargo = {};
   sh.cargoValue = 0;
+  sh.contract = false;
+}
+
+/** Restores the product's sell mode if the player left it on "export" for the contract. */
+function releaseContractProduct(state: GameState, product: string, prevMode?: GameState['sell'][string]): void {
+  if (prevMode && state.sell[product] === 'export') state.sell[product] = prevMode;
+}
+
+function completeContract(ctx: SimContext): void {
+  const s = ctx.state;
+  const con = s.contracts.active!;
+  const gold = contractPayout(s, con.gold);
+  s.contracts.streak += 1;
+  s.contracts.active = null;
+  s.contracts.nextOfferAt = Math.min(s.contracts.nextOfferAt, ctx.now + CONFIG.contracts.offerRefreshSeconds * 1000);
+  releaseContractProduct(s, con.product, con.prevMode);
+  earnGold(ctx, gold);
+  s.gems += con.gems;
+  addStat(s, 'contracts', 1);
+  addStat(s, 'contractEarned', gold);
+  ctx.bus?.emit('contractDone', { country: con.country, product: con.product, gold, gems: con.gems, streak: s.contracts.streak });
+}
+
+/** Ends the active contract unfulfilled (deadline or player abandons). Breaks the streak. */
+export function failContract(ctx: SimContext, reason: 'expired' | 'abandoned'): void {
+  const s = ctx.state;
+  const con = s.contracts.active;
+  if (!con) return;
+  s.contracts.active = null;
+  s.contracts.streak = 0;
+  s.contracts.nextOfferAt = Math.min(s.contracts.nextOfferAt, ctx.now + CONFIG.contracts.offerRefreshSeconds * 1000);
+  releaseContractProduct(s, con.product, con.prevMode);
+  ctx.bus?.emit('contractFailed', { country: con.country, product: con.product, reason });
 }
 
 function advanceShip(ctx: SimContext, dt: number): void {
@@ -319,6 +371,9 @@ export function simulate(ctx: SimContext, dt: number): void {
   }
   advanceTruck(ctx, dt);
   advanceShip(ctx, dt);
+  const con = ctx.state.contracts.active;
+  // Once every unit is aboard the contract is safe; the payout arrives with the ship.
+  if (con && !con.shipped && ctx.now > con.expiresAt) failContract(ctx, 'expired');
 }
 
 /**

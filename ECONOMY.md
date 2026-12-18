@@ -63,7 +63,7 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
-- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 159 Tn (v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: liman ve ihracatla; bot limanı ≈ 82. seviyeye çıkarıyor)
+- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 200–220 Tn (v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ihracat sözleşmeleriyle; teklifler rastgele olduğundan koşudan koşuya değişir)
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
 
@@ -79,6 +79,16 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - **Gemi kapasitesi:** `(150 + 60·(L−1)) × kTaşı × Büyük Kasalar (+%50/sv)`.
 - **Kaptan:** hazır yük ≥ kapasitenin %60'ı veya 8 sn bekleme → yola çıkar.
 - Pazardaki satış fiyatına göre ihracat ortalama ≈ ×1,6–×2,6 öder ama yalnızca "İhraç" işaretli ürünler için ve gemi kapasitesiyle sınırlıdır; kamyon/pazar hâlâ ana kanal olarak kalır.
+
+## İhracat sözleşmeleri (v0.4)
+Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`src/game/progression.ts`).
+- **Teklif:** en fazla 2, 15 dk geçerli, 90 sn'de bir yenilenir; ilk teklif liman kurulduktan 20 sn sonra.
+- **Süre:** 20–40 dk (dakikaya yuvarlanır).
+- **Miktar:** `max(20, min(üretimHızı × süre × U(0,30–0,55), gemiKapasitesi × (süre / sefer) × 0,5))`. Üretim tarafı oyuncunun yetişebileceği, gemi tarafı taşıyabileceği miktarı sınırlar.
+- **Altın ödülü:** `miktar × satışFiyatı × ortalamaTalep(1,625) × limanÇarpanı × 1,0 × Sadık Müşteriler`; ödeme anında seri çarpanı uygulanır: `1 + 0,1 × min(seri, 5)`. Ödül, ürünlerin normal ihracat satış gelirinin üstüne eklenir (toplamda ≈ ihracat fiyatının iki katı).
+- **Elmas:** 4–7.
+- **Başarısızlık:** ceza yok, yalnızca seri sıfırlanır ve ürünün eski satış modu geri gelir.
+- Tempo botu her teklifi kabul ediyor; 8 saatlik koşuda ≈ 10–14 sözleşme tamamlıyor ve ≈ 16–24 Tn sözleşme ödülü alıyor.
 
 ## Miras Mağazası
 | Geliştirme | Etki | Seviye maliyetleri (Altın Başak) |

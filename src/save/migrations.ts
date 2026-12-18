@@ -26,4 +26,10 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 28) d.quests.mainIndex += 2;
     return d;
   },
+  /** v0.4 inserted "fulfil an export contract" before "reach stage 5" (index 30). */
+  4: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 30) d.quests.mainIndex += 1;
+    if (d.ship && d.ship.contract === undefined) d.ship.contract = false;
+    return d;
+  },
 };

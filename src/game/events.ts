@@ -9,6 +9,10 @@ export interface GameEvents extends Record<string, unknown> {
   shipDepart: { cargo: Record<ProductId, number>; value: number; country: string };
   shipSold: { revenue: number; cargo: Record<ProductId, number>; country: string };
   shipReturn: Record<string, never>;
+  contractOffer: { id: string; country: string; product: ProductId };
+  contractAccepted: { id: string; country: string; product: ProductId };
+  contractDone: { country: string; product: ProductId; gold: number; gems: number; streak: number };
+  contractFailed: { country: string; product: ProductId; reason: 'expired' | 'abandoned' };
   built: { building: string };
   upgraded: { building: string; from: number; to: number; tierChanged: boolean };
   hired: { building: string; role: 'worker' | 'manager' };

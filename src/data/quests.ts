@@ -32,6 +32,7 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_canned', title: '500 konserve sat', goal: { type: 'sell', target: 'canned', amount: 500 }, reward: { gems: 30 }, focus: 'cannery' },
   { id: 'q_port', title: 'Limanı inşa et', goal: { type: 'build', target: 'port', amount: 1 }, reward: { gems: 25 }, focus: 'port' },
   { id: 'q_voyages', title: '10 ihracat seferi tamamla', goal: { type: 'voyages', amount: 10 }, reward: { gems: 40 }, focus: 'port' },
+  { id: 'q_contract', title: 'Bir ihracat sözleşmesini tamamla', goal: { type: 'contracts', amount: 1 }, reward: { gems: 30 }, focus: 'port' },
   { id: 'q_stage5', title: 'Tarım İmparatorluğu aşamasına ulaş', goal: { type: 'stage', amount: 5 }, reward: { gems: 100 }, focus: 'farmhouse' },
 ];
 
@@ -53,6 +54,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_canned', title: 'Kiler Dolu', description: 'Konserve üret', stat: 'produced_canned', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
   { id: 'a_legacy', title: 'Aile Yadigârı', description: 'Miras Mağazası geliştirmesi al', stat: 'legacyPerks', thresholds: [1, 5, 15], gems: [10, 20, 40] },
   { id: 'a_voyages', title: 'Kaptan', description: 'İhracat seferi tamamla', stat: 'voyages', thresholds: [10, 100, 1_000], gems: [15, 30, 60] },
+  { id: 'a_contracts', title: 'Güvenilir Tedarikçi', description: 'İhracat sözleşmesi tamamla', stat: 'contracts', thresholds: [3, 25, 150], gems: [15, 30, 60] },
   { id: 'a_trips', title: 'Yol Arkadaşı', description: 'Kamyon seferi tamamla', stat: 'trips', thresholds: [10, 100, 1_000, 10_000], gems: [5, 10, 20, 40] },
   { id: 'a_taps', title: 'Çalışkan Eller', description: 'Elle toplama yap', stat: 'taps', thresholds: [50, 500, 5_000], gems: [5, 10, 20] },
   { id: 'a_upgrades', title: 'Mimar', description: 'Geliştirme satın al', stat: 'upgrades', thresholds: [25, 250, 2_500, 25_000], gems: [5, 10, 20, 40] },

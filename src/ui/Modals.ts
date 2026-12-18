@@ -4,6 +4,7 @@ import type { Game, OfflineReport } from '../game/Game';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
 import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
+import { contractsHtml } from './contracts';
 import { escapeHtml, h, onTapAction, setHTML } from './dom';
 import { icon } from './icons';
 
@@ -195,10 +196,12 @@ export class Modals {
           }).join('');
           const empty = CONFIG.orders.slots - s.orders.list.length;
           const wait = Math.max(0, (s.orders.nextRefreshAt - now) / 1000);
-          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}`;
+          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}${s.buildings.port?.built ? contractsHtml(s, now) : ''}`;
         },
         act: (act, arg) => {
           if (act === 'deliver' && this.fail(G().deliverOrder(arg!))) host.sfx('reward');
+          if (act === 'contract' && this.fail(G().acceptContract(arg!))) host.sfx('reward');
+          if (act === 'abandonContract' && this.fail(G().abandonContract())) host.sfx('error');
           if (act === 'goto') { const b = buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
         },
       },
