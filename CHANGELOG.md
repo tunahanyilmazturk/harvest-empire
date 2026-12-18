@@ -2,6 +2,34 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.12.0] – 2026-12-18
+### Eklendi
+- **Yeni müzik:** rastgele notalar yerine çalışan bir besteci.
+  - Fa majörde akor yürüyüşleri, 8 ölçülük cümleler ve tekrar eden bir motiften türeyen, akor seslerine oturan melodi.
+  - Melodi her üçüncü cümlede susuyor; müzik uzun oturumlarda yormuyor.
+  - Çiftlik büyüdükçe katmanlar ekleniyor: Aşama 2'de arpej, Aşama 3'te yumuşak davul ve shaker, Aşama 4'te tam melodi.
+  - Gündüz canlı, yağmurda daha yavaş ve boğuk, gece ise yavaş tempoda çan sesli sakin bir müzik çalıyor. Ruh hali yalnızca cümle başında değişiyor, geçişler kesik değil.
+  - Müzik ilk dokunuşta aniden başlamıyor, yavaşça açılıyor.
+- **Doğa sesleri:** rüzgâr, nehir şırıltısı, gündüz kuş cıvıltıları ve gece cırcır böcekleri.
+  - Kameranın baktığı yere göre değişiyorlar: nehre yaklaşınca su sesi artıyor, uzaklaşınca rüzgâr artıyor.
+  - Yakınlaşınca ahırdan inek, koyun çiftliğinden koyun, arılıktan arı, limandan martı sesleri geliyor; her ses ekranda geldiği taraftan duyuluyor.
+  - Gece hayvanlar sessizleşiyor, arılar uyuyor; yağmurda kuşlar susuyor.
+- **Ses düzeyi kaydırıcıları:** Ayarlar'da müzik, efekt ve doğa sesleri için ayrı ses düzeyi. Kaydırıcılar anında uygulanıyor ve kaydediliyor.
+- **Aşama atlama fanfarı:** yeni aşamaya geçişte ayrı bir pirinç fanfar çalıyor.
+
+### Değişti
+- **Ses efektleri yenilendi:** hepsi müziğin tonunda, yumuşak ve hafif yankılı.
+  - Art arda toplanan altınların ve basılı tutularak yapılan geliştirmelerin sesi gamda adım adım yükseliyor.
+  - Bina üzerindeki eylemlerin sesi binanın ekrandaki tarafından duyuluyor.
+  - Hata sesi sert bir vızıltı yerine yumuşak bir tok ses. Kamyon motoru çalışıp korna çalıyor; gemi düdüğü daha derin.
+  - Büyük anlarda (seviye, ödül, fanfar, gemi düdüğü) müzik kısa süreliğine kısılıyor.
+- Sıkıştırıcı ile ana karışım hiçbir zaman kırpılmıyor.
+- Yağmur sesi artık efekt düğmesine değil doğa sesleri düzeyine bağlı.
+
+### Testler
+- Besteci ve ortam sesi için 6 yeni birim testi (toplam 57): bütün notalar tonda, güçlü vuruşta melodi akor sesinde, katmanlar aşamayla artıyor, gece davul yok, kuşlar yalnızca kuru gündüzde, hayvanlar yalnızca yakında.
+- Tarayıcı testi: ilk tıklamadan sonra ses bağlamı çalışıyor, kaydırıcı ayarı değiştiriyor, müzik, bütün efektler ve doğa sesleri çevrimdışı işlendiğinde karışım sessiz değil ve kırpılmıyor.
+
 ## [0.11.0] – 2026-12-18
 ### Eklendi
 - **Toz fiziği:** kamyon toprak yolda arka tekerleklerinden toz kaldırıyor. Toz bulutları sürtünmeyle yavaşlıyor, hafifçe yükseliyor, rüzgârla sürükleniyor, büyüyüp dağılıyor.

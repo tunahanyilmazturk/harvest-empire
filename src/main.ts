@@ -3,12 +3,14 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/styles.css';
-import { CONFIG } from './data';
+import * as THREE from 'three';
+import { BUILDING_MAP, CONFIG } from './data';
 import { Game } from './game/Game';
 import { createNewState, type Quality } from './game/state';
 import { SaveManager } from './save/SaveManager';
 import { LocalStorageAdapter, MemoryStorageAdapter } from './platform/StorageAdapter';
-import { AudioManager } from './audio/AudioManager';
+import { AudioManager, type AudioFrame } from './audio/AudioManager';
+import type { AmbienceSource } from './audio/ambience';
 import { GameScene } from './render/GameScene';
 import { UI } from './ui/UI';
 
@@ -64,6 +66,8 @@ async function boot() {
   const audio = new AudioManager();
   audio.sfxOn = state.settings.sfx;
   audio.musicOn = state.settings.music;
+  audio.volumes = { music: state.settings.musicVol, sfx: state.settings.sfxVol, ambience: state.settings.ambVol };
+  (window as any).__audio = audio;
 
   const saveNow = async () => saves.save(game.state);
   (window as any).__saveNow = saveNow;
@@ -83,7 +87,12 @@ async function boot() {
       await saves.save(game.state);
       game.toast('Yeni bir çiftlik seni bekliyor!', 'good');
     },
-    applySettings: () => { audio.setSfx(game.state.settings.sfx); audio.setMusic(game.state.settings.music); },
+    applySettings: () => {
+      const st = game.state.settings;
+      audio.setSfx(st.sfx);
+      audio.setMusic(st.music);
+      audio.setVolumes({ music: st.musicVol, sfx: st.sfxVol, ambience: st.ambVol });
+    },
     qualityLabel: () => QUALITY_NAME[q],
   });
   (window as any).__ui = ui;
@@ -125,6 +134,27 @@ async function boot() {
   window.addEventListener('pagehide', () => saves.saveSync(game.state));
   window.addEventListener('beforeunload', () => saves.saveSync(game.state));
 
+  // What the audio needs each frame: weather, where the camera looks, nearby animals.
+  const CRITTERS: [string, AmbienceSource['kind']][] = [['cow_barn', 'cow'], ['sheep_farm', 'sheep'], ['apiary', 'bee'], ['port', 'gull']];
+  const panOf = (x: number, z: number) => {
+    const p = scene.project(new THREE.Vector3(x, 1, z));
+    return Math.max(-1, Math.min(1, (p.x / window.innerWidth) * 2 - 1)) * 0.8;
+  };
+  const audioFrame = (): AudioFrame => {
+    const c = scene.controller;
+    const sources: AmbienceSource[] = [];
+    for (const [id, kind] of CRITTERS) {
+      if (!game.state.buildings[id]?.built) continue;
+      const [x, z] = BUILDING_MAP[id].position;
+      sources.push({ kind, x, z });
+    }
+    return {
+      night: scene.atmosphere.night, rain: scene.atmosphere.rain, stage: game.state.stage,
+      listener: { x: c.target.x, z: c.target.z, distance: c.distance, night: scene.atmosphere.night, rain: scene.atmosphere.rain },
+      sources, panOf,
+    };
+  };
+
   // Main loop: simulation in small fixed-ish steps, rendering every frame.
   let last = performance.now();
   let fpsAcc = 0, frames = 0, slowSeconds = 0;
@@ -136,7 +166,7 @@ async function boot() {
       game.tick(dt);
       const rdt = Math.min(raw, 0.1);
       scene.render(rdt);
-      audio.setRain(scene.atmosphere.rain);
+      audio.update(rdt, audioFrame());
       ui.frame(rdt);
       // adaptive hint: suggest lower quality if the device struggles
       fpsAcc += raw; frames++;

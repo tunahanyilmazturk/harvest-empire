@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.11 (bu sürüm) ✅
+## v0.12 (bu sürüm) ✅
+Ses ve müzik: akor ve motif tabanlı besteci, aşamayla artan katmanlar, gündüz/gece/yağmur ruh hali, kameraya göre doğa ve hayvan sesleri, ses düzeyi kaydırıcıları, tonal ve konumlu efektler, aşama fanfarı.
+
+## v0.11 ✅
 Yollar ve fizik: yollar binalara kendiliğinden bağlanıyor, bina altında arazi düzleşmesi, temiz T ve çok kollu kavşaklar, üst üste binen yollar düzeltildi, toprak yolda kamyon ve traktör tozu, kamyon süspansiyonu, titremeyen etiketler, nehre taşan tanklar düzeltildi.
 
 ## v0.10 ✅

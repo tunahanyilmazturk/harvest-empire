@@ -92,7 +92,20 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.locator('[data-act="dayNight"]').click();
   const dn = await page.evaluate(() => window.__game.state.settings.dayNight);
   await page.locator('[data-act="dayNight"]').click();
+  // audio: the first click unlocked the context; the music slider changes the saved volume
+  const vol = page.locator('input[data-vol="musicVol"]');
+  await vol.fill('30');
+  const au = await page.evaluate(() => ({ state: window.__audio.context?.state, music: window.__game.state.settings.musicVol, live: window.__audio.volumes.music }));
+  console.log('audio:', JSON.stringify(au));
+  if (au.state !== 'running') errors.push('audio context is not running after a click: ' + au.state);
+  if (Math.abs(au.music - 0.3) > 1e-6 || Math.abs(au.live - 0.3) > 1e-6) errors.push('music volume slider did not apply');
+  await vol.fill('70');
   await page.locator('.modal [data-act="close"]').click();
+  // render music, every effect and the ambience offline: not silent, never clipping
+  const mix = await page.evaluate(() => window.__audio.selfTest(8));
+  console.log('audio mix:', JSON.stringify({ peak: +mix.peak.toFixed(3), rms: +mix.rms.toFixed(4), clipped: mix.clipped }));
+  if (!(mix.rms > 0.005)) errors.push('audio mix is (nearly) silent');
+  if (mix.clipped > 0 || mix.peak > 0.98) errors.push('audio mix clips');
   console.log('day/night toggle:', dn === false ? 'ok' : 'FAILED');
   if (dn !== false) errors.push('day/night toggle did not change the setting');
   // 7) Legacy shop: buy a perk through the HQ panel → Miras screen → shop tab

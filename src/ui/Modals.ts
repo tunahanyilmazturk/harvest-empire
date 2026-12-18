@@ -67,6 +67,17 @@ export class Modals {
     this.backdrop.addEventListener('wheel', (e) => e.stopPropagation());
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.current) this.close(); });
     onTapAction(this.box, (act, arg, el) => this.handle(act, arg, el));
+    // volume sliders apply live; releasing the effects slider plays a sample at the new level
+    this.box.addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      const k = el.dataset.vol as 'musicVol' | 'sfxVol' | 'ambVol' | undefined;
+      if (!k) return;
+      this.host.game.state.settings[k] = Number(el.value) / 100;
+      const out = el.nextElementSibling;
+      if (out) out.textContent = el.value;
+      this.host.applySettings();
+    });
+    this.box.addEventListener('change', (e) => { if ((e.target as HTMLElement).dataset.vol === 'sfxVol') this.host.sfx('coin'); });
     this.screens = this.defineScreens();
   }
 
@@ -284,10 +295,14 @@ export class Modals {
         title: 'Ayarlar', icon: 'gear', tone: 'gray', static: true,
         body: () => {
           const s = S().settings;
+          const vol = (k: 'musicVol' | 'sfxVol' | 'ambVol', ic: Parameters<typeof icon>[0], l: string) =>
+            `<label class="set-row vol"><span>${icon(ic)}${l}</span><input type="range" min="0" max="100" step="5" value="${Math.round(s[k] * 100)}" data-vol="${k}" aria-label="${l}"><output>${Math.round(s[k] * 100)}</output></label>`;
           const qBtn = (v: string, l: string) => `<button data-act="quality" data-arg="${v}" class="${s.quality === v ? 'on' : ''}">${l}</button>`;
           return `
             <div class="set-row"><span>${icon('sound')}Ses efektleri</span><button class="switch ${s.sfx ? 'on' : ''}" data-act="sfx" aria-pressed="${s.sfx}"><i></i></button></div>
             <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
+            ${vol('musicVol', 'music', 'Müzik sesi')}${vol('sfxVol', 'sound', 'Efekt sesi')}${vol('ambVol', 'wheat', 'Doğa sesleri')}
+            <p class="hint">Doğa sesleri: rüzgâr, nehir, kuşlar, gece böcekleri; yakınlaşınca hayvanlar. Kameranın baktığı yere göre değişir.</p>
             <div class="set-row"><span>${icon('sun')}Gün-gece ve hava durumu</span><button class="switch ${s.dayNight ? 'on' : ''}" data-act="dayNight" aria-pressed="${s.dayNight}"><i></i></button></div>
             <p class="hint">Yalnızca görseldir; üretimi etkilemez.</p>
             <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Orta: renk düzenleme ve gece ışık parlaması. Yüksek: ayrıca ortam gölgesi. Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>

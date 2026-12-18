@@ -15,6 +15,8 @@ import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
 import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 import * as THREE from 'three';
+import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
+import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
 import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/roads';
 
 let passed = 0, failed = 0;
@@ -695,6 +697,61 @@ async function main() {
     assert(VALLEY.every((id) => built2[id] !== undefined), 'run 2 builds the whole Kahvaltı Vadisi');
     assert((s.stats.sold_breakfast ?? 0) > 0, 'breakfast baskets get sold');
     } finally { Math.random = realRandom; }
+  });
+
+  console.log('Audio');
+  const MOODS: Mood[] = ['day', 'night', 'rain'];
+  await test('composer is deterministic and every pitched note is in key', () => {
+    for (const mood of MOODS) for (let bar = 0; bar < 48; bar++) {
+      const a = composeBar(bar, mood, 5, 42), b = composeBar(bar, mood, 5, 42);
+      assert(JSON.stringify(a) === JSON.stringify(b), 'same seed, same bar');
+      for (const e of a) {
+        if (e.voice !== 'kick' && e.voice !== 'shaker') assert(inKey(e.midi), `${mood} bar ${bar}: ${e.voice} ${e.midi} out of key`);
+        assert(e.beat >= 0 && e.beat < BEATS_PER_BAR && e.dur > 0, `${mood} bar ${bar}: note inside the bar`);
+        assert(e.vel > 0 && e.vel <= 1, 'velocity 0..1');
+      }
+    }
+  });
+  await test('melody lands on chord tones on strong beats', () => {
+    for (const mood of MOODS) for (let bar = 0; bar < 64; bar++) {
+      const tones = triad(chordOf(bar, mood, 9)).map((s) => s % 12);
+      for (const e of composeBar(bar, mood, 5, 9)) {
+        if ((e.voice === 'lead' || e.voice === 'bell') && e.beat % 2 === 0) assert(tones.includes((((e.midi - TONIC) % 12) + 12) % 12), `${mood} bar ${bar} beat ${e.beat}`);
+      }
+    }
+  });
+  await test('each phrase plays its progression twice', () => {
+    for (let p = 0; p < 8; p++) for (let i = 0; i < 4; i++) assert(chordOf(p * 8 + i, 'day', 3) === chordOf(p * 8 + i + 4, 'day', 3), 'second half repeats the progression');
+  });
+  await test('layers grow with the stage; night is calm', () => {
+    const count = (mood: Mood, lvl: number, voice: string) => { let n = 0; for (let b = 0; b < 24; b++) n += composeBar(b, mood, lvl, 5).filter((e) => e.voice === voice).length; return n; };
+    assert(count('day', 1, 'arp') === 0 && count('day', 2, 'arp') > 0, 'arpeggio joins at stage 2');
+    assert(count('day', 2, 'kick') === 0 && count('day', 3, 'kick') > 0, 'drums join at stage 3');
+    assert(count('day', 4, 'lead') > count('day', 3, 'lead'), 'fuller melody at stage 4');
+    assert(count('night', 5, 'kick') + count('night', 5, 'shaker') + count('night', 5, 'arp') === 0, 'no drums or arpeggio at night');
+    assert(count('rain', 5, 'kick') === 0, 'no drums in the rain');
+    assert(count('night', 5, 'bell') > 0 && count('night', 5, 'lead') === 0, 'night melody is played on bells');
+    assert(tempo('night') < tempo('rain') && tempo('rain') < tempo('day'), 'night is slowest');
+    // the melody rests every third phrase
+    const leads = (p: number) => { let n = 0; for (let b = p * 8; b < p * 8 + 8; b++) n += composeBar(b, 'day', 5, 5).filter((e) => e.voice === 'lead').length; return n; };
+    assert(leads(2) === 0 && leads(0) > 0 && leads(1) > 0, 'melody rests on phrase 3');
+  });
+  await test('mood follows night and rain', () => {
+    assert(moodFor(0, 0) === 'day' && moodFor(0.9, 0) === 'night' && moodFor(0.1, 0.8) === 'rain' && moodFor(0.9, 0.9) === 'night', 'mood mapping');
+  });
+  await test('ambience follows the camera, time of day and weather', () => {
+    const cows: AmbienceSource[] = [{ kind: 'cow', x: -27, z: 23 }, { kind: 'bee', x: 18, z: -47.5 }];
+    const L = (o: Partial<Parameters<typeof ambienceMix>[0]>) => ({ x: 0, z: 0, distance: 40, night: 0, rain: 0, ...o });
+    const day = ambienceMix(L({}), cows), night = ambienceMix(L({ night: 1 }), cows), wet = ambienceMix(L({ rain: 1 }), cows);
+    assert(day.birds > 0.3 && night.birds === 0 && wet.birds === 0, 'birds sing on dry days only');
+    assert(day.crickets === 0 && night.crickets > 0.3, 'crickets at night');
+    const byRiver = ambienceMix(L({ x: 31, z: 0 }), []), far = ambienceMix(L({ x: -30, z: 0 }), []);
+    assert(byRiver.river > 0.5 && far.river === 0, `river near the water (${byRiver.river.toFixed(2)} vs ${far.river.toFixed(2)})`);
+    const nearCow = ambienceMix(L({ x: -26, z: 22, distance: 20 }), cows), farCow = ambienceMix(L({ x: 40, z: -10, distance: 20 }), cows);
+    assert(nearCow.critters.cow > 0.5 && farCow.critters.cow === 0 && nearCow.nearest.cow === cows[0], 'cows are heard next to the barn only');
+    assert(ambienceMix(L({ x: 18, z: -47, night: 1 }), cows).critters.bee === 0, 'bees sleep at night');
+    assert(ambienceMix(L({ distance: 110 }), []).wind > ambienceMix(L({ distance: 15 }), []).wind, 'more wind when zoomed out');
+    for (const m of [day, night, wet, byRiver, nearCow]) for (const v of [m.wind, m.river, m.birds, m.crickets, ...Object.values(m.critters)]) assert(v >= 0 && v <= 1, 'levels 0..1');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

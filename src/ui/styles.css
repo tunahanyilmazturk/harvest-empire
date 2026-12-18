@@ -278,6 +278,8 @@ button.chipp { cursor: pointer; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 2px dashed #e3d4b7; font-weight: 600; }
 .set-row span { display: inline-flex; align-items: center; gap: 8px; }
 .set-row.col { flex-direction: column; align-items: flex-start; }
+.set-row.vol input[type="range"] { flex: 1; max-width: 190px; accent-color: var(--ink); height: 28px; cursor: pointer; }
+.set-row.vol output { width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 .set-row small { font-weight: 500; color: var(--ink-soft); }
 .switch { width: 58px; height: 32px; border-radius: 999px; border: 3px solid var(--ink); background: #d8cdb8; position: relative; padding: 0; transition: background 0.2s; }
 .switch i { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); transition: left 0.2s; }

@@ -36,12 +36,12 @@ export class UI {
     };
     this.overlay.onSelect = (id) => this.select(id);
     this.overlay.onAction = (id, kind) => {
-      if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect'); }
+      if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect', id); }
       if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
       if (kind === 'export') { const r = game.dispatchShip(); if (r.ok) this.sfx('horn'); else game.toast(r.reason!, 'warn'); }
     };
     this.panel.onClose = () => scene.select(null);
-    this.panel.onSfx = (n) => this.sfx(n);
+    this.panel.onSfx = (n) => this.sfx(n, this.panel.openId);
     this.panel.onOpenPrestige = () => this.modals.open('prestige');
     this.panel.onOpenInventory = () => this.modals.open('inventory');
     this.panel.onNavigate = (dir) => this.navigate(dir);
@@ -67,7 +67,7 @@ export class UI {
     bus.on('contractDone', ({ country, gold, gems, streak }) => { this.sfx('reward'); this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi tamamlandı · +${fmt(gold)} altın, +${gems} elmas${streak > 1 ? ` · seri ${streak}` : ''}`, 'good', 'contract'); });
     bus.on('contractFailed', ({ country, reason }) => this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi ${reason === 'expired' ? 'süresi dolduğu için iptal oldu' : 'bırakıldı'} · seri sıfırlandı`, 'warn', 'contract'));
     bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
-    bus.on('stageUp', ({ stage }) => { this.sfx('levelUp'); setTimeout(() => this.modals.showStage(stage), 600); });
+    bus.on('stageUp', ({ stage }) => { this.sfx('fanfare'); setTimeout(() => this.modals.showStage(stage), 600); });
     bus.on('built', ({ building }) => this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer'));
     bus.on('hired', ({ building, role }) => {
       const def = BUILDING_MAP[building];
@@ -85,7 +85,15 @@ export class UI {
     });
   }
 
-  sfx(n: Sfx) { this.audio.play(n); }
+  /** Plays an effect; with a building id it comes from that building's side of the screen. */
+  sfx(n: Sfx, id?: string | null) {
+    let pan = 0;
+    if (id) {
+      const p = this.scene.project(this.scene.anchor(id));
+      pan = Math.max(-1, Math.min(1, (p.x / window.innerWidth) * 2 - 1)) * 0.7;
+    }
+    this.audio.play(n, pan);
+  }
 
   select(id: string) {
     // open first so the panel can be measured, then frame the building in the space it leaves free

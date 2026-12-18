@@ -89,6 +89,10 @@ export interface Settings {
   quality: Quality;
   sfx: boolean;
   music: boolean;
+  /** Volumes 0..1 (music, effects, ambience). */
+  musicVol: number;
+  sfxVol: number;
+  ambVol: number;
   buyMode: BuyMode;
   /** Day/night cycle and weather (visual only). */
   dayNight: boolean;
@@ -172,7 +176,7 @@ export function createNewState(now: number = Date.now()): GameState {
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },
     shop: { purchases: {} },
-    settings: { quality: 'auto', sfx: true, music: true, buyMode: 1, dayNight: true },
+    settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
     flags: {},
   } as unknown as GameState;
   createRunState(s, now);
