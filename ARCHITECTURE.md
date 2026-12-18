@@ -52,7 +52,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 ## Kayıt sistemi (`save/`)
 - Zarf: `{ v, savedAt, checksum, data }`; checksum veri bütünlüğünü doğrular.
 - Her kayıtta önceki birincil kayıt **yedek** slota kopyalanır; bozuk birincil → yedekten yüklenir.
-- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2. v4→v5: sözleşme görevi için `mainIndex ≥ 30` ise +1, `ship.contract` eklenir. v5→v6: şeker zinciri görevleri için `mainIndex ≥ 31` ise +4. v6→v7: yün zinciri görevleri için `mainIndex ≥ 23` ise +4. Basamaklar sırayla çalışır, eski bir kayıt her eklenen görev için doğru kaydırılır.
+- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2. v4→v5: sözleşme görevi için `mainIndex ≥ 30` ise +1, `ship.contract` eklenir. v5→v6: şeker zinciri görevleri için `mainIndex ≥ 31` ise +4. v6→v7: yün zinciri görevleri için `mainIndex ≥ 23` ise +4. v7→v8: Aşama 5 görevleri sona eklendi (kayma yok); "İlk Miras" görevi Aşama 5 öncesine taşındığı için `28 ≤ mainIndex ≤ 38` ise −1; başaklar yeni prestij formülüne oranla dönüştürülür. Basamaklar sırayla çalışır, eski bir kayıt her eklenen görev için doğru kaydırılır.
 - `normalize()`: yeni eklenen binalar/ürünler/alanlar için eksik değerleri varsayılanla doldurur → içerik güncellemeleri eski kayıtları bozmaz.
 - Otomatik kayıt 15 sn + sekme gizlenince + `pagehide`/`beforeunload`'da senkron kayıt.
 - Dışa/içe aktarma (base64) Ayarlar'da.
@@ -60,8 +60,8 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 
 ## Render (`render/`)
 - `GameScene`: renderer, ışıklar (yarıküre + gölgeli güneş; güneş kamerayı takip eder, gölge alanı yakınlaştırmaya göre ayarlanır), bina görünümleri, kamyon, seçim halkası, picking.
-- `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (şerit mesh), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar, kuşlar, aşamaya bağlı dekor grupları.
-- `models/`: `ModelFactory(tier, stage, quality) → { group, anchorY, update(t, dt, info) }`. Kayıt defteri `models/index.ts`. Bina verisi modele `model` anahtarıyla bağlanır.
+- `World`: arazi (gürültülü yükseklik + köşe renkleri), akan nehir shader'ı, köprü, yollar (şerit mesh), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar (kameraya yaklaşınca ya da bakış hattına girince saydamlaşır), kuşlar, aşamaya bağlı dekor grupları.
+- `models/`: `ModelFactory(tier, stage, quality) → { group, anchorY, update(t, dt, info) }`. Kayıt defteri `models/index.ts`. Bina verisi modele `model` anahtarıyla bağlanır. Model yeniden kurulunca `GameScene.disposeModel` modele özel geometri/malzemeleri serbest bırakır; `geom.ts` ve `materials.ts` önbelleğindeki ortak kaynaklara (`isSharedGeometry`/`isSharedMaterial`) dokunmaz. **Kural:** önbellekten gelen geometri veya malzeme asla değiştirilmez (ör. `cone()` geometrisini döndürmek bütün koni kullanan modelleri bozar); farklı bir şekil gerekiyorsa yeni geometri oluşturulur (bkz. `farmBreakfast.ts` `hipRoof`).
 - `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.
 - `Atmosphere`: gün-gece ve yağmur. Anahtar karelerden gökyüzü, sis, güneş/ay rengi-yönü, ortam ışığı; gece pencere (cam malzemeleri) ve lamba ışıması, yıldız noktaları, kameraya bağlı geri dönüştürülen yağmur çizgileri, ışıksız su shader'ı için `uLight`. Oyun durumunu okumaz/değiştirmez.
 - `Effects`: havuzlanmış instanced parçacıklar (sikke, tane, ışıltı, toz, konfeti) ve halka efekti — çalışma zamanında bellek ayırma yok.

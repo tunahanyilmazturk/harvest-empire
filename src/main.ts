@@ -85,6 +85,7 @@ async function boot() {
     applySettings: () => { audio.setSfx(game.state.settings.sfx); audio.setMusic(game.state.settings.music); },
     qualityLabel: () => QUALITY_NAME[q],
   });
+  (window as any).__ui = ui;
 
   // Offline progress since the last save
   if (source !== 'new') {

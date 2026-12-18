@@ -156,6 +156,14 @@ export class Game {
     b.level = 1;
     if (def.worker && legacyAutoWorkers(this.state)) b.worker = true;
     this.bus.emit('built', { building: id });
+    // A new consumer must not starve: products it uses switch from "sell all" to "sell surplus".
+    for (const inp of def.recipe?.inputs ?? []) {
+      const con = this.state.contracts.active;
+      if (this.state.sell[inp.product] === 'all') {
+        this.state.sell[inp.product] = 'surplus';
+        this.toast(`${PRODUCT_MAP[inp.product].name} artık "Fazlası" modunda: kamyon ${def.name} için yedek bırakır`, 'info');
+      } else if (con?.product === inp.product && con.prevMode === 'all') con.prevMode = 'surplus';
+    }
     return OK;
   }
 
@@ -309,8 +317,11 @@ export class Game {
     const now = this.now();
     const e = item.effect;
     if (e.type === 'timewarp') {
-      const res = fastForward(s, now, e.seconds);
-      if (res.revenue <= 0) return fail('Zaman atlaması yalnızca otomatik üretimle çalışır. Önce işçi al.');
+      // Simulate on a copy: a warp that would earn nothing is refused and changes nothing.
+      const trial = structuredClone(s);
+      const res = fastForward(trial, now, e.seconds);
+      if (res.revenue <= 0) return fail('Zaman atlaması yalnızca otomatik üretim ve satışla çalışır. Önce işçi ve şoför al.');
+      Object.assign(s, trial);
       s.gems -= cost;
       this.toast(`Zaman atlaması: +${fmt(res.revenue)} altın (${fmtTime(e.seconds)})`, 'good');
     } else if (e.type === 'boost') {
@@ -342,7 +353,7 @@ export class Game {
     this.applyRunPerks();
     // Counter quests keep their baseline; state quests re-evaluate naturally.
     this.bus.emit('reset', {});
-    this.toast(`${tokens} Altın Başak kazandın! Tüm kârlar +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}`, 'good');
+    this.toast(`${fmt(tokens)} Altın Başak kazandın! Tüm kârlar +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}`, 'good');
     return OK;
   }
 

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.6 (bu sürüm) ✅
+## v0.7 (bu sürüm) ✅
+Aşama 5 · Kahvaltı Vadisi: arılık, zeytinlik, zeytinyağı fabrikası, kahvaltı konağı (4 girdili tarif); iki geç oyun miras geliştirmesi; prestij dengesi; bulut, bildirim, satış modu ve zaman atlaması düzeltmeleri.
+
+## v0.6 ✅
 Yün zinciri (Aşama 3): koyun çiftliği, iplik fabrikası, tekstil atölyesi.
 
 ## v0.5 ✅
@@ -24,6 +27,7 @@ Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik 
 - [x] Koyun → yün → iplik → kazak zinciri – Aşama 3'e alındı (Aşama 3'te tek zincir vardı, Aşama 4 zaten dolu)
 - [x] Liman ve uluslararası ihracat (ikinci pazar, gemi animasyonu, ülke bazlı fiyat dalgalanmaları) – Aşama 4'e alındı (Aşama 5'e erişim prestij gerektirdiği için)
 - [x] İhracat sözleşmeleri: belirli ülkeye süreli büyük teslimat, elmas ödüllü, seri bonusu
+- [x] Aşama 5 içeriği: Kahvaltı Vadisi (bal, zeytin, zeytinyağı → kahvaltı sepeti)
 - [ ] Sözleşme itibarı: ülke başına ilişki seviyesi, daha büyük/değerli teklifler
 - [ ] İkinci gemi / uçak kargo
 - [x] Miras mağazası: başaklarla kalıcı yükseltmeler (başlangıç altını, otomatik işçi, depo, kamyon, sipariş, çevrimdışı)

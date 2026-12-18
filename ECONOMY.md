@@ -7,7 +7,7 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 ## Formüller
 - **Geliştirme maliyeti** (seviye L'den n seviye): `base · g^(L-1) · (g^n − 1)/(g − 1)`
 - **MAKS:** `n = ⌊log(gold·(g−1)/first + 1) / log g⌋`
-- **Üretim:** parti/döngü = `seviye × çıktıÇarpanı(kilometre taşları)`; döngü süresi = `temel / (hızÇarpanı × yöneticiHızı)`
+- **Üretim:** parti/döngü = `seviye × çıktıÇarpanı(kilometre taşları)`; döngü süresi = `temel / (hızÇarpanı × yöneticiHızı × Usta Eller)`
 - **İşleme:** girdi stoğu yetersizse kısmi parti çalışır (tam sayı parti).
 - **Depo kapasitesi:** `(temel + seviyeBaşı·(L−1)) × kilometreTaşı × yönetici`; Ambar = ham, Depo = işlenmiş, ürünler kapasiteyi paylaşır.
 - **Kamyon:** kapasite `(12 + 8·(L−1)) × kTaşı`, sefer `10 sn / hız`; satış yarı yolda (pazarda) gerçekleşir.
@@ -15,7 +15,7 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 - **Pazar çarpanı:** `(1 + 0,06·(L−1)) × kTaşı × yönetici`
 - **"Fazlası" yedeği:** ürünü tüketen her bina için `girdi × parti × 2`
 - **XP eşiği:** `30 · seviye^1,55`
-- **Miras:** `⌊50 · √(turKazancı / 1e9)⌋`, asgari tur kazancı 1Mn
+- **Miras:** `⌊8 · √(turKazancı / 1e12)⌋`, asgari tur kazancı 20Mr (v0.7; eskisi `⌊50 · √(…/1e9)⌋`)
 
 ## Ürünler
 | Ürün | Kategori | Temel fiyat | Varsayılan satış |
@@ -35,6 +35,10 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Şeker Pancarı | ham | 500.000 | Fazlası |
 | Şeker | işlenmiş | 3.200.000 | Fazlası |
 | Pasta | işlenmiş | 18.000.000 | Sat |
+| Bal | ham | 60.000.000 | Fazlası |
+| Zeytin | ham | 40.000.000 | Fazlası |
+| Zeytinyağı | işlenmiş | 260.000.000 | Fazlası |
+| Kahvaltı Sepeti | işlenmiş | 1.300.000.000 | Sat |
 
 ## Binalar
 | Bina | İnşa | Gel. tabanı | Büyüme | Tarif | Döngü | İşçi | Yönetici (sv) |
@@ -58,8 +62,12 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Şeker Pancarı Tarlası (A4) | 5Tn | 400Mn | 1,20 | → 2 pancar | 10 sn | 8Tn | 40Tn |
 | Şeker Fabrikası (A4) | 15Tn | 1,2Mr | 1,21 | 3 pancar → 1 şeker | 12 sn | 25Tn | 150Tn |
 | Pastane (A4) | 40Tn | 4Mr | 1,21 | 2 şeker + 4 süt → 1 pasta | 14 sn | 60Tn | 500Tn |
+| Arılık (A5) | 150Tn | 20Mr | 1,20 | → 2 bal | 10 sn | 250Tn | 1,5Kn |
+| Zeytinlik (A5) | 400Tn | 50Mr | 1,20 | → 3 zeytin | 12 sn | 600Tn | 3Kn |
+| Zeytinyağı Fabrikası (A5) | 1,2Kn | 150Mr | 1,21 | 3 zeytin → 1 zeytinyağı | 12 sn | 2Kn | 10Kn |
+| Kahvaltı Konağı (A5) | 4Kn | 500Mr | 1,21 | 2 bal + 1 yağ + 4 peynir + 6 ekmek → 1 sepet | 16 sn | 6Kn | 30Kn |
 
-(B = bin, Mn = milyon, Mr = milyar, Tn = trilyon)
+(B = bin, Mn = milyon, Mr = milyar, Tn = trilyon, Kn = katrilyon)
 
 **Kilometre taşları (üretim):** 10: hız×2 (görünüm 1), 25: hız×2 (görünüm 2), 50: üretim×2 (görünüm 3), 100/150/200: üretim×2, 250: üretim×3.
 Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
@@ -79,6 +87,14 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
 
+## Prestij ve Aşama 5 dengesi (v0.7)
+- Tempo botu artık iki tur oynuyor: 8 saatlik ilk tur → yatırım → en ucuz miras geliştirmelerini al → ikinci tur.
+- Eski formül 607 Tn'lik ilk tura ≈ 39.000 başak (+%77.900 kâr) veriyordu; ikinci turda Aşama 5 3,6 dakikada geliyordu. Yeni formül aynı tura ≈ 197 başak (+%394, ≈ ×5) veriyor.
+- Sonuç (sabit tohumlu bot, ikinci tur): Aşama 2 3,7 dk · Aşama 3 16 dk · Aşama 4 1,7 sa · Aşama 5 3,1 sa · Arılık 3,2 sa · Zeytinlik 3,4 sa · Zeytinyağı 3,6 sa · Konak 3,8 sa.
+- İlk başak ≈ 16Mr tur kazancında gelir (Aşama 3 sonu). Hikâyenin "İlk Miras yatırımı" görevi bu yüzden Aşama 5'ten hemen önceye taşındı.
+- Kahvaltı sepetinin katma değeri ≈ ×3,5 (girdi ≈ 380Mn → 1,3Mr). Peynir ve ekmek fiyatı bu ölçekte önemsizdir; asıl kısıt, oyunun başındaki binaların yeterince ekmek ve peynir üretebilmesidir.
+- Test kuralları: ilk tur 100–400 başak verir, ikinci turda Aşama 5 1,5–6 saat arasında gelir ve vadinin tamamı kurulur.
+
 ## Yün zinciri dengesi (v0.6)
 - İlk deneme (yün 6B, iplik 28B, kazak 200B; inşa 80Mn/250Mn/1Mr) Aşama 4'ü 3,4 saatten 2,1 saate çekti ve Aşama 5'i 7,9 saatte açtı. Fiyatlar ≈ %60–75 düşürüldü, inşa maliyetleri 5–8 kat artırıldı.
 - Sonuç (sabit tohumlu bot): Koyun Çiftliği 1,2 sa, İplik Fabrikası 1,3 sa, Tekstil 1,6 sa; Aşama 4 ≈ 3,0 sa; 8 saatte ≈ 607 Tn.
@@ -94,7 +110,7 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Liman (A4, Nakliye gerekir) | 120Mr | 3Mn | 1,18 | 150 +60/sv | 40 sn | 200Mr (Kaptan) | 8Tn (25), fiyat ×1,25 |
 
-- **İhracat fiyatı:** `satışFiyatı × talep(ürün, zaman) × limanÇarpanı`
+- **İhracat fiyatı:** `satışFiyatı × talep(ürün, zaman) × limanÇarpanı × Dünya Markası`
 - **Talep:** 1800 sn'lik pencerelerde hash ile `0,15 + 0,95·h` aralığında ×1,15–×2,1; son %25'te bir sonraki pencereye doğrusal geçiş. Ülke de aynı hash ile seçilir.
 - **Liman çarpanı:** `(1 + 0,01·(L−1)) × yönetici`. İlk sürümde +%2/sv idi; 8 saatlik tempo testinde 258 Tn üretip pazarı gereksiz kıldığı için +%1'e indirildi.
 - **Kilometre taşları:** 10: hız ×1,5 (görünüm 1) · 25: kapasite ×2 (görünüm 2) · 50: hız ×1,5 + kapasite ×2 (görünüm 3) · 100: ×3 · 150/200: ×2.
@@ -121,8 +137,10 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 | Büyük Kasalar | Kamyon kapasitesi +%50 / sv | 4, 9, 20, 45, 100 |
 | Sadık Müşteriler | Sipariş ödülü +%30 / sv | 5, 12, 30, 70 |
 | Gece Bekçisi | Çevrimdışı sınır +2 sa / sv | 6, 15, 40 |
+| Usta Eller (v0.7) | Tüm üretim hızı +%10 / sv | 25, 60, 150, 400, 1.000, 2.500 |
+| Dünya Markası (v0.7) | İhracat fiyatı +%15 / sv | 20, 50, 120, 300, 750 |
 
-İlk miras genelde Aşama 3 civarında (40Mn tur kazancı ≈ 10 başak) yapılır: ilk tur Başlangıç Sermayesi + bir depolama/kamyon seviyesi alır; ikinci-üçüncü turda Sadık Çalışanlar erken oyunu otomatikleştirir. Harcama kâr bonusunu düşürmez (bkz. GAME_DESIGN.md).
+İlk miras genelde Aşama 4 sonunda, 8 saatlik bir turdan sonra (≈ 600 Tn ≈ 200 başak) yapılır: ilk tur Başlangıç Sermayesi + bir depolama/kamyon seviyesi alır; ikinci-üçüncü turda Sadık Çalışanlar erken oyunu otomatikleştirir. Harcama kâr bonusunu düşürmez (bkz. GAME_DESIGN.md).
 
 ## Darboğaz tasarımı
 - Ortak depolar: ham ürünler Ambar'ı paylaşır (buğday, süt, elma) → depo geliştirmesi şart.

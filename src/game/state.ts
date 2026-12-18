@@ -141,7 +141,14 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
   state.inventory = Object.fromEntries(PRODUCTS.map((p) => [p.id, 0]));
-  state.sell = Object.fromEntries(PRODUCTS.map((p) => [p.id, p.defaultSell]));
+  // The player's sell choices carry over to the next run; a contract's temporary "export" mode does not.
+  const prevSell = state.sell ?? {};
+  const con = state.contracts?.active;
+  state.sell = Object.fromEntries(PRODUCTS.map((p) => {
+    let m = prevSell[p.id] ?? p.defaultSell;
+    if (con && con.product === p.id && m === 'export') m = con.prevMode ?? p.defaultSell;
+    return [p.id, m];
+  }));
   state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
   state.truck = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
   state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };

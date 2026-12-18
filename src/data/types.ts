@@ -191,7 +191,9 @@ export type LegacyEffect =
   | { type: 'storageMult'; perLevel: number }
   | { type: 'truckCapacity'; perLevel: number }
   | { type: 'orderReward'; perLevel: number }
-  | { type: 'offlineCap'; secondsPerLevel: number };
+  | { type: 'offlineCap'; secondsPerLevel: number }
+  | { type: 'productionSpeed'; perLevel: number }
+  | { type: 'exportPrice'; perLevel: number };
 
 export interface LegacyPerkDef {
   id: string;

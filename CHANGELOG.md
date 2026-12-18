@@ -2,6 +2,37 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.7.0] – 2026-12-18
+### Eklendi
+- **Aşama 5 · Kahvaltı Vadisi (meyve bahçesinin kuzeyi):** Arılık (150Tn, Pastane gerekir) → Zeytinlik (400Tn) → Zeytinyağı Fabrikası (1,2Kn) → Kahvaltı Konağı (4Kn, Mandıra ve Fırın da gerekir). Yeni ürünler: Bal (60Mn), Zeytin (40Mn), Zeytinyağı (260Mn), Kahvaltı Sepeti (1,3Mr).
+- **İlk dört girdili tarif:** Kahvaltı Konağı 2 bal + 1 zeytinyağı + 4 peynir + 6 ekmek → 1 sepet. Böylece oyunun en başındaki ekmek ve peynir zincirleri de son aşamada yeniden önem kazanıyor.
+- 3D, 4 görsel kademeli prosedürel modeller:
+  - Arılık: kır çiçeği çayırında boyalı kovan sıraları, kovanlar ve çiçekler arasında uçuşan arılar, bal evi ve döngüyle dolan bal kavanozları, yol kenarı bal tezgâhı, dev ahşap arı tabelası, peçeli ve körüklü arıcı.
+  - Zeytinlik: kuru taş duvar, burgulu gövdeli gümüş yapraklı zeytin ağaçları, döngüyle olgunlaşan zeytinler, olgunlaşınca serilen hasat fileleri, uzun sırıklı toplayıcı, taş kulübe, römork.
+  - Zeytinyağı Fabrikası: taş bina ve kiremit çatı, yeşil panjurlar, açık sundurmada dönen taş değirmen, paslanmaz tanklar, döngüyle dolan şişe kasaları, rüzgâr gülü olan taş kule, yağ kamyonu.
+  - Kahvaltı Konağı: taş zemin katlı, ahşap karkaslı ve cumbalı Osmanlı konağı, geniş kiremit çatı, gölgeli çınar, kahvaltı eden misafirler, buharı tüten bakır semaver, aşçıbaşı, teslimat minibüsü, telli avlu ışıkları, ihracat bayrakları, çatıda dönen dev sepet.
+- Yeni yol, dört ikon, bal rengi zincir bandı.
+- 8 yeni hikâye görevi (toplam 48; eski hikâyeyi bitirenler doğrudan yeni görevlere geçer), "Sofranın Sultanı" ve "Bal Gibi" başarımları.
+- Miras Mağazası'na iki geç oyun geliştirmesi: **Usta Eller** (tüm üretim +%10 hız/sv, 6 sv) ve **Dünya Markası** (ihracat +%15/sv, 5 sv).
+- Testler (toplam 45): vadi kilit sırası, dört girdili üretim, otomatik "Fazlası" modu, yeni miras etkileri, zaman atlaması açığı, prestijde satış tercihleri, kayıt göçü v7→v8. Tempo botu artık iki tur oynuyor (8 sa + prestij + ikinci tur).
+
+### Değişti
+- **Prestij yeniden dengelendi:** `başak = ⌊8·√(turKazancı/1e12)⌋` (eskisi `⌊50·√(…/1e9)⌋`). 8 saatlik ilk tur artık ≈ 200 başak (≈ ×5 kâr) veriyor. Eskiden ≈ 39.000 başak (×780) veriyordu ve ikinci turda bütün oyun dakikalar içinde bitiyordu (Aşama 5 3,6 dk). Şimdi ikinci turda Aşama 5 ≈ 3,1 sa, vadi 3,2–3,8 sa. Asgari tur kazancı 20Mr. Eski kayıtlardaki başaklar aynı oranla dönüştürülür; alınmış geliştirmeler korunur.
+- "İlk Miras yatırımı" görevi Aşama 3 ortasından "Aşama 5'e ulaş" görevinin hemen önüne taşındı (erken yatırım artık neredeyse hiçbir şey kazandırmıyor).
+- Bildirimler: art arda gelen seviye atlamaları tek kartta birleşiyor ("Seviye 107! +9 elmas"). Pencere açıkken bildirimler pencerenin altındaki ayrılmış şeride iniyor; başlığı ya da düğmeleri kapatmıyor.
+- Telefonda Depo penceresi: satış düğmeleri ayrı satıra alındı, fiyat bilgisi ikinci satırda.
+- Prestij ekranında başak ve bonus sayıları biçimlendirildi.
+- Güneş paneli tarlası, vadi yoluna yer açmak için nehrin doğu yakasına taşındı. Sıcak hava balonu küçüldü, yükseldi ve harita kenarında dolaşıyor (binaların önünü kapatıyordu).
+- Kayıt sürümü 8.
+
+### Düzeltildi
+- **Bulutlar görüşü kapatıyordu:** kamera bulut katmanının üstünde olduğu için normal yakınlaştırmada bile ekranın önünden dev beyaz küreler geçiyordu. Bulutlar artık kameraya yaklaşınca ya da bakış hattına girince yumuşakça saydamlaşıyor.
+- **Yeni tüketici binalar aç kalıyordu:** "Sat" modundaki bir ürünü tüketen bina kurulunca kamyon hepsini götürüyordu. Ürün artık otomatik olarak "Fazlası" moduna geçiyor (bildirimle).
+- **Bedava üretim açığı:** başarısız zaman atlaması (gelir 0) elmas almıyor ama üretimi yine de ilerletiyordu. Atlama artık önce kopya üzerinde deneniyor; gelir yoksa hiçbir şey değişmiyor ve elmas alınmıyor.
+- **Prestij satış tercihlerini sıfırlıyordu:** oyuncunun Sat/Fazlası/İhraç/Tut seçimleri artık turdan tura korunuyor (sözleşmenin geçici "İhraç" modu hariç).
+- **Kaynak sızıntısı:** bina modeli yeniden kurulduğunda (kademe değişimi, prestij) modele özel geometri ve malzemeler serbest bırakılmıyordu.
+- Sipariş ve sözleşme başarımlarının ikisinin de adı "Güvenilir Tedarikçi"ydi; sipariş başarımı "Kasabanın Gözdesi" oldu.
+
 ## [0.6.0] – 2026-12-18
 ### Eklendi
 - **Yün zinciri (Aşama 3, mandıranın güneyi):** Koyun Çiftliği (400Mn, Meyve Suyu Tesisi gerekir) → İplik Fabrikası (2Mr) → Tekstil Atölyesi (8Mr). Yeni ürünler: Yün (2.600), İplik (10.000), Kazak (52.000). Aşama 3'te artık elma zincirinden sonra ikinci bir hedef var.

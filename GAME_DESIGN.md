@@ -40,6 +40,14 @@ Sonraki içerik (Aşama 5) ROADMAP'te.
 - **İhracat sözleşmeleri (v0.4):** Ülkeler süreli büyük teslimat teklif eder (ör. "Japonya, 30 dakikada 4.800 konserve"). Panoda en fazla 2 teklif olur; **aynı anda yalnızca biri** kabul edilebilir. Kabul edilen ürün otomatik "İhraç" moduna geçer ve gemi onu önce yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; son yük ülkeye varınca altın + elmas ödülü, normal satış gelirinin **üstüne** ödenir. Ardışık başarılar seri bonusu verir (+%10, en fazla ×1,5); süre dolması ya da vazgeçmek seriyi sıfırlar. Bu, ihracatı pasif bir kanaldan aktif bir planlama oyununa çevirir: hangi teklifi alacağını üretim hızına, gemi kapasitesine ve kalan süreye bakarak seçersin. Teklifler yalnızca başka binanın tüketmediği bitmiş ürünlerden gelir, böylece hiçbir zincir aç kalmaz.
 - **Bayraklar:** Gerçek ülke bayrakları değil, üç şeritli soyut renk bantlarıdır (ülkeyi çağrıştırır, simge içermez).
 
+## Aşama 5 · Kahvaltı Vadisi (v0.7)
+Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitrini: Türk kahvaltısı dünyaya ihraç edilir.
+- **Arılık → bal** ve **Zeytinlik → zeytin → Zeytinyağı Fabrikası → zeytinyağı** iki ham kol olarak çalışır.
+- **Kahvaltı Konağı:** 2 bal + 1 zeytinyağı + 4 peynir + 6 ekmek → 1 Kahvaltı Sepeti. Oyundaki ilk dört girdili tarif. Oyuncunun ilk saatlerde kurduğu fırın ve mandıra son aşamada yeniden kritik olur; tarla ve ahır seviyeleri tekrar önem kazanır.
+- Bir tüketici bina kurulduğunda "Sat" modundaki girdileri otomatik olarak "Fazlası"na geçer, kamyon yeni binayı aç bırakmaz.
+- Hikâye vadiyi kurdurur, 250 sepet sattırır, konağı 50. seviyeye çıkarttırır, 10 sözleşme ve 3 miras daha ister. Oyun "bitmez"; döngü miras geliştirmeleriyle sürer.
+- Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
+
 ## Binalar
 Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
 
@@ -54,18 +62,18 @@ Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 2. Modern İşletme – ahır, mandıra; yollar genişler, sokak lambaları, çiçeklikler; çiftlik evi büyür
 3. Üretim Tesisleri – meyve zinciri; elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
 4. Endüstriyel Kompleks – sebze/konserve zinciri; rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
-5. Tarım İmparatorluğu – şirket renklerinde sıcak hava balonu, altın çatılı merkez
+5. Tarım İmparatorluğu – kuzeydeki Kahvaltı Vadisi açılır; harita kenarında dolaşan şirket renklerinde sıcak hava balonu, altın çatılı merkez
 
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
-- **Ana görevler (hikâye/öğretici):** 29 sıralı görev (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
+- **Ana görevler (hikâye/öğretici):** 48 sıralı görev (v0.7: Kahvaltı Vadisi görevleri, 10 sözleşme, 3 miras daha) (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür; ilk görevlerde yönlendirme oku.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
 - **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.
 - **Oyuncu seviyesi:** Satılan ürünlerden XP; seviye başına elmas.
-- **Miras (prestij):** Bu turda ≥1Mn kazanınca açılır. Altın Başak = ⌊50·√(kazanç/1Mr)⌋; her başak +%2 kalıcı kâr.
-- **Miras Mağazası (v0.2):** Başaklar kalıcı geliştirmelere de harcanır. Harcamak kâr bonusunu **düşürmez**: bonus kazanılmış tüm başaklardan hesaplanır, mağaza ayrı bir bütçeden (kazanılan − harcanan) çalışır. Böylece "harca mı, sakla mı" ikilemi yerine her yatırım net bir kazanç olur. Geliştirmeler: Başlangıç Sermayesi (5 sv), Sadık Çalışanlar (inşa edilen binanın işçisi bedava), Geniş Ambarlar (+%50 kapasite/sv), Büyük Kasalar (+%50 kamyon/sv), Sadık Müşteriler (+%30 sipariş ödülü/sv), Gece Bekçisi (+2 sa çevrimdışı sınır/sv). Veriler `src/data/legacy.ts`.
+- **Miras (prestij):** Bu turda ≥20Mr kazanınca açılır. Altın Başak = ⌊8·√(kazanç/1e12)⌋; her başak +%2 kalıcı kâr. 8 saatlik ilk tur ≈ 200 başak (≈ ×5) verir; ikinci tur ilkinin aşamalarını hızla geçer ve Aşama 5'e yaklaşık 3 saatte ulaşır (v0.7 dengesi).
+- **Miras Mağazası (v0.2):** Başaklar kalıcı geliştirmelere de harcanır. Harcamak kâr bonusunu **düşürmez**: bonus kazanılmış tüm başaklardan hesaplanır, mağaza ayrı bir bütçeden (kazanılan − harcanan) çalışır. Böylece "harca mı, sakla mı" ikilemi yerine her yatırım net bir kazanç olur. Geliştirmeler: Usta Eller (+%10 üretim hızı/sv, v0.7), Dünya Markası (+%15 ihracat/sv, v0.7), Başlangıç Sermayesi (5 sv), Sadık Çalışanlar (inşa edilen binanın işçisi bedava), Geniş Ambarlar (+%50 kapasite/sv), Büyük Kasalar (+%50 kamyon/sv), Sadık Müşteriler (+%30 sipariş ödülü/sv), Gece Bekçisi (+2 sa çevrimdışı sınır/sv). Veriler `src/data/legacy.ts`.
 
 ## Gün-gece ve hava durumu (v0.2)
 - 10 dakikalık döngü: uzun gündüz, altın saat gün batımı, kısa ve okunaklı mavi gece, pembe şafak. Gece pencereler ve sokak lambaları yanar, yıldızlar çıkar, nehir kararır.

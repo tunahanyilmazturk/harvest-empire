@@ -62,6 +62,16 @@ export function legacyTruckMult(state: GameState): number {
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
+export function legacySpeedMult(state: GameState): number {
+  const p = perkOf(state, 'productionSpeed');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
+}
+
+export function legacyExportMult(state: GameState): number {
+  const p = perkOf(state, 'exportPrice');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
+}
+
 export function legacyOrderMult(state: GameState): number {
   const p = perkOf(state, 'orderReward');
   return 1 + (p ? p.level * p.effect.perLevel : 0);
@@ -105,7 +115,7 @@ export function cycleTime(state: GameState, id: string): number {
   const b = state.buildings[id];
   if (!def.recipe) return Infinity;
   const m = milestoneMults(def, b.level);
-  return def.recipe.cycleTime / (m.speed * managerMult(def, b.manager, 'speed'));
+  return def.recipe.cycleTime / (m.speed * managerMult(def, b.manager, 'speed') * legacySpeedMult(state));
 }
 
 /** Batches the building processes per cycle at full input supply. */
@@ -269,7 +279,7 @@ export function portPriceMult(state: GameState, level?: number): number {
 }
 
 export function exportPrice(state: GameState, productId: string, now: number): number {
-  return sellPrice(state, productId, now) * exportDemand(productId, now) * portPriceMult(state);
+  return sellPrice(state, productId, now) * exportDemand(productId, now) * portPriceMult(state) * legacyExportMult(state);
 }
 
 export function shipCapacity(state: GameState, level?: number): number {
@@ -326,7 +336,7 @@ export function cycleTimeAt(state: GameState, id: string, level: number): number
   const def = BUILDING_MAP[id];
   if (!def.recipe) return Infinity;
   const m = milestoneMults(def, level);
-  return def.recipe.cycleTime / (m.speed * managerMult(def, state.buildings[id].manager, 'speed'));
+  return def.recipe.cycleTime / (m.speed * managerMult(def, state.buildings[id].manager, 'speed') * legacySpeedMult(state));
 }
 
 /** Output units per second at an arbitrary level, full input supply. */

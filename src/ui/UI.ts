@@ -51,7 +51,12 @@ export class UI {
     bus.on('shipDepart', () => this.sfx('horn'));
     // automated voyages (captain hired) stay quiet apart from the coin sound
     bus.on('shipSold', ({ revenue, country }) => { this.sfx('coin'); if (!game.state.buildings.port.worker) this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ihracatı tamamlandı · +${fmt(revenue)} altın`, 'good', 'ship'); });
-    bus.on('levelUp', ({ level, gems }) => { this.sfx('levelUp'); this.toasts.show(`Seviye ${level}! +${gems} elmas`, 'good', 'star'); });
+    bus.on('levelUp', ({ level, gems }) => {
+      this.sfx('levelUp');
+      const total = (this.toasts.data('levelUp').gems ?? 0) + gems;
+      this.toasts.show(`Seviye ${level}! +${total} elmas`, 'good', 'star', 'levelUp');
+      this.toasts.setData('levelUp', { gems: total });
+    });
     bus.on('questReady', () => this.sfx('reward'));
     bus.on('rewardClaimed', ({ gold, gems }) => this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));
     bus.on('achievement', ({ title, tier, gems }) => this.toasts.show(`Başarım: ${title} ${tier}. kademe · +${gems} elmas`, 'good', 'trophy'));

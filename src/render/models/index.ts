@@ -4,6 +4,7 @@ import { cowBarn, creamery, juicer, orchard } from './farmExpansion';
 import { cannery, greenhouse } from './farmVeggie';
 import { beetField, patisserie, sugarMill } from './farmSugar';
 import { sheepFarm, spinningMill, textile } from './farmWool';
+import { apiary, breakfastHouse, oilPress, oliveGrove } from './farmBreakfast';
 import { port } from './port';
 
 /**
@@ -12,6 +13,7 @@ import { port } from './port';
  */
 export const MODEL_FACTORIES: Record<string, ModelFactory> = {
   farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port, beetField, sugarMill, patisserie, sheepFarm, spinningMill, textile,
+  apiary, oliveGrove, oilPress, breakfastHouse,
 };
 
 export { constructionSite } from './farmExpansion';

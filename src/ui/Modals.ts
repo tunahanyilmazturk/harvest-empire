@@ -18,6 +18,7 @@ function legacyEffectText(p: LegacyPerkDef, lv: number): string {
       case 'autoWorkers': return l > 0 ? 'açık' : 'kapalı';
       case 'storageMult': case 'truckCapacity': case 'orderReward': return `+%${Math.round(l * e.perLevel * 100)}`;
       case 'offlineCap': return l > 0 ? `+${fmtTime(l * e.secondsPerLevel)}` : 'yok';
+      case 'productionSpeed': case 'exportPrice': return `+%${Math.round(l * e.perLevel * 100)}`;
     }
   };
   return lv >= max ? `Şu an: ${at(lv)}` : `Şu an: ${at(lv)} → Sonraki: ${at(lv + 1)}`;
@@ -222,7 +223,7 @@ export class Modals {
                 const res = sellReserve(s, p.id);
                 return `<div class="inv-row">
                   <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
-                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet · ${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${port ? ` · ihracat ${fmt(exportPrice(s, p.id, now))}` : ''}${(mode === 'surplus' || mode === 'export') && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small></div>
+                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet${(mode === 'surplus' || mode === 'export') && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small><small class="prices">${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${port ? ` · ihracat ${fmt(exportPrice(s, p.id, now))}` : ''}</small></div>
                   <div class="seg sm">${modes.map((m) => `<button data-act="sell" data-arg="${p.id}:${m}" class="${mode === m ? 'on' : ''}">${label[m]}</button>`).join('')}</div>
                 </div>`;
               }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
@@ -357,7 +358,7 @@ export class Modals {
           const curBonus = Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100);
           const newBonus = Math.round((s.prestige.tokens + gain) * CONFIG.prestige.profitPerToken * 100);
           return `<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, mağaza geliştirmeleri ve <b>Altın Başaklar</b> kalır.</p>
-            <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${gain} Altın Başak</b><small>Kâr bonusu: +%${curBonus} → +%${newBonus}</small></div></div>
+            <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${fmt(gain)} Altın Başak</b><small>Kâr bonusu: +%${fmt(curBonus)} → +%${fmt(newBonus)}</small></div></div>
             <div class="kv"><span>Bu turda kazanılan</span><b>${fmt(s.run.earned)}</b></div>
             <div class="kv"><span>Gerekli asgari kazanç</span><b>${fmt(CONFIG.prestige.minRunEarnings)}</b></div>
             <p class="hint">Daha fazla kazandıkça daha çok başak alırsın (kazancın karekökü ile artar). Her başak tüm satışlara kalıcı +%${CONFIG.prestige.profitPerToken * 100} ekler. Başaklarını <b>Miras Mağazası</b> sekmesinde kalıcı geliştirmelere de harcayabilirsin.</p>

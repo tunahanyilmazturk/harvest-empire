@@ -42,4 +42,25 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 23) d.quests.mainIndex += 4;
     return d;
   },
+  /**
+   * v0.7 appended the Stage 5 quests after "reach stage 5", so no index moves.
+   * Products, buildings and Legacy perks are filled by normalize(). Players who had
+   * finished the story (index 40) continue straight into the new quests.
+   *
+   * It also rebalanced Golden Sheaves: tokens = 8·√(E/1e12) instead of 50·√(E/1e9).
+   * The early "first Legacy investment" quest moves just before "reach stage 5".
+   * Both formulas are linear in √E, so scaling by the ratio gives exactly what every past run
+   * would have paid under the new formula. Perks already bought are kept.
+   */
+  7: (d) => {
+    // "First Legacy investment" moved from index 27 to just before "reach stage 5" (38):
+    // under the new formula an early investment would pay ~1 sheaf for a full reset.
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 28 && d.quests.mainIndex <= 38) d.quests.mainIndex -= 1;
+    const r = (8 / Math.sqrt(1e12)) / (50 / Math.sqrt(1e9));
+    if (d.prestige && typeof d.prestige.tokens === 'number') {
+      d.prestige.tokens = Math.floor(d.prestige.tokens * r);
+      if (typeof d.prestige.spent === 'number') d.prestige.spent = Math.min(d.prestige.tokens, Math.floor(d.prestige.spent * r));
+    }
+    return d;
+  },
 };

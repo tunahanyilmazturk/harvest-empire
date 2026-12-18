@@ -7,7 +7,8 @@ import { shipCapacity, shipTripTime, truckTripTime } from '../game/economy';
 import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
-import { HIT_MATERIAL } from './materials';
+import { HIT_MATERIAL, isSharedMaterial } from './materials';
+import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { TRUCK_ROUTE, World, riverX } from './World';
@@ -135,7 +136,7 @@ export class GameScene {
     if (key === v.key) return;
     const firstBuild = v.key !== '' && !v.key.startsWith('b') && key.startsWith('b');
     v.key = key;
-    if (v.model) { v.root.remove(v.model.group); v.model.dispose?.(); v.model = undefined; }
+    if (v.model) { v.root.remove(v.model.group); v.model.dispose?.(); disposeModel(v.model.group); v.model = undefined; }
     if (v.site) { v.root.remove(v.site); v.site = undefined; }
     if (b.built) {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
@@ -367,11 +368,26 @@ export class GameScene {
 
     this.updateTruck(dt);
     this.updateShip();
-    this.world.update(this.time, dt);
+    this.world.update(this.time, dt, this.camera.position, this.controller.target);
     this.effects.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 
   buildingIds(): string[] { return [...this.views.keys()]; }
   getDef(id: string) { return BUILDING_MAP[id]; }
+}
+
+/** Frees per-model GPU resources (instanced buffers, custom shader materials). Shared cache entries stay. */
+function disposeModel(root: THREE.Object3D): void {
+  const geos = new Set<THREE.BufferGeometry>();
+  const mats = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
+    if (m.geometry && !isSharedGeometry(m.geometry)) geos.add(m.geometry);
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !isSharedMaterial(mt)) mats.add(mt);
+  });
+  geos.forEach((g) => g.dispose());
+  mats.forEach((m) => m.dispose());
 }

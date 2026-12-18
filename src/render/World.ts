@@ -24,6 +24,9 @@ const ROADS: P[][] = [
   // east bank (v0.5 sugar chain): bridge → sugar mill → beet field, branch to the patisserie
   [[41, 22.5], [42.5, 15], [43.5, 9], [45, 2], [46, -4.5]],
   [[42.5, 15], [47, 16.5], [51, 17]],
+  // north (v0.7 Kahvaltı Vadisi): greenhouse road → oil press → konak, branch to the olive grove gate
+  [[-16, -12.5], [-17, -21], [-16, -27], [-12, -31.5], [-4, -32.5], [3, -33], [6, -33.5]],
+  [[-16, -27], [-22, -27.6], [-29, -27.8]],
 ];
 /** Delivery truck route, depot → market (reversed on the way back). */
 export const TRUCK_ROUTE: P[] = [[13, 14.5], [16, 18], [22, 20], [27, 20.4], [riverX(20.5) - 5, 20.5], [riverX(20.5) + 5, 20.6], [40, 22], [43, 24]];
@@ -113,7 +116,7 @@ export class World {
   private balloon?: THREE.Group;
   private birds: THREE.Group[] = [];
   /** Own material so weather can grey the clouds without touching other white meshes. */
-  private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, transparent: true, opacity: 0.92, depthWrite: false });
   private cloudDay = new THREE.Color(0xffffff);
   private cloudStorm = new THREE.Color(0x8d97a3);
 
@@ -221,11 +224,13 @@ export class World {
     for (const b of BUILDINGS) {
       const r = b.radius + margin + (b.id === 'wheat_field' ? 0 : 1);
       if (b.id === 'wheat_field') { if (Math.abs(x - b.position[0]) < 11 && Math.abs(z - b.position[1]) < 10.5) return true; continue; }
+      if (b.id === 'olive_grove') { if (Math.abs(x - b.position[0]) < 10.5 && Math.abs(z - b.position[1]) < 10.5) return true; continue; }
       if (b.id === 'cow_barn') { if (Math.abs(x - (b.position[0] - 0.5)) < 11 && Math.abs(z - b.position[1]) < 7.5) return true; continue; }
       if (Math.hypot(x - b.position[0], z - b.position[1]) < r) return true;
     }
     for (const line of [...ROADS, TRUCK_ROUTE]) if (distToPolyline(x, z, line) < 2.6) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
+    if (x > 36 && x < 52 && z > -36 && z < -27) return true; // solar field
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
     return false;
   }
@@ -287,9 +292,11 @@ export class World {
   }
 
   private buildClouds() {
-    const cm = this.cloudMat;
     for (let i = 0; i < 9; i++) {
       const c = new THREE.Group();
+      // Own material per cloud so each can fade on its own when it drifts in front of the camera.
+      const cm = this.cloudMat.clone();
+      c.userData.mat = cm;
       const n = 3 + Math.floor(Math.random() * 3);
       for (let k = 0; k < n; k++) {
         const s = sphere(1.6 + Math.random() * 1.6, cm, k * 2.2 - n, Math.random() * 0.8, (Math.random() - 0.5) * 2, 1);
@@ -355,9 +362,11 @@ export class World {
       s4.add(t);
     }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
-      const p = box(2, 0.1, 1.3, 0x2b4a7a, -8 + c * 2.4, 1, -32 + r * 2);
+      // east bank, north of the beet field (moved in v0.7 to make room for the Kahvaltı Vadisi road)
+      const px = 38 + c * 2.4, pz = -34 + r * 2, py = terrainHeight(px, pz);
+      const p = box(2, 0.1, 1.3, 0x2b4a7a, px, py + 1, pz);
       p.rotation.x = -0.4;
-      s4.add(p, box(0.1, 1, 0.1, PAL.metalDark, -8 + c * 2.4, 0, -32 + r * 2));
+      s4.add(p, box(0.1, 1, 0.1, PAL.metalDark, px, py, pz));
     }
     // Stage 5: hot-air balloon in company colours
     const s5 = new THREE.Group();
@@ -368,6 +377,7 @@ export class World {
     for (let k = 0; k < 4; k++) { const stripe = roundSphere(3.25, PAL.red, 0, 0, 0, 16); stripe.scale.set(0.25, 1.2, 1.02); stripe.rotation.y = (k * Math.PI) / 4; balloon.add(stripe); }
     balloon.add(box(1.2, 0.9, 1.2, PAL.woodDark, 0, -5.2, 0));
     for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) balloon.add(box(0.05, 2.2, 0.05, PAL.black, x, -4.3, z));
+    balloon.scale.setScalar(0.8);
     s5.add(balloon);
     this.balloon = balloon;
     this.stageGroups = [s2, s3, s4, s5];
@@ -377,7 +387,7 @@ export class World {
   /** 0 = clear, 1 = full rain. Clouds turn grey and drift faster. */
   setWeather(rain: number, night: number) {
     this.cloudMat.color.copy(this.cloudDay).lerp(this.cloudStorm, rain).multiplyScalar(1 - night * 0.45);
-    for (const c of this.clouds) c.userData.rainBoost = 1 + rain * 1.5;
+    for (const c of this.clouds) { c.userData.rainBoost = 1 + rain * 1.5; (c.userData.mat as THREE.MeshLambertMaterial).color.copy(this.cloudMat.color); }
   }
 
   setStage(stage: number) {
@@ -385,13 +395,29 @@ export class World {
     this.roadMat.color.setHex(stage >= 4 ? PAL.asphalt : stage >= 2 ? 0xcfae7e : PAL.road);
   }
 
-  update(t: number, dt: number) {
+  update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {
     for (const c of this.clouds) {
       c.position.x += c.userData.speed * (c.userData.rainBoost ?? 1) * dt;
       if (c.position.x > 110) c.position.x = -110;
+      if (cam && look) {
+        // Fade clouds that are close to the camera or sit on the line of sight, so they never block the farm.
+        _seg.set(look, cam);
+        _seg.closestPointToPoint(c.position, true, _tmp);
+        const offAxis = _tmp.distanceTo(c.position);
+        const near = c.position.distanceTo(cam);
+        const a = THREE.MathUtils.clamp((offAxis - 9) / 14, 0, 1) * THREE.MathUtils.clamp((near - 20) / 25, 0, 1);
+        const m = c.userData.mat as THREE.MeshLambertMaterial;
+        m.opacity = 0.92 * a;
+        c.visible = a > 0.02;
+      }
     }
     for (const r of this.turbines) r.rotation.z -= dt * 1.2;
-    if (this.balloon) this.balloon.position.set(Math.sin(t * 0.03) * 30 + 5, 22 + Math.sin(t * 0.4) * 1.5, Math.cos(t * 0.03) * 20);
+    if (this.balloon) {
+      // Slow loop around the edge of the farm, high enough to stay clear of the buildings.
+      const a = t * 0.018;
+      this.balloon.position.set(8 + Math.sin(a) * 62, 28 + Math.sin(t * 0.4) * 1.2, 2 + Math.cos(a) * 52);
+      this.balloon.rotation.y = t * 0.05;
+    }
     for (const b of this.birds) {
       const u = b.userData;
       const a = t * u.speed + u.phase;
@@ -403,5 +429,8 @@ export class World {
     globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25;
   }
 }
+
+const _seg = new THREE.Line3();
+const _tmp = new THREE.Vector3();
 
 export { cone };

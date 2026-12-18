@@ -29,7 +29,6 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_spinning', title: 'İplik Fabrikası kur', goal: { type: 'build', target: 'spinning_mill', amount: 1 }, reward: { gems: 15 }, focus: 'spinning_mill' },
   { id: 'q_textile', title: 'Tekstil Atölyesi kur', goal: { type: 'build', target: 'textile', amount: 1 }, reward: { gems: 20 }, focus: 'textile' },
   { id: 'q_sweaters', title: '200 kazak sat', goal: { type: 'sell', target: 'sweater', amount: 200 }, reward: { gems: 25 }, focus: 'textile' },
-  { id: 'q_prestige', title: 'İlk Miras yatırımını yap', goal: { type: 'prestige', amount: 1 }, reward: { gems: 50 }, focus: 'farmhouse' },
   { id: 'q_stage4', title: 'Endüstriyel Kompleks aşamasına ulaş', goal: { type: 'stage', amount: 4 }, reward: { gems: 50 }, focus: 'farmhouse' },
   { id: 'q_greenhouse', title: 'Serayı kur', goal: { type: 'build', target: 'greenhouse', amount: 1 }, reward: { gems: 20 }, focus: 'greenhouse' },
   { id: 'q_cannery', title: 'Konserve fabrikasını kur', goal: { type: 'build', target: 'cannery', amount: 1 }, reward: { gems: 25 }, focus: 'cannery' },
@@ -41,7 +40,17 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_sugar', title: 'Şeker Fabrikası kur', goal: { type: 'build', target: 'sugar_mill', amount: 1 }, reward: { gems: 30 }, focus: 'sugar_mill' },
   { id: 'q_patisserie', title: 'Pastaneyi aç', goal: { type: 'build', target: 'patisserie', amount: 1 }, reward: { gems: 35 }, focus: 'patisserie' },
   { id: 'q_cakes', title: '500 pasta üret', goal: { type: 'produce', target: 'cake', amount: 500 }, reward: { gems: 50 }, focus: 'patisserie' },
+  { id: 'q_prestige', title: 'İlk Miras yatırımını yap', goal: { type: 'prestige', amount: 1 }, reward: { gems: 50 }, focus: 'farmhouse' },
   { id: 'q_stage5', title: 'Tarım İmparatorluğu aşamasına ulaş', goal: { type: 'stage', amount: 5 }, reward: { gems: 100 }, focus: 'farmhouse' },
+  // v0.7 – Stage 5 "Kahvaltı Vadisi" (appended, so no saved quest index moves)
+  { id: 'q_apiary', title: 'Arılığı kur', goal: { type: 'build', target: 'apiary', amount: 1 }, reward: { gems: 40 }, focus: 'apiary' },
+  { id: 'q_olive', title: 'Zeytinliği kur', goal: { type: 'build', target: 'olive_grove', amount: 1 }, reward: { gems: 40 }, focus: 'olive_grove' },
+  { id: 'q_oilpress', title: 'Zeytinyağı Fabrikasını kur', goal: { type: 'build', target: 'oil_press', amount: 1 }, reward: { gems: 50 }, focus: 'oil_press' },
+  { id: 'q_konak', title: 'Kahvaltı Konağını aç', goal: { type: 'build', target: 'breakfast_house', amount: 1 }, reward: { gems: 60 }, focus: 'breakfast_house' },
+  { id: 'q_baskets', title: '250 kahvaltı sepeti sat', goal: { type: 'sell', target: 'breakfast', amount: 250 }, reward: { gems: 80 }, focus: 'breakfast_house' },
+  { id: 'q_konak50', title: 'Kahvaltı Konağını 50. seviyeye çıkar', goal: { type: 'level', target: 'breakfast_house', amount: 50 }, reward: { gems: 100 }, focus: 'breakfast_house' },
+  { id: 'q_contracts10', title: '10 ihracat sözleşmesini tamamla', goal: { type: 'contracts', amount: 10 }, reward: { gems: 100 }, focus: 'port' },
+  { id: 'q_prestige3', title: '3 Miras yatırımı daha yap', goal: { type: 'prestige', amount: 3 }, reward: { gems: 150 }, focus: 'farmhouse' },
 ];
 
 /** Daily quest templates; amounts scale with the player's current economy. */
@@ -61,6 +70,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_cheese', title: 'Peynir Ustası', description: 'Peynir üret', stat: 'produced_cheese', thresholds: [50, 5_000, 500_000], gems: [10, 20, 40] },
   { id: 'a_sweater', title: 'Örgü Ustası', description: 'Kazak üret', stat: 'produced_sweater', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
   { id: 'a_cake', title: 'Tatlı Krallığı', description: 'Pasta üret', stat: 'produced_cake', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
+  { id: 'a_breakfast', title: 'Sofranın Sultanı', description: 'Kahvaltı sepeti üret', stat: 'produced_breakfast', thresholds: [50, 5_000, 500_000], gems: [25, 50, 100] },
+  { id: 'a_honey', title: 'Bal Gibi', description: 'Bal üret', stat: 'produced_honey', thresholds: [200, 20_000, 2e6], gems: [20, 40, 80] },
   { id: 'a_canned', title: 'Kiler Dolu', description: 'Konserve üret', stat: 'produced_canned', thresholds: [100, 10_000, 1e6], gems: [15, 30, 60] },
   { id: 'a_legacy', title: 'Aile Yadigârı', description: 'Miras Mağazası geliştirmesi al', stat: 'legacyPerks', thresholds: [1, 5, 15], gems: [10, 20, 40] },
   { id: 'a_voyages', title: 'Kaptan', description: 'İhracat seferi tamamla', stat: 'voyages', thresholds: [10, 100, 1_000], gems: [15, 30, 60] },
@@ -68,6 +79,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_trips', title: 'Yol Arkadaşı', description: 'Kamyon seferi tamamla', stat: 'trips', thresholds: [10, 100, 1_000, 10_000], gems: [5, 10, 20, 40] },
   { id: 'a_taps', title: 'Çalışkan Eller', description: 'Elle toplama yap', stat: 'taps', thresholds: [50, 500, 5_000], gems: [5, 10, 20] },
   { id: 'a_upgrades', title: 'Mimar', description: 'Geliştirme satın al', stat: 'upgrades', thresholds: [25, 250, 2_500, 25_000], gems: [5, 10, 20, 40] },
-  { id: 'a_orders', title: 'Güvenilir Tedarikçi', description: 'Sipariş teslim et', stat: 'orders', thresholds: [5, 50, 500], gems: [5, 15, 30] },
+  { id: 'a_orders', title: 'Kasabanın Gözdesi', description: 'Sipariş teslim et', stat: 'orders', thresholds: [5, 50, 500], gems: [5, 15, 30] },
   { id: 'a_prestige', title: 'Miras', description: 'Miras yatırımı yap', stat: 'prestiges', thresholds: [1, 5, 25], gems: [20, 40, 80] },
 ];

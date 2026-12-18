@@ -15,6 +15,10 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'beet', name: 'Şeker Pancarı', category: 'raw', basePrice: 500_000, xp: 2_000, color: '#9B2D5B', icon: 'beet', defaultSell: 'surplus' },
   { id: 'sugar', name: 'Şeker', category: 'goods', basePrice: 3_200_000, xp: 9_000, color: '#F4F1EC', icon: 'sugar', defaultSell: 'surplus' },
   { id: 'cake', name: 'Pasta', category: 'goods', basePrice: 18_000_000, xp: 40_000, color: '#F39BB5', icon: 'cake', defaultSell: 'all' },
+  { id: 'honey', name: 'Bal', category: 'raw', basePrice: 60_000_000, xp: 120_000, color: '#F2A516', icon: 'honey', defaultSell: 'surplus' },
+  { id: 'olive', name: 'Zeytin', category: 'raw', basePrice: 40_000_000, xp: 90_000, color: '#5E6B2A', icon: 'olive', defaultSell: 'surplus' },
+  { id: 'olive_oil', name: 'Zeytinyağı', category: 'goods', basePrice: 260_000_000, xp: 450_000, color: '#B9B42E', icon: 'oliveOil', defaultSell: 'surplus' },
+  { id: 'breakfast', name: 'Kahvaltı Sepeti', category: 'goods', basePrice: 1_300_000_000, xp: 2_000_000, color: '#E07A3C', icon: 'breakfast', defaultSell: 'all' },
   { id: 'canned', name: 'Konserve', category: 'goods', basePrice: 650_000, xp: 1_500, color: '#D9A441', icon: 'can', defaultSell: 'all' },
 ];
 

@@ -7,7 +7,7 @@ import { BUILDINGS, BUILDING_MAP, CONFIG, LEGACY_PERKS, MAIN_QUESTS, STAGES } fr
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
-  contractPayout, exportDemand, exportPrice, sellReserve, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+  contractPayout, cycleTime, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -161,11 +161,11 @@ async function main() {
   });
   await test('prestige resets run and grants tokens', () => {
     const { g } = makeGame();
-    g.state.run.earned = 4e9; g.state.gold = 5e8; g.state.stage = 4;
+    g.state.run.earned = 6.25e14; g.state.gold = 5e8; g.state.stage = 4;
     const tokens = g.prestigeAvailable();
-    assert(tokens === 100, `tokens ${tokens}`);
+    assert(tokens === 200, `tokens ${tokens}`);
     assert(g.prestige().ok);
-    assert(g.state.gold === 0 && g.state.stage === 1 && g.state.prestige.tokens === 100 && !g.state.buildings.mill.built);
+    assert(g.state.gold === 0 && g.state.stage === 1 && g.state.prestige.tokens === 200 && !g.state.buildings.mill.built);
   });
 
   console.log('Legacy shop');
@@ -191,7 +191,7 @@ async function main() {
     assert(storageCapacityOf(s, 'silo') === Math.floor(silo0 * 2), 'storage ×2');
     assert(truckCapacity(s) === Math.floor(truck0 * 1.5), 'truck ×1.5');
     assert(offlineCapSeconds(s) === off0 + 7200, 'offline +2h');
-    s.run.earned = 4e9;
+    s.run.earned = 1e14;
     assert(g.prestige().ok);
     assert(s.gold === 20_000, `start gold ${s.gold}`);
     assert(s.buildings.wheat_field.worker && s.buildings.truck_depot.worker, 'starting buildings staffed');
@@ -302,9 +302,9 @@ async function main() {
   await test('migration v6 -> v7 keeps the story position', () => {
     const v6: any = createNewState(1);
     for (const id of ['sheep_farm', 'spinning_mill', 'textile']) delete v6.buildings[id];
-    v6.quests.mainIndex = 23; // old index of "first Legacy investment"
+    v6.quests.mainIndex = 23; // old index of "first Legacy investment" (moved later in v0.7 → lands on stage 4)
     const s = normalize(migrate(v6, 6));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_prestige', `index ${s.quests.mainIndex}`);
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage4', `index ${s.quests.mainIndex}`);
     assert(s.buildings.textile && !s.buildings.textile.built && s.inventory.sweater === 0);
     const early: any = createNewState(1);
     early.quests.mainIndex = 22; // still on "build the juicer": unchanged
@@ -462,6 +462,94 @@ async function main() {
     assert(s.contracts && Array.isArray(s.contracts.offers) && s.contracts.active === null && s.contracts.streak === 0 && s.ship.contract === false);
   });
 
+  console.log('Kahvaltı Vadisi (Stage 5)');
+  const valleyGame = () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.stage = 5; s.gold = 1e22; s.run.earned = 2e15;
+    for (const id of ['mill', 'bakery', 'cow_barn', 'creamery', 'greenhouse', 'cannery', 'beet_field', 'sugar_mill', 'patisserie', 'apiary', 'olive_grove', 'oil_press', 'breakfast_house']) assert(m.g.build(id).ok, `build ${id}`);
+    return m;
+  };
+  await test('valley unlocks at stage 5, in order, and the konak needs dairy and bakery', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.gold = 1e22; s.stage = 4;
+    for (const id of ['cow_barn', 'greenhouse', 'cannery', 'beet_field', 'sugar_mill', 'patisserie']) assert(m.g.build(id).ok, id);
+    assert(!m.g.build('apiary').ok, 'apiary needs stage 5');
+    s.stage = 5;
+    assert(!m.g.build('olive_grove').ok, 'grove needs the apiary');
+    assert(m.g.build('apiary').ok && m.g.build('olive_grove').ok && m.g.build('oil_press').ok);
+    assert(!m.g.build('breakfast_house').ok, 'konak needs the creamery and bakery');
+    assert(m.g.build('creamery').ok && m.g.build('mill').ok && m.g.build('bakery').ok && m.g.build('breakfast_house').ok);
+  });
+  await test('konak turns honey, oil, cheese and bread into breakfast baskets', () => {
+    const { g, advance } = valleyGame();
+    const s = g.state;
+    s.inventory.honey = 20; s.inventory.olive_oil = 10; s.inventory.cheese = 40; s.inventory.bread = 60;
+    g.hire('breakfast_house', 'worker');
+    advance(cycleTime(s, 'breakfast_house') + 1, 0.25);
+    assert((s.stats.produced_breakfast ?? 0) >= 1, 'baskets produced');
+    assert(s.inventory.honey < 20 && s.inventory.olive_oil < 10 && s.inventory.cheese < 40 && s.inventory.bread < 60, 'all four inputs consumed');
+  });
+  await test('building a consumer moves its inputs from "sell all" to "surplus"', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.gold = 1e22; s.stage = 5;
+    for (const id of ['mill', 'bakery', 'cow_barn', 'creamery', 'greenhouse', 'cannery', 'beet_field', 'sugar_mill', 'patisserie', 'apiary', 'olive_grove', 'oil_press']) m.g.build(id);
+    assert(s.sell.bread === 'all' && s.sell.cheese === 'all');
+    assert(m.g.build('breakfast_house').ok);
+    assert((s.sell.bread as string) === "surplus" && (s.sell.cheese as string) === "surplus", `${s.sell.bread} ${s.sell.cheese}`);
+    s.inventory.bread = 5;
+    assert(sellableAmount(s, 'bread') === 0, 'truck leaves the konak its bread');
+  });
+  await test('new Legacy perks: production speed and export price', () => {
+    const { g } = valleyGame();
+    const s = g.state;
+    const ct = cycleTime(s, 'apiary');
+    s.buildings.port.built = true;
+    const now = g.now();
+    const ex = exportPrice(s, 'breakfast', now);
+    s.prestige.perks.lg_speed = 2; s.prestige.perks.lg_export = 1;
+    assert(Math.abs(cycleTime(s, 'apiary') - ct / 1.2) < 1e-9, 'speed +20%');
+    assert(Math.abs(exportPrice(s, 'breakfast', now) - ex * 1.15) < ex * 1e-9, 'export +15%');
+  });
+  await test('a time warp without automation fails without simulating or charging', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.gems = 1000;
+    const before = JSON.stringify(s.buildings.wheat_field);
+    const r = g.buyShopItem('warp_1h');
+    assert(!r.ok && s.gems === 1000 && JSON.stringify(s.buildings.wheat_field) === before, 'nothing happened');
+    // a hired field and captain but nothing to sell automatically: still refused, gems kept
+    s.gold = 1e15; s.stage = 4; g.hire('wheat_field', 'worker'); g.build('port'); g.hire('port', 'worker');
+    s.gems = 1000;
+    assert(!g.buyShopItem('warp_1h').ok && s.gems === 1000, 'zero-revenue warp refused');
+  });
+  await test('prestige keeps sell choices but drops a contract\'s temporary export mode', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.sell.bread = 'none'; s.sell.cheese = 'export';
+    s.contracts.active = { id: 'c', country: 'de', product: 'cheese', amount: 10, progress: 0, gold: 1, gems: 1, duration: 60, expiresAt: Infinity, prevMode: 'all' };
+    s.run.earned = 1e14;
+    assert(g.prestige().ok);
+    assert(s.sell.bread === 'none' && (s.sell.cheese as string) === 'all', `${s.sell.bread} ${s.sell.cheese}`);
+  });
+  await test('migration v7 -> v8: story continues, sheaves rescale, new content filled', () => {
+    const v7: any = createNewState(1);
+    for (const id of ['apiary', 'olive_grove', 'oil_press', 'breakfast_house']) delete v7.buildings[id];
+    for (const p of ['honey', 'olive', 'olive_oil', 'breakfast']) { delete v7.inventory[p]; delete v7.sell[p]; }
+    v7.quests.mainIndex = 40; // finished the old story
+    v7.prestige.tokens = 38_950; v7.prestige.spent = 400; // one 607 Tn run under the old formula
+    const s = normalize(migrate(v7, 7));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_apiary', `quest ${MAIN_QUESTS[s.quests.mainIndex]?.id}`);
+    assert(s.prestige.tokens >= 195 && s.prestige.tokens <= 200, `tokens ${s.prestige.tokens}`);
+    assert(s.prestige.spent <= s.prestige.tokens && s.prestige.spent === 2, `spent ${s.prestige.spent}`);
+    const mid: any = createNewState(1);
+    mid.quests.mainIndex = 32; // old "build the port" (after the old index-27 Legacy quest)
+    assert(MAIN_QUESTS[normalize(migrate(mid, 7)).quests.mainIndex].id === 'q_port', 'quest after the moved Legacy quest shifts back');
+    assert(s.buildings.breakfast_house && !s.buildings.breakfast_house.built && s.inventory.breakfast === 0 && s.sell.breakfast === 'all');
+  });
+
   console.log('Economy pacing (greedy bot)');
   await test('bot reaches stages at reasonable times', () => {
     // Orders and contract offers use Math.random; a fixed seed keeps the pacing reproducible.
@@ -499,6 +587,38 @@ async function main() {
     console.log('    built at: ' + Object.entries(builtAt).map(([k, v]) => `${k} ${(v / 3600).toFixed(1)}sa`).join(', '));
     console.log(`    contracts fulfilled ${s.stats.contracts ?? 0}, streak ${s.contracts.streak}, contract gold ${fmt(s.stats.contractEarned ?? 0)}`);
     assert((s.stats.contracts ?? 0) > 0, 'bot fulfils export contracts');
+
+    // ---- run 2: invest, buy Legacy perks, then play again until the Kahvaltı Vadisi is running
+    const tokens = g.prestigeAvailable();
+    assert(g.prestige().ok, 'bot can invest after run 1');
+    for (let guard = 0; guard < 200; guard++) {
+      const cheapest = LEGACY_PERKS.map((p) => ({ id: p.id, c: g.legacyCost(p.id) })).filter((x) => x.c !== undefined && x.c <= g.sheavesAvailable()).sort((a, b) => a.c! - b.c!)[0];
+      if (!cheapest) break;
+      g.buyLegacy(cheapest.id);
+    }
+    const st2: Record<number, number> = {};
+    const built2: Record<string, number> = {};
+    const VALLEY = ['apiary', 'olive_grove', 'oil_press', 'breakfast_house'];
+    let t2 = 0;
+    for (; t2 < 8 * 3600 && !(s.buildings.breakfast_house.built && t2 > (built2.breakfast_house ?? 0) + 3600); t2 += tapEvery) {
+      advance(tapEvery, 0.5);
+      for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
+      if (s.truck.phase === 'idle' && !s.buildings.truck_depot.worker) g.dispatchTruck();
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
+      if (t2 % 5 === 0) botSpend(g);
+      if (!st2[s.stage]) st2[s.stage] = t2;
+      for (const id of VALLEY) if (s.buildings[id].built && built2[id] === undefined) built2[id] = t2;
+    }
+    const breakfastShare = (s.stats.sold_breakfast ?? 0) * 1.3e9;
+    console.log(`    run 2 (+${fmt(tokens)} sheaves): ` + STAGES.map((st) => `S${st.id}:${st2[st.id] !== undefined ? (st2[st.id] / 60).toFixed(1) + 'dk' : '-'}`).join('  ') + `  | earned ${fmt(s.run.earned)} in ${(t2 / 3600).toFixed(1)}sa`);
+    console.log('    valley built at: ' + VALLEY.map((id) => `${id} ${built2[id] !== undefined ? (built2[id] / 3600).toFixed(2) + 'sa' : '-'}`).join(', ') + ` | baskets sold ${fmt(s.stats.sold_breakfast ?? 0)}`);
+    console.log('    levels: ' + VALLEY.map((id) => `${id}:${s.buildings[id].level}${s.buildings[id].worker ? 'W' : ''}`).join(' '));
+    void breakfastShare;
+    assert(tokens >= 100 && tokens <= 400, `first 8 h run gives a few hundred sheaves (${tokens})`);
+    assert(st2[5] !== undefined && st2[5] > 1.5 * 3600 && st2[5] < 6 * 3600, 'run 2 reaches stage 5 in 1.5-6 h');
+    assert(VALLEY.every((id) => built2[id] !== undefined), 'run 2 builds the whole Kahvaltı Vadisi');
+    assert((s.stats.sold_breakfast ?? 0) > 0, 'breakfast baskets get sold');
     } finally { Math.random = realRandom; }
   });
 
@@ -527,7 +647,7 @@ function botSpend(g: Game) {
     let reserve = 0;
     for (const d of BUILDINGS) if (!s.buildings[d.id].built && d.buildCost > 0 && isUnlockable(s, d.id).ok && d.buildCost <= s.run.earned * 0.5) reserve = Math.max(reserve, d.buildCost);
     // route the most valuable goods to export once the port exists
-    if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese']) if (s.sell[p] === 'all') s.sell[p] = 'export';
+    if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese', 'breakfast']) if (s.sell[p] === 'all') s.sell[p] = 'export';
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

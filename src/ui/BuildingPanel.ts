@@ -13,7 +13,7 @@ import { contractsHtml } from './contracts';
 import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
 import { flagHtml, icon } from './icons';
 
-const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool' };
+const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', breakfast: 'chain-breakfast' };
 const STATUS_TEXT: Record<string, [string, string]> = {
   working: ['Çalışıyor', 'ok'], ready: ['Toplanmayı bekliyor', 'ready'], full: ['Depo dolu', 'warn'], noInput: ['Girdi bekleniyor', 'idle'],
   idle: ['Hazır', 'ok'], locked: ['Kilitli', 'idle'], buildable: ['İnşa edilebilir', 'ready'],
@@ -323,7 +323,7 @@ export class BuildingPanel {
     const pct = next ? Math.min(100, ((s.run.earned - cur.earningsRequired) / (next.earningsRequired - cur.earningsRequired)) * 100) : 100;
     setHTML(ref('stage')!, `
       <div class="stage-card"><b>${cur.name}</b><small>${cur.description}</small></div>
-      ${next ? `<div class="ms-top"><span>Sonraki: <b>${next.name}</b></span><span>${fmt(s.run.earned)} / ${fmt(next.earningsRequired)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : '<p class="hint">En yüksek aşamadasın.</p>'}
+      ${next ? `<div class="ms-top"><span>Sonraki: <b>${next.name}</b></span><span>${fmt(s.run.earned)} / ${fmt(next.earningsRequired)}</span></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : '<p class="hint">En yüksek aşamadasın. Kahvaltı Konağını büyüt, sonra Miras yatırımıyla bir sonraki tura daha güçlü başla.</p>'}
       <ol class="stages">${STAGES.map((st) => `<li class="${st.id <= s.stage ? 'done' : ''}">${st.id <= s.stage ? icon('check', 'ic sm') : `<span class="num">${st.id}</span>`}<span>${st.name}</span><em>Kâr ×${st.profitMult}</em></li>`).join('')}</ol>`);
     const tokens = g.prestigeAvailable();
     setHTML(ref('prestige')!, `${icon('sheaf', 'ic lg')}<div><b>${s.prestige.tokens} Altın Başak</b><small>Kalıcı kâr bonusu +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)} · Mağazada harcanabilir: ${fmt(g.sheavesAvailable())}. ${tokens > 0 ? `Şimdi yatırım yaparsan +${tokens} kazanırsın.` : `Bu turda ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanınca açılır.`}</small></div>`);

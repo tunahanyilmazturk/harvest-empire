@@ -6,10 +6,16 @@ import { mat } from './materials';
  * these primitives, so there are no external model files to license or load.
  */
 const geoCache = new Map<string, THREE.BufferGeometry>();
+const sharedGeos = new Set<THREE.BufferGeometry>();
 function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = geoCache.get(key);
-  if (!g) geoCache.set(key, (g = make()));
+  if (!g) { geoCache.set(key, (g = make())); sharedGeos.add(g); }
   return g;
+}
+
+/** True for geometry owned by the shared cache (must never be disposed or mutated). */
+export function isSharedGeometry(g: THREE.BufferGeometry): boolean {
+  return sharedGeos.has(g);
 }
 
 export function mesh(geo: THREE.BufferGeometry, color: number | THREE.Material, x = 0, y = 0, z = 0, cast = true): THREE.Mesh {

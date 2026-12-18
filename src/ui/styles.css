@@ -142,6 +142,7 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .chain-core .packet, .packet.chain-core, .tone-green.packet { background: var(--meadow); --band: var(--meadow); }
 .chain-veggie .packet, .packet.chain-veggie { background: #e0703f; --band: #e0703f; }
 .chain-wool .packet, .packet.chain-wool { background: #8a7bc8; --band: #8a7bc8; }
+.chain-breakfast .packet, .packet.chain-breakfast { background: #c98a2e; --band: #c98a2e; }
 .chain-sugar .packet, .packet.chain-sugar { background: #d9719a; --band: #d9719a; }
 .chain-export .packet, .packet.chain-export { background: #4a8cc0; --band: #4a8cc0; }
 .tone-brown.packet { background: var(--soil); --band: var(--soil); }
@@ -262,6 +263,13 @@ button.chipp { cursor: pointer; }
 .inv-head { display: flex; justify-content: space-between; margin: 14px 0 6px; font-size: 15px; }
 .inv-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 2px dashed #e3d4b7; }
 .inv-row .rc-ic { width: 44px; height: 44px; }
+.inv-row .rc-main small.prices { color: #8a6d4a; }
+@media (max-width: 520px) {
+  .inv-row { flex-wrap: wrap; row-gap: 6px; }
+  .inv-row .rc-main { flex: 1 1 0; min-width: 0; }
+  .inv-row .seg { flex-basis: 100%; justify-content: space-between; margin-left: 54px; }
+  .inv-row .seg button { flex: 1; }
+}
 .gem-balance { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'ic n' 'ic t'; gap: 0 10px; align-items: center; padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r-md); background: #e4f5fc; border: 2px solid var(--ink); }
 .gem-balance .ic { grid-area: ic; }
 .gem-balance b { grid-area: n; font-size: 24px; }
@@ -288,6 +296,13 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .toast .ic { width: 28px; height: 28px; }
 .toast.in { opacity: 1; transform: none; }
 .toast.out { opacity: 0; transform: translateY(-8px); }
+.toast.bump { animation: toast-bump 0.3s ease-out; }
+@keyframes toast-bump { 40% { transform: scale(1.06); } }
+/* While a window is open, toasts move over the (covered) dock so they never hide the window's header. */
+#ui:has(.backdrop.open) .toasts { top: auto; bottom: calc(18px + var(--safe-b)); z-index: 60; }
+/* keep a strip under every window free for those toasts (fixed, so the window never jumps) */
+.backdrop { padding-bottom: calc(80px + var(--safe-b)); }
+#ui:has(.backdrop.open) .toast:not(:last-child) { display: none; }
 .toast-good { background: #eef8e6; }
 .toast-warn { background: #fff0d6; }
 

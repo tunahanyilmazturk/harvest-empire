@@ -16,6 +16,7 @@ export const PAL = {
 };
 
 const cache = new Map<string, THREE.Material>();
+const sharedMats = new Set<THREE.Material>();
 
 /** Shared Lambert material per colour (+flags). Keeps draw state small. */
 export function mat(color: number, opts: { flat?: boolean; emissive?: number; transparent?: boolean; opacity?: number; side?: THREE.Side } = {}): THREE.MeshLambertMaterial {
@@ -31,6 +32,7 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
       side: opts.side ?? THREE.FrontSide,
     });
     cache.set(key, m);
+    sharedMats.add(m);
   }
   return m;
 }
@@ -38,6 +40,11 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
 /** Every cached material (used by the day/night system to light windows). */
 export function cachedMaterials(): IterableIterator<THREE.Material> {
   return cache.values();
+}
+
+/** True for materials from the shared cache (never dispose those). */
+export function isSharedMaterial(m: THREE.Material): boolean {
+  return sharedMats.has(m) || m === HIT_MATERIAL;
 }
 
 export const HIT_MATERIAL = new THREE.MeshBasicMaterial({ visible: false });

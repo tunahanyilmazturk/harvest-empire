@@ -36,6 +36,16 @@ export const LEGACY_PERKS: LegacyPerkDef[] = [
     description: 'Çevrimdışı kazanç süre sınırı her seviyede +2 saat.',
     costs: [6, 15, 40], effect: { type: 'offlineCap', secondsPerLevel: 7200 },
   },
+  {
+    id: 'lg_speed', name: 'Usta Eller', icon: 'hammer',
+    description: 'Tüm üretim binaları her seviyede %10 daha hızlı çalışır.',
+    costs: [25, 60, 150, 400, 1_000, 2_500], effect: { type: 'productionSpeed', perLevel: 0.1 },
+  },
+  {
+    id: 'lg_export', name: 'Dünya Markası', icon: 'ship',
+    description: 'İhracat fiyatları her seviyede +%15.',
+    costs: [20, 50, 120, 300, 750], effect: { type: 'exportPrice', perLevel: 0.15 },
+  },
 ];
 
 export const LEGACY_MAP: Record<string, LegacyPerkDef> = Object.fromEntries(LEGACY_PERKS.map((p) => [p.id, p]));

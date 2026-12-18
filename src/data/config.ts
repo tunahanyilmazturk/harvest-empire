@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 7,
+  saveVersion: 8,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -15,11 +15,15 @@ export const CONFIG = {
   xp: { base: 30, exponent: 1.55, levelUpGems: 3 },
 
   prestige: {
-    /** Run earnings needed before investing becomes possible. */
-    minRunEarnings: 1_000_000,
+    /**
+     * Run earnings needed before investing becomes possible (≈ the first sheaf).
+     * v0.7 rebalance: an 8-hour first run (~600 Tn) now gives ~200 sheaves (×5 profit)
+     * instead of ~39 000 (×780), which had turned every later run into a few minutes.
+     */
+    minRunEarnings: 20_000_000_000,
     /** tokens = floor(coeff * sqrt(runEarnings / divisor)) */
-    coeff: 50,
-    divisor: 1e9,
+    coeff: 8,
+    divisor: 1e12,
     profitPerToken: 0.02,
   },
 
