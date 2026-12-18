@@ -2,6 +2,27 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.10.0] – 2026-12-18
+### Eklendi
+- **Görüntü sonrası işleme** (Orta ve Yüksek kalite):
+  - Hafif S eğrili kontrast ile renk düzenleme: gölgeler hafif serin, parlak alanlar hafif sıcak.
+  - Diorama hissi veren yumuşak kenar karartması.
+  - Gece pencereler, sokak lambaları ve fenerler ışık saçıyor (bloom). Gündüz bu efekt kapalı ve maliyetsiz.
+- **Ortam gölgesi** (yalnızca Yüksek kalite): duvarın zemine, çatının duvara değdiği köşeler koyulaşıyor.
+  - Yarım çözünürlükte hesaplanıyor.
+  - Cihaz ilk dakikalarda birkaç saniye boyunca 40 kare/sn'nin altına düşerse bu oturum için kendiliğinden kapanıyor.
+- **Temas gölgeleri** (her kalitede): binaların, silo ve tankların, araçların, ağaçların ve çalıların altında yumuşak kenarlı koyu leke var. Düşük kalitede güneş gölgesi olmadığı için modeller artık yere yapışmış gibi değil, yere oturmuş görünüyor.
+- **Çimen dokusu:** zemine kısa ot ve benek desenli, tekrarlanan bir doku eklendi. Çayırın büyük ölçekte de renk çeşitliliği var, yer yer sararmış alanlar görülüyor.
+- **Gece ışık halkaları:** sokak lambalarının altında yola düşen sıcak ışık halkaları geceyle birlikte yanıyor.
+
+### Değişti
+- Gece daha okunur: ortam ışığı biraz arttı, çimen lacivert yerine koyu yeşil görünüyor. Pencereler ve lamba başları daha parlak.
+- Çimen paleti daha doğal (daha az neon).
+- Asfalt ve parke yolların gri kenar pusu yerine zeminle kaynaşan zeytin yeşili, aşınmış bir kenar var.
+- Görev kartı ve bildirim metinleri satırlara dengeli bölünüyor; tek kelimelik son satır kalmıyor.
+- Ayarlar'daki grafik kalitesi açıklaması, hangi seviyenin hangi efektleri açtığını söylüyor.
+- Tarayıcı duman testi, yazılımsal GPU'da yeterince hızlı çalışması için Orta kalitede koşuyor (`E2E_QUALITY` ile değiştirilebilir).
+
 ## [0.9.0] – 2026-12-18
 ### Düzeltildi
 - **Binaların içinden geçen yollar:** yol ağı baştan çizildi. Silo, şeker fabrikası, depo, kamyon garajı ve çiftlik evinin içinden geçen yollar artık binaların yanından dolaşıyor. Her binanın gerçek taban alanı ölçülerek doğrulandı.

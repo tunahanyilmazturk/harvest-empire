@@ -290,7 +290,7 @@ export class Modals {
             <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
             <div class="set-row"><span>${icon('sun')}Gün-gece ve hava durumu</span><button class="switch ${s.dayNight ? 'on' : ''}" data-act="dayNight" aria-pressed="${s.dayNight}"><i></i></button></div>
             <p class="hint">Yalnızca görseldir; üretimi etkilemez.</p>
-            <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>
+            <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Orta: renk düzenleme ve gece ışık parlaması. Yüksek: ayrıca ortam gölgesi. Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>
             <h3 class="sub">Kayıt</h3>
             <p class="hint">Oyun her ${CONFIG.autosaveSeconds} saniyede ve kapatılırken otomatik kaydedilir.</p>
             <div class="btn-row"><button class="btn btn-green sm" data-act="save">Şimdi kaydet</button><button class="btn btn-blue sm" data-act="export">Dışa aktar</button></div>

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.9 (bu sürüm) ✅
+## v0.10 (bu sürüm) ✅
+Görsel kalite: renk düzenleme ve kenar karartması, gece ışık parlaması, ortam gölgesi (Yüksek), temas gölgeleri, çimen dokusu, lamba ışık halkaları, daha okunur gece.
+
+## v0.9 ✅
 Yol ağı yenilendi: binalardan geçen yollar düzeltildi, aşamaya göre toprak/parke/asfalt yollar, temiz kavşaklar, yol kenarı lambaları ve elektrik telleri, yol-bina testleri.
 
 ## v0.8 ✅

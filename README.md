@@ -44,7 +44,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 7. Aşama 4'te **Liman**ı kur: Depo'da ürünleri *İhraç* olarak işaretle, kargo gemisi onları ülke talebine göre çok daha yüksek fiyata yurt dışına satar. Liman panelindeki ihracat panosu hangi ülkenin ne istediğini ve fiyatın yükselip düştüğünü gösterir. Panodaki **ihracat sözleşmelerini** kabul et: istenen miktarı süre dolmadan gemiye yükle, ekstra altın ve elmas kazan; art arda başarı ödülü büyütür.
 8. Aşama 5'te kuzeydeki **Kahvaltı Vadisi** açılır: arılık (bal), zeytinlik → zeytinyağı fabrikası, ve hepsini fırının ekmeği ve mandıranın peyniriyle birleştirip dünyaya kahvaltı sepeti gönderen **Kahvaltı Konağı**.
 9. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
-10. Vadide gün batar, gece pencereler yanar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
+10. Vadide gün batar, gece pencereler ve sokak lambaları ışık saçar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
 
 Kontroller: sürükle = gez, tekerlek/iki parmak = imlecin olduğu yere yakınlaştır, çift dokunuş = o noktaya yakınlaş, sağ tık sürükle/iki parmak çevirme = döndür. Sağ kenardaki düğmeler: yakınlaştır/uzaklaştır, 45° döndür, tüm çiftliği göster. Bina panelinde ‹ › ile binalar arasında gez; Geliştir'i basılı tutarak art arda geliştir; telefonda paneli aşağı sürükleyerek kapat. Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat.
 

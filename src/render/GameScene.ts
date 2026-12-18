@@ -7,6 +7,8 @@ import { shipCapacity, shipTripTime, truckTripTime } from '../game/economy';
 import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
+import { PostFX } from './PostFX';
+import { contactShadows, isContactGeometry, isContactMaterial } from './contact';
 import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
@@ -38,6 +40,7 @@ export class GameScene {
   private world: World;
   readonly atmosphere: Atmosphere;
   private effects: Effects;
+  readonly post: PostFX;
   private views = new Map<string, BuildingView>();
   private sun: THREE.DirectionalLight;
   private truck?: THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } };
@@ -101,6 +104,8 @@ export class GameScene {
     for (let z = pz + 8; z <= 118; z += 8) shipPts.push(new THREE.Vector3(riverX(z), 0, z));
     this.shipCurve = new THREE.CatmullRomCurve3(shipPts, false, 'centripetal');
 
+    this.post = new PostFX(this.renderer, this.scene, this.camera, quality);
+
     this.controller = new CameraController(this.camera, canvas, { minX: -45, maxX: 62, minZ: -45, maxZ: 48 });
     for (const def of BUILDINGS) this.createView(def);
     this.bindEvents();
@@ -120,6 +125,7 @@ export class GameScene {
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 7, 12), HIT_MATERIAL);
     hit.position.y = 3.5;
     hit.userData.buildingId = def.id;
+    this.post?.registerPicker(hit);
     root.add(hit);
     this.scene.add(root);
     this.views.set(def.id, { def, root, key: '', hit, bounce: 0 });
@@ -140,6 +146,8 @@ export class GameScene {
     if (v.site) { v.root.remove(v.site); v.site = undefined; }
     if (b.built) {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
+      const blobs = contactShadows(v.model.group);
+      if (blobs) v.model.group.add(blobs);
       v.root.add(v.model.group);
     } else {
       v.site = constructionSite(v.def.radius, status === 'locked');
@@ -244,6 +252,7 @@ export class GameScene {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
+    this.post.setSize(w, h);
     this.camera.aspect = w / h;
     // keep the farm framed on tall phone screens
     this.camera.fov = w / h < 0.8 ? 46 : 34;
@@ -373,7 +382,9 @@ export class GameScene {
     this.updateShip();
     this.world.update(this.time, dt, this.camera.position, this.controller.target);
     this.effects.update(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.post.watch();
+    this.post.setMood(this.atmosphere.night, this.atmosphere.rain);
+    this.post.render();
   }
 
   buildingIds(): string[] { return [...this.views.keys()]; }
@@ -388,8 +399,8 @@ function disposeModel(root: THREE.Object3D): void {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
-    if (m.geometry && !isSharedGeometry(m.geometry)) geos.add(m.geometry);
-    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !isSharedMaterial(mt)) mats.add(mt);
+    if (m.geometry && !isSharedGeometry(m.geometry) && !isContactGeometry(m.geometry)) geos.add(m.geometry);
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !isSharedMaterial(mt) && !isContactMaterial(mt)) mats.add(mt);
   });
   geos.forEach((g) => g.dispose());
   mats.forEach((m) => m.dispose());

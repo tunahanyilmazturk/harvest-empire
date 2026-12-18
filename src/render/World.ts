@@ -5,6 +5,7 @@ import { PAL, mat } from './materials';
 import { globalUniforms, makeSwayMaterial, makeWaterMaterial } from './shaders';
 import { ROADS, TRUCK_ROUTE, riverX, RIVER_HALF } from './roads';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
+import { treeShadows } from './contact';
 
 export { riverX, RIVER_HALF, TRUCK_ROUTE };
 type P = [number, number];
@@ -48,6 +49,72 @@ export function terrainHeight(x: number, z: number): number {
     h = THREE.MathUtils.lerp(h, -1.4, k);
   }
   return h;
+}
+
+/**
+ * Tileable grass detail: short blades and speckles on a light neutral base.
+ * It is multiplied with the terrain's vertex colours, so it adds texture
+ * without changing the meadow palette.
+ */
+function grassTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = 'rgb(236,238,232)';
+  g.fillRect(0, 0, S, S);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // soft blotches for low-frequency variation inside one tile
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * S, y = rnd() * S, r = 10 + rnd() * 26, dark = rnd() < 0.5;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, dark ? 'rgba(190,200,175,0.35)' : 'rgba(255,255,240,0.35)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    }
+  }
+  // blades
+  g.lineCap = 'round';
+  for (let i = 0; i < 1500; i++) {
+    const x = rnd() * S, y = rnd() * S, len = 2.5 + rnd() * 5, a = -Math.PI / 2 + (rnd() - 0.5) * 1.1;
+    const t = rnd();
+    g.strokeStyle = t < 0.55 ? `rgba(160,178,140,${0.25 + rnd() * 0.25})` : t < 0.9 ? `rgba(255,255,235,${0.25 + rnd() * 0.3})` : `rgba(255,240,170,${0.3 + rnd() * 0.3})`;
+    g.lineWidth = 1 + rnd() * 1.2;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      g.beginPath();
+      g.moveTo(x + ox, y + oy);
+      g.lineTo(x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len);
+      g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+let poolGeo: THREE.PlaneGeometry | null = null;
+function lightPoolGeometry() {
+  if (!poolGeo) { poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2); }
+  return poolGeo;
+}
+function lightPoolTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d')!;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** Ribbon mesh along a polyline (roads, river). */
@@ -95,6 +162,8 @@ export class World {
   private birds: THREE.Group[] = [];
   /** Own material so weather can grey the clouds without touching other white meshes. */
   private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, transparent: true, opacity: 0.92, depthWrite: false });
+  /** Warm additive light pools under street lamps; opacity follows the night. */
+  private poolMat = new THREE.MeshBasicMaterial({ color: 0xffc86a, map: lightPoolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   private cloudDay = new THREE.Color(0xffffff);
   private cloudStorm = new THREE.Color(0x8d97a3);
 
@@ -115,7 +184,7 @@ export class World {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const colors: number[] = [];
-    const cGrass = new THREE.Color(0x74bd4a), cDark = new THREE.Color(0x4f9a35), cLight = new THREE.Color(0xa6d867), cSand = new THREE.Color(0xe2cf8f), cHill = new THREE.Color(0x5b9c45);
+    const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cHill = new THREE.Color(0x5b9c45);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i) + 6, z = pos.getZ(i) + 4;
@@ -125,6 +194,8 @@ export class World {
       const n = vnoise(x * 0.08, z * 0.08);
       const n2 = vnoise(x * 0.31 + 7, z * 0.31);
       c.copy(cGrass).lerp(n > 0.5 ? cLight : cDark, Math.min(1, Math.abs(n - 0.5) * 1.8)).lerp(cDark, n2 > 0.72 ? 0.25 : 0);
+      const n3 = vnoise(x * 0.035 + 31, z * 0.035 - 17);
+      c.lerp(cDry, THREE.MathUtils.smoothstep(n3, 0.62, 0.9) * 0.45);
       c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
       const dr = Math.abs(x - riverX(z));
       if (dr < RIVER_HALF + 2.2) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF, RIVER_HALF + 2.2));
@@ -132,7 +203,9 @@ export class World {
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const map = grassTexture();
+    map.repeat.set(size / 5, size / 5);
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map }));
     m.receiveShadow = true;
     m.name = 'ground';
     this.group.add(m);
@@ -244,6 +317,7 @@ export class World {
     const q = this.quality;
     const target = q >= 2 ? 340 : q === 1 ? 210 : 110;
     const round: THREE.Matrix4[] = [], pine: THREE.Matrix4[] = [], trunks: THREE.Matrix4[] = [];
+    const blobs: [number, number, number, number][] = [];
     const tmp = new THREE.Vector3();
     let tries = 0;
     while (round.length + pine.length < target && tries++ < 8000) {
@@ -258,6 +332,7 @@ export class World {
       const m = new THREE.Matrix4().compose(tmp.set(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), new THREE.Vector3(s, s * (0.9 + Math.random() * 0.3), s));
       (isPine ? pine : round).push(m);
       trunks.push(m);
+      blobs.push([x, y, z, s * (isPine ? 0.9 : 1.25)]);
     }
     const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1.6, 6); trunkGeo.translate(0, 0.8, 0);
     const roundGeo = new THREE.IcosahedronGeometry(1.5, 1); roundGeo.translate(0, 2.6, 0);
@@ -286,7 +361,7 @@ export class World {
       const r = Math.random();
       const s = 0.4 + Math.random() * 0.6;
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)), new THREE.Vector3(s, s * 0.8, s));
-      if (r < 0.3) bushes.push(m); else if (r < 0.42) rocks.push(m); else flowers[i % 3].push(m);
+      if (r < 0.3) { bushes.push(m); blobs.push([x, y, z, s * 0.55]); } else if (r < 0.42) rocks.push(m); else flowers[i % 3].push(m);
     }
     const bushGeo = new THREE.IcosahedronGeometry(0.8, 0); bushGeo.translate(0, 0.45, 0);
     const rockGeo = new THREE.DodecahedronGeometry(0.6, 0); rockGeo.translate(0, 0.2, 0);
@@ -294,6 +369,8 @@ export class World {
     add(bushGeo, makeSwayMaterial(PAL.leafDark, 0.03), bushes);
     add(rockGeo, mat(PAL.stone), rocks);
     [0xffffff, PAL.yellow, PAL.pink].forEach((c, k) => add(flowerGeo, mat(c), flowers[k], false));
+    const ts = treeShadows(blobs);
+    if (ts) this.group.add(ts);
   }
 
   private buildClouds() {
@@ -333,6 +410,7 @@ export class World {
     // Stage 2: lamp posts along the farm spine and the south street, flower beds by the spine
     const s2 = new THREE.Group();
     const lampHead = mat(PAL.yellow, { emissive: 0x806010 });
+    const pools: [number, number, number][] = [];
     for (const road of [ROADS[0], ROADS[2]]) {
       for (const p of this.roadside(road.pts, 10, road.w / 2 + 0.9)) {
         const lamp = group(cyl(0.08, 0.1, 3, PAL.black, 0, 0, 0, 6), box(0.55, 0.12, 0.12, PAL.black, 0.22, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8));
@@ -340,7 +418,18 @@ export class World {
         lamp.position.set(p.x, terrainHeight(p.x, p.z), p.z);
         lamp.rotation.y = Math.atan2(-p.nz, p.nx); // local +x (the arm) points at the road
         s2.add(lamp);
+        // pool of light on the road under the lamp head, shown at night
+        const head = new THREE.Vector3(0.45, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), lamp.rotation.y);
+        pools.push([p.x + head.x, terrainHeight(p.x + head.x, p.z + head.z), p.z + head.z]);
       }
+    }
+    if (pools.length) {
+      const im = new THREE.InstancedMesh(lightPoolGeometry(), this.poolMat, pools.length);
+      const m4 = new THREE.Matrix4();
+      pools.forEach(([x, y, z], i) => im.setMatrixAt(i, m4.makeScale(4.2, 1, 4.2).setPosition(x, y + 0.12, z)));
+      im.renderOrder = -400;
+      im.raycast = () => {};
+      s2.add(im);
     }
     for (const p of this.roadside(ROADS[0].pts, 13, ROADS[0].w / 2 + 1.6, 5, -1).slice(0, 4)) {
       const bed = new THREE.Group();
@@ -415,6 +504,8 @@ export class World {
 
   /** 0 = clear, 1 = full rain. Clouds turn grey and drift faster. */
   setWeather(rain: number, night: number) {
+    this.poolMat.opacity = Math.max(night, rain * 0.3) * 0.55;
+    this.poolMat.visible = this.poolMat.opacity > 0.01;
     this.cloudMat.color.copy(this.cloudDay).lerp(this.cloudStorm, rain).multiplyScalar(1 - night * 0.45);
     for (const c of this.clouds) { c.userData.rainBoost = 1 + rain * 1.5; (c.userData.mat as THREE.MeshLambertMaterial).color.copy(this.cloudMat.color); }
   }

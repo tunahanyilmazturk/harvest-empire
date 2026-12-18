@@ -197,8 +197,8 @@ function discGeometry(cx: number, cz: number, r: number, yAt: (x: number, z: num
 interface Palette { shoulder: string; kerb?: string; kerbJoint?: string; surface: string; dark: string; light: string }
 const PALETTES: Record<Style, Palette> = {
   dirt: { shoulder: '#a8915a', surface: '#c9a66d', dark: '#ad8a55', light: '#dcc08b' },
-  stone: { shoulder: '#9c9473', kerb: '#d3cab3', kerbJoint: '#9f957d', surface: '#d8c393', dark: '#b39b6c', light: '#ead8ad' },
-  asphalt: { shoulder: '#8d8a80', kerb: '#dcd7ca', kerbJoint: '#a9a497', surface: '#565a61', dark: '#46494f', light: '#6d7178' },
+  stone: { shoulder: '#8f915e', kerb: '#d3cab3', kerbJoint: '#9f957d', surface: '#d8c393', dark: '#b39b6c', light: '#ead8ad' },
+  asphalt: { shoulder: '#7f8757', kerb: '#dcd7ca', kerbJoint: '#a9a497', surface: '#565a61', dark: '#46494f', light: '#6d7178' },
 };
 
 /** Deterministic noise so every device draws the same road. */

@@ -3,7 +3,7 @@
 ## Vizyon
 Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın **görünür ve hissedilir** olduğu bir çiftlik/işletme oyunu. Oyuncu manuel emekle başlar, otomasyonla büyür, doğru yatırım kararlarıyla (darboğazları çözerek) ilerler.
 
-**Kimlik:** "Tohum paketi" estetiği – kalın mürekkep konturlu, damgalı başlıklı paneller; canlı, stilize low-poly 3D dünya. Ekranın büyük kısmı her zaman etkileşimli 3D çiftliktir.
+**Kimlik:** "Tohum paketi" estetiği – kalın mürekkep konturlu, damgalı başlıklı paneller; canlı, stilize low-poly 3D dünya. Ekranın büyük kısmı her zaman etkileşimli 3D çiftliktir. Dünya bir masa dioraması gibi görünür: yumuşak temas gölgeleri modelleri yere oturtur, çimenin dokusu ve renk çeşitliliği vardır, kenarlar hafifçe kararır. Gece sıcak pencere ve lamba ışıkları serin mavi tonla karşıtlık oluşturur.
 
 ## Temel döngü
 Üret → Hasat et → İşle → Depola → Taşı → Sat → Kazan → Geliştir → Otomatikleştir → Genişlet

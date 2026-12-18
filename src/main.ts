@@ -66,6 +66,7 @@ async function boot() {
   audio.musicOn = state.settings.music;
 
   const saveNow = async () => saves.save(game.state);
+  (window as any).__saveNow = saveNow;
   const ui = new UI(document.getElementById('ui')!, game, scene, audio, {
     saveNow,
     exportSave: () => saves.exportString(game.state),

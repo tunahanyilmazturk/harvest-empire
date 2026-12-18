@@ -13,6 +13,14 @@ require('fs').mkdirSync(out, { recursive: true });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(process.env.GAME_URL || 'http://localhost:4173/');
   await page.waitForTimeout(3500);
+  // The software GPU in CI renders the High preset (ambient occlusion) at ~2 fps, too slow for
+  // timed clicks. Run on Medium, which still exercises the post-processing chain.
+  const quality = process.env.E2E_QUALITY || 'medium';
+  if (await page.evaluate((q) => window.__game.state.settings.quality !== q, quality)) {
+    await page.evaluate(async (q) => { window.__game.state.settings.quality = q; await window.__saveNow(); }, quality);
+    await page.reload();
+    await page.waitForTimeout(3500);
+  }
   const st = () => page.evaluate(() => { const s = window.__game.state; return { gold: +s.gold.toFixed(1), wheat: s.inventory.wheat, q: s.quests.mainIndex, taps: s.stats.taps || 0, trips: s.stats.trips || 0, lvl: s.buildings.wheat_field.level, worker: s.buildings.wheat_field.worker, mill: s.buildings.mill.built }; });
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 1) harvest 3 times via the in-world bubble

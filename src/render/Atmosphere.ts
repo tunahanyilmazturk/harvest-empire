@@ -21,7 +21,7 @@ interface Key {
 
 const DAY: Omit<Key, 'p'> = { top: 0x5fb4e8, horizon: 0xd9f0f5, fog: 0xcfe9f2, sun: 0xfff0d8, sunI: 2.3, sunDir: [48, 58, -20], hemiSky: 0xd4ecff, hemiGround: 0x7d9a4c, hemiI: 1.0, night: 0 };
 const SUNSET: Omit<Key, 'p'> = { top: 0x4d78c0, horizon: 0xffbf86, fog: 0xf0c6a2, sun: 0xffa45c, sunI: 1.7, sunDir: [70, 24, -8], hemiSky: 0xffd8b8, hemiGround: 0x7a7448, hemiI: 0.85, night: 0.35 };
-const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xa9c0ff, sunI: 0.75, sunDir: [-36, 62, -30], hemiSky: 0x7f95d6, hemiGround: 0x2d3d3a, hemiI: 0.62, night: 1 };
+const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xa9c0ff, sunI: 0.75, sunDir: [-36, 62, -30], hemiSky: 0x8a9fe0, hemiGround: 0x34463c, hemiI: 0.72, night: 1 };
 const DAWN: Omit<Key, 'p'> = { top: 0x6b90d2, horizon: 0xffd0ad, fog: 0xeed3c2, sun: 0xffc595, sunI: 1.6, sunDir: [-62, 26, -10], hemiSky: 0xffe0cf, hemiGround: 0x7b8a5a, hemiI: 0.82, night: 0.35 };
 
 /** Most of the cycle is daytime; the night is short and stays readable. */
@@ -33,7 +33,7 @@ const KEYS: Key[] = [
 const RAIN_TINT = { top: new THREE.Color(0x7d8c9c), horizon: new THREE.Color(0xb4bec8), fog: new THREE.Color(0xaab4be) };
 const WINDOW_GLOW = new THREE.Color(0xffb04a);
 const LAMP_DAY = new THREE.Color(0x806010);
-const LAMP_NIGHT = new THREE.Color(0xffd36a);
+const LAMP_NIGHT = new THREE.Color(0xffe08a).multiplyScalar(1.6);
 
 const ca = new THREE.Color(), cb = new THREE.Color();
 function mix(a: number, b: number, t: number, out: THREE.Color) {
@@ -177,7 +177,7 @@ export class Atmosphere {
       const hex = lm.color.getHex();
       if (hex === PAL.glass) {
         // opaque panes are windows; translucent glass (greenhouses) glows softly
-        lm.emissive.copy(WINDOW_GLOW).multiplyScalar(g * (lm.transparent ? 0.35 : 0.85));
+        lm.emissive.copy(WINDOW_GLOW).multiplyScalar(g * (lm.transparent ? 0.4 : 1.0));
       } else {
         // lamp bulbs are the yellow materials created with a built-in glow
         if (lm.userData.lamp === undefined) lm.userData.lamp = hex === PAL.yellow && lm.emissive.getHex() !== 0;

@@ -5,6 +5,8 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Varlık | Kaynak | Lisans |
 | --- | --- | --- |
 | Tüm 3D modeller (binalar, liman, kargo gemisi, şeker, yün ve kahvaltı zincirleri, koyunlar, arılar, Osmanlı konağı, karakterler, hayvanlar, araçlar, ağaçlar, arazi) | `src/render/models/*`, `src/render/World.ts` içinde kodla prosedürel üretildi | Proje kodu (proje sahibine ait) |
+| Çimen detay dokusu, lamba ışık halkası | `src/render/World.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
+| Görüntü sonrası işleme (renk düzenleme shader'ı, temas gölgesi shader'ı) | `src/render/PostFX.ts`, `src/render/contact.ts` – projeye özgü; bloom/AO/çıktı geçişleri Three.js örneklerinden (MIT) | Proje kodu / MIT |
 | Yol dokuları (toprak, parke taşı, asfalt) | `src/render/roadMesh.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
 | Shader'lar (başak, su, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
 | UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
