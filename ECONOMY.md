@@ -83,13 +83,25 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 | 2 Modern İşletme | 60B | ×1,25 |
 | 3 Üretim Tesisleri | 40Mn | ×1,5 |
 | 4 Endüstriyel Kompleks | 300Mr | ×2 |
-| 5 Tarım İmparatorluğu | 1 katrilyon | ×3 (prestij gerektirir) |
+| 5 Tarım İmparatorluğu | 1,5 katrilyon (v0.15'e kadar 1 katrilyon) | ×3 (prestij gerektirir) |
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
 - Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 607 Tn, Aşama 4 ≈ 3,0 sa (v0.5: 595 Tn, v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ≈ 210 Tn sözleşmelerle · v0.5: şeker zinciriyle). Bot sabit bir rastgele tohumla çalışır, sipariş ve sözleşme teklifleri her koşuda aynıdır. Tohum değişince sonuç ≈ 440–750 Tn arasında oynar.
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Bölge dengesi (v0.15)
+| Bölge | Aşama | Fiyat | Kâr | Elmas |
+| --- | --- | --- | --- | --- |
+| Nehir Ötesi Ovası | 2 | 750B | ×1,05 | 5 |
+| Çam Ormanı | 3 | 500Mn | ×1,08 | 10 |
+| Göl Kıyısı | 4 | 3Tn | ×1,10 | 15 |
+| Yayla | 5 | 10Kn | ×1,12 | 25 |
+- Bonuslar çarpılır (dördü birden ≈ ×1,38) ve `globalProfitMult` içinde `regionProfitMult` olarak uygulanır. Değerler `src/data/regions.ts`.
+- Fiyatlar, aşamaya girildiğinde oyuncunun birkaç–on dakikalık geliri olacak şekilde seçildi; bonus bu bedeli tur içinde rahatça geri öder.
+- Bonuslar ilk turda Aşama 5'e prestijsiz ulaşmayı mümkün kılıyordu (bot 7,75 sa). Bunu korumak için Aşama 5 eşiği 1,5 katrilyona çıkarıldı.
+- Tempo botu bir bölgeyi fiyatı altınının %20'si veya altındaysa alır: Aşama 2 29,0 dk · Aşama 3 56,8 dk · Aşama 4 2,59 sa (önce 2,75) · ilk turda Aşama 5 yok · ikinci turda Aşama 5 1,73 sa (önce 2,04).
 
 ## Nakliye dengesi (v0.14)
 - **Filo:** kamyon kapasitesi = Nakliye kapasitesi × sınıf çarpanı; sefer = Nakliye sefer süresi ÷ sınıf hızı × rota (teslimatta ×1,2). Fiyat = pazar fiyatı × rota çarpanı × (soğuk ürün ve soğutmalı tır ise ×1,3). Değerler `src/data/logistics.ts` ve `CONFIG.logistics` içinde.

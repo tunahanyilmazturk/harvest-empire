@@ -88,11 +88,11 @@ export const WATER_OBSTACLES = 24;
  * bank, sun glints and foam collars with downstream wakes around piers and
  * rocks (`uObs`: x, z, radius in world units). Flows towards +z.
  */
-export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] } } } {
+export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] }; uLake: { value: THREE.Vector4 } } } {
   const obs = Array.from({ length: WATER_OBSTACLES }, () => new THREE.Vector3(0, -9999, 0));
   return new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWidth: { value: width }, uObs: { value: obs } },
+    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWidth: { value: width }, uObs: { value: obs }, uLake: { value: new THREE.Vector4(0, 1e5, 1, 1) } },
     vertexShader: `
       varying vec2 vUv; varying vec3 vW;
       uniform float uTime;
@@ -105,7 +105,7 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
       }`,
     fragmentShader: `
       varying vec2 vUv; varying vec3 vW;
-      uniform float uTime; uniform vec3 uLight; uniform float uWidth;
+      uniform float uTime; uniform vec3 uLight; uniform float uWidth; uniform vec4 uLake;
       uniform vec3 uObs[${WATER_OBSTACLES}];
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -114,6 +114,8 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
       }
       void main() {
+        // the lake (v0.15) draws its own water where the river runs into it
+        if (length((vW.xz - uLake.xy) / uLake.zw) < 1.0) discard;
         float across = (vUv.x - 0.5) * uWidth;          // metres from the centre line
         float edge = uWidth * 0.5 - abs(across);        // metres from the ribbon edge
         float along = vUv.y * uWidth;                   // metres downstream
@@ -170,7 +172,7 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
         gl_FragColor = vec4(col * uLight, alpha);
         #include <colorspace_fragment>
       }`,
-  }) as THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] } } };
+  }) as THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] }; uLake: { value: THREE.Vector4 } } };
 }
 
 /** Vertical gradient sky dome. */

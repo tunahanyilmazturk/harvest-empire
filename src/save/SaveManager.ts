@@ -1,4 +1,4 @@
-import { BUILDINGS, CONFIG, PRODUCTS, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, CONFIG, HOME_REGION, PRODUCTS, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
 import { createBuildingState, createNewState, createVehicle, type GameState } from '../game/state';
@@ -126,6 +126,7 @@ export function normalize(data: any): GameState {
     if (!ROUTES[v.route as RouteId]) v.route = 'market';
   });
   if (!Array.isArray(data.deliveries.list)) data.deliveries.list = [];
+  data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const p of PRODUCTS) {
     if (typeof data.inventory[p.id] !== 'number' || !isFinite(data.inventory[p.id])) data.inventory[p.id] = 0;

@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -21,12 +21,12 @@ export class UI {
   readonly toasts: Toasts;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id) });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); } });
 
     scene.controller.onTap = (x, y) => {
       if (this.modals.isOpen) return;
@@ -36,6 +36,7 @@ export class UI {
     };
     this.overlay.onSelect = (id) => this.select(id);
     this.overlay.onCrate = () => { game.claimCrate(); };
+    this.overlay.onRegion = (id) => { this.sfx('click'); this.modals.open('regions', id); };
     this.overlay.onAction = (id, kind) => {
       if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect', id); }
       if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
@@ -50,6 +51,12 @@ export class UI {
     this.panel.onOpenLogistics = () => this.modals.open('logistics');
     this.panel.onNavigate = (dir) => this.navigate(dir);
     this.hud.onAction = (act, arg) => this.hudAction(act, arg);
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key.toLowerCase() === 'm') { if (this.modals.openName === 'regions') this.modals.close(); else if (!this.modals.isOpen) this.hudAction('regions'); }
+    });
 
     const bus = game.bus;
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
@@ -78,6 +85,12 @@ export class UI {
     bus.on('contractAccepted', ({ product }) => this.toasts.show(`Sözleşme kabul edildi · ${PRODUCT_MAP[product].name} artık "İhraç" modunda`, 'info', 'contract'));
     bus.on('contractDone', ({ country, gold, gems, streak }) => { this.sfx('reward'); this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi tamamlandı · +${fmt(gold)} altın, +${gems} elmas${streak > 1 ? ` · seri ${streak}` : ''}`, 'good', 'contract'); });
     bus.on('contractFailed', ({ country, reason }) => this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} sözleşmesi ${reason === 'expired' ? 'süresi dolduğu için iptal oldu' : 'bırakıldı'} · seri sıfırlandı`, 'warn', 'contract'));
+    bus.on('regionBought', ({ id }) => {
+      const r = REGION_MAP[id];
+      this.panel.close();
+      this.sfx('fanfare');
+      this.toasts.show(`${r.name} artık senin! Kâr +%${Math.round((r.profitMult - 1) * 100)}, +${r.gems} elmas`, 'good', 'map');
+    });
     bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
     bus.on('stageUp', ({ stage }) => { this.sfx('fanfare'); setTimeout(() => this.modals.showStage(stage), 600); });
     bus.on('built', ({ building }) => this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer'));

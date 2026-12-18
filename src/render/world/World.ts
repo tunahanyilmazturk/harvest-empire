@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { BUILDINGS } from '../../data';
+import { BUILDINGS, HOME_REGION, REGION_MAP, WORLD } from '../../data';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
 import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
-import { distToPolyline, grassTexture, hash, terrainHeight, vnoise } from './terrain';
+import { distToPolyline, grassTexture, hash, lakeEdge, landWeights, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
+import { RegionLayer } from './regions';
 
 export { riverX, RIVER_HALF, TRUCK_ROUTE, terrainHeight, distToPolyline };
 type P = [number, number];
@@ -45,6 +46,8 @@ export class World {
   readonly group = new THREE.Group();
   private roads!: RoadNetwork;
   river!: River;
+  /** Regions beyond the valley with their fog veils, and the mountains (v0.15). */
+  regions!: RegionLayer;
   private stageGroups: THREE.Group[] = [];
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
@@ -63,44 +66,85 @@ export class World {
     this.buildWater();
     this.buildTown();
     this.buildVegetation();
+    this.regions = new RegionLayer(quality, (x, z) => this.roads.clearance(x, z));
+    this.group.add(this.regions.group);
     this.buildClouds();
     this.buildBirds();
     this.buildStageDecor();
   }
 
+  /**
+   * Terrain as a grid of tiles (v0.15), so tiles off screen or outside the
+   * shadow camera are culled. Heights come from one shared grid with a
+   * one-cell border; normals are taken from it too, so tiles meet without
+   * lighting seams.
+   */
   private buildTerrain() {
-    const size = 240, seg = this.quality >= 2 ? 160 : this.quality === 1 ? 110 : 70;
-    const geo = new THREE.PlaneGeometry(size, size, seg, seg);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    const colors: number[] = [];
+    const size = WORLD.size;
+    const tiles = 4;
+    const perTile = this.quality >= 2 ? 64 : this.quality === 1 ? 46 : 28;
+    const n = tiles * perTile, cell = size / n;
+    const x0 = WORLD.centerX - size / 2, z0 = WORLD.centerZ - size / 2;
+    const W = n + 3; // grid points with a border of one on each side
+    const H = new Float32Array(W * W);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = terrainHeight(x0 + (i - 1) * cell, z0 + (j - 1) * cell);
     const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cWet = new THREE.Color(0xb39a68), cHill = new THREE.Color(0x5b9c45);
+    const cGold = new THREE.Color(0xd2c46a), cForest = new THREE.Color(0x3f7d34), cNeedle = new THREE.Color(0x6b6a3a), cMoor = new THREE.Color(0x8fae63), cRock = new THREE.Color(0x8d8a80), cSnow = new THREE.Color(0xf2f4f6);
     const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + 6, z = pos.getZ(i) + 4;
-      pos.setX(i, x); pos.setZ(i, z);
-      const h = terrainHeight(x, z);
-      pos.setY(i, h);
-      const n = vnoise(x * 0.08, z * 0.08);
-      const n2 = vnoise(x * 0.31 + 7, z * 0.31);
-      c.copy(cGrass).lerp(n > 0.5 ? cLight : cDark, Math.min(1, Math.abs(n - 0.5) * 1.8)).lerp(cDark, n2 > 0.72 ? 0.25 : 0);
-      const n3 = vnoise(x * 0.035 + 31, z * 0.035 - 17);
-      c.lerp(cDry, THREE.MathUtils.smoothstep(n3, 0.62, 0.9) * 0.45);
-      c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
-      const dr = Math.abs(x - riverX(z));
-      if (dr < RIVER_HALF + 2.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.4, RIVER_HALF + 2.6));
-      // darker wet sand just above the waterline
-      if (dr < RIVER_HALF + 1.6) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.6, RIVER_HALF + 1.6)) * 0.7);
-      colors.push(c.r, c.g, c.b);
-    }
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
     const map = grassTexture();
-    map.repeat.set(size / 5, size / 5);
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map }));
-    m.receiveShadow = true;
-    m.name = 'ground';
-    this.group.add(m);
+    map.repeat.set(1, 1);
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+    const terrain = new THREE.Group();
+    terrain.name = 'ground';
+    for (let tj = 0; tj < tiles; tj++) for (let ti = 0; ti < tiles; ti++) {
+      const pos: number[] = [], nor: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+      const row = perTile + 1;
+      for (let j = 0; j <= perTile; j++) for (let i = 0; i <= perTile; i++) {
+        const gi = ti * perTile + i + 1, gj = tj * perTile + j + 1;
+        const x = x0 + (gi - 1) * cell, z = z0 + (gj - 1) * cell;
+        const h = H[gj * W + gi];
+        pos.push(x, h, z);
+        const dx = H[gj * W + gi + 1] - H[gj * W + gi - 1], dz = H[(gj + 1) * W + gi] - H[(gj - 1) * W + gi];
+        const nl = Math.hypot(dx, 2 * cell, dz);
+        nor.push(-dx / nl, (2 * cell) / nl, -dz / nl);
+        uv.push(x / 5, -z / 5);
+        const n = vnoise(x * 0.08, z * 0.08);
+        const n2 = vnoise(x * 0.31 + 7, z * 0.31);
+        c.copy(cGrass).lerp(n > 0.5 ? cLight : cDark, Math.min(1, Math.abs(n - 0.5) * 1.8)).lerp(cDark, n2 > 0.72 ? 0.25 : 0);
+        const n3 = vnoise(x * 0.035 + 31, z * 0.035 - 17);
+        c.lerp(cDry, THREE.MathUtils.smoothstep(n3, 0.62, 0.9) * 0.45);
+        c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
+        const w = landWeights(x, z);
+        // region character: golden plains, needle-carpeted forest, moorland highs, rocky peaks
+        if (w.plains > 0.01) c.lerp(cGold, w.plains * (0.35 + vnoise(x * 0.06, z * 0.11) * 0.4));
+        if (w.forest > 0.01) c.lerp(n2 > 0.6 ? cNeedle : cForest, w.forest * 0.65);
+        if (w.highland > 0.01) c.lerp(cMoor, w.highland * 0.5);
+        const rock = w.wild * THREE.MathUtils.smoothstep(h, 8, 18) + w.highland * THREE.MathUtils.smoothstep(h, 10, 14) * 0.5;
+        if (rock > 0.01) c.lerp(cRock, Math.min(1, rock) * (0.55 + n * 0.35));
+        if (h > 26) c.lerp(cSnow, THREE.MathUtils.smoothstep(h, 26, 32) * 0.9);
+        const dr = Math.abs(x - riverX(z));
+        if (dr < RIVER_HALF + 2.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.4, RIVER_HALF + 2.6));
+        // darker wet sand just above the waterline
+        if (dr < RIVER_HALF + 1.6) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.6, RIVER_HALF + 1.6)) * 0.7);
+        const le = lakeEdge(x, z);
+        if (le < 0.3) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(le, 0.05, 0.3));
+        if (le < 0.1) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(le, -0.02, 0.1)) * 0.7);
+        col.push(c.r, c.g, c.b);
+        if (i < perTile && j < perTile) { const a = j * row + i; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeBoundingSphere();
+      const m = new THREE.Mesh(geo, material);
+      m.receiveShadow = true;
+      m.name = 'ground';
+      terrain.add(m);
+    }
+    this.group.add(terrain);
   }
 
   private buildWater() {
@@ -183,6 +227,7 @@ export class World {
       // denser towards the edges, a few groves inside
       const r = Math.random() < 0.75 ? 48 + Math.random() * 55 : Math.random() * 50;
       const x = 6 + Math.cos(a) * r, z = 4 + Math.sin(a) * r;
+      if (!inHome(x, z, 1)) continue; // the other regions plant their own
       if (this.blocked(x, z, 1.5, 2.8)) continue;
       const y = terrainHeight(x, z);
       const s = 0.8 + Math.random() * 0.7;
@@ -214,6 +259,7 @@ export class World {
     const nSmall = q >= 2 ? 500 : q === 1 ? 300 : 120;
     for (let i = 0; i < nSmall; i++) {
       const x = -60 + Math.random() * 140, z = -60 + Math.random() * 130;
+      if (!inHome(x, z, 0.5)) continue;
       if (this.blocked(x, z, 0.3)) continue;
       const y = terrainHeight(x, z);
       const r = Math.random();
@@ -232,7 +278,7 @@ export class World {
   }
 
   private buildClouds() {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 16; i++) {
       const c = new THREE.Group();
       // Own material per cloud so each can fade on its own when it drifts in front of the camera.
       const cm = this.cloudMat.clone();
@@ -244,7 +290,7 @@ export class World {
         s.receiveShadow = false;
         c.add(s);
       }
-      c.position.set(-90 + Math.random() * 180, 50 + Math.random() * 8, -80 + Math.random() * 160);
+      c.position.set(-190 + Math.random() * 380, 50 + Math.random() * 8, -170 + Math.random() * 340);
       c.userData.speed = 0.6 + Math.random() * 0.8;
       this.clouds.push(c);
       this.group.add(c);
@@ -368,6 +414,7 @@ export class World {
     this.poolMat.visible = this.poolMat.opacity > 0.01;
     this.cloudMat.color.copy(this.cloudDay).lerp(this.cloudStorm, rain).multiplyScalar(1 - night * 0.45);
     for (const c of this.clouds) { c.userData.rainBoost = 1 + rain * 1.5; (c.userData.mat as THREE.MeshLambertMaterial).color.copy(this.cloudMat.color); }
+    this.regions.setTint(this.cloudMat.color);
   }
 
   setStage(stage: number) {
@@ -379,7 +426,7 @@ export class World {
   update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {
     for (const c of this.clouds) {
       c.position.x += c.userData.speed * (c.userData.rainBoost ?? 1) * dt;
-      if (c.position.x > 110) c.position.x = -110;
+      if (c.position.x > 200) c.position.x = -200;
       if (cam && look) {
         // Fade clouds that are close to the camera or sit on the line of sight, so they never block the farm.
         _seg.set(look, cam);
@@ -408,8 +455,15 @@ export class World {
       u.wingL.rotation.z = flap; u.wingR.rotation.z = -flap;
     }
     this.river.update(t, dt);
+    this.regions.update(t, dt);
     globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25;
   }
+}
+
+/** Inside the home valley, `margin` metres in from its edge. */
+function inHome(x: number, z: number, margin: number): boolean {
+  const [x0, z0, x1, z1] = REGION_MAP[HOME_REGION].rect;
+  return x > x0 + margin && x < x1 - margin && z > z0 + margin && z < z1 - margin;
 }
 
 const _seg = new THREE.Line3();

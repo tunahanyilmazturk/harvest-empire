@@ -13,6 +13,7 @@ import {
 } from './progression';
 import { OK, fail, type ActionResult } from './actions/host';
 import * as logistics from './actions/logistics';
+import * as regions from './actions/regions';
 
 export interface OfflineReport {
   seconds: number;
@@ -175,6 +176,12 @@ export class Game {
     }
     return OK;
   }
+
+  // map regions (actions/regions.ts)
+  buyRegion(id: string) { return regions.buyRegion(this, id); }
+  regionBlocker(id: string) { return regions.regionBlocker(this.state, id); }
+  regionOwned(id: string) { return regions.regionOwned(this.state, id); }
+  cameraBounds() { return regions.cameraBounds(this.state); }
 
   // logistics (actions/logistics.ts)
   dispatchTruck() { return logistics.dispatchTruck(this); }

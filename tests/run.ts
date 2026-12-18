@@ -3,12 +3,12 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CONFIG, LEGACY_PERKS, MAIN_QUESTS, STAGES } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, REGIONS, REGION_MAP, STAGES } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
   contractPayout, cycleTime, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
-  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice,
+  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -193,6 +193,78 @@ async function main() {
     assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
     assert(s.fleet.length === 1 && s.fleet[0].phase === 'out' && s.fleet[0].cargo.wheat === 5 && s.fleet[0].cls === 2 && s.fleet[0].route === 'market');
     assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
+  });
+  console.log('Map regions (v0.15)');
+  await test('regions tile the map without overlap, and every building stands in its region', () => {
+    const inRect = (r: number[], x: number, z: number) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
+    for (let i = 0; i < REGIONS.length; i++) for (let j = i + 1; j < REGIONS.length; j++) {
+      const a = REGIONS[i].rect, b = REGIONS[j].rect;
+      const overlap = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01;
+      assert(!overlap, `${REGIONS[i].id} overlaps ${REGIONS[j].id}`);
+    }
+    for (const r of REGIONS) {
+      assert(inRect(r.rect, r.sign[0], r.sign[1]) || r.id === HOME_REGION, `${r.id} sign inside its land`);
+      const [x0, z0, x1, z1] = r.view;
+      assert(x0 < x1 && z0 < z1, `${r.id} view rect`);
+    }
+    for (const b of BUILDINGS) {
+      const reg = REGION_MAP[b.region ?? HOME_REGION];
+      assert(reg, `${b.id} region exists`);
+      for (const [lx, lz] of [[b.footprint[0], b.footprint[1]], [b.footprint[2], b.footprint[3]]]) {
+        const c = Math.cos(b.rotation), sn = Math.sin(b.rotation);
+        const x = b.position[0] + lx * c + lz * sn, z = b.position[1] - lx * sn + lz * c;
+        assert(inRect(reg.rect, x, z), `${b.id} footprint corner (${x.toFixed(1)}, ${z.toFixed(1)}) inside ${reg.id}`);
+      }
+    }
+    const stages = REGIONS.filter((r) => r.id !== HOME_REGION).map((r) => r.stageRequired);
+    assert(stages.every((v, i) => i === 0 || v > stages[i - 1]), 'regions open one per stage, in order');
+  });
+  await test('buying a region: stage and gold gates, gems, profit bonus and wider camera', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    const home = g.cameraBounds();
+    s.gold = 1e7;
+    assert(!g.buyRegion('plains').ok, 'plains needs stage 2');
+    assert(!g.buyRegion('home').ok && !g.buyRegion('nowhere').ok, 'home and unknown cannot be bought');
+    s.stage = 2;
+    const gems0 = s.gems, m0 = globalProfitMult(s, g.now());
+    assert(g.buyRegion('plains').ok, 'plains bought');
+    assert(s.gold === 1e7 - REGION_MAP.plains.cost && s.gems === gems0 + REGION_MAP.plains.gems, 'paid and rewarded');
+    assert(Math.abs(globalProfitMult(s, g.now()) / m0 - 1.05) < 1e-9, 'profit +5%');
+    assert(!g.buyRegion('plains').ok, 'only once');
+    assert(g.cameraBounds().maxX > home.maxX && g.cameraBounds().minX === home.minX, 'camera reaches the plains');
+    s.stage = 5; s.gold = 1e18;
+    for (const id of ['forest', 'lake', 'highland']) assert(g.buyRegion(id).ok, id);
+    assert(Math.abs(regionProfitMult(s) - 1.05 * 1.08 * 1.1 * 1.12) < 1e-9, 'bonuses multiply');
+    assert(s.stats.regionsBought === 4, 'stat counted');
+  });
+  await test('buildings placed in a region need it bought first', () => {
+    const { g } = makeGame();
+    const def = BUILDING_MAP.mill as typeof BUILDING_MAP.mill & { region?: string };
+    const prev = def.region;
+    def.region = 'plains';
+    try {
+      assert(!isUnlockable(g.state, 'mill').ok, 'locked by region');
+      g.state.regions.push('plains');
+      assert(isUnlockable(g.state, 'mill').ok, 'unlocked once owned');
+    } finally { def.region = prev; }
+  });
+  await test('prestige resets the regions; migration v10 -> v11 adds them and keeps the story', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.regions = ['plains', 'forest'];
+    s.run.earned = 1e18; s.stage = 5;
+    assert(g.prestige().ok && s.regions.length === 0, 'regions reset');
+    const v10: any = createNewState(1);
+    delete v10.regions;
+    v10.version = 10;
+    v10.quests.mainIndex = 25; // v10 "reach stage 3"
+    const m = normalize(migrate(v10, 10));
+    assert(Array.isArray(m.regions) && m.regions.length === 0, 'regions added');
+    assert(MAIN_QUESTS[m.quests.mainIndex].id === 'q_stage3', `story position kept (${m.quests.mainIndex})`);
+    const bad: any = createNewState(1);
+    bad.regions = ['plains', 'plains', 'home', 'atlantis', 7];
+    assert(JSON.stringify(normalize(bad).regions) === '["plains"]', 'normalize cleans the list');
   });
   await test('automated chain produces bread and money', () => {
     const { g, advance } = makeGame();
@@ -990,6 +1062,8 @@ function botSpend(g: Game) {
       if (c !== undefined && c <= s.gold * 0.3) g.upgradeVehicle(v.id);
       if (s.stage >= 3 && v.id % 2 === 0 && v.route === 'market') g.setRoute(v.id, 'city');
     }
+    // buy the next region once it costs less than a fifth of the bank
+    for (const r of REGIONS) if (r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && r.cost <= s.gold * 0.2) g.buyRegion(r.id);
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

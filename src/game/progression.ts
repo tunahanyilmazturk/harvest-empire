@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
 import type { Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState } from './state';
@@ -37,6 +37,7 @@ export function goalProgress(state: GameState, goal: Goal, baseline: number): nu
     case 'hire': return goal.target ? (b?.worker ? 1 : 0) : Object.values(state.buildings).filter((x) => x.worker).length;
     case 'stage': return state.stage;
     case 'vehicles': return state.fleet.length;
+    case 'regions': return state.regions.length;
     default: return 0;
   }
 }
@@ -225,6 +226,7 @@ export function buildingProducing(productId: string): string | undefined {
 export function isUnlockable(state: GameState, id: string): { ok: boolean; reason?: string } {
   const def = BUILDING_MAP[id];
   if (state.stage < def.stageRequired) return { ok: false, reason: `Aşama ${def.stageRequired} gerekli` };
+  if (def.region && def.region !== HOME_REGION && !state.regions.includes(def.region)) return { ok: false, reason: `Önce ${REGION_MAP[def.region]?.name ?? 'bölge'} satın alınmalı` };
   for (const r of def.requires) if (!state.buildings[r].built) return { ok: false, reason: `Önce ${BUILDING_MAP[r].name} inşa edilmeli` };
   return { ok: true };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
@@ -34,6 +34,8 @@ export class Overlay {
   private trainTag = h('div', 'truck-tag train-cargo ghost');
   private shipTag = h('div', 'truck-tag ship-cargo');
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
+  /** "For sale" signs over the locked map regions. */
+  private regionTags = new Map<string, HTMLButtonElement>();
   private pointer = h('div', 'tut-pointer', '<span></span>');
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
   private canvas = h('canvas', 'label-canvas') as HTMLCanvasElement;
@@ -44,6 +46,7 @@ export class Overlay {
   onSelect?: (id: string) => void;
   onAction?: (id: string, kind: string) => void;
   onCrate?: () => void;
+  onRegion?: (id: string) => void;
 
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
     root.appendChild(this.layer);
@@ -57,6 +60,16 @@ export class Overlay {
     this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.crateTag.addEventListener('click', (e) => { e.stopPropagation(); this.onCrate?.(); });
     this.layer.appendChild(this.crateTag);
+    for (const r of REGIONS) {
+      if (r.id === HOME_REGION) continue;
+      const el = h('button', 'bubble ghost region-tag') as HTMLButtonElement;
+      el.type = 'button';
+      el.dataset.region = r.id;
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+      el.addEventListener('click', (e) => { e.stopPropagation(); this.onRegion?.(r.id); });
+      this.layer.appendChild(el);
+      this.regionTags.set(r.id, el);
+    }
     this.layer.appendChild(this.pointer);
     for (const def of BUILDINGS) {
       const el = h('button', 'bubble ghost');
@@ -214,6 +227,21 @@ export class Overlay {
       setHTML(this.crateTag, `${icon('crate')}<b>Sandık</b>${c && c.gems ? icon('gem', 'ic sm') : ''}`);
       placeAt(this.crateTag, p.x, p.y);
     } else if (this.crateTag.className !== 'bubble ghost crate-tag') this.crateTag.className = 'bubble ghost crate-tag';
+    // region "for sale" signs: name + price, or the stage lock
+    for (const [id, el] of this.regionTags) {
+      const r = REGIONS.find((x) => x.id === id)!;
+      if (s.regions.includes(id) || r.stageRequired > s.stage + 1) { if (el.className !== 'bubble ghost region-tag') el.className = 'bubble ghost region-tag'; continue; }
+      const p = this.scene.project(this.scene.regionAnchor(id));
+      const ready = s.stage >= r.stageRequired;
+      const afford = ready && s.gold >= r.cost;
+      const cls = p.visible ? `bubble ghost region-tag sign show${ready ? '' : ' locked'}${afford ? ' afford' : ''}` : 'bubble ghost region-tag';
+      if (el.className !== cls) el.className = cls;
+      if (!p.visible) continue;
+      setHTML(el, ready
+        ? `${icon('map')}<span>${r.name}</span><em>${icon('coin', 'ic sm')}${fmt(r.cost)}</em>`
+        : `${icon('lock')}<span>${r.name}</span><em>Aşama ${r.stageRequired}</em>`);
+      placeAt(el, p.x, p.y);
+    }
     // tutorial pointer for the first story quests
     const q = currentMainQuest(s);
     const showPtr = q && s.quests.mainIndex < 4 && q.focus && !this.scene.selected;
@@ -277,7 +305,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values()];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

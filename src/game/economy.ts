@@ -1,4 +1,4 @@
-import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CountryDef, LegacyEffect, Milestone, ProductCategory } from '../data';
 import type { GameState, VehicleState } from './state';
 
@@ -105,7 +105,14 @@ export function globalProfitMult(state: GameState, now: number): number {
   const stage = STAGES.find((s) => s.id === state.stage);
   const tokens = 1 + state.prestige.tokens * CONFIG.prestige.profitPerToken;
   const boost = now < state.boosts.profitUntil ? state.boosts.profitMult : 1;
-  return (stage?.profitMult ?? 1) * tokens * boost;
+  return (stage?.profitMult ?? 1) * tokens * boost * regionProfitMult(state);
+}
+
+/** Combined profit bonus of the map regions bought this run (v0.15). */
+export function regionProfitMult(state: GameState): number {
+  let m = 1;
+  for (const id of state.regions ?? []) m *= REGION_MAP[id]?.profitMult ?? 1;
+  return m;
 }
 
 // ---- Producers --------------------------------------------------------------

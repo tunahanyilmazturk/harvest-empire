@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, BUILDINGS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
@@ -6,6 +6,7 @@ import { achievementTier, buildingProducing, dailyProgress } from '../game/progr
 import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
+import { regionsHtml } from './regions';
 import { escapeHtml, h, onTapAction, setHTML } from './dom';
 import { icon } from './icons';
 
@@ -29,6 +30,7 @@ export interface ModalHost {
   game: Game;
   sfx(name: string): void;
   focusBuilding(id: string): void;
+  focusRegion(id: string): void;
   saveNow(): Promise<boolean>;
   exportSave(): string;
   importSave(text: string): boolean;
@@ -237,6 +239,17 @@ export class Modals {
         },
       },
 
+      // the "tab" of this tab-less screen is the highlighted region (from a sign tap or a map tap)
+      regions: {
+        title: 'Harita', icon: 'map', tone: 'green',
+        body: (tab) => regionsHtml(G(), tab || null),
+        act: (act, arg) => {
+          if (act === 'rpick') { this.tab = arg!; host.sfx('click'); return; }
+          if (act === 'rbuy' && this.fail(G().buyRegion(arg!))) { host.sfx('build'); this.close(); return; }
+          if (act === 'rgo') { this.close(); host.focusRegion(arg!); }
+        },
+      },
+
       inventory: {
         title: 'Depo ve satış', icon: 'crate', tone: 'brown',
         body: () => {
@@ -300,6 +313,7 @@ export class Modals {
             ${row('Kamyon seferi', fmt(st.trips ?? 0))}
             ${row('Müşteri teslimatı', fmt(st.deliveries ?? 0))}
             ${row('Tren seferi', fmt(st.trainTrips ?? 0))}
+            ${row('Bölgeler', `${s.regions.length}/${REGIONS.length - 1}`)}
             ${row('Elle toplama', fmt(st.taps ?? 0))}
             ${row('Geliştirme', fmt(st.upgrades ?? 0))}
             ${row('Teslim edilen sipariş', fmt(st.orders ?? 0))}

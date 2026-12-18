@@ -87,4 +87,16 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /**
+   * v0.15 added map regions (none owned) and four land quests: after "sell 100 smoked fish"
+   * (old index 24), "build the juicer" (30), "sell 500 canned" (38) and "open the konak" (51).
+   */
+  10: (d) => {
+    if (!Array.isArray(d.regions)) d.regions = [];
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const i = d.quests.mainIndex;
+      d.quests.mainIndex = i + (i >= 24 ? 1 : 0) + (i >= 30 ? 1 : 0) + (i >= 38 ? 1 : 0) + (i >= 51 ? 1 : 0);
+    }
+    return d;
+  },
 };

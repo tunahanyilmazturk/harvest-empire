@@ -63,8 +63,17 @@ Lojistik artık tek bir kamyon değil, oyuncunun büyüttüğü bir şirket. Ama
 - **Tren İstasyonu (Aşama 3, 25Mn):** ayrı bir satış kanalı. "Tren" modundaki ürünleri yalnızca tren alır (yedek bırakarak), şehirde pazar ×1,4 (+%0,5/seviye) fiyata satar. Kapasite 400 + 120/sv, sefer 40 sn; kilometre taşları kapasite ve hız ekler. Makinist (40Mn) otomatik kaldırır, İstasyon Şefi (1,5Mr, sv 25) ×1,5 hız.
 - **Dünya:** raylar vadinin batısından geçer; şehir yolu istasyonun önünden hemzemin geçitle rayları keser. Tren geçerken bariyerler iner, şehre giden kamyonlar bekler. Bu, sistemin oyuncuya "görünen" yüzü.
 
+## Harita ve bölgeler (v0.15)
+Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Amaç: "genişle" adımını görünür ve hissedilir kılmak, her aşamaya büyük bir altın harcama hedefi koymak ve gelecekteki zincirlere yer açmak.
+- **Bölgeler:** Nehir Ötesi Ovası (güney), Çam Ormanı (kuzey, rayların ötesi), Göl Kıyısı (batı), Yayla (doğu). Her biri bir aşamada açılır (2/3/4/5), altınla alınır ve kalıcı (tur boyu) kâr bonusu (+%5/8/10/12, çarpımsal) ile bir kerelik elmas (5/10/15/25) verir.
+- **Kilitli görünüm:** sis perdesi (iki katmanlı bulut shader'ı ve bulut kümeleri), Ana Vadi sınırında flamalı ip çit ve vadiye bakan "SATILIK" tabelası. Kamera yalnızca sahip olunan bölgelerin üstünde gezer.
+- **Satın alma anı:** perde tabeladan dışa doğru dağılır, kamera yeni araziye uçar, konfeti ve fanfar. Bu, oyunun en büyük "ödül" anlarından biri olacak şekilde tasarlandı.
+- **Erişim:** dünyadaki tabelalar (ad + fiyat ya da "Aşama N") ve harita penceresi (kuşbakışı harita + bölge kartları). Alınabilir bölge varsa harita düğmesinde rozet.
+- **Bu sürümde bölgeler manzaralıdır**, üretim binası yoktur. Yeni zincirler `BuildingDef.region` ile bir bölgeye bağlanacak ve bölge alınmadan kurulamayacak.
+- **Prestij:** miras yatırımında bölgeler sıfırlanır; her turda yeniden alınması orta ve geç oyuna altın harcama hedefi ekler.
+
 ## Binalar
-Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
+Her binanın verisi `src/data/buildings/` içindedir (zincir başına bir dosya): maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
 
 - **Seviye:** Üretimi doğrusal artırır (seviye × parti).
 - **Kilometre taşları:** 10/25/50/100... seviyelerde hız ×2, üretim ×2 ve **yeni görünüm** (4 görsel kademe). Örn. tarla 2→4→6 parsel + sulama; değirmen ahşaptan taşa, sonra endüstriyele; ambara silolar eklenir; kamyon pikaptan tıra dönüşür.
@@ -77,7 +86,7 @@ Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 2. Modern İşletme – ahır, mandıra; yollar parke taşına döner, yol kenarına sokak lambaları, çiçeklikler; çiftlik evi büyür
 3. Üretim Tesisleri – meyve zinciri; elektrik direkleri; çiftlik evi mavi çatılı iki katlı olur
 4. Endüstriyel Kompleks – sebze/konserve zinciri; rüzgâr türbinleri, güneş panelleri, asfalt yollar, cam ofis binası
-5. Tarım İmparatorluğu – kuzeydeki Kahvaltı Vadisi açılır; harita kenarında dolaşan şirket renklerinde sıcak hava balonu, altın çatılı merkez
+5. Tarım İmparatorluğu – kuzeydeki Kahvaltı Vadisi açılır, Yayla satın alınabilir; harita kenarında dolaşan şirket renklerinde sıcak hava balonu, altın çatılı merkez
 
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 

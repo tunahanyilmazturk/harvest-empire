@@ -6,5 +6,5 @@ export const STAGES: StageDef[] = [
   { id: 2, name: 'Modern İşletme', description: 'Ahır ve mandıra açılıyor, nehir kıyısında balıkçılar ağ atıyor; yollar genişliyor.', earningsRequired: 60_000, profitMult: 1.25 },
   { id: 3, name: 'Üretim Tesisleri', description: 'Meyve bahçesi ve sıkma tesisi devreye giriyor.', earningsRequired: 40_000_000, profitMult: 1.5 },
   { id: 4, name: 'Endüstriyel Kompleks', description: 'Rüzgâr türbinleri ve asfalt yollar. Kârlar artıyor.', earningsRequired: 300_000_000_000, profitMult: 2 },
-  { id: 5, name: 'Tarım İmparatorluğu', description: 'Kuzeydeki Kahvaltı Vadisi açılıyor: arılık, zeytinlik ve dünyaya kahvaltı sepeti gönderen konak.', earningsRequired: 1_000_000_000_000_000, profitMult: 3 },
+  { id: 5, name: 'Tarım İmparatorluğu', description: 'Kuzeydeki Kahvaltı Vadisi açılıyor: arılık, zeytinlik ve dünyaya kahvaltı sepeti gönderen konak.', earningsRequired: 1_500_000_000_000_000, profitMult: 3 },
 ];

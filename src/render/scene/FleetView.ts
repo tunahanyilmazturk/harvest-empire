@@ -3,7 +3,7 @@ import { vehicleTripTime } from '../../game/economy';
 import type { VehicleState } from '../../game/state';
 import { PAL } from '../materials';
 import { makeTruck } from '../models';
-import { CITY_ROUTE, CROSSING, TRUCK_BRIDGE, TRUCK_ROUTE } from '../world/roads';
+import { CITY_ROUTE, CROSSING, ROAD_TUNNEL_X, TRUCK_BRIDGE, TRUCK_ROUTE } from '../world/roads';
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
 import type { FrameInfo, SceneContext } from './context';
@@ -131,7 +131,9 @@ export class FleetView {
     // bridge deck height, otherwise follow the (levelled) ground
     const bridgeX = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bridgeX2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
     const onBridge = route === 'market' && p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
-    const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05) : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
+    const inTunnel = route === 'city' && p.x < ROAD_TUNNEL_X + 0.6;
+    const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05)
+      : inTunnel ? Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, p.z)) + 0.05 : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
     if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
     else if (t.phase === 'idle') { const q = curve.getPoint(0.02); truck.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
     const moved = Math.hypot(p.x - prevX, p.z - prevZ);

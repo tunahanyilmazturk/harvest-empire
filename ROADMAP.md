@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.14 (bu sürüm) ✅
+## v0.15 (bu sürüm) ✅
+Büyük harita: Ana Vadi çevresinde satın alınan dört bölge (Ova, Çam Ormanı, Göl Kıyısı, Yayla) ve kalıcı kâr bonusları, sis perdesi ve açılma animasyonu, harita penceresi, dağlar ve tüneller. Modüler dosya yapısı (zincir başına bina verisi, simülasyon sistemleri, eylem modülleri, sahne görünümleri, dünya ve bölge modülleri).
+Sıradaki: yeni zincirleri bölgelere yerleştirmek (ör. ormanda kereste/mobilya, gölde balık çiftliği, yaylada arıcılık ve peynir).
+
+## v0.14 ✅
 Nakliye: Nakliye Merkezi, beş kamyonluk filo (şoförler, rotalar), araç sınıfları (pikap → kamyonet → tır → soğutmalı tır, soğuk zincir fiyatı), şehir hali rotası ve şehir yolu, kasaba esnafının teslimat istekleri, Tren İstasyonu ve yük treni ("Tren" satış modu), raylar ve hemzemin geçit, lokomotif düdüğü.
 
 ## v0.13 ✅
@@ -59,7 +63,8 @@ Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik 
 - [ ] Ses: ambiyans katmanları (kuş, rüzgâr, makineler) mesafeye göre
 
 ## Orta vade
-- [ ] Bölgeler/haritalar (`data/regions.ts`): sahil, dağ, ova; bölgeye özgü ürünler
+- [x] Bölgeler/haritalar (`data/regions.ts`, v0.15)
+- [ ] Bölgeye özgü ürünler ve zincirler (BuildingDef `region` alanı hazır)
 - [ ] Bulut kayıt (hesap ile) – `StorageAdapter` uygulaması
 - [ ] Etkinlikler ve sezonlar (hasat festivali, kış pazarı) – `flags`/`stats` üzerinden
 - [ ] Capacitor ile Android/iOS paketleri; dokunsal geri bildirim, yerel bildirim ("depo doldu")

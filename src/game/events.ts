@@ -10,6 +10,7 @@ export interface GameEvents extends Record<string, unknown> {
   deliveryRequest: { id: string; customer: string; product: ProductId };
   deliveryMissed: { customer: string };
   vehicleBought: { id: number };
+  regionBought: { id: string };
   vehicleUpgraded: { id: number; cls: number };
   trainDepart: { cargo: Record<ProductId, number>; value: number };
   trainSold: { revenue: number; cargo: Record<ProductId, number> };

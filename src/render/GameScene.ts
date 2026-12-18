@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -12,7 +12,7 @@ import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
-import { World } from './world/World';
+import { World, terrainHeight } from './world/World';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { RailView } from './scene/RailView';
@@ -105,7 +105,8 @@ export class GameScene {
 
     this.post = new PostFX(this.renderer, this.scene, this.camera, quality);
 
-    this.controller = new CameraController(this.camera, canvas, { minX: -58, maxX: 62, minZ: -45, maxZ: 48 });
+    this.controller = new CameraController(this.camera, canvas, this.game.cameraBounds());
+    this.world.regions.setOwned(this.game.state.regions, false);
     for (const def of BUILDINGS) this.createView(def);
     this.bindEvents();
     this.syncAll();
@@ -199,7 +200,18 @@ export class GameScene {
       this.syncAll();
       this.effects.confetti(this.views.get('farmhouse')!.root.position.clone().setY(4));
     });
-    bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.rail.reset(); this.river.reset(); });
+    bus.on('regionBought', ({ id }) => {
+      this.world.regions.setOwned(this.game.state.regions, true);
+      this.controller.setBounds(this.game.cameraBounds());
+      const r = REGION_MAP[id];
+      this.lookAtRegion(id);
+      const p = new THREE.Vector3(r.sign[0], 5, r.sign[1]);
+      this.effects.confetti(p);
+      this.effects.sparkle(p, 60);
+    });
+    bus.on('reset', () => {
+      this.world.regions.setOwned(this.game.state.regions, false);
+      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.rail.reset(); this.river.reset(); });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -335,6 +347,24 @@ export class GameScene {
     this.post.watch();
     this.post.setMood(this.atmosphere.night, this.atmosphere.rain);
     this.post.render();
+  }
+
+  /** Flies the camera over a region: owned land from its near half, locked land at its sign. */
+  lookAtRegion(id: string) {
+    const r = REGION_MAP[id];
+    if (!r) return;
+    this.select(null);
+    if (id === 'home') { this.controller.home(); return; }
+    const [x0, z0, x1, z1] = r.rect;
+    const owned = this.game.regionOwned(id);
+    if (owned) this.controller.flyTo((r.sign[0] * 2 + (x0 + x1) / 2) / 3, (r.sign[1] * 2 + (z0 + z1) / 2) / 3, 105);
+    else this.controller.flyTo(r.sign[0], r.sign[1], 80);
+  }
+
+  /** Label anchor for a region's "for sale" sign. */
+  regionAnchor(id: string): THREE.Vector3 {
+    const r = REGION_MAP[id];
+    return new THREE.Vector3(r.sign[0], Math.max(0, terrainHeight(r.sign[0], r.sign[1])) + 4.6, r.sign[1]);
   }
 
   buildingIds(): string[] { return [...this.views.keys()]; }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { RAIL_X, RIVER_HALF, nearestFootprint, riverX } from './roads';
-import { RAIL_BED_HALF } from './railway';
+import { REGIONS, type RegionScenery } from '../../data';
+import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, ROADS, nearestFootprint, riverX } from './roads';
+import { RAIL_BED_HALF, RAIL_END } from './railway';
 
 type P = [number, number];
 
@@ -29,24 +30,95 @@ export function distToPolyline(px: number, pz: number, line: P[]) {
   return d;
 }
 
+/** The lake of the Göl Kıyısı region (v0.15): an ellipse fed by the river on its east side. */
+export const LAKE = { x: 7, z: 88, rx: 21, rz: 20 };
+const LAKE_FLOOR = -1.6;
+
+/** 0 at the lake's shore line, negative inside, positive outside (in ellipse radii). */
+export function lakeEdge(x: number, z: number): number {
+  const e = Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
+  return e - 1 + (vnoise(x * 0.09 + 40, z * 0.09) - 0.5) * 0.16;
+}
+
+const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland'];
+const BLEND = 11;
+const smooth = THREE.MathUtils.smoothstep;
+
+/**
+ * Soft membership of every region at a point (they sum to 1 with `wild`,
+ * the mountains round the map), so terrain shape and colour blend across
+ * borders instead of stepping.
+ */
+export function landWeights(x: number, z: number): Record<RegionScenery | 'wild', number> {
+  const w = { home: 0, plains: 0, forest: 0, lake: 0, highland: 0, wild: 0 };
+  let sum = 0;
+  for (const r of REGIONS) {
+    const [x0, z0, x1, z1] = r.rect;
+    const d = Math.min(x - x0, x1 - x, z - z0, z1 - z); // signed distance to the rect edge, + inside
+    const k = smooth(d, -BLEND, BLEND);
+    w[r.scenery] += k;
+    sum += k;
+  }
+  w.wild = Math.max(0, 1 - sum);
+  const t = sum + w.wild;
+  for (const k of [...SCENERIES, 'wild'] as const) w[k] /= t;
+  return w;
+}
+
+function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number {
+  switch (s) {
+    case 'home': {
+      // the original valley: flat, with the old hill ring rising at its corners
+      const r = Math.hypot(x - 6, z - 4);
+      return smooth(r, 62, 95) * (6 + vnoise(x * 0.06, z * 0.06) * 10);
+    }
+    case 'plains': return 0.3 + (vnoise(x * 0.03, z * 0.03) - 0.5) * 2.2 + vnoise(x * 0.09, z * 0.09) * 0.5;
+    case 'forest': return 1.2 + vnoise(x * 0.045 + 9, z * 0.045) * 4.5 + vnoise(x * 0.12, z * 0.12) * 0.8;
+    case 'lake': return 0.4 + vnoise(x * 0.05, z * 0.05 + 3) * 1.6;
+    case 'highland': {
+      const ridge = 1 - Math.abs(vnoise(x * 0.025 + 5, z * 0.025) * 2 - 1);
+      return 4.5 + vnoise(x * 0.04, z * 0.04 - 7) * 5 + ridge * 4;
+    }
+    case 'wild': return 13 + vnoise(x * 0.028 + 21, z * 0.028) * 20 + vnoise(x * 0.09, z * 0.09) * 3;
+  }
+}
+
+/** Road through the forest to the city: a gentle cutting so trucks don't climb every hill. */
+const CITY_ROAD = ROADS[15].pts;
+
 export function terrainHeight(x: number, z: number): number {
-  const r = Math.hypot(x - 6, z - 4);
+  const w = landWeights(x, z);
   let h = 0;
-  const hill = THREE.MathUtils.smoothstep(r, 62, 95);
-  h += hill * (6 + vnoise(x * 0.06, z * 0.06) * 10);
+  for (const k of [...SCENERIES, 'wild'] as const) if (w[k] > 0.001) h += w[k] * sceneryHeight(k, x, z);
   h += (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
   // level ground under buildings, blending back over a few metres, so pads,
   // yards and road ends sit flush instead of grass poking through them
   const fd = nearestFootprint(x, z).d;
-  if (fd < 3.5) h *= THREE.MathUtils.smoothstep(fd, 0.2, 3.5);
-  const dr = Math.abs(x - riverX(z));
-  if (dr < RIVER_HALF + 2.5) {
-    const k = 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF - 1.2, RIVER_HALF + 2.5);
-    h = THREE.MathUtils.lerp(h, -1.4, k);
+  if (fd < 3.5) h *= smooth(fd, 0.2, 3.5);
+  const dc = distToPolyline(x, z, CITY_ROAD);
+  if (x > ROAD_TUNNEL_X) {
+    // a gentle cutting so trucks don't climb every hill on the way to the tunnel
+    if (dc < 16 + h * 0.5 && h > 0.2) h = THREE.MathUtils.lerp(0.2 + h * 0.12, h, smooth(dc, 3.2, 16 + h * 0.5));
+  } else if (dc < 14) {
+    h = Math.max(h, 8.5 * smooth(ROAD_TUNNEL_X - x, 0, 2.5) * (1 - smooth(dc, 8, 14)));
   }
-  // flat rail bed: a cutting where the line runs through the hills
+  // the lake basin, with a sandy shelf
+  const le = lakeEdge(x, z);
+  if (le < 0.35) h = THREE.MathUtils.lerp(h, LAKE_FLOOR, 1 - smooth(le, -0.12, 0.35));
+  // river valley: wider where it cuts through high ground
+  const dr = Math.abs(x - riverX(z));
+  const bank = RIVER_HALF + 2.5 + Math.max(0, h) * 1.4;
+  if (dr < bank) h = THREE.MathUtils.lerp(h, -1.4, 1 - smooth(dr, RIVER_HALF - 1.2, bank));
+  // flat rail bed: a cutting where the line runs through the hills, a tunnel at each end
   const dx = Math.abs(x - RAIL_X);
-  if (dx < RAIL_BED_HALF + 9) h = THREE.MathUtils.lerp(h, 0.02, 1 - THREE.MathUtils.smoothstep(dx, RAIL_BED_HALF, RAIL_BED_HALF + 9));
+  const az = Math.abs(z);
+  if (az < RAIL_END) {
+    const cut = RAIL_BED_HALF + 9 + Math.max(0, h) * 0.6;
+    if (dx < cut) h = THREE.MathUtils.lerp(h, 0.02, 1 - smooth(dx, RAIL_BED_HALF, cut));
+  } else if (dx < 16) {
+    // a solid headwall above the tunnel mouth
+    h = Math.max(h, 8.5 * smooth(az - RAIL_END, 0, 2.5) * (1 - smooth(dx, 9, 16)));
+  }
   return h;
 }
 

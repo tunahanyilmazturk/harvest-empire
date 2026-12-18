@@ -24,6 +24,39 @@ main.ts    Önyükleme, döngü, otomatik kayıt, yaşam döngüsü
 ```
 Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `render/` veya `ui/` içe aktarmaz.
 
+## Modüler yapı (v0.15)
+Proje büyüdükçe tek dosyalar bölündü. Her klasörün bir giriş dosyası (`index.ts` ya da orkestratör) dışa aktarır; dışarıdan yalnızca o içe aktarılır.
+```
+data/
+  buildings/        milestones.ts (ortak kilometre taşı tabloları) + zincir başına dosya:
+                    homestead, dairy, fish, fruit, wool, veggie, sugar, breakfast, transport
+                    index.ts sırayla birleştirir → BUILDINGS, BUILDING_MAP
+  regions.ts        harita bölgeleri (REGIONS, REGION_MAP, HOME_REGION, WORLD)
+game/
+  systems/          context.ts (SimContext, addStat, earnGold, addXp, checkStage)
+                    production.ts · fleet.ts · rail.ts · port.ts
+  simulation.ts     orkestratör: simulate + fastForward, sistemleri yeniden dışa aktarır
+  actions/          host.ts (ActionResult, GameHost) · logistics.ts · regions.ts
+  Game.ts           eylem cephesi: tek satırlık delegeler + kayıt/çevrimdışı/olaylar
+render/
+  scene/            context.ts (SceneContext, FrameInfo) · FleetView · RailView · RiverTraffic
+  GameScene.ts      renderer, binalar, seçim; görünümlere delege eder
+  world/            World.ts · terrain.ts (yükseklik, gürültü, bölge karışımı) · roads.ts (veri)
+                    roadMesh.ts · railway.ts · river.ts
+    regions/        shared.ts (dağıtım/instancing yardımcıları) · plains · forest · lake
+                    highland · wild (dağlar, tüneller) · veil.ts (sis perdesi) · index.ts (RegionLayer)
+ui/                 HUD · BuildingPanel · Modals · Overlay · Toasts · UI
+                    ekran içerikleri: logistics.ts · contracts.ts · regions.ts
+```
+Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratöre (simulation.ts, Game.ts, GameScene.ts, Modals.ts) yalnızca bir çağrı satırı eklenir.
+
+## Harita bölgeleri (v0.15)
+- Veri: `data/regions.ts`. `rect` arazi dikdörtgeni [minX, minZ, maxX, maxZ], `view` sahip olunduğunda kamera hedef aralığı, `sign` tabela/etiket noktası, `scenery` manzara kurucusunun anahtarı.
+- Durum: `state.regions: string[]` (Ana Vadi hariç sahip olunanlar); `createRunState` sıfırlar. Kayıt v11 (göç adım 10 alanı ekler ve hikâye görev dizinini kaydırır), `normalize` listeyi temizler.
+- Mantık: `game/actions/regions.ts` (`regionBlocker`, `buyRegion`, `cameraBounds`), `economy.regionProfitMult`, `progression` içinde `regions` görev hedefi ve bina bölge kilidi. Olay: `regionBought`.
+- Render: `terrain.ts` yüksekliği bölge dikdörtgenlerinin yumuşak ağırlıklarıyla karıştırır (her manzaranın kendi yükseklik profili, dışarıda dağlar), göl çanağını, rayların ve şehir yolunun yarmalarını ve tünel alınlarını oyar. `World` araziyi 4×4 parça olarak kurar. `RegionLayer` her bölgenin manzarasını ve perdesini tutar; sahip olunmayan bölgenin manzarası gizlidir (draw call tasarrufu). `RegionVeil.reveal(animate)` perdeyi kaldırır. `GameScene` `regionBought`'ta perdeyi açar, kamera sınırlarını genişletir ve `lookAtRegion` ile uçar.
+- UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), HUD'da harita düğmesi ve rozet, M kısayolu.
+
 ## Veri akışı
 1. `main.ts` her karede `game.tick(dt)` çağırır (dt ≤ 0,25 sn).
 2. `simulation.ts` binaları, kamyonu, aşama/XP'yi ilerletir; olayları `EventBus` üzerinden yayınlar (`collected`, `sold`, `upgraded`, `stageUp`...).
@@ -74,7 +107,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
   - **Bağlanma:** `resolveRoads()` (önbellekli) her yol ucunu inceler. Uç başka bir yolun yakınındaysa kavşaktır; değilse `CONNECT_REACH` içindeki en yakın binaya bağlanır: binanın kenarına ve `TUCK` kadar içine nokta eklenir, uç `into` alanına yazılır. `roadMesh` şeritleri `nearestFootprint(p).d < −TUCK` olan yerde keser, böylece yol binanın dış kenarının hemen altında biter.
   - **Uç türleri:** `tee` (başka yolun ortasına değen uç), `node` (birden çok ucun buluştuğu nokta), `open`, `building`, `water`. Yan yolların yüzey katmanı ana yoldan sonra çizilir. T uçlarının yüzeyi ana yolun yarı genişliği içinde kırpılır. Düğüm kavşaklarında kollar en geniş kolun yarı genişliğinde kesilir ve kol uçlarının köşelerinin dışbükey zarfı düz yüzeyle doldurulur. Yalnızca açık uçlara yuvarlak yama konur.
   - `World.terrainHeight` taban alanlarının 3,5 birim çevresinde yüksekliği yumuşakça sıfıra indirir (nehir oyulmasından önce).
-- `river.ts` (v0.13): `River` sınıfı nehrin her şeyini taşır: su şeridi, kıyı kayaları ve çakılları (instanced, tohumlu rastgele, her yüklemede aynı), saz öbekleri ve kamışlar (sallanma malzemesi), nilüferler, aşamaya göre köprü, ördekler, sıçrayan balık ve su halkaları, kıyıdaki balıkçı. `World.setStage` köprüyü aşama eşiğinde yeniden kurar (`wood` <3, `stone` 3, `grand` ≥4). Köprüler yüzlerce taş ve korkuluktan oluşur; `Batch` bunları malzeme başına tek mesh'te birleştirir. Tüm köprüler aynı güverte profilini (`deckTop`) kullanır, `bridgeDeckY` kamyonun yüksekliğini verir.
+- `world/river.ts` (v0.13): `River` sınıfı nehrin her şeyini taşır: su şeridi, kıyı kayaları ve çakılları (instanced, tohumlu rastgele, her yüklemede aynı), saz öbekleri ve kamışlar (sallanma malzemesi), nilüferler, aşamaya göre köprü, ördekler, sıçrayan balık ve su halkaları, kıyıdaki balıkçı. `World.setStage` köprüyü aşama eşiğinde yeniden kurar (`wood` <3, `stone` 3, `grand` ≥4). Köprüler yüzlerce taş ve korkuluktan oluşur; `Batch` bunları malzeme başına tek mesh'te birleştirir. Tüm köprüler aynı güverte profilini (`deckTop`) kullanır, `bridgeDeckY` kamyonun yüksekliğini verir.
   - Su shader'ı (`makeWaterMaterial(genişlik)`) metre cinsinden çalışır: kenara uzaklıktan derinlik rengi, derinliğe göre hızlanan akıntı çizgileri, kıyı köpüğü, pırıltılar ve `uObs` dizisindeki (x, z, yarıçap; en çok 24) engellerin çevresinde köpük ve akış yönünde (+z) iz. Engeller: köprü ayakları, sudaki kayalar, ördek annesi (hareketli) ve `GameScene.waterside()` ile kurulu iskele/liman kazıkları. Su şeridi arazinin oyulduğu bölgeden geniştir; kıyı çizgisini arazinin suyu kestiği yer oluşturur.
   - Nehir sandığı: `Game.riverCrate` (housekeeping içinde) sandığı planlar, çıkarır ve süresi dolunca kaldırır; durum `state.river`. `GameScene.updateCrate` sandığı `crateProgress()` ile akıntı boyunca taşır, köprüde orta kemerden geçirir. `Overlay` sandığın üstüne dokunulabilir bir etiket koyar.
 - `World`: arazi (gürültülü yükseklik + köşe renkleri), nehir (`river.ts`), yollar (`roadMesh`), kasaba, instanced ağaç/çalı/taş/çiçek, bulutlar (kameraya yaklaşınca ya da bakış hattına girince saydamlaşır), kuşlar, aşamaya bağlı dekor grupları.
@@ -118,17 +151,24 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 
 ## Nasıl genişletilir
 ### Yeni üretim zinciri (ör. sebze → konserve, şeker → pasta)
-Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en kıt girdiye göre parti sayısını hesaplar; panel her girdiyi ayrı gösterir, `inputRate(state, id, productId)` girdi başına tüketimi verir. Örnek: `models/farmSugar.ts`, `buildings.ts` içindeki `patisserie`. Hayvanlı bina örneği: `models/farmWool.ts` (koyunlar `wander` ile dolaşır, yün `makeGrowMaterial` ile döngüye bağlı kabarır).
+Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en kıt girdiye göre parti sayısını hesaplar; panel her girdiyi ayrı gösterir, `inputRate(state, id, productId)` girdi başına tüketimi verir. Örnek: `models/farmSugar.ts`, `data/buildings/sugar.ts` içindeki `patisserie`. Zinciri bir bölgeye koymak için binalara `region: 'forest'` ver ve konumu o bölgenin `rect`'i içinde seç (test kontrol eder). Hayvanlı bina örneği: `models/farmWool.ts` (koyunlar `wander` ile dolaşır, yün `makeGrowMaterial` ile döngüye bağlı kabarır).
 1. `data/products.ts`: `tomato`, `canned` ürünlerini ekle (kategori, fiyat, ikon, varsayılan satış).
 2. `ui/icons.ts`: ikonları ekle.
-3. `data/buildings.ts`: `greenhouse` (tarif: → domates) ve `cannery` (domates → konserve) ekle; `stageRequired`, maliyetler, işçi/yönetici, `model`, `position`.
+3. `data/buildings/<zincir>.ts` (yeni dosyaysa `data/buildings/index.ts`'e ekle): `greenhouse` (tarif: → domates) ve `cannery` (domates → konserve) ekle; `stageRequired`, maliyetler, işçi/yönetici, `model`, `position`.
 4. `render/models/`: iki `ModelFactory` yaz, `models/index.ts`'e kaydet.
-5. İsteğe bağlı: `data/quests.ts`'e görev, başarım ekle; `render/roads.ts`'te yol bağlantısı (`npm test` yolun binalardan geçmediğini doğrular).
+5. İsteğe bağlı: `data/quests.ts`'e görev, başarım ekle; `render/world/roads.ts`'te yol bağlantısı (`npm test` yolun binalardan geçmediğini doğrular).
 6. `npm test` → tempo botu yeni zinciri otomatik kullanır.
 Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 
-### Yeni harita/bölge
-Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/regions.ts` (arazi tohumu, nehir eğrisi, bina konumları) + `World`'ü bölge verisinden kurmak yeterli (ROADMAP).
+### Yeni bölge
+1. `data/regions.ts`: `REGIONS`'a kayıt ekle (`rect` diğerleriyle çakışmamalı, `view`, `sign`, aşama, fiyat, bonus, renk). Gerekirse `WORLD.size`'ı büyüt.
+2. `render/world/regions/<ad>.ts`: `(ctx: SceneryContext) => SceneryBuild` yaz (yardımcılar `shared.ts`'te: `scatter`, `instanced`, `drapedRect`...), `index.ts` içindeki `BUILDERS`'a kaydet.
+3. `render/world/terrain.ts`: `sceneryHeight` içinde yükseklik profili, `World.buildTerrain` içinde renk.
+4. İsteğe bağlı görev (`goal: { type: 'regions' }`) ve başarım eşiği. Kayıt göçü gerekmez.
+5. `npm test` (çakışma, kilit, tempo) ve tarayıcı testi.
+
+### Yeni oyun sistemi
+`game/systems/<ad>.ts` içinde `advanceX(ctx, dt)` yaz, `simulation.simulate` içinde çağır (çevrimdışı ve zaman atlaması otomatik işler). Oyuncu eylemleri `game/actions/<ad>.ts`'e, `Game.ts`'e tek satırlık delegeler. Görünümü varsa `render/scene/<Ad>View.ts` (`SceneContext` alır, `update(frame)`), `GameScene`'den çağrılır.
 
 ### Çok oyunculu / bulut / sezon
 - `Game` eylemleri deterministik ve `{ok, reason}` döndürür → sunucu doğrulamasına uygun.
@@ -142,5 +182,5 @@ Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/reg
 - Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
 
 ## Test
-- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v9), balık zinciri, nehir sandığı, görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
-- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü → nehir sandığına dokunma → her modelin taban alanına sığması.
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v11), harita bölgeleri (çakışma, satın alma, kilit, sıfırlama), balık zinciri, nehir sandığı, görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
+- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü → nehir sandığına dokunma → harita penceresinden bölge satın alma (perde kalkar, kamera sınırı genişler) → her modelin taban alanına sığması.

@@ -3,7 +3,7 @@ import { CROSSING, RAIL_X } from './roads';
 import { PAL, mat } from '../materials';
 
 /** The railway runs from z = −RAIL_END to +RAIL_END along x = RAIL_X. */
-export const RAIL_END = 140;
+export const RAIL_END = 128;
 /** Half width of the flat rail bed carved into the terrain. */
 export const RAIL_BED_HALF = 2.6;
 /** Gauge: distance of each rail from the track centre. */

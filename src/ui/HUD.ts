@@ -1,4 +1,4 @@
-import { CONFIG, MAIN_QUESTS } from '../data';
+import { CONFIG, MAIN_QUESTS, REGIONS } from '../data';
 import type { Game } from '../game/Game';
 import { xpForLevel } from '../game/economy';
 import { achievementTier, currentMainQuest, dailyProgress, mainQuestProgress } from '../game/progression';
@@ -39,6 +39,7 @@ export class HUD {
         <button data-act="cam" data-arg="rotL" aria-label="Sola döndür" title="Sola döndür (Q)">${icon('rotL')}</button>
         <button data-act="cam" data-arg="rotR" aria-label="Sağa döndür" title="Sağa döndür (E)">${icon('rotR')}</button>
         <button data-act="cam" data-arg="home" aria-label="Tüm çiftliği göster" title="Tüm çiftliği göster (H)">${icon('target')}</button>
+        <button class="map-btn" data-act="regions" aria-label="Harita" title="Harita (M)">${icon('map')}<i class="badge" data-ref="bMap"></i></button>
       </div>
       <nav class="dock" aria-label="Ana menü">
         <button data-act="quests">${icon('calendar')}<span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
@@ -88,6 +89,7 @@ export class HUD {
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);
     this.badge('bOrders', s.orders.list.filter((o) => s.inventory[o.product] >= o.amount).length);
+    this.badge('bMap', REGIONS.filter((r) => r.id !== 'home' && !s.regions.includes(r.id) && s.stage >= r.stageRequired && s.gold >= r.cost).length);
     this.badge('bLog', s.deliveries.list.filter((d) => (s.inventory[d.product] ?? 0) >= d.amount).length);
     void CONFIG;
   }

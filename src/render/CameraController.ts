@@ -3,6 +3,8 @@ import * as THREE from 'three';
 export interface CameraBounds { minX: number; maxX: number; minZ: number; maxZ: number }
 
 /** Default overview framing (also used by the "home" button). */
+/** Distance the pitch curve is laid out for (the zoom-out limit before the map grew). */
+const PITCH_RANGE_MAX = 115;
 const HOME = { x: -1, z: 2, distance: 74, yaw: Math.PI / 4 };
 const ROTATE_STEP = Math.PI / 4;
 const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -23,7 +25,7 @@ export class CameraController {
   yaw = HOME.yaw;
   pitch = 0.92;
   minDistance = 14;
-  maxDistance = 115;
+  maxDistance = 135;
 
   private goal = { target: this.target.clone(), distance: this.distance, yaw: this.yaw };
   /** Pan velocity in screen pixels per second (for inertia after a flick). */
@@ -219,11 +221,17 @@ export class CameraController {
 
   /** Camera tilt for a given zoom: closer views flatten for a more cinematic look. */
   private pitchFor(distance: number) {
-    const zoomT = (distance - this.minDistance) / (this.maxDistance - this.minDistance);
+    // the pitch curve keeps its pre-v0.15 range (14..115), so the extra zoom-out stays top-down
+    const zoomT = (distance - this.minDistance) / (PITCH_RANGE_MAX - this.minDistance);
     return THREE.MathUtils.lerp(0.62, 1.0, Math.min(1, zoomT * 1.4));
   }
 
   /** Instantly places the camera (no animation). */
+  /** Changes the pan range (owned land grows as regions are bought). */
+  setBounds(b: CameraBounds) {
+    this.bounds = b;
+  }
+
   jumpTo(x: number, z: number, distance: number) {
     this.flyTo(x, z, distance);
     this.target.copy(this.goal.target);

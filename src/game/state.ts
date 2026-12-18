@@ -149,6 +149,8 @@ export interface GameState {
   train: TruckState;
   /** Delivery requests from town customers (v0.14). */
   deliveries: { list: DeliveryState[]; nextAt: number; seq: number };
+  /** Map regions bought this run (v0.15), beyond the home valley. Reset by prestige. */
+  regions: string[];
   run: { earned: number; startedAt: number };
   /**
    * tokens: every Golden Sheaf ever earned (drives the profit bonus).
@@ -185,7 +187,7 @@ export function createVehicle(id: number, cls = 0): VehicleState {
   return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -203,6 +205,7 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.fleet = [createVehicle(1)];
   state.train = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
   state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
+  state.regions = [];
   state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
   state.contracts = {

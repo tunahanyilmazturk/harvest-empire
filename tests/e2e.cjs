@@ -22,6 +22,8 @@ require('fs').mkdirSync(out, { recursive: true });
     await page.waitForTimeout(3500);
   }
   const st = () => page.evaluate(() => { const s = window.__game.state; return { gold: +s.gold.toFixed(1), wheat: s.inventory.wheat, q: s.quests.mainIndex, taps: s.stats.taps || 0, trips: s.stats.trips || 0, lvl: s.buildings.wheat_field.level, worker: s.buildings.wheat_field.worker, mill: s.buildings.mill.built }; });
+  // tap by coordinates: modals and panels re-render on a timer, which can detach a located element mid-click
+  const tap = async (sel) => { const l = page.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 30000 }); await l.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}); const bb = await l.boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 1) harvest 3 times via the in-world bubble
   for (let i = 0; i < 3; i++) { await clickBubble('.bubble.collect:not(.ship)'); await page.waitForTimeout(300); if (i < 2) await page.waitForTimeout(5200); }
@@ -41,11 +43,11 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(800);
   console.log('panel open', await page.locator('.sheet.open h2').textContent());
   await page.evaluate(() => { window.__game.state.gold += 500; });
-  await page.locator('.sheet [data-act="upgrade"]').click();
+  await tap('.sheet [data-act="upgrade"]');
   await page.waitForTimeout(300);
-  await page.locator('.sheet [data-act="upgrade"]').click();
+  await tap('.sheet [data-act="upgrade"]');
   await page.waitForTimeout(300);
-  await page.locator('.sheet [data-act="worker"]').click();
+  await tap('.sheet [data-act="worker"]');
   await page.waitForTimeout(600);
   console.log('after upgrade+hire', await st());
   await page.screenshot({ path: out + 'e2e-panel.png' });
@@ -59,7 +61,7 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('hold upgrade', lvBefore, '->', lvHeld);
   if (lvHeld < lvBefore + 3) errors.push('hold-to-upgrade did not repeat');
   // 4c) next-building arrow opens another building and frames it
-  await page.locator('.sheet-nav [data-arg="1"]').click();
+  await tap('.sheet-nav [data-arg="1"]');
   await page.waitForTimeout(600);
   const nextId = await page.evaluate(() => window.__ui.panel.openId);
   console.log('next building', nextId);
@@ -68,21 +70,21 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => window.__ui.panel.openId)) errors.push('Esc did not close the panel');
   // 4d) camera buttons: rotate snaps to 45°, overview returns home
-  await page.locator('.cam-ctl [data-arg="rotL"]').click();
+  await tap('.cam-ctl [data-arg="rotL"]');
   await page.waitForTimeout(1500);
   const yaw1 = await page.evaluate(() => window.__scene.controller.yaw);
-  await page.locator('.cam-ctl [data-arg="home"]').click();
+  await tap('.cam-ctl [data-arg="home"]');
   await page.waitForTimeout(1800);
   const cam = await page.evaluate(() => { const c = window.__scene.controller; return { yaw: c.yaw, d: c.distance }; });
   console.log('camera', yaw1.toFixed(2), JSON.stringify(cam));
   if (Math.abs(yaw1 - Math.PI / 2) > 0.05 || Math.abs(cam.yaw - Math.PI / 4) > 0.05 || Math.abs(cam.d - 74) > 2) errors.push('camera buttons failed');
   // 5) modals
   for (const m of ['quests', 'orders', 'inventory', 'logistics', 'shop', 'stats', 'settings']) {
-    await page.locator(m === 'settings' ? '.round-btn[data-act="settings"]' : `.dock [data-act="${m}"]`).click();
+    await tap(m === 'settings' ? '.round-btn[data-act="settings"]' : `.dock [data-act="${m}"]`);
     await page.waitForTimeout(450);
     const title = await page.locator('.modal h2').textContent();
     await page.screenshot({ path: out + `modal-${m}.png` });
-    await page.locator('.modal [data-act="close"]').click();
+    await tap('.modal [data-act="close"]');
     await page.waitForTimeout(300);
     console.log('modal ok:', m, title);
   }
@@ -98,11 +100,11 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('label canvas:', JSON.stringify(lc));
   if (!lc.ok || lc.ghost !== '0') errors.push('world labels are not drawn on the label canvas');
   // 6) day/night switch in settings
-  await page.locator('.round-btn[data-act="settings"]').click();
+  await tap('.round-btn[data-act="settings"]');
   await page.waitForTimeout(450);
-  await page.locator('[data-act="dayNight"]').click();
+  await tap('[data-act="dayNight"]');
   const dn = await page.evaluate(() => window.__game.state.settings.dayNight);
-  await page.locator('[data-act="dayNight"]').click();
+  await tap('[data-act="dayNight"]');
   // audio: the first click unlocked the context; the music slider changes the saved volume
   const vol = page.locator('input[data-vol="musicVol"]');
   await vol.fill('30');
@@ -111,7 +113,7 @@ require('fs').mkdirSync(out, { recursive: true });
   if (au.state !== 'running') errors.push('audio context is not running after a click: ' + au.state);
   if (Math.abs(au.music - 0.3) > 1e-6 || Math.abs(au.live - 0.3) > 1e-6) errors.push('music volume slider did not apply');
   await vol.fill('70');
-  await page.locator('.modal [data-act="close"]').click();
+  await tap('.modal [data-act="close"]');
   // render music, every effect and the ambience offline: not silent, never clipping
   const mix = await page.evaluate(() => window.__audio.selfTest(8));
   console.log('audio mix:', JSON.stringify({ peak: +mix.peak.toFixed(3), rms: +mix.rms.toFixed(4), clipped: mix.clipped }));
@@ -124,17 +126,17 @@ require('fs').mkdirSync(out, { recursive: true });
   const hq = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('farmhouse').setY(1)); });
   await page.mouse.click(hq.x, hq.y);
   await page.waitForTimeout(800);
-  await page.locator('.sheet [data-act="prestige"]').click();
+  await tap('.sheet [data-act="prestige"]');
   await page.waitForTimeout(500);
-  await page.locator('.tabs [data-arg="perks"]').click();
+  await tap('.tabs [data-arg="perks"]');
   await page.waitForTimeout(300);
-  await page.locator('[data-act="perk"][data-arg="lg_start_gold"]').click();
+  await tap('[data-act="perk"][data-arg="lg_start_gold"]');
   await page.waitForTimeout(300);
   const perk = await page.evaluate(() => window.__game.state.prestige);
   console.log('legacy perk:', JSON.stringify(perk));
   if (perk.perks.lg_start_gold !== 1 || perk.spent !== 3) errors.push('legacy perk purchase failed');
   await page.screenshot({ path: out + 'legacy-shop.png' });
-  await page.locator('.modal [data-act="close"]').click();
+  await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
   // 8) Port & export: build the port, mark canned goods for export via the port panel → inventory, send the ship
   await page.evaluate(() => {
@@ -150,29 +152,29 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(800);
   console.log('port panel:', await page.locator('.sheet.open h2').textContent());
-  await page.locator('.sheet [data-act="inventory"]').click();
+  await tap('.sheet [data-act="inventory"]');
   await page.waitForTimeout(500);
-  await page.locator('[data-act="sell"][data-arg="canned:export"]').click();
+  await tap('[data-act="sell"][data-arg="canned:export"]');
   await page.waitForTimeout(300);
   const mode = await page.evaluate(() => window.__game.state.sell.canned);
-  await page.locator('.modal [data-act="close"]').click();
+  await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
   // the camera framed the port beside the panel, so project it again
   const pp2 = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
   await page.mouse.click(pp2.x, pp2.y);
   await page.waitForTimeout(800);
-  await page.locator('.sheet [data-act="export"]').click();
+  await tap('.sheet [data-act="export"]');
   await page.waitForTimeout(500);
   const ship = await page.evaluate(() => { const s = window.__game.state.ship; return { phase: s.phase, cargo: s.cargo, value: s.cargoValue, country: s.country }; });
   console.log('export mode:', mode, 'ship:', JSON.stringify(ship));
   if (mode !== 'export' || ship.phase !== 'out' || !(ship.value > 0)) errors.push('port export flow failed');
   await page.screenshot({ path: out + 'port-panel.png' });
-  await page.locator('.sheet [data-act="close"]').click();
+  await tap('.sheet [data-act="close"]');
   await page.waitForTimeout(300);
   // 9) Export contract: an offer appears on the board, accept it from the orders screen
   await page.evaluate(() => { const s = window.__game.state; s.contracts.offers = []; s.contracts.nextOfferAt = 0; });
   await page.waitForTimeout(600);
-  await page.locator('.dock [data-act="orders"]').click();
+  await tap('.dock [data-act="orders"]');
   await page.waitForTimeout(500);
   // the list re-renders every second (countdowns): tap by position like a finger would
   await page.evaluate(() => document.querySelector('.modal [data-act="contract"]').scrollIntoView({ block: 'center' }));
@@ -185,7 +187,7 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('contract:', JSON.stringify(con), 'mode', conMode);
   if (!con.active || conMode !== 'export') errors.push('contract accept flow failed');
   await page.screenshot({ path: out + 'contracts.png' });
-  await page.locator('.modal [data-act="close"]').click();
+  await tap('.modal [data-act="close"]');
   // river crate: a drifting crate shows a tap target that pays out once
   const crate = await page.evaluate(async () => {
     const g = window.__game, s = g.state;
@@ -203,7 +205,7 @@ require('fs').mkdirSync(out, { recursive: true });
   if (!crate.shown || !crate.claimed) errors.push('river crate tap failed');
   // logistics: buy a second truck from the Nakliye Merkezi, send a delivery, run the train over the crossing
   await page.evaluate(() => { const s = window.__game.state; s.gold = 1e12; s.buildings.truck_depot.level = Math.max(10, s.buildings.truck_depot.level); s.buildings.truck_depot.worker = false; });
-  await page.locator('.dock [data-act="logistics"]').click();
+  await tap('.dock [data-act="logistics"]');
   await page.waitForTimeout(450);
   await page.evaluate(() => document.querySelector('.modal [data-act="vbuy"]').scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(300);
@@ -217,7 +219,7 @@ require('fs').mkdirSync(out, { recursive: true });
     s.inventory.bread = 50;
     for (const v of s.fleet) { v.phase = 'idle'; v.t = 0; }
   });
-  await page.locator('.modal .tabs [data-arg="deliveries"]').click();
+  await tap('.modal .tabs [data-arg="deliveries"]');
   await page.waitForTimeout(400);
   // the list re-renders every second (countdowns): tap by position like a finger would
   const tapAt = async (sel) => {
@@ -230,22 +232,43 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(300);
   const job = await page.evaluate(() => window.__game.state.fleet.some((v) => v.job && v.job.customer === 'okul'));
   await page.screenshot({ path: out + 'modal-logistics-deliveries.png' });
-  await page.locator('.modal .tabs [data-arg="rail"]').click();
+  await tap('.modal .tabs [data-arg="rail"]');
   await page.waitForTimeout(300);
-  await page.locator('.modal [data-act="close"]').click();
+  await tap('.modal [data-act="close"]');
   const rail = await page.evaluate(async () => {
     const g = window.__game, s = g.state;
     s.stage = Math.max(3, s.stage); s.gold = 1e12;
     g.build('rail_station');
     s.inventory.cheese = 500; s.sell.cheese = 'rail';
     const r = g.dispatchTrain();
-    await new Promise((res) => setTimeout(res, 2500));
+    // slow (software-rendered) frames stretch the barrier animation: wait up to 8 s for it to close
+    for (let i = 0; i < 32 && !(window.__scene.crossingClosed > 0.5); i++) await new Promise((res) => setTimeout(res, 250));
     return { ok: r.ok, phase: s.train.phase, closed: window.__scene.crossingClosed };
   });
   console.log('logistics:', JSON.stringify({ fleetN, job, rail }));
   if (fleetN < 2) errors.push('buying a truck from the Nakliye Merkezi failed');
   if (!job) errors.push('sending a delivery failed');
   if (!rail.ok || rail.phase !== 'out' || !(rail.closed > 0.5)) errors.push('train departure / level crossing failed');
+  // 9) Map regions (v0.15): the "Harita" screen buys the plains, the veil lifts and the camera range widens
+  await page.evaluate(() => { const s = window.__game.state; s.regions = []; s.gold = 1e6; s.stage = Math.max(2, s.stage); window.__game.bus.emit('reset', {}); window.__scene.controller.home(); });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  const tags = await page.evaluate(() => document.querySelectorAll('.bubble.region-tag.show').length);
+  const before = await page.evaluate(() => ({ maxX: window.__scene.controller.bounds.maxX, veil: window.__scene.world.regions.views.find((v) => v.id === 'plains').veil.group.visible }));
+  await page.keyboard.press('m');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: out + 'modal-regions.png' });
+  const bb = await page.locator('.modal [data-act="rbuy"][data-arg="plains"]').boundingBox();
+  if (bb) await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  // the veil dissolves over 3 s of scene time; slow frames stretch that, so poll for up to 20 s
+  await page.waitForFunction(() => !window.__scene.world.regions.views.find((v) => v.id === 'plains').veil.group.visible, null, { timeout: 20000 }).catch(() => {});
+  await page.screenshot({ path: out + 'region-plains.png' });
+  const after = await page.evaluate(() => ({ owned: window.__game.state.regions.slice(), maxX: window.__scene.controller.bounds.maxX, veil: window.__scene.world.regions.views.find((v) => v.id === 'plains').veil.group.visible, modal: !!document.querySelector('.backdrop.open') }));
+  console.log('regions:', JSON.stringify({ tags, before, after }));
+  if (!before.veil) errors.push('locked region is not veiled');
+  if (!after.owned.includes('plains')) errors.push('buying a region from the map screen failed');
+  if (after.veil) errors.push('region veil did not lift after buying');
+  if (!(after.maxX > before.maxX)) errors.push('camera bounds did not widen after buying a region');
   // every model at its largest tier fits the footprint declared in the building data
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {

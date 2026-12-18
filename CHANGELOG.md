@@ -2,6 +2,31 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.15.0] – 2026-12-18
+### Eklendi
+- **Büyük harita:** dünya yaklaşık iki katına çıktı. Ana Vadi'nin çevresinde satın alınabilen dört bölge var. Kilitli bölgeler sis perdesi, çit ve "SATILIK" tabelasıyla kapalı.
+  - **Nehir Ötesi Ovası** (Aşama 2, 750B altın, kâr +%5, 5 elmas): ekin tarlaları, çitler, saman balyaları, kanatları dönen eski bir yel değirmeni, çiftlik evi ve korkuluk.
+  - **Çam Ormanı** (Aşama 3, 500Mn, kâr +%8, 10 elmas): sık çamlar, huşlar, eğrelti otları, bacası tüten oduncu kulübesi, kütük yığınları, gözetleme kulesi ve açıklıkta otlayan geyikler. Şehir yolu ormanın ardındaki tünele giriyor.
+  - **Göl Kıyısı** (Aşama 4, 3Tn, kâr +%10, 15 elmas): nehrin beslediği göl, sazlıklar, nilüferler, şemsiyeli kumsal, iskele, kayıkhane, sallanan kayıklar ve gölde tur atan yelkenli.
+  - **Yayla** (Aşama 5, 10Kn, kâr +%12, 25 elmas): en yüksek tepede bayrağı dalgalanan gözetleme kulesi, kuru taş duvarlar, lavanta, taş yığınları, çoban kulübesi ve dolaşan koyun sürüsü.
+  - Bölge bonusları birbiriyle çarpılıyor ve tur boyunca kalıcı. Satın alınca sis perdesi tabeladan dışa doğru üç saniyede dağılıyor, kamera yeni araziye uçuyor, konfeti patlıyor, kamera sınırı genişliyor.
+- **Harita penceresi:** kamera düğmelerinin altında yeni harita düğmesi (kısayol **M**). Pencerede bölgelerin kuşbakışı haritası var: nehir, göl, raylar ve kurulu binalar işaretli. Her bölgenin kartında açıklama, bonus, gereken aşama ve satın alma düğmesi var. Sahip olunan bölgeye "Git" ile uçuluyor. Alınabilecek bölge varsa düğmede rozet çıkıyor.
+- Kilitli bölgelerin üstünde dünyaya bağlı tabelalar: bölge adı ve fiyatı, aşama gelmediyse "Aşama N". Dokununca harita penceresi o bölgeyle açılıyor.
+- Haritanın kenarında karlı dağlar, tren ve şehir yolu için tünel ağızları.
+- Yeni görevler: dört bölgeyi satın alma görevi. Yeni başarım: Toprak Ağası. İstatistiklerde bölge sayısı. Yeni harita simgesi.
+
+### Değişti
+- **Modüler dosya yapısı:** bina verisi zincir başına dosyalara (`data/buildings/`), simülasyon sistemlere (`game/systems/`), eylemler konu başına dosyalara (`game/actions/`), sahne görünümlere (`render/scene/`), dünya modüllere (`render/world/`, bölge manzaraları `render/world/regions/`) bölündü. Oyun davranışı değişmedi.
+- Arazi 4×4 parçadan kuruluyor; kilitli bölgelerin manzarası çizilmiyor. Bulutlar daha geniş alana yayılıyor. Kamera biraz daha uzaklaşabiliyor.
+- Aşama 5 için gereken tur kazancı 1 katrilyondan 1,5 katrilyona çıktı (bölge bonuslarıyla Aşama 5 yine prestij gerektirsin diye).
+- Miras yatırımında satın alınan bölgeler sıfırlanıyor.
+- Kayıt sürümü 11. Eski kayıtlarda hikâye görevlerinde kaldığın yer korunuyor.
+
+### Testler
+- Bölgeler çakışmıyor, her bina kendi bölgesinde. Satın alma: aşama ve altın kontrolü, elmas, bonus, kamera sınırları, çarpılan bonuslar, istatistik. Miras yatırımında sıfırlama, kayıt göçü (v10→v11), bozuk bölge listesinin temizlenmesi.
+- Tempo botu bölge satın alıyor: Aşama 2 29,0 dk · Aşama 3 56,8 dk · Aşama 4 2,59 sa; ilk turda Aşama 5 yok, ikinci turda 1,73 sa.
+- Tarayıcı testi: harita penceresinden ova satın alınıyor, sis perdesi kalkıyor, kamera sınırı genişliyor.
+
 ## [0.14.0] – 2026-12-18
 ### Eklendi
 - **Nakliye Merkezi:** alt menüde yeni "Nakliye" düğmesi. Üç sekmesi var: Filo, Teslimat, Tren.

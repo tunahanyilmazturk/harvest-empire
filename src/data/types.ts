@@ -88,6 +88,8 @@ export interface BuildingDef {
   kind: BuildingKind;
   /** Farm stage required before the building can be constructed. */
   stageRequired: number;
+  /** Map region the building stands in (v0.15). Omitted = the home valley; other regions must be bought first. */
+  region?: string;
   /** Other buildings that must already be built. */
   requires: BuildingId[];
   /** 0 means the building exists from the start. */
@@ -151,6 +153,7 @@ export type GoalType =
   | 'vehicles' // trucks in the fleet
   | 'deliveries' // truck deliveries to town customers
   | 'trainTrips' // freight train trips
+  | 'regions' // land regions owned in this run
   | 'taps' // manual collections
   | 'prestige';
 

@@ -5,6 +5,7 @@ import { WATER_OBSTACLES, makeSwayMaterial, makeWaterMaterial } from '../shaders
 import { riverX, RIVER_HALF, nearestFootprint } from './roads';
 import { makeWorker } from '../models/characters';
 import type { RoadNetwork } from './roadMesh';
+import { LAKE } from './terrain';
 
 /**
  * The river (v0.13): water surface, banks, the stage-dependent bridge and the
@@ -303,8 +304,9 @@ export class River {
 
   constructor(private quality: number, private roads: RoadNetwork, private heightAt: (x: number, z: number) => number) {
     const pts: P[] = [];
-    for (let z = -120; z <= 125; z += 6) pts.push([riverX(z), z]);
+    for (let z = -204; z <= 204; z += 6) pts.push([riverX(z), z]);
     this.waterMat = makeWaterMaterial(WATER_W);
+    this.waterMat.uniforms.uLake.value.set(LAKE.x, LAKE.z, LAKE.rx * 1.04, LAKE.rz * 1.04);
     this.water = waterRibbon(pts, WATER_W, WATER_Y, this.waterMat);
     this.water.renderOrder = -2000; // under the (transparent) roads at the bridge approaches
     this.group.add(this.water);

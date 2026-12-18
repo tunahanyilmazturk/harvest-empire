@@ -500,3 +500,31 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 }
 .route-line .road i .ic { width: 24px; height: 24px; }
 .route-line .stop .ic { width: 18px; height: 18px; }
+
+/* ------------------------------------------------------ Harita (v0.15) -- */
+.cam-ctl .map-btn { position: relative; background: #fff1c4; margin-top: 4px; }
+.cam-ctl .map-btn .badge { top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; line-height: 14px; }
+.bubble.region-tag.sign { background: #fff1c4; border-width: 3px; }
+.bubble.region-tag.sign.afford { background: #e6f7d8; }
+.bubble.region-tag.sign.locked { background: #ece6da; }
+.minimap { display: block; width: 100%; max-height: 40vh; margin: 2px 0 4px; border-radius: var(--r-md); background: #6f8f52; border: 2px solid var(--ink); touch-action: manipulation; }
+.mm-cell { cursor: pointer; }
+.mm-cell polygon { fill: var(--c); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.mm-cell.locked polygon { fill: #9a9486; fill-opacity: 0.85; stroke-dasharray: 5 4; }
+.mm-cell.open polygon { fill-opacity: 0.55; stroke-dasharray: 5 4; }
+.mm-cell.focus polygon { stroke: #fff; stroke-width: 3.2; stroke-dasharray: none; }
+.mm-labels text { fill: var(--ink); font: 700 9.5px var(--font, sans-serif); text-anchor: middle; paint-order: stroke; stroke: rgba(255, 255, 255, 0.75); stroke-width: 2.6px; pointer-events: none; }
+.mm-labels text.locked { fill: #4a4438; }
+.mm-labels tspan { font-weight: 600; font-size: 9px; }
+.mm-lake { fill: #5cb8e0; fill-opacity: 0.85; pointer-events: none; }
+.mm-river { fill: none; stroke: #4aa8d6; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+.mm-rail { fill: none; stroke: #5a4a3c; stroke-width: 1.6; stroke-dasharray: 3 2; pointer-events: none; }
+.mm-dots circle { fill: #fff; stroke: var(--ink); stroke-width: 1; pointer-events: none; }
+.region-card .swatch { display: block; width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--ink); }
+.region-card.owned { background: #f1f9ea; }
+.region-card.focus { box-shadow: 0 0 0 3px #f5b82e; }
+.region-card .rc-main small { display: block; line-height: 1.3; }
+.region-card .perks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 12.5px; font-weight: 700; }
+.region-card .perks span { display: inline-flex; align-items: center; gap: 3px; }
+.region-card .rc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.lock-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
