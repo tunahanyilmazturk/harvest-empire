@@ -18,7 +18,7 @@ import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
-import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/roads';
+import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void | Promise<void>) {

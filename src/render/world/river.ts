@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { box, cone, cyl, roundSphere, sphere } from './geom';
-import { PAL, mat } from './materials';
-import { WATER_OBSTACLES, makeSwayMaterial, makeWaterMaterial } from './shaders';
+import { box, cone, cyl, roundSphere, sphere } from '../geom';
+import { PAL, mat } from '../materials';
+import { WATER_OBSTACLES, makeSwayMaterial, makeWaterMaterial } from '../shaders';
 import { riverX, RIVER_HALF, nearestFootprint } from './roads';
-import { makeWorker } from './models/characters';
+import { makeWorker } from '../models/characters';
 import type { RoadNetwork } from './roadMesh';
 
 /**

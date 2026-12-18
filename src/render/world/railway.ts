@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CROSSING, RAIL_X } from './roads';
-import { PAL, mat } from './materials';
+import { PAL, mat } from '../materials';
 
 /** The railway runs from z = −RAIL_END to +RAIL_END along x = RAIL_X. */
 export const RAIL_END = 140;

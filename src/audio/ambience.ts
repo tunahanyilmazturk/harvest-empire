@@ -3,7 +3,7 @@
  * to the level of each ambient layer. The AudioManager only applies the result,
  * so the rules are tested in Node.
  */
-import { riverX, RIVER_HALF } from '../render/roads';
+import { riverX, RIVER_HALF } from '../render/world/roads';
 
 export type Critter = 'cow' | 'sheep' | 'bee' | 'gull';
 

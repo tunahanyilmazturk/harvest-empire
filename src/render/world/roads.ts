@@ -7,7 +7,7 @@
  * building's footprint and cut just inside its edge, so every lane runs up to
  * a yard, a gate or a pad instead of ending in the grass.
  */
-import { BUILDINGS } from '../data';
+import { BUILDINGS } from '../../data';
 
 export type P = [number, number];
 
