@@ -52,7 +52,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 ## Kayıt sistemi (`save/`)
 - Zarf: `{ v, savedAt, checksum, data }`; checksum veri bütünlüğünü doğrular.
 - Her kayıtta önceki birincil kayıt **yedek** slota kopyalanır; bozuk birincil → yedekten yüklenir.
-- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2. v4→v5: sözleşme görevi için `mainIndex ≥ 30` ise +1, `ship.contract` eklenir. v5→v6: şeker zinciri görevleri için `mainIndex ≥ 31` ise +4.
+- `migrations.ts`: sürüm N'den N+1'e saf dönüşümler; asla silinmez. v2→v3: araya eklenen 3 hikâye görevi için `mainIndex` kaydırılır (oyuncu bulunduğu görevde kalır). v3→v4: liman görevleri için `mainIndex ≥ 28` ise +2. v4→v5: sözleşme görevi için `mainIndex ≥ 30` ise +1, `ship.contract` eklenir. v5→v6: şeker zinciri görevleri için `mainIndex ≥ 31` ise +4. v6→v7: yün zinciri görevleri için `mainIndex ≥ 23` ise +4. Basamaklar sırayla çalışır, eski bir kayıt her eklenen görev için doğru kaydırılır.
 - `normalize()`: yeni eklenen binalar/ürünler/alanlar için eksik değerleri varsayılanla doldurur → içerik güncellemeleri eski kayıtları bozmaz.
 - Otomatik kayıt 15 sn + sekme gizlenince + `pagehide`/`beforeunload`'da senkron kayıt.
 - Dışa/içe aktarma (base64) Ayarlar'da.
@@ -76,7 +76,7 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 
 ## Nasıl genişletilir
 ### Yeni üretim zinciri (ör. sebze → konserve, şeker → pasta)
-Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en kıt girdiye göre parti sayısını hesaplar; panel her girdiyi ayrı gösterir, `inputRate(state, id, productId)` girdi başına tüketimi verir. Örnek: `models/farmSugar.ts`, `buildings.ts` içindeki `patisserie`.
+Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en kıt girdiye göre parti sayısını hesaplar; panel her girdiyi ayrı gösterir, `inputRate(state, id, productId)` girdi başına tüketimi verir. Örnek: `models/farmSugar.ts`, `buildings.ts` içindeki `patisserie`. Hayvanlı bina örneği: `models/farmWool.ts` (koyunlar `wander` ile dolaşır, yün `makeGrowMaterial` ile döngüye bağlı kabarır).
 1. `data/products.ts`: `tomato`, `canned` ürünlerini ekle (kategori, fiyat, ikon, varsayılan satış).
 2. `ui/icons.ts`: ikonları ekle.
 3. `data/buildings.ts`: `greenhouse` (tarif: → domates) ve `cannery` (domates → konserve) ekle; `stageRequired`, maliyetler, işçi/yönetici, `model`, `position`.
@@ -100,5 +100,5 @@ Bina konumları veride; `World` bugün tek vadi kurar. Bölgeler için `data/reg
 - Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
 
 ## Test
-- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v6), görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v7), görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
 - `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü.

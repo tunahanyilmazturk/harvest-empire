@@ -22,12 +22,13 @@ Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın 
 1. **Ekmek:** Buğday Tarlası → (buğday) → Değirmen → (un) → Fırın → (ekmek)
 2. **Süt ve peynir (Aşama 2):** Buğday → İnek Ahırı → (süt) → Mandıra → (peynir)  — buğday iki zincir arasında paylaşılır, bilinçli bir karar noktası.
 3. **Meyve (Aşama 3):** Elma Bahçesi → (elma) → Meyve Suyu Tesisi → (meyve suyu)
+3b. **Yün ve tekstil (Aşama 3, v0.6):** Koyun Çiftliği → (yün) → İplik Fabrikası → (iplik) → Tekstil Atölyesi → (kazak). Aşama 3 yaklaşık 2 saat sürüyordu ve tek zinciri vardı; yün zinciri meyve suyundan sonra ikinci bir hedef verir. Koyunlar çayırda dolaşır, yünleri döngüyle kabarır ve toplamadan sonra kısalır; üretim ilerlemesi böylece doğrudan sürüde görülür. Zincir mandıranın güneyindedir.
 4. **Sebze ve konserve (Aşama 4):** Sera → (domates) → Konserve Fabrikası → (konserve). Önceden içerik eklemeyen Aşama 4'e yeni hedef ve gelir katmanı verir. Sera: cam evler, domates sıraları (döngüyle olgunlaşır), açılan çatı havalandırması, yağmur suyu tankı. Fabrika: tuğla bina, pişirme kazanları, kutu bandı, dolan paletler, forklift (kademe 2+).
 
 5. **Şeker ve pasta (Aşama 4, v0.5):** Şeker Pancarı Tarlası → (pancar) → Şeker Fabrikası → (şeker) → Pastane ← (süt). Oyunun ilk iki girdili tarifi: Pastane 2 şeker + 4 süt ile 1 pasta yapar. Süt hem peynire hem pastaya gider, oyuncu ahırı büyütmek ya da mandırayı kısmak arasında seçim yapar. Zincir nehrin doğu yakasına, kasabanın yanına kurulur; Pastane kasabanın bir parçası olur. Aşama 4'ün son büyük yatırımıdır (5–40 Tn) ve ilk turun sonunu doldurur.
 6. **İhracat (Aşama 4, v0.3):** Liman, zincir değil ikinci bir **satış kanalıdır**; aşağıya bakın.
 
-Sonraki zincirler (yün/tekstil) ROADMAP'te.
+Sonraki içerik (Aşama 5) ROADMAP'te.
 
 ## Liman ve ihracat (v0.3)
 - **Neden:** Geç oyunda tek pazar olunca kararlar azalıyordu. İhracat, "hangi ürünü nerede satayım?" kararını geri getirir ve pazara alternatif bir gelir katmanı ekler.

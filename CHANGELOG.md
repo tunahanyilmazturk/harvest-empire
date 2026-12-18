@@ -2,6 +2,22 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.6.0] – 2026-12-18
+### Eklendi
+- **Yün zinciri (Aşama 3, mandıranın güneyi):** Koyun Çiftliği (400Mn, Meyve Suyu Tesisi gerekir) → İplik Fabrikası (2Mr) → Tekstil Atölyesi (8Mr). Yeni ürünler: Yün (2.600), İplik (10.000), Kazak (52.000). Aşama 3'te artık elma zincirinden sonra ikinci bir hedef var.
+- 3D, 4 görsel kademeli prosedürel modeller:
+  - Koyun çiftliği: çitli çayır, kırkım barınağı, kendi başına dolaşan koyunlar (yünleri toplamadan sonra kısalır, döngüyle kabarır), kuzular, rüzgâr pompası ve su yalağı, yün balyaları, çoban köpeği, asalı çoban.
+  - İplik fabrikası: iki katlı tuğla bina, dönen volan ve kayış, açık kapının ardında dönen bobinler, renkli iplik raflarıyla dolan stok, dam üstünde su deposu, saat kulesi.
+  - Tekstil atölyesi: vitrinli atölye, ileri geri kayan örgü makinesi ve uzayan örgü, çatıda dev kazak tabelası, kazakla dolan askılıklar, vitrin mankenleri, kargo bisikleti, ampul dizisi.
+- Yeni yol, ikonlar (yün, iplik, kazak), lavanta zincir rengi.
+- 4 hikâye görevi (toplam 40), "Örgü Ustası" başarımı. Kazak ihracat sözleşmelerinde teklif edilebilir.
+- Testler: açılma sırası, çevrimdışı zincir üretimi, kayıt göçü v6→v7 (toplam 38). Tempo testi artık Aşama 4'ün 2–4,5 saat arasında açılmasını ve yün zincirinin kurulmasını da denetliyor.
+
+### Değişti
+- Kayıt sürümü 7: Meyve suyu görevinden sonra eklenen 4 görev için `mainIndex` göçü (≥ 23 ise +4).
+- Tempo (sabit tohumlu bot): Aşama 4 ≈ 3,0 sa (v0.5: 3,4 sa), 8 saatte ≈ 607 Tn (v0.5: 595 Tn). Aşama 5 hâlâ prestij gerektiriyor.
+- İlk denemede yün zinciri Aşama 4'ü 2,1 saate çekiyor, Aşama 5'i 7,9 saatte açıyordu. Fiyatlar düşürüldü, maliyetler artırıldı.
+
 ## [0.5.0] – 2026-12-18
 ### Eklendi
 - **Şeker zinciri (Aşama 4, nehrin doğu yakası):** Şeker Pancarı Tarlası (5Tn, Konserve Fabrikası gerekir) → Şeker Fabrikası (15Tn) → Pastane (40Tn, İnek Ahırı da gerekir). Yeni ürünler: Şeker Pancarı (500B), Şeker (3,2Mn), Pasta (18Mn).

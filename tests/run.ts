@@ -276,6 +276,41 @@ async function main() {
     assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
   });
 
+  console.log('Wool chain');
+  await test('wool chain unlocks in Stage 3 after the juicer, in order', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.gold = 1e15; s.stage = 2;
+    assert(!isUnlockable(s, 'sheep_farm').ok, 'needs stage 3');
+    s.stage = 3;
+    assert(!isUnlockable(s, 'sheep_farm').ok, 'needs the juicer');
+    m.g.build('orchard'); m.g.build('juicer');
+    assert(m.g.build('sheep_farm').ok && !isUnlockable(s, 'textile').ok);
+    assert(m.g.build('spinning_mill').ok && m.g.build('textile').ok);
+  });
+  await test('sheep → wool → yarn → sweater runs automated (and offline)', () => {
+    const { g, time } = makeGame();
+    const s = g.state;
+    s.gold = 1e15; s.stage = 3;
+    for (const id of ['orchard', 'juicer', 'sheep_farm', 'spinning_mill', 'textile']) assert(g.build(id).ok, id);
+    for (const id of ['sheep_farm', 'spinning_mill', 'textile']) { g.hire(id, 'worker'); g.upgrade(id, 20); }
+    fastForward(s, time(), 600);
+    assert((s.stats.produced_wool ?? 0) > 0 && (s.stats.produced_yarn ?? 0) > 0 && (s.stats.produced_sweater ?? 0) > 0,
+      `wool ${s.stats.produced_wool} yarn ${s.stats.produced_yarn} sweater ${s.stats.produced_sweater}`);
+    assert(sellPrice(s, 'sweater', time()) > sellPrice(s, 'yarn', time()) * 3, 'knitting adds value');
+  });
+  await test('migration v6 -> v7 keeps the story position', () => {
+    const v6: any = createNewState(1);
+    for (const id of ['sheep_farm', 'spinning_mill', 'textile']) delete v6.buildings[id];
+    v6.quests.mainIndex = 23; // old index of "first Legacy investment"
+    const s = normalize(migrate(v6, 6));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_prestige', `index ${s.quests.mainIndex}`);
+    assert(s.buildings.textile && !s.buildings.textile.built && s.inventory.sweater === 0);
+    const early: any = createNewState(1);
+    early.quests.mainIndex = 22; // still on "build the juicer": unchanged
+    assert(MAIN_QUESTS[normalize(migrate(early, 6)).quests.mainIndex].id === 'q_juicer');
+  });
+
   console.log('Sugar chain');
   const sugarGame = () => {
     const m = makeGame();
@@ -448,7 +483,7 @@ async function main() {
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t % 5 === 0) botSpend(g);
       if (!stageTimes[s.stage]) stageTimes[s.stage] = t;
-      for (const id of ['port', 'beet_field', 'sugar_mill', 'patisserie']) if (s.buildings[id].built && builtAt[id] === undefined) builtAt[id] = t;
+      for (const id of ['sheep_farm', 'spinning_mill', 'textile', 'port', 'beet_field', 'sugar_mill', 'patisserie']) if (s.buildings[id].built && builtAt[id] === undefined) builtAt[id] = t;
     }
     const line = STAGES.map((st) => `S${st.id}:${stageTimes[st.id] !== undefined ? (stageTimes[st.id] / 60).toFixed(1) + 'dk' : '-'}`).join('  ');
     console.log(`    ${line}  | gold ${fmt(s.gold)} earned ${fmt(s.run.earned)}`);
@@ -457,6 +492,8 @@ async function main() {
     assert(stageTimes[3] !== undefined && stageTimes[3] < 4 * 3600, 'stage 3 within 4h of active play');
     assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
     assert(s.buildings.beet_field.built && s.buildings.sugar_mill.built && s.buildings.patisserie.built, 'sugar chain gets built');
+    assert(s.buildings.sheep_farm.built && s.buildings.spinning_mill.built && s.buildings.textile.built, 'wool chain gets built');
+    assert(stageTimes[4] !== undefined && stageTimes[4] > 2 * 3600 && stageTimes[4] < 4.5 * 3600, 'stage 4 between 2 and 4.5 h');
     assert(stageTimes[5] === undefined, 'stage 5 still needs a prestige run');
     assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');
     console.log('    built at: ' + Object.entries(builtAt).map(([k, v]) => `${k} ${(v / 3600).toFixed(1)}sa`).join(', '));

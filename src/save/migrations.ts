@@ -37,4 +37,9 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 31) d.quests.mainIndex += 4;
     return d;
   },
+  /** v0.6 inserted four wool-chain quests after "build the juicer" (before "first Legacy", index 23). */
+  6: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 23) d.quests.mainIndex += 4;
+    return d;
+  },
 };

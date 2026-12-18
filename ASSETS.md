@@ -4,7 +4,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 
 | Varlık | Kaynak | Lisans |
 | --- | --- | --- |
-| Tüm 3D modeller (binalar, liman, kargo gemisi, şeker zinciri, karakterler, hayvanlar, araçlar, ağaçlar, arazi) | `src/render/models/*`, `src/render/World.ts` içinde kodla prosedürel üretildi | Proje kodu (proje sahibine ait) |
+| Tüm 3D modeller (binalar, liman, kargo gemisi, şeker ve yün zincirleri, koyunlar, karakterler, hayvanlar, araçlar, ağaçlar, arazi) | `src/render/models/*`, `src/render/World.ts` içinde kodla prosedürel üretildi | Proje kodu (proje sahibine ait) |
 | Shader'lar (başak, su, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
 | UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
 | Ses efektleri ve müzik | `src/audio/AudioManager.ts` – WebAudio ile çalışma anında sentezlenir | Proje kodu |

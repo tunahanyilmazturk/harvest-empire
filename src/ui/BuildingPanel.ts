@@ -13,7 +13,7 @@ import { contractsHtml } from './contracts';
 import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
 import { flagHtml, icon } from './icons';
 
-const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar' };
+const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool' };
 const STATUS_TEXT: Record<string, [string, string]> = {
   working: ['Çalışıyor', 'ok'], ready: ['Toplanmayı bekliyor', 'ready'], full: ['Depo dolu', 'warn'], noInput: ['Girdi bekleniyor', 'idle'],
   idle: ['Hazır', 'ok'], locked: ['Kilitli', 'idle'], buildable: ['İnşa edilebilir', 'ready'],

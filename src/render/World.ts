@@ -19,6 +19,8 @@ const ROADS: P[][] = [
   [[-6, -6], [-12, -9], [-16, -12.5], [-21, -15]],
   [[3, 17], [4, 23]],
   [[22, 20], [22.5, 26], [23, 32]],
+  // south (v0.6 wool chain): dairy road → pasture gate → spinning mill → textile workshop
+  [[-20, 29.5], [-19, 33.5], [-12, 34], [-4, 36], [0, 37.5]],
   // east bank (v0.5 sugar chain): bridge → sugar mill → beet field, branch to the patisserie
   [[41, 22.5], [42.5, 15], [43.5, 9], [45, 2], [46, -4.5]],
   [[42.5, 15], [47, 16.5], [51, 17]],
