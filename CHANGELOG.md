@@ -2,6 +2,27 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.13.0] – 2026-12-18
+### Eklendi
+- **Balık zinciri (Aşama 2):** Balıkçı İskelesi → (balık) → Balık Tütsühanesi → (tütsülenmiş balık), nehrin doğu kıyısında.
+  - İskele: kıyıda mavi bir balıkçı kulübesi, kurutma iskelesi ve suya uzanan ahşap bir iskele. Balıkçı iskelenin ucundan olta atıyor, döngü sonunda olta seğiriyor ve sudan balık sıçrıyor. Kademeler T biçimli iskele başı ve kayık, suya ağ indiren vinç, fenerler ve ikinci bir kayık ekliyor.
+  - Tütsühane: katranlı ahşap bir ev, taş ocak bacası ve açık tütsü sundurması. Asılı balıklar döngü boyunca altın rengine dönüyor. Kademeler fıçı tütsü kazanı, balıklı tabela ve tenteli satış tezgâhı ekliyor.
+  - Hikâyeye üç görev (iskeleyi kur, tütsühaneyi kur, 100 tütsülenmiş balık sat) ve "Usta Balıkçı" başarımı eklendi. Doğu yakasına iskeleye giden bir kıyı yolu yapıldı.
+- **Nehir sandığı:** Ara sıra nehirde bir sandık akıyor (her 2,5–5 dakikada bir, 60 saniye boyunca). Üstündeki "Sandık" etiketine dokununca yaklaşık 90 saniyelik gelir kadar altın veriyor, beş sandıktan biri 2–5 elmas da içeriyor. Etikette elmas simgesi varsa sandıkta elmas var. Kaçırılan sandık kaybolur, oyun kapalıyken sandık gelmez. İlk görevler bitince başlıyor.
+- **Aşamayla büyüyen köprü:** Aşama 1–2'de kemerli ahşap köprü, Aşama 3'te üç kemerli taş köprü, Aşama 4'ten itibaren beyaz korkuluklu, fenerli ve sancaklı büyük taş köprü. Fenerler gece yanıyor. Uçlarda yola oturan taş ayaklar var. Kamyon köprünün kavisini izliyor.
+- **Yeni nehir:** sığlıklarda turkuaz, ortada koyu mavi derinlik; ortada hızlı, kenarda yavaş akıntı çizgileri; kıyı boyunca kesikli, nefes alan köpük; güneş pırıltıları; köprü ayaklarının, iskele kazıklarının ve sudaki kayaların çevresinde köpük ve akıntı izi. Su kenarı artık düz bir çizgi değil, arazinin içinde doğal bir kıyı.
+- **Kıyılar:** ıslak kum şeridi, çakıllar, kıyı ve sığlık kayaları, rüzgârda sallanan saz öbekleri, saz başlı kamışlar, sığlıklarda nilüfer yaprakları ve pembe nilüfer çiçekleri.
+- **Nehirde yaşam:** dört yavrulu bir ördek ailesi köprünün kuzeyinde dolaşıyor, arada bir sudan balık sıçrıyor ve suda halka bırakıyor, batı kıyısında taburesinde oturan bir balıkçı olta sallıyor.
+
+### Değişti
+- Güneş paneli tarlası balık zincirine yer açmak için güneye taşındı.
+- Kayıt sürümü 9 (eski kayıtlarda hikâye görevlerinin sırası korunuyor).
+
+### Testler
+- Balık zinciri: açılma sırası, işçiyle ve çevrimdışı üretim, kayıt göçü (v8→v9), tempo botunun zinciri kurması.
+- Nehir sandığı: başlama koşulu, zamanlama, tek seferlik ödül, kaybolma, çevrimdışı gelmeme, eski kayıtlar.
+- Tarayıcı testi sandığa dokunmayı ve ödülü doğruluyor.
+
 ## [0.12.2] – 2026-12-18
 ### Düzeltildi
 - Kamera hareket ederken etiketlerin titremesi (v0.12.1'den sonra da sürüyordu). Ölçüm, etiketlerin sahneyle aynı karede ve doğru konumda çizildiğini gösterdi; titreme, tarayıcının hareket eden HTML kutularını ve yazılarını piksel altı konumlarda yeniden çizmesinden kaynaklanıyordu.

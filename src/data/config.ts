@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 8,
+  saveVersion: 9,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -47,6 +47,8 @@ export const CONFIG = {
     rewardMult: 1.0, streakBonus: 0.1, streakMax: 5, gemsMin: 4, gemsMax: 7,
   },
 
+  /** River crate: appears every 2.5–5 min of play, drifts for 45 s, pays ~90 s of income (+ sometimes gems). */
+  riverCrate: { everySeconds: [150, 300] as [number, number], driftSeconds: 60, goldSeconds: 90, minGold: 60, gemChance: 0.2, gems: [2, 5] as [number, number], fromQuest: 5 },
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 
   /** Income tracker smoothing window. */

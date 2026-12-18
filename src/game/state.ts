@@ -131,6 +131,11 @@ export interface GameState {
   /** streak: contracts fulfilled in a row (bonus reward), kept across prestige. */
   contracts: { offers: ContractState[]; active: ContractState | null; nextOfferAt: number; seq: number; streak: number };
   boosts: { profitMult: number; profitUntil: number };
+  /**
+   * River crate: drifts down the river now and then while the game is open.
+   * crate.gems is decided when it appears; gold is worth `goldSeconds` of income when claimed.
+   */
+  river: { nextCrateAt: number; crate: { id: number; spawnedAt: number; gems: number } | null; seq: number };
   shop: { purchases: Record<string, number> };
   settings: Settings;
   flags: Record<string, boolean>;
@@ -175,6 +180,7 @@ export function createNewState(now: number = Date.now()): GameState {
     quests: { mainIndex: 0, mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },
+    river: { nextCrateAt: 0, crate: null, seq: 0 },
     shop: { purchases: {} },
     settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
     flags: {},

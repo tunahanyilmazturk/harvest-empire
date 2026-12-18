@@ -25,6 +25,8 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Ekmek | işlenmiş | 17 | Sat |
 | Süt | ham | 60 | Fazlası |
 | Peynir | işlenmiş | 420 | Sat |
+| Balık | ham | 140 | Fazlası |
+| Tütsülenmiş Balık | işlenmiş | 760 | Sat |
 | Elma | ham | 2.600 | Fazlası |
 | Meyve suyu | işlenmiş | 15.000 | Sat |
 | Yün | ham | 2.600 | Fazlası |
@@ -52,6 +54,8 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Pazar | başta | 200 | 1,22 | fiyat +%6/sv | – | – | 15B (10) |
 | İnek Ahırı (A2) | 40B | 900 | 1,18 | 2 buğday → 1 süt | 6 sn | 60B | 2,4Mn |
 | Mandıra (A2) | 150B | 5B | 1,19 | 4 süt → 1 peynir | 8 sn | 250B | 10Mn |
+| Balıkçı İskelesi (A2) | 400B | 9B | 1,18 | → 1 balık | 5 sn | 600B | 24Mn |
+| Balık Tütsühanesi (A2) | 1,5Mn | 30B | 1,19 | 3 balık → 1 tütsülenmiş | 9 sn | 2,2Mn | 80Mn |
 | Elma Bahçesi (A3) | 3Mn | 50B | 1,19 | → 2 elma | 8 sn | 5Mn | 200Mn |
 | Meyve Suyu (A3) | 10Mn | 120B | 1,20 | 3 elma → 1 su | 10 sn | 20Mn | 800Mn |
 | Koyun Çiftliği (A3) | 400Mn | 1,5Mn | 1,19 | → 2 yün | 9 sn | 400Mn | 15Mr |
@@ -86,6 +90,11 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 - Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 607 Tn, Aşama 4 ≈ 3,0 sa (v0.5: 595 Tn, v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ≈ 210 Tn sözleşmelerle · v0.5: şeker zinciriyle). Bot sabit bir rastgele tohumla çalışır, sipariş ve sözleşme teklifleri her koşuda aynıdır. Tohum değişince sonuç ≈ 440–750 Tn arasında oynar.
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
+
+## Balık zinciri ve nehir sandığı (v0.13)
+- Balık zinciri Aşama 2'nin sonuna konur (iskele 400B, tütsühane 1,5Mn). Tütsülenmiş balığın katma değeri ≈ ×1,8 (3 × 140 → 760); peynirden (≈ ×1,75) biraz iyi, elmadan önce Aşama 3'e geçişi hızlandıran ikinci bir gelir kolu.
+- Tempo botu (sabit tohum): Aşama 2 29,0 dk · Aşama 3 57,6 dk (önce 58,7) · Aşama 4 2,98 sa · 8 saatte ≈ 527 Tn · ikinci turda Aşama 5 3,07 sa. Bot zinciri kurar (iskele ≈ sv 120, tütsühane ≈ sv 107).
+- **Nehir sandığı:** altın = max(60, gelir/sn × 90), %20 ihtimalle 2–5 elmas; her 150–300 sn'de bir, 60 sn görünür. Sürekli oynayan biri için ≈ saatte 16 sandık ≈ 24 dk'lık ek gelir ve ≈ 11 elmas. Değerler `CONFIG.riverCrate` içinde.
 
 ## Prestij ve Aşama 5 dengesi (v0.7)
 - Tempo botu artık iki tur oynuyor: 8 saatlik ilk tur → yatırım → en ucuz miras geliştirmelerini al → ikinci tur.

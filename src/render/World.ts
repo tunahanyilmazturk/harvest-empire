@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { BUILDINGS } from '../data';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from './geom';
 import { PAL, mat } from './materials';
-import { globalUniforms, makeSwayMaterial, makeWaterMaterial } from './shaders';
+import { globalUniforms, makeSwayMaterial } from './shaders';
 import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, nearestFootprint } from './roads';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from './contact';
+import { BRIDGE_X, BRIDGE_Z, River } from './river';
 
 export { riverX, RIVER_HALF, TRUCK_ROUTE };
 type P = [number, number];
@@ -121,37 +122,6 @@ function lightPoolTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** Ribbon mesh along a polyline (roads, river). */
-function ribbon(points: P[], width: number, y: number, material: THREE.Material, samples = 12, yFn?: (x: number, z: number) => number): THREE.Mesh {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-  const n = Math.max(2, Math.floor(points.length * samples));
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  let along = 0;
-  let prev = curve.getPoint(0);
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const p = curve.getPoint(t);
-    const tan = curve.getTangent(t);
-    along += p.distanceTo(prev);
-    prev = p;
-    const nx = -tan.z, nz = tan.x;
-    for (const side of [-1, 1]) {
-      const x = p.x + nx * side * width / 2, z = p.z + nz * side * width / 2;
-      pos.push(x, yFn ? yFn(x, z) + y : y, z);
-      uv.push(side < 0 ? 0 : 1, along / width);
-    }
-    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, material);
-  m.receiveShadow = true;
-  return m;
-}
-
 /**
  * Static environment: terrain, river, roads, vegetation, clouds, the market
  * town and stage-dependent decorations (lamps, power lines, turbines...).
@@ -159,6 +129,7 @@ function ribbon(points: P[], width: number, y: number, material: THREE.Material,
 export class World {
   readonly group = new THREE.Group();
   private roads!: RoadNetwork;
+  river!: River;
   private stageGroups: THREE.Group[] = [];
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
@@ -188,7 +159,7 @@ export class World {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const colors: number[] = [];
-    const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cHill = new THREE.Color(0x5b9c45);
+    const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cWet = new THREE.Color(0xb39a68), cHill = new THREE.Color(0x5b9c45);
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i) + 6, z = pos.getZ(i) + 4;
@@ -202,7 +173,9 @@ export class World {
       c.lerp(cDry, THREE.MathUtils.smoothstep(n3, 0.62, 0.9) * 0.45);
       c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
       const dr = Math.abs(x - riverX(z));
-      if (dr < RIVER_HALF + 2.2) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF, RIVER_HALF + 2.2));
+      if (dr < RIVER_HALF + 2.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.4, RIVER_HALF + 2.6));
+      // darker wet sand just above the waterline
+      if (dr < RIVER_HALF + 1.6) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.6, RIVER_HALF + 1.6)) * 0.7);
       colors.push(c.r, c.g, c.b);
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -216,45 +189,8 @@ export class World {
   }
 
   private buildWater() {
-    const pts: P[] = [];
-    for (let z = -120; z <= 125; z += 6) pts.push([riverX(z), z]);
-    const water = ribbon(pts, RIVER_HALF * 2 + 1.5, -0.45, makeWaterMaterial(), 3);
-    water.receiveShadow = false;
-    water.renderOrder = -2000; // under the (transparent) roads at the bridge approaches
-    this.group.add(water);
-    // bridge
-    const bz = 20.5, bx = riverX(bz);
-    const b = new THREE.Group();
-    b.add(box(11, 0.5, 4, PAL.wood, 0, 0.25, 0));
-    for (let x = -5; x <= 5; x += 0.7) { const plank = box(0.6, 0.06, 4, PAL.woodLight, x, 0.75, 0); plank.castShadow = false; b.add(plank); }
-    for (const z of [-1.9, 1.9]) {
-      b.add(box(11, 0.15, 0.15, PAL.woodDark, 0, 1.6, z));
-      for (let x = -5; x <= 5; x += 1.25) b.add(box(0.18, 1, 0.18, PAL.woodDark, x, 0.75, z));
-    }
-    for (const x of [-2.5, 2.5]) for (const z of [-1.6, 1.6]) b.add(cyl(0.3, 0.3, 2, PAL.stone, x, -1.6, z, 8));
-    b.position.set(bx, 0, bz);
-    b.rotation.y = Math.atan2(0.1, 10);
-    this.group.add(b);
-    // reeds & stones along banks
-    const reedMat = makeSwayMaterial(0x6ca447, 0.12);
-    const reedGeo = new THREE.ConeGeometry(0.08, 1.2, 4);
-    reedGeo.translate(0, 0.6, 0);
-    const count = this.quality >= 1 ? 220 : 90;
-    const reeds = new THREE.InstancedMesh(reedGeo, reedMat, count);
-    const m4 = new THREE.Matrix4();
-    let placed = 0;
-    for (let i = 0; i < count; i++) {
-      const z = -90 + Math.random() * 180;
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const x = riverX(z) + side * (RIVER_HALF + 0.3 + Math.random() * 1.2);
-      // skipped slots must not keep their default (identity) matrix, or a reed appears at the origin
-      if (Math.abs(z - bz) < 3 || this.roads.clearance(x, z) < 0.3) continue;
-      const s = 0.6 + Math.random() * 0.8;
-      m4.compose(new THREE.Vector3(x, terrainHeight(x, z) - 0.1, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
-      reeds.setMatrixAt(placed++, m4);
-    }
-    reeds.count = placed;
-    this.group.add(reeds);
+    this.river = new River(this.quality, this.roads, terrainHeight);
+    this.group.add(this.river.group);
   }
 
   private buildRoads() {
@@ -294,6 +230,7 @@ export class World {
       const x = p.x + nx * offset, z = p.z + nz * offset;
       if (this.roads.clearance(x, z) < 0.15) continue;
       if (Math.abs(x - riverX(z)) < RIVER_HALF + 1.5) continue;
+      if (Math.abs(x - BRIDGE_X) < 7.8 && Math.abs(z - BRIDGE_Z) < 4.5) continue; // bridge ends, pillars and banners
       if (BUILDINGS.some((b) => Math.hypot(x - b.position[0], z - b.position[1]) < b.radius * 0.95 + 0.4)) continue;
       // nx/nz point from the spot towards the road
       out.push({ x, z, nx: -nx, nz: -nz, tx: tan.x, tz: tan.z });
@@ -312,7 +249,7 @@ export class World {
     }
     if (this.roads.clearance(x, z) < roadMargin) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
-    if (x > 36 && x < 52 && z > -36 && z < -27) return true; // solar field
+    if (x > 38 && x < 54 && z > -54 && z < -44) return true; // solar field
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
     return false;
   }
@@ -486,8 +423,8 @@ export class World {
       s4.add(t);
     }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
-      // east bank, north of the beet field (moved in v0.7 to make room for the Kahvaltı Vadisi road)
-      const px = 38 + c * 2.4, pz = -34 + r * 2, py = terrainHeight(px, pz);
+      // east bank, south of the fishing pier (moved in v0.13 to make room for the fish chain)
+      const px = 40 + c * 2.4, pz = -52 + r * 2, py = terrainHeight(px, pz);
       const p = box(2, 0.1, 1.3, 0x2b4a7a, px, py + 1, pz);
       p.rotation.x = -0.4;
       s4.add(p, box(0.1, 1, 0.1, PAL.metalDark, px, py, pz));
@@ -519,6 +456,7 @@ export class World {
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
     this.roads.setStage(stage);
+    this.river.setStage(stage);
   }
 
   update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {
@@ -552,6 +490,7 @@ export class World {
       const flap = Math.sin(t * 9 + u.phase) * 0.6;
       u.wingL.rotation.z = flap; u.wingR.rotation.z = -flap;
     }
+    this.river.update(t, dt);
     globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25;
   }
 }

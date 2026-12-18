@@ -23,6 +23,7 @@ Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın 
 2. **Süt ve peynir (Aşama 2):** Buğday → İnek Ahırı → (süt) → Mandıra → (peynir)  — buğday iki zincir arasında paylaşılır, bilinçli bir karar noktası.
 3. **Meyve (Aşama 3):** Elma Bahçesi → (elma) → Meyve Suyu Tesisi → (meyve suyu)
 3b. **Yün ve tekstil (Aşama 3, v0.6):** Koyun Çiftliği → (yün) → İplik Fabrikası → (iplik) → Tekstil Atölyesi → (kazak). Aşama 3 yaklaşık 2 saat sürüyordu ve tek zinciri vardı; yün zinciri meyve suyundan sonra ikinci bir hedef verir. Koyunlar çayırda dolaşır, yünleri döngüyle kabarır ve toplamadan sonra kısalır; üretim ilerlemesi böylece doğrudan sürüde görülür. Zincir mandıranın güneyindedir.
+3c. **Balık (Aşama 2, v0.13):** Balıkçı İskelesi → (balık) → Balık Tütsühanesi → (tütsülenmiş balık). Aşama 2'de tek zincir vardı ve nehir yalnızca bir dekordu; balık zinciri nehri oyunun içine alır ve süt zincirinden sonra ikinci bir hedef verir. Zincir buğday paylaşmaz, kendi başına çalışır. İskele nehrin doğu kıyısındadır (bina verisinde `waterside`: taban alanı nehre uzanabilir); tütsülenmiş balık balığın ≈ 5,4 katına satılır.
 4. **Sebze ve konserve (Aşama 4):** Sera → (domates) → Konserve Fabrikası → (konserve). Önceden içerik eklemeyen Aşama 4'e yeni hedef ve gelir katmanı verir. Sera: cam evler, domates sıraları (döngüyle olgunlaşır), açılan çatı havalandırması, yağmur suyu tankı. Fabrika: tuğla bina, pişirme kazanları, kutu bandı, dolan paletler, forklift (kademe 2+).
 
 5. **Şeker ve pasta (Aşama 4, v0.5):** Şeker Pancarı Tarlası → (pancar) → Şeker Fabrikası → (şeker) → Pastane ← (süt). Oyunun ilk iki girdili tarifi: Pastane 2 şeker + 4 süt ile 1 pasta yapar. Süt hem peynire hem pastaya gider, oyuncu ahırı büyütmek ya da mandırayı kısmak arasında seçim yapar. Zincir nehrin doğu yakasına, kasabanın yanına kurulur; Pastane kasabanın bir parçası olur. Aşama 4'ün son büyük yatırımıdır (5–40 Tn) ve ilk turun sonunu doldurur.
@@ -47,6 +48,11 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - Bir tüketici bina kurulduğunda "Sat" modundaki girdileri otomatik olarak "Fazlası"na geçer, kamyon yeni binayı aç bırakmaz.
 - Hikâye vadiyi kurdurur, 250 sepet sattırır, konağı 50. seviyeye çıkarttırır, 10 sözleşme ve 3 miras daha ister. Oyun "bitmez"; döngü miras geliştirmeleriyle sürer.
 - Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
+
+## Nehir (v0.13)
+- **Nehir sandığı:** Ara sıra (2,5–5 dk) nehirde bir sandık akar ve 60 sn içinde çiftliğin önünden geçer. Dokunan oyuncu ≈ 90 sn'lik gelir kadar altın, %20 ihtimalle 2–5 elmas alır. Aktif oyuncuyu ödüllendiren, idle dengesini bozmayan küçük bir "şans anı"dır: çevrimdışıyken gelmez, kaçırılırsa kaybolur. İlk 5 hikâye görevi bitince başlar, ilk üç sandıkta bildirim gösterilir.
+- **Köprü** çiftliğin büyüdüğünü gösteren bir işarettir: ahşap (Aşama 1–2) → üç kemerli taş (Aşama 3) → fenerli, sancaklı büyük köprü (Aşama 4+).
+- **Yaşam:** ördek ailesi, sıçrayan balıklar, kıyıda balıkçı; nilüfer, saz ve kamışlar. Nehir artık vadinin en canlı yeri.
 
 ## Binalar
 Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.

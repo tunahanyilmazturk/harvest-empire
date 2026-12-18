@@ -63,4 +63,9 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /** v0.13 inserted three fish-chain quests after "sell 100 cheese" (before "first manager", index 19). */
+  8: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 19) d.quests.mainIndex += 3;
+    return d;
+  },
 };

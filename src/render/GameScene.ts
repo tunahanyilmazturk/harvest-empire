@@ -9,12 +9,13 @@ import { CameraController } from './CameraController';
 import { Effects } from './Effects';
 import { PostFX } from './PostFX';
 import { contactShadows, isContactGeometry, isContactMaterial } from './contact';
-import { HIT_MATERIAL, isSharedMaterial } from './materials';
-import { isSharedGeometry } from './geom';
+import { HIT_MATERIAL, PAL, isSharedMaterial, mat } from './materials';
+import { box, isSharedGeometry, roundSphere } from './geom';
 import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { TRUCK_ROUTE, World, riverX, terrainHeight } from './World';
 import { TRUCK_BRIDGE } from './roads';
+import { BRIDGE_Z, bridgeDeckY } from './river';
 
 interface BuildingView {
   def: BuildingDef;
@@ -52,6 +53,9 @@ export class GameScene {
   private dustRate = 1;
   private truckCurve: THREE.CatmullRomCurve3;
   private ship?: ReturnType<typeof makeShip>;
+  /** The river crate event (v0.13): a wooden crate drifting downstream. */
+  private crate = makeRiverCrate();
+  private crateId = 0;
   private shipTier = -1;
   private shipCurve: THREE.CatmullRomCurve3;
   private shipFlag = '';
@@ -95,6 +99,8 @@ export class GameScene {
     this.effects = new Effects(quality);
     this.dustRate = quality >= 1 ? 1 : 0.5;
     this.scene.add(this.effects.group);
+    this.crate.visible = false;
+    this.scene.add(this.crate);
 
     const ringGeo = new THREE.RingGeometry(0.95, 1, 64);
     ringGeo.rotateX(-Math.PI / 2);
@@ -206,6 +212,12 @@ export class GameScene {
       this.syncAll();
       this.effects.confetti(this.views.get('farmhouse')!.root.position.clone().setY(4));
     });
+    bus.on('crateClaimed', () => {
+      const p = this.crate.position.clone();
+      this.effects.coinBurst(p.clone().setY(0.6), 20);
+      this.effects.sparkle(p.clone().setY(0.4), 26, 0x9fe3ff);
+      this.effects.ring(p.clone().setY(-0.3), 1.6, 0xffffff);
+    });
     bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.truckTier = -1; this.shipTier = -1; });
   }
 
@@ -246,6 +258,47 @@ export class GameScene {
 
   shipWorldPos(): THREE.Vector3 | null {
     return this.ship?.group.visible ? this.ship.group.position.clone().setY(4.2) : null;
+  }
+
+  /** Piles of the built waterside buildings standing in the river, in world space (foam in the water shader). */
+  private waterside(): { x: number; z: number; r: number }[] {
+    const out: { x: number; z: number; r: number }[] = [];
+    const s = this.game.state;
+    const local: Record<string, [number, number, number][]> = {
+      port: [[9.35, -0.95, 0.22], [9.35, 0.95, 0.22], [8.1, -0.95, 0.2], [8.1, 0.95, 0.2], [8.6, -2.6, 0.28]],
+      fishing_pier: [[-1, 7.9, 0.2], [1, 7.9, 0.2], [-2.8, 7.3, 0.2], [2.8, 7.3, 0.2], [-1, 6.3, 0.18], [1, 6.3, 0.18]],
+    };
+    for (const [id, pts] of Object.entries(local)) {
+      if (!s.buildings[id]?.built) continue;
+      const d = BUILDING_MAP[id];
+      const c = Math.cos(d.rotation), sn = Math.sin(d.rotation);
+      for (const [lx, lz, r] of pts) {
+        if (id === 'port' && lx === 8.6 && buildingTier(s, 'port') < 1) continue;
+        out.push({ x: d.position[0] + lx * c + lz * sn, z: d.position[1] - lx * sn + lz * c, r });
+      }
+    }
+    return out;
+  }
+
+  /** Label anchor above the drifting river crate, or null when there is none. */
+  crateWorldPos(): THREE.Vector3 | null {
+    return this.crate.visible ? this.crate.position.clone().setY(2) : null;
+  }
+
+  /** Path of a crate drifting downstream: enters south of the farm, leaves past the port. */
+  private updateCrate() {
+    const k = this.game.crateProgress();
+    const id = this.game.state.river.crate?.id ?? 0;
+    this.crate.visible = k !== null;
+    if (k === null) return;
+    if (id !== this.crateId) { this.crateId = id; this.crate.rotation.y = Math.random() * Math.PI; }
+    const z = -24 + k * 52; // about 0.9 m/s past the farm, slow enough to tap on a phone
+    // drift a little across the stream, but thread the middle arch of the bridge
+    const x = riverX(z) + Math.sin(z * 0.13 + id) * 1.1 * THREE.MathUtils.smoothstep(Math.abs(z - BRIDGE_Z), 2, 9);
+    this.crate.position.set(x, -0.42 + Math.sin(this.time * 1.8) * 0.06, z);
+    this.crate.rotation.y += 0.004;
+    this.crate.rotation.x = Math.sin(this.time * 1.3) * 0.08;
+    this.crate.rotation.z = Math.cos(this.time * 1.1) * 0.08;
   }
 
   truckWorldPos(): THREE.Vector3 | null {
@@ -330,7 +383,7 @@ export class GameScene {
     // bridge deck height, otherwise follow the (levelled) ground
     const bridgeX = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bridgeX2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
     const onBridge = p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
-    const ground = onBridge ? 0.8 : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
+    const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05) : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
     if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
     else if (t.phase === 'idle') truck.rotation.y = Math.atan2(TRUCK_ROUTE[1][0] - TRUCK_ROUTE[0][0], TRUCK_ROUTE[1][1] - TRUCK_ROUTE[0][1]);
     const moved = Math.hypot(p.x - prevX, p.z - prevZ);
@@ -432,6 +485,8 @@ export class GameScene {
     this.updateTruck(dt);
     this.updateDusters(dt);
     this.updateShip();
+    this.updateCrate();
+    this.world.river.setWaterside(this.waterside());
     this.world.update(this.time, dt, this.camera.position, this.controller.target);
     this.effects.update(dt);
     this.post.watch();
@@ -441,6 +496,17 @@ export class GameScene {
 
   buildingIds(): string[] { return [...this.views.keys()]; }
   getDef(id: string) { return BUILDING_MAP[id]; }
+}
+
+/** A small floating crate with a rope and a bright buoy so it reads on the water from afar. */
+function makeRiverCrate(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(box(0.9, 0.7, 0.9, PAL.woodLight, 0, -0.25, 0));
+  for (const y of [-0.2, 0.35]) g.add(box(0.94, 0.1, 0.94, PAL.woodDark, 0, y, 0));
+  for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) g.add(box(0.1, 0.72, 0.1, PAL.woodDark, x, -0.26, z));
+  g.add(box(0.5, 0.08, 0.5, PAL.gold, 0, 0.45, 0), roundSphere(0.16, mat(PAL.red, { emissive: 0x401010 }), 0.55, 0.05, 0.4, 8));
+  g.traverse((o) => { (o as THREE.Mesh).castShadow = true; });
+  return g;
 }
 
 /** Frees per-model GPU resources (instanced buffers, custom shader materials). Shared cache entries stay. */

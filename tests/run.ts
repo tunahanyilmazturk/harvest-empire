@@ -280,6 +280,78 @@ async function main() {
     assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
   });
 
+  console.log('Fish chain');
+  await test('fish chain unlocks in Stage 2 after the creamery, in order', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.gold = 1e12; s.stage = 1;
+    assert(!isUnlockable(s, 'fishing_pier').ok, 'needs stage 2');
+    s.stage = 2;
+    assert(!isUnlockable(s, 'fishing_pier').ok, 'needs the creamery');
+    m.g.build('cow_barn'); m.g.build('creamery');
+    assert(!isUnlockable(s, 'smokehouse').ok, 'smokehouse needs the pier');
+    assert(m.g.build('fishing_pier').ok && m.g.build('smokehouse').ok);
+  });
+  await test('fish → smoked fish runs automated (and offline) and smoking adds value', () => {
+    const { g, time } = makeGame();
+    const s = g.state;
+    s.gold = 1e12; s.stage = 2;
+    for (const id of ['cow_barn', 'creamery', 'fishing_pier', 'smokehouse']) assert(g.build(id).ok, id);
+    for (const id of ['fishing_pier', 'smokehouse']) { g.hire(id, 'worker'); g.upgrade(id, 15); }
+    fastForward(s, time(), 600);
+    assert((s.stats.produced_fish ?? 0) > 0 && (s.stats.produced_smoked_fish ?? 0) > 0, `fish ${s.stats.produced_fish} smoked ${s.stats.produced_smoked_fish}`);
+    assert(sellPrice(s, 'smoked_fish', time()) > sellPrice(s, 'fish', time()) * 3, 'smoking adds value over its three fish');
+  });
+  await test('migration v8 -> v9 keeps the story position', () => {
+    const v8: any = createNewState(1);
+    for (const id of ['fishing_pier', 'smokehouse']) delete v8.buildings[id];
+    delete v8.inventory.fish; delete v8.inventory.smoked_fish;
+    v8.quests.mainIndex = 19; // old index of "hire your first manager"
+    const s = normalize(migrate(v8, 8));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_manager', `index ${s.quests.mainIndex}`);
+    assert(s.buildings.fishing_pier && !s.buildings.fishing_pier.built && s.inventory.smoked_fish === 0);
+    const early: any = createNewState(1);
+    early.quests.mainIndex = 18; // still on "sell 100 cheese": unchanged
+    assert(MAIN_QUESTS[normalize(migrate(early, 8)).quests.mainIndex].id === 'q_cheese');
+  });
+
+  console.log('River crate');
+  await test('river crate: none during the first tutorial steps, then appears, pays out once', () => {
+    const real = Math.random; Math.random = () => 0.1; // gems roll succeeds, shortest wait
+    try {
+      const m = makeGame();
+      const s = m.g.state;
+      m.advance(400, 1);
+      assert(!s.river.crate, 'no crate while the tutorial is running');
+      s.quests.mainIndex = CONFIG.riverCrate.fromQuest;
+      m.advance(1, 1); // schedules the first one
+      assert(!s.river.crate && s.river.nextCrateAt > m.time(), 'first crate is scheduled, not spawned at once');
+      for (let i = 0; i < CONFIG.riverCrate.everySeconds[1] + 2 && !s.river.crate; i++) m.advance(1, 1);
+      assert(s.river.crate, 'a crate drifts by');
+      assert(m.g.crateProgress()! >= 0 && m.g.crateProgress()! <= 1, 'progress 0..1');
+      const g0 = s.gold, gems0 = s.gems;
+      assert(m.g.claimCrate().ok, 'claimed');
+      assert(s.gold - g0 >= CONFIG.riverCrate.minGold && s.gems - gems0 >= CONFIG.riverCrate.gems[0], `reward gold ${s.gold - g0} gems ${s.gems - gems0}`);
+      assert(!s.river.crate && !m.g.claimCrate().ok, 'only once');
+      assert((s.stats.crates ?? 0) === 1, 'counted');
+    } finally { Math.random = real; }
+  });
+  await test('river crate drifts away if nobody takes it, and never appears offline', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.quests.mainIndex = CONFIG.riverCrate.fromQuest;
+    m.advance(1, 1);
+    for (let i = 0; i < CONFIG.riverCrate.everySeconds[1] + 2 && !s.river.crate; i++) m.advance(1, 1);
+    assert(s.river.crate, 'spawned');
+    m.advance(CONFIG.riverCrate.driftSeconds + 2, 1);
+    assert(!s.river.crate && s.river.nextCrateAt > m.time(), 'gone downstream, next one scheduled');
+    const before = s.river.seq;
+    fastForward(s, m.time(), 3600);
+    assert(s.river.seq === before && !s.river.crate, 'offline catch-up spawns no crate');
+    const old: any = createNewState(1); delete old.river;
+    assert(normalize(old).river.crate === null, 'old saves get an empty river');
+  });
+
   console.log('Wool chain');
   await test('wool chain unlocks in Stage 3 after the juicer, in order', () => {
     const m = makeGame();
@@ -491,9 +563,9 @@ async function main() {
     }
     for (const id of ['truck_depot', 'market', 'farmhouse', 'orchard', 'apiary']) assert(roads.some((r) => r.into.includes(id)), `a road runs into ${id}`);
   });
-  await test('buildings stay out of the river (the port pier excepted)', () => {
+  await test('buildings stay out of the river (waterside piers excepted)', () => {
     for (const b of BUILDINGS) {
-      if (b.id === 'port') continue;
+      if (b.waterside) continue;
       const f = fpOf(b.id);
       for (let x = -60; x <= 70; x += 0.5) for (let z = -60; z <= 60; z += 0.5) {
         if (footprintDistance(f, x, z) > 0) continue;
@@ -658,6 +730,7 @@ async function main() {
     assert(s.buildings.greenhouse.built && s.buildings.cannery.built, 'stage 4 vegetable chain gets built');
     assert(s.buildings.beet_field.built && s.buildings.sugar_mill.built && s.buildings.patisserie.built, 'sugar chain gets built');
     assert(s.buildings.sheep_farm.built && s.buildings.spinning_mill.built && s.buildings.textile.built, 'wool chain gets built');
+    assert(s.buildings.fishing_pier.built && s.buildings.smokehouse.built, 'fish chain gets built');
     assert(stageTimes[4] !== undefined && stageTimes[4] > 2 * 3600 && stageTimes[4] < 4.5 * 3600, 'stage 4 between 2 and 4.5 h');
     assert(stageTimes[5] === undefined, 'stage 5 still needs a prestige run');
     assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');

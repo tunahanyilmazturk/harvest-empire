@@ -79,24 +79,34 @@ export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLamb
 }
 
 /** Stylised flowing water with moving highlights and soft banks. */
-export function makeWaterMaterial(): THREE.ShaderMaterial {
+/** Most obstacles (piers, piles, rocks) the water shader draws foam and wakes around. */
+export const WATER_OBSTACLES = 24;
+
+/**
+ * Stylised river (v0.13): turquoise shallows over a deep channel, flow lines
+ * that run faster in the middle, a broken foam line where the water meets the
+ * bank, sun glints and foam collars with downstream wakes around piers and
+ * rocks (`uObs`: x, z, radius in world units). Flows towards +z.
+ */
+export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] } } } {
+  const obs = Array.from({ length: WATER_OBSTACLES }, () => new THREE.Vector3(0, -9999, 0));
   return new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight },
+    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWidth: { value: width }, uObs: { value: obs } },
     vertexShader: `
       varying vec2 vUv; varying vec3 vW;
       uniform float uTime;
       void main() {
         vUv = uv;
-        vec3 p = position;
-        vec4 w = modelMatrix * vec4(p, 1.0);
-        w.y += sin(w.x * 0.6 + uTime * 1.5) * 0.04 + sin(w.z * 0.5 + uTime) * 0.04;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        w.y += sin(w.z * 0.35 + uTime * 1.1) * 0.025;
         vW = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: `
       varying vec2 vUv; varying vec3 vW;
-      uniform float uTime; uniform vec3 uLight;
+      uniform float uTime; uniform vec3 uLight; uniform float uWidth;
+      uniform vec3 uObs[${WATER_OBSTACLES}];
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -104,20 +114,63 @@ export function makeWaterMaterial(): THREE.ShaderMaterial {
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
       }
       void main() {
-        float edge = min(vUv.x, 1.0 - vUv.x);
-        vec3 deep = vec3(0.16, 0.55, 0.78);
-        vec3 shallow = vec3(0.36, 0.80, 0.88);
-        vec3 col = mix(shallow, deep, smoothstep(0.0, 0.35, edge));
-        vec2 flow = vec2(vUv.x * 6.0, vUv.y * 40.0 - uTime * 1.2);
-        float n = noise(flow) * 0.6 + noise(flow * 2.3 + 4.0) * 0.4;
-        float streak = smoothstep(0.72, 0.8, n);
-        col += streak * 0.35;
-        float foam = 1.0 - smoothstep(0.0, 0.06, edge);
-        col = mix(col, vec3(0.95, 0.98, 1.0), foam * (0.6 + 0.4 * noise(vec2(vUv.y * 80.0, uTime))));
-        gl_FragColor = vec4(col * uLight, 0.92);
+        float across = (vUv.x - 0.5) * uWidth;          // metres from the centre line
+        float edge = uWidth * 0.5 - abs(across);        // metres from the ribbon edge
+        float along = vUv.y * uWidth;                   // metres downstream
+        // depth: sandy shallows -> turquoise -> deep channel, with slow patches
+        float depth = smoothstep(0.4, 2.8, edge + (noise(vW.xz * 0.18) - 0.5) * 1.2);
+        vec3 sandy = vec3(0.40, 0.70, 0.66);
+        vec3 shallow = vec3(0.18, 0.62, 0.76);
+        vec3 deep = vec3(0.06, 0.33, 0.58);
+        vec3 col = mix(sandy, shallow, smoothstep(0.0, 0.45, depth));
+        col = mix(col, deep, smoothstep(0.45, 1.0, depth));
+        // flow lines: faster in the channel, slower by the banks
+        float speed = mix(0.5, 1.6, depth);
+        vec2 f1 = vec2(across * 2.6 + sin(along * 0.15) * 0.8, along * 0.16 - uTime * speed * 0.5);
+        float n = noise(f1) * 0.6 + noise(f1 * vec2(2.1, 1.7) + 3.1) * 0.4;
+        float lines = smoothstep(0.66, 0.7, n) * (1.0 - smoothstep(0.72, 0.78, n));
+        col += lines * 0.28 * (0.4 + depth);
+        // broad slow swells
+        col *= 0.94 + 0.08 * noise(vec2(across * 0.5, along * 0.05 - uTime * 0.12));
+        // soft caustic shimmer in the shallows
+        float c = noise(vW.xz * 1.3 + vec2(uTime * 0.3, -uTime * 0.5)) * noise(vW.xz * 1.7 - vec2(uTime * 0.4, uTime * 0.2));
+        col += smoothstep(0.25, 0.5, c) * 0.12 * (1.0 - depth);
+        // sun glints: tiny twinkling sparks, gone at night
+        float lum = dot(uLight, vec3(0.333));
+        vec2 cell = floor(vW.xz * 2.5);
+        float g = hash(cell);
+        vec2 cp = fract(vW.xz * 2.5) - 0.5 - (vec2(hash(cell + 3.7), hash(cell + 9.1)) - 0.5) * 0.5;
+        float tw = sin(uTime * 3.0 + g * 40.0) * 0.5 + 0.5;
+        float spark = step(0.975, g) * smoothstep(0.75, 1.0, tw) * (1.0 - smoothstep(0.03, 0.09, length(cp * vec2(1.0, 0.6)))) * smoothstep(0.7, 0.95, lum);
+        // foam collars and wakes around piers and rocks
+        float wake = 0.0;
+        for (int i = 0; i < ${WATER_OBSTACLES}; i++) {
+          vec3 o = uObs[i];
+          if (o.z <= 0.0) continue;
+          vec2 d = vW.xz - o.xy;
+          float r = o.z;
+          float dist = length(d);
+          float ring = 1.0 - smoothstep(r, r + 0.35 + 0.25 * noise(vec2(atan(d.y, d.x) * 3.0, uTime * 2.0)), dist);
+          float down = max(d.y, 0.0);
+          float tail = (1.0 - smoothstep(r * (0.8 + down * 0.18), r * (1.1 + down * 0.25) + 0.2, abs(d.x)))
+                     * (1.0 - smoothstep(0.0, r * 7.0 + 1.5, down)) * step(0.0, d.y);
+          float tn = noise(vec2(d.x * 3.0, d.y * 1.2 - uTime * 2.2));
+          wake = max(wake, max(ring * 0.9, tail * smoothstep(0.45, 0.75, tn)));
+        }
+        // shoreline: broken, breathing foam line just inside the bank
+        float breathe = 0.25 + 0.12 * sin(uTime * 1.3 + along * 0.4);
+        float sn = noise(vec2(along * 1.6, uTime * 0.6)) * 0.6 + noise(vec2(along * 4.0 + 7.0, uTime * 1.1)) * 0.4;
+        float shore = (1.0 - smoothstep(breathe, breathe + 0.25, edge - 0.45)) * smoothstep(0.4, 0.62, sn);
+        float foam = max(shore, wake);
+        col = mix(col, vec3(0.96, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+        col += spark * 0.9;
+        float alpha = mix(0.7, 0.95, smoothstep(0.3, 2.2, edge));
+        alpha = max(alpha, foam * 0.9);
+        alpha *= smoothstep(0.0, 0.35, edge);
+        gl_FragColor = vec4(col * uLight, alpha);
         #include <colorspace_fragment>
       }`,
-  });
+  }) as THREE.ShaderMaterial & { uniforms: { uObs: { value: THREE.Vector3[] } } };
 }
 
 /** Vertical gradient sky dome. */

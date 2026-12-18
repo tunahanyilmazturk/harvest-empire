@@ -35,6 +35,7 @@ export class UI {
       else this.deselect();
     };
     this.overlay.onSelect = (id) => this.select(id);
+    this.overlay.onCrate = () => { game.claimCrate(); };
     this.overlay.onAction = (id, kind) => {
       if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect', id); }
       if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
@@ -50,6 +51,8 @@ export class UI {
     const bus = game.bus;
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
     bus.on('sold', () => this.sfx('coin'));
+    bus.on('crateSpawned', () => { if ((game.state.stats.crates ?? 0) < 3) this.toasts.show('Nehirde bir sandık akıyor! Kaçmadan dokun', 'info', 'crate'); });
+    bus.on('crateClaimed', ({ gold, gems }) => { this.sfx('reward'); this.toasts.show(`Nehir sandığı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'crate'); });
     bus.on('shipDepart', () => this.sfx('horn'));
     // automated voyages (captain hired) stay quiet apart from the coin sound
     bus.on('shipSold', ({ revenue, country }) => { this.sfx('coin'); if (!game.state.buildings.port.worker) this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ihracatı tamamlandı · +${fmt(revenue)} altın`, 'good', 'ship'); });

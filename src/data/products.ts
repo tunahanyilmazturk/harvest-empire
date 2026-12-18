@@ -6,6 +6,8 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'bread', name: 'Ekmek', category: 'goods', basePrice: 17, xp: 2, color: '#C9813A', icon: 'bread', defaultSell: 'all' },
   { id: 'milk', name: 'Süt', category: 'raw', basePrice: 60, xp: 4, color: '#FFFFFF', icon: 'milk', defaultSell: 'surplus' },
   { id: 'cheese', name: 'Peynir', category: 'goods', basePrice: 420, xp: 20, color: '#FFC93C', icon: 'cheese', defaultSell: 'all' },
+  { id: 'fish', name: 'Balık', category: 'raw', basePrice: 140, xp: 8, color: '#7FB3C8', icon: 'fish', defaultSell: 'surplus' },
+  { id: 'smoked_fish', name: 'Tütsülenmiş Balık', category: 'goods', basePrice: 760, xp: 40, color: '#C8803A', icon: 'smokedFish', defaultSell: 'all' },
   { id: 'apple', name: 'Elma', category: 'raw', basePrice: 2600, xp: 60, color: '#E63B2E', icon: 'apple', defaultSell: 'surplus' },
   { id: 'juice', name: 'Meyve Suyu', category: 'goods', basePrice: 15000, xp: 250, color: '#FF9F1C', icon: 'juice', defaultSell: 'all' },
   { id: 'wool', name: 'Yün', category: 'raw', basePrice: 2_600, xp: 80, color: '#F3EEE2', icon: 'wool', defaultSell: 'surplus' },

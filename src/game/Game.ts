@@ -75,6 +75,7 @@ export class Game {
         s.contracts.nextOfferAt = now + C.offerRefreshSeconds * 1000;
       }
     }
+    this.riverCrate(now);
     refreshDailies(s, now);
     const mp = mainQuestProgress(s);
     const q = currentMainQuest(s);
@@ -82,6 +83,50 @@ export class Game {
       this.lastQuestReady = q.id;
       this.bus.emit('questReady', { id: q.id, title: q.title });
     }
+  }
+
+  /** Spawns and expires the drifting river crate (only while playing, never offline). */
+  private riverCrate(now: number): void {
+    const s = this.state, C = CONFIG.riverCrate, r = s.river;
+    const later = () => now + (C.everySeconds[0] + Math.random() * (C.everySeconds[1] - C.everySeconds[0])) * 1000;
+    if (r.crate && now > r.crate.spawnedAt + C.driftSeconds * 1000) {
+      r.crate = null;
+      r.nextCrateAt = later();
+      this.bus.emit('crateMissed', {});
+    }
+    if (r.crate || s.quests.mainIndex < C.fromQuest) return;
+    // first time (or a save from before crates): schedule instead of spawning at once
+    if (!r.nextCrateAt || r.nextCrateAt > now + C.everySeconds[1] * 1000) { r.nextCrateAt = later(); return; }
+    if (now < r.nextCrateAt) return;
+    const gems = Math.random() < C.gemChance ? C.gems[0] + Math.floor(Math.random() * (C.gems[1] - C.gems[0] + 1)) : 0;
+    r.crate = { id: ++r.seq, spawnedAt: now, gems };
+    this.bus.emit('crateSpawned', { id: r.crate.id });
+  }
+
+  /** Where the crate is on its way downstream: 0 just appeared, 1 about to leave. Null when there is none. */
+  crateProgress(now = this.now()): number | null {
+    const c = this.state.river.crate;
+    return c ? Math.min(1, Math.max(0, (now - c.spawnedAt) / (CONFIG.riverCrate.driftSeconds * 1000))) : null;
+  }
+
+  /** The gold a crate would pay right now. */
+  crateGold(): number {
+    const C = CONFIG.riverCrate;
+    return Math.max(C.minGold, Math.round(this.incomePerSecond() * C.goldSeconds));
+  }
+
+  /** Fishes the drifting crate out of the river. */
+  claimCrate(): ActionResult {
+    const s = this.state, c = s.river.crate;
+    if (!c) return fail('Nehirde sandık yok');
+    const gold = this.crateGold();
+    earnGold(this.ctx(), gold);
+    s.gems += c.gems;
+    s.river.crate = null;
+    s.river.nextCrateAt = this.now() + (CONFIG.riverCrate.everySeconds[0] + Math.random() * (CONFIG.riverCrate.everySeconds[1] - CONFIG.riverCrate.everySeconds[0])) * 1000;
+    addStat(s, 'crates', 1);
+    this.bus.emit('crateClaimed', { gold, gems: c.gems });
+    return OK;
   }
 
   private trackIncome(revenue: number, dt: number): void {

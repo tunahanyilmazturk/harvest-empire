@@ -144,6 +144,26 @@ export const BUILDINGS: BuildingDef[] = [
     milestones: PRODUCER_MILESTONES, model: 'creamery', position: [-9, 25], rotation: -0.15, radius: 5, footprint: [-4.8, -2.9, 8.2, 3.1],
   },
   {
+    id: 'fishing_pier', name: 'Balıkçı İskelesi', chain: 'fish', kind: 'producer',
+    description: 'Nehrin doğu kıyısındaki iskeleden ağ atılır; sepetler taze balıkla dolar.',
+    stageRequired: 2, requires: ['creamery'], buildCost: 400_000,
+    upgrade: { baseCost: 9_000, growth: 1.18, maxLevel: 300 },
+    recipe: { inputs: [], outputs: [{ product: 'fish', amount: 1 }], cycleTime: 5 },
+    worker: { name: 'Rıza', title: 'Balıkçı', cost: 600_000, description: 'Ağları atar, balığı otomatik toplar.' },
+    manager: { name: 'Deniz', title: 'Reis', cost: 24_000_000, levelRequired: 25, description: 'Balığın bol olduğu yerleri bilir.', effect: { type: 'speed', mult: 1.5 } },
+    milestones: PRODUCER_MILESTONES, model: 'fishingPier', position: [38.2, -36], rotation: -Math.PI / 2, radius: 6, footprint: [-4.6, -3, 4.6, 8.2], waterside: true,
+  },
+  {
+    id: 'smokehouse', name: 'Balık Tütsühanesi', chain: 'fish', kind: 'producer',
+    description: 'Balıkları meşe dumanında tütsüler; kasabanın en sevilen lezzeti.',
+    stageRequired: 2, requires: ['fishing_pier'], buildCost: 1_500_000,
+    upgrade: { baseCost: 30_000, growth: 1.19, maxLevel: 300 },
+    recipe: { inputs: [{ product: 'fish', amount: 3 }], outputs: [{ product: 'smoked_fish', amount: 1 }], cycleTime: 9 },
+    worker: { name: 'Nuri', title: 'Tütsü Ustası', cost: 2_200_000, description: 'Ateşi besler, balıkları otomatik asar.' },
+    manager: { name: 'Sevgi', title: 'Lezzet Şefi', cost: 80_000_000, levelRequired: 25, description: 'Dumanın kıvamını tutturur, süreyi kısaltır.', effect: { type: 'speed', mult: 1.5 } },
+    milestones: PRODUCER_MILESTONES, model: 'smokehouse', position: [46, -27.5], rotation: -Math.PI / 2, radius: 5, footprint: [-4, -3.6, 4, 3.8],
+  },
+  {
     id: 'orchard', name: 'Elma Bahçesi', chain: 'fruit', kind: 'producer',
     description: 'Kırmızı, sulu elmalar. Hem satılır hem meyve suyu olur.',
     stageRequired: 3, requires: [], buildCost: 3_000_000,
@@ -294,7 +314,7 @@ export const BUILDINGS: BuildingDef[] = [
     port: { baseCapacity: 150, perLevel: 60, tripTime: 40, priceBonusPerLevel: 0.01 },
     worker: { name: 'Rıza', title: 'Kaptan', cost: 200_000_000_000, description: 'Ambar yeterince dolunca gemiyi kendiliğinden yola çıkarır.' },
     manager: { name: 'Nil', title: 'İhracat Müdürü', cost: 8_000_000_000_000, levelRequired: 25, description: 'Uzun vadeli sözleşmelerle ihracat fiyatlarını artırır.', effect: { type: 'price', mult: 1.25 } },
-    milestones: PORT_MILESTONES, model: 'port', position: [24, 37], rotation: 0, radius: 6, footprint: [-6.5, -6.5, 9.7, 6.5],
+    milestones: PORT_MILESTONES, model: 'port', position: [24, 37], rotation: 0, radius: 6, footprint: [-6.5, -6.5, 9.7, 6.5], waterside: true,
   },
 ];
 

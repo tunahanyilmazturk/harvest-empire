@@ -186,6 +186,21 @@ require('fs').mkdirSync(out, { recursive: true });
   if (!con.active || conMode !== 'export') errors.push('contract accept flow failed');
   await page.screenshot({ path: out + 'contracts.png' });
   await page.locator('.modal [data-act="close"]').click();
+  // river crate: a drifting crate shows a tap target that pays out once
+  const crate = await page.evaluate(async () => {
+    const g = window.__game, s = g.state;
+    s.quests.mainIndex = Math.max(s.quests.mainIndex, 5);
+    s.river.crate = { id: 99, spawnedAt: Date.now() - 5000, gems: 2 };
+    window.__scene.controller.flyTo(31, -8, 34);
+    await new Promise((r) => setTimeout(r, 2500));
+    const tag = document.querySelector('.crate-tag');
+    const shown = !!tag && tag.classList.contains('show');
+    const gems = s.gems;
+    if (shown) tag.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return { shown, claimed: !s.river.crate && s.gems === gems + 2, stat: s.stats.crates ?? 0 };
+  });
+  console.log('river crate:', JSON.stringify(crate));
+  if (!crate.shown || !crate.claimed) errors.push('river crate tap failed');
   // every model at its largest tier fits the footprint declared in the building data
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {

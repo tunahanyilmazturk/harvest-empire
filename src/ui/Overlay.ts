@@ -31,6 +31,7 @@ export class Overlay {
   private floatPool: HTMLElement[] = [];
   private truckTag = h('div', 'truck-tag');
   private shipTag = h('div', 'truck-tag ship-cargo');
+  private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
   private pointer = h('div', 'tut-pointer', '<span></span>');
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
   private canvas = h('canvas', 'label-canvas') as HTMLCanvasElement;
@@ -40,6 +41,7 @@ export class Overlay {
   private time = 0;
   onSelect?: (id: string) => void;
   onAction?: (id: string, kind: string) => void;
+  onCrate?: () => void;
 
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
     root.appendChild(this.layer);
@@ -49,6 +51,10 @@ export class Overlay {
     document.fonts?.addEventListener?.('loadingdone', () => this.fontEpoch++);
     this.layer.appendChild(this.truckTag);
     this.layer.appendChild(this.shipTag);
+    this.crateTag.type = 'button';
+    this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.crateTag.addEventListener('click', (e) => { e.stopPropagation(); this.onCrate?.(); });
+    this.layer.appendChild(this.crateTag);
     this.layer.appendChild(this.pointer);
     for (const def of BUILDINGS) {
       const el = h('button', 'bubble ghost');
@@ -77,6 +83,10 @@ export class Overlay {
       }
     });
     game.bus.on('shipSold', ({ revenue }) => this.float(this.scene.anchor('port').setY(8), `+${fmt(revenue)}`, 'coin', true));
+    game.bus.on('crateClaimed', ({ gold }) => {
+      const p = this.scene.crateWorldPos();
+      if (p) this.float(p, `+${fmt(gold)}`, 'coin', true);
+    });
     game.bus.on('sold', ({ revenue }) => this.float(this.scene.anchor('market').setY(7), `+${fmt(revenue)}`, 'coin', true));
   }
 
@@ -170,6 +180,17 @@ export class Overlay {
       setHTML(this.shipTag, `${s.ship.contract ? icon('contract', 'ic sm') : ''}${c ? flagHtml(c) : ''}${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}`);
       placeAt(this.shipTag, p.x, p.y);
     } else toggle(this.shipTag, 'show', false);
+    // river crate: a tap target riding above the drifting crate
+    const cp = this.scene.crateWorldPos();
+    if (cp) {
+      const p = this.scene.project(cp);
+      // the bubble look ('collect') only while shown, so building-bubble queries never pick the hidden tag
+      const cls = p.visible ? 'bubble ghost crate-tag collect show' : 'bubble ghost crate-tag';
+      if (this.crateTag.className !== cls) this.crateTag.className = cls;
+      const c = s.river.crate;
+      setHTML(this.crateTag, `${icon('crate')}<b>Sandık</b>${c && c.gems ? icon('gem', 'ic sm') : ''}`);
+      placeAt(this.crateTag, p.x, p.y);
+    } else if (this.crateTag.className !== 'bubble ghost crate-tag') this.crateTag.className = 'bubble ghost crate-tag';
     // tutorial pointer for the first story quests
     const q = currentMainQuest(s);
     const showPtr = q && s.quests.mainIndex < 4 && q.focus && !this.scene.selected;
@@ -233,7 +254,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), this.truckTag, this.shipTag];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), this.truckTag, this.shipTag, this.crateTag];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

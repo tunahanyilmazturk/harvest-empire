@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, yün, şeker ve kahvaltı zincirleri ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (57 test) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (62 test) |
 | `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
 | `npm run typecheck` | Yalnızca TypeScript kontrolü |
 
@@ -40,7 +40,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
 4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
 5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *İhraç* (liman kurulunca), *Tut*.
-6. Aşamalar ilerledikçe ahır, mandıra, elma bahçesi, meyve suyu tesisi, koyun çiftliği → iplik fabrikası → tekstil atölyesi (yün → kazak), sera ve konserve fabrikası açılır; dünya görsel olarak değişir. Aşama 4'ün sonunda nehrin karşı yakasına **şeker zinciri** kurulur: pancar → şeker → pasta (Pastane şekerin yanında süt de ister).
+6. Aşamalar ilerledikçe ahır, mandıra, nehir kıyısında balıkçı iskelesi → balık tütsühanesi, elma bahçesi, meyve suyu tesisi, koyun çiftliği → iplik fabrikası → tekstil atölyesi (yün → kazak), sera ve konserve fabrikası açılır; dünya görsel olarak değişir. Aşama 4'ün sonunda nehrin karşı yakasına **şeker zinciri** kurulur: pancar → şeker → pasta (Pastane şekerin yanında süt de ister).
 7. Aşama 4'te **Liman**ı kur: Depo'da ürünleri *İhraç* olarak işaretle, kargo gemisi onları ülke talebine göre çok daha yüksek fiyata yurt dışına satar. Liman panelindeki ihracat panosu hangi ülkenin ne istediğini ve fiyatın yükselip düştüğünü gösterir. Panodaki **ihracat sözleşmelerini** kabul et: istenen miktarı süre dolmadan gemiye yükle, ekstra altın ve elmas kazan; art arda başarı ödülü büyütür.
 8. Aşama 5'te kuzeydeki **Kahvaltı Vadisi** açılır: arılık (bal), zeytinlik → zeytinyağı fabrikası, ve hepsini fırının ekmeği ve mandıranın peyniriyle birleştirip dünyaya kahvaltı sepeti gönderen **Kahvaltı Konağı**.
 9. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.

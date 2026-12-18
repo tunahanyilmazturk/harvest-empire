@@ -146,6 +146,7 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .chain-core .packet, .packet.chain-core, .tone-green.packet { background: var(--meadow); --band: var(--meadow); }
 .chain-veggie .packet, .packet.chain-veggie { background: #e0703f; --band: #e0703f; }
 .chain-wool .packet, .packet.chain-wool { background: #8a7bc8; --band: #8a7bc8; }
+.chain-fish .packet, .packet.chain-fish { background: #3a9bb0; --band: #3a9bb0; }
 .chain-breakfast .packet, .packet.chain-breakfast { background: #c98a2e; --band: #c98a2e; }
 .chain-sugar .packet, .packet.chain-sugar { background: #d9719a; --band: #d9719a; }
 .chain-export .packet, .packet.chain-export { background: #4a8cc0; --band: #4a8cc0; }

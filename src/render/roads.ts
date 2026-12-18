@@ -68,6 +68,8 @@ export const ROADS: Road[] = [
   { w: 2.6, pts: [[12.5, 17.4], [12.8, 19.8], [13.4, 21.35]] },
   // 13 farmhouse drive
   { main: true, w: 2.4, pts: [[-7.2, -4.5], [-6.6, -10.8]] },
+  // 14 river lane (v0.13 fish chain): east road → along the east bank → smokehouse and fishing pier
+  { w: 2.2, pts: [[38.95, -3.9], [37.5, -9], [37, -15], [37.4, -22], [38.4, -28.6]] },
 ];
 
 /** The road the delivery truck crosses the river on (for the bridge and its power line). */

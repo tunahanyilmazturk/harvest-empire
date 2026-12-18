@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.12 (bu sürüm) ✅
+## v0.13 (bu sürüm) ✅
+Nehir ve köprü: balık zinciri (iskele → tütsühane), nehir sandığı etkinliği, aşamayla büyüyen köprü (ahşap → taş kemer → fenerli büyük köprü), yeni su shader'ı, kıyı kayaları, sazlar ve nilüferler, ördek ailesi, sıçrayan balıklar, balıkçı.
+
+## v0.12 ✅
 Ses ve müzik: akor ve motif tabanlı besteci, aşamayla artan katmanlar, gündüz/gece/yağmur ruh hali, kameraya göre doğa ve hayvan sesleri, ses düzeyi kaydırıcıları, tonal ve konumlu efektler, aşama fanfarı.
 
 ## v0.11 ✅

@@ -114,6 +114,8 @@ export interface BuildingDef {
    * The browser smoke test checks that the models really fit inside it.
    */
   footprint: [number, number, number, number];
+  /** Built on the water's edge (pier, port): its footprint may reach into the river. */
+  waterside?: boolean;
 }
 
 export interface StageDef {
