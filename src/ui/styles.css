@@ -87,6 +87,10 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 
 /* --------------------------------------------------------------- overlay -- */
 .overlay { position: absolute; inset: 0; overflow: hidden; }
+.label-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* laid out and clickable, but drawn on .label-canvas (see Overlay.ts) */
+.overlay .ghost { opacity: 0 !important; animation: none !important; }
+.overlay .tut-pointer { visibility: hidden; }
 .bubble { position: absolute; left: 0; top: 0; display: none; pointer-events: auto; border: 3px solid var(--ink); background: var(--paper); box-shadow: var(--shadow); font-weight: 700; white-space: nowrap; will-change: transform; backface-visibility: hidden; }
 .bubble.show { display: flex; align-items: center; gap: 4px; }
 .bubble.collect { padding: 6px 12px 6px 8px; border-radius: 18px; font-size: 17px; animation: bob 1.2s ease-in-out infinite; }

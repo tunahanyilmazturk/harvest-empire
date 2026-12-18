@@ -2,9 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.12.2] – 2026-12-18
+### Düzeltildi
+- Kamera hareket ederken etiketlerin titremesi (v0.12.1'den sonra da sürüyordu). Ölçüm, etiketlerin sahneyle aynı karede ve doğru konumda çizildiğini gösterdi; titreme, tarayıcının hareket eden HTML kutularını ve yazılarını piksel altı konumlarda yeniden çizmesinden kaynaklanıyordu.
+  - Etiketler artık tek bir tuvale, içerik değiştiğinde bir kez çizilmiş görüntüler olarak konuyor. Görüntü her karede yalnızca kaydırılıyor, yazı yeniden çizilmiyor. Kamera durunca etiket tam piksele oturup keskin kalıyor.
+  - Görünüm aynı: etiketler HTML düzeninden ölçülerek çiziliyor. Tıklamalar, görünmez HTML etiketler üzerinden eskisi gibi çalışıyor.
+  - Tabelalar, toplama baloncukları, uyarılar, kamyon ve gemi rozetleri ve öğretici oku bu tuvalde.
+
+### Testler
+- Tarayıcı testi etiketlerin tuvale çizildiğini ve HTML kutularının görünmez olduğunu doğruluyor.
+- "Basılı tutarak geliştirme" testi yazılımsal ekran kartının düşük kare hızında yeterli süre tanıyor (zamanlamaya bağlı rastgele başarısızlık giderildi).
+
 ## [0.12.1] – 2026-12-18
 ### Düzeltildi
-- Kamera hareket ederken bina etiketleri ("Mandıra Aşama 2" gibi), kamyon/gemi rozetleri ve öğretici işaretçisi donup zıplıyor, dalgalanıyordu. v0.11'de etiketler tam piksellere yuvarlanıyordu; kamera yavaşlarken bina piksel altı kayarken etiket birkaç kare yerinde kalıp sonra zıplıyordu. Etiketler artık piksel altı hassasiyetle, binayla birlikte akıcı hareket ediyor. Ayrı GPU katmanında oldukları için yazı titremiyor.
+- Kamera hareket ederken bina etiketleri ("Mandıra Aşama 2" gibi), kamyon/gemi rozetleri ve öğretici işaretçisi donup zıplıyor, dalgalanıyordu. v0.11'de etiketler tam piksellere yuvarlanıyordu; kamera yavaşlarken bina piksel altı kayarken etiket birkaç kare yerinde kalıp sonra zıplıyordu. Etiketler artık piksel altı hassasiyetle, binayla birlikte hareket ediyor. (Titreme tam olarak v0.12.2'de giderildi.)
 
 ## [0.12.0] – 2026-12-18
 ### Eklendi

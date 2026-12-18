@@ -7,14 +7,23 @@ import { exportableAmount, sellableAmount } from '../game/economy';
 import { currentMainQuest } from '../game/progression';
 import { fmt } from '../core/format';
 import { h, setHTML, toggle, placeAt } from './dom';
+import { paintLabel, type LabelBitmap } from './labelPaint';
 import { flagHtml, icon } from './icons';
 
 interface Bubble { id: string; el: HTMLElement; kind: string }
 
 /**
- * World-anchored DOM layer: collect bubbles, build signs, warnings, the truck
- * cargo tag, tutorial pointer and floating "+N" texts. DOM keeps text crisp on
- * every screen density and is cheap for a handful of elements.
+ * World-anchored labels: collect bubbles, build signs, warnings, the truck and
+ * ship cargo tags, the tutorial pointer and floating "+N" texts.
+ *
+ * The labels are laid out and clicked as DOM elements, but those elements are
+ * invisible ("ghost"): each one is painted into a bitmap when its content
+ * changes (`labelPaint.ts`) and the bitmaps are drawn on one canvas every frame
+ * at the projected, fractional position. Moving DOM boxes by sub-pixel steps
+ * made browsers re-draw or snap their text, which jittered while the camera
+ * moved; a bitmap on a canvas is only resampled and glides with the scene. When
+ * a label stops moving it is snapped to whole device pixels so it rests sharp.
+ * Floating "+N" texts stay DOM: they are short-lived and do not follow the camera.
  */
 export class Overlay {
   private layer = h('div', 'overlay');
@@ -24,16 +33,25 @@ export class Overlay {
   private shipTag = h('div', 'truck-tag ship-cargo');
   private pointer = h('div', 'tut-pointer', '<span></span>');
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
+  private canvas = h('canvas', 'label-canvas') as HTMLCanvasElement;
+  private ctx = this.canvas.getContext('2d')!;
+  private paints = new Map<HTMLElement, { key: string; bmp: LabelBitmap | null; dirty: boolean; x: number; y: number }>();
+  private fontEpoch = 0;
+  private time = 0;
   onSelect?: (id: string) => void;
   onAction?: (id: string, kind: string) => void;
 
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
     root.appendChild(this.layer);
+    this.layer.appendChild(this.canvas);
+    this.truckTag.classList.add('ghost');
+    this.shipTag.classList.add('ghost');
+    document.fonts?.addEventListener?.('loadingdone', () => this.fontEpoch++);
     this.layer.appendChild(this.truckTag);
     this.layer.appendChild(this.shipTag);
     this.layer.appendChild(this.pointer);
     for (const def of BUILDINGS) {
-      const el = h('button', 'bubble');
+      const el = h('button', 'bubble ghost');
       el.type = 'button';
       el.addEventListener('pointerdown', (e) => e.stopPropagation());
       el.addEventListener('click', (e) => {
@@ -122,7 +140,7 @@ export class Overlay {
       const p = this.scene.project(this.scene.anchor(b.id));
       toggle(b.el, 'show', p.visible);
       if (!p.visible) continue;
-      const cls = `bubble show ${c.cls}`;
+      const cls = `bubble ghost show ${c.cls}`;
       if (b.el.className !== cls) b.el.className = cls;
       setHTML(b.el, c.html);
       placeAt(b.el, p.x, p.y);
@@ -159,6 +177,100 @@ export class Overlay {
       const p = this.scene.project(this.scene.anchor(q.focus!).setY(this.scene.anchor(q.focus!).y + 3.2));
       toggle(this.pointer, 'show', p.visible);
       placeAt(this.pointer, p.x, p.y);
-    } else toggle(this.pointer, 'show', false);
+      this.ptr = p.visible ? p : null;
+    } else { toggle(this.pointer, 'show', false); this.ptr = null; }
+    this.time += dt;
+    this.draw();
+  }
+
+  private ptr: { x: number; y: number } | null = null;
+
+  /** Bitmap for a ghost label, repainted when its class, content, scale or fonts change. */
+  private bitmap(el: HTMLElement, dpr: number): LabelBitmap | null {
+    const key = `${el.className}|${(el as any)._html ?? el.innerHTML}|${dpr}|${this.fontEpoch}`;
+    let p = this.paints.get(el);
+    if (!p) { p = { key: '', bmp: null, dirty: true, x: NaN, y: NaN }; this.paints.set(el, p); }
+    if (p.key !== key || p.dirty) {
+      const cn = el.className;
+      el.classList.remove('ghost');
+      const bmp = paintLabel(el, dpr, () => { p!.dirty = true; });
+      el.className = cn; // same string, so the per-frame class check stays a no-op
+      p.dirty = !bmp;
+      if (bmp) { p.bmp = bmp; p.key = key; }
+    }
+    return p.bmp;
+  }
+
+  /** CSS-like idle motion, replayed on the canvas: bob for bubbles, shake for warnings. */
+  private motion(el: HTMLElement): { dy: number; rot: number } {
+    const c = el.classList;
+    if (c.contains('collect')) {
+      const period = c.contains('offer') ? 1.8 : 1.2;
+      return { dy: -3 * (1 - Math.cos((this.time / period) * Math.PI * 2)), rot: 0 };
+    }
+    if (c.contains('warn')) {
+      const f = (this.time / 1.6) % 1;
+      const keys: [number, number][] = [[0.8, 0], [0.85, -12], [0.9, 12], [0.95, -6], [1, 0]];
+      let rot = 0;
+      for (let i = 1; i < keys.length; i++) {
+        if (f <= keys[i][0] && f > keys[i - 1][0]) {
+          const t = (f - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]);
+          const e = t * t * (3 - 2 * t);
+          rot = keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * e;
+        }
+      }
+      return { dy: 0, rot: (rot * Math.PI) / 180 };
+    }
+    return { dy: 0, rot: 0 };
+  }
+
+  private draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = this.layer.clientWidth, ch = this.layer.clientHeight;
+    const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    const els = [...[...this.bubbles.values()].map((b) => b.el), this.truckTag, this.shipTag];
+    for (const el of els) {
+      if (!el.classList.contains('show')) continue;
+      const pos = (el as any)._pos as { x: number; y: number } | undefined;
+      const bmp = pos && this.bitmap(el, dpr);
+      if (!pos || !bmp) continue;
+      const p = this.paints.get(el)!;
+      let x = pos.x - bmp.w / 2, y = pos.y - bmp.h;
+      // at rest, sit on whole device pixels so the text is sharp
+      const still = Math.abs(x - p.x) < 0.05 && Math.abs(y - p.y) < 0.05;
+      p.x = x; p.y = y;
+      if (still) { x = Math.round(x * dpr) / dpr; y = Math.round(y * dpr) / dpr; }
+      const m = this.motion(el);
+      const sw = bmp.canvas.width / dpr, sh = bmp.canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = bmp.alpha;
+      if (m.rot) {
+        ctx.translate(x + bmp.w / 2, y + bmp.h / 2);
+        ctx.rotate(m.rot);
+        ctx.drawImage(bmp.canvas, -bmp.w / 2 - bmp.pad, -bmp.h / 2 - bmp.pad, sw, sh);
+      } else ctx.drawImage(bmp.canvas, x - bmp.pad, y + m.dy - bmp.pad, sw, sh);
+    }
+    ctx.globalAlpha = 1;
+    if (this.ptr) {
+      // tutorial arrow: 44×54, bottom-centre on the point, bobbing 10px
+      const w = 44, hh = 54;
+      const x = this.ptr.x - w / 2, y = this.ptr.y - hh - 5 * (1 - Math.cos((this.time / 0.9) * Math.PI * 2));
+      const pts = [[0.3, 0], [0.7, 0], [0.7, 0.5], [1, 0.5], [0.5, 1], [0, 0.5], [0.3, 0.5]];
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * w, y + py * hh) : ctx.moveTo(x + px * w, y + py * hh)));
+      ctx.closePath();
+      ctx.fillStyle = '#f5b82e';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#3b2a1e';
+      ctx.stroke();
+    }
   }
 }

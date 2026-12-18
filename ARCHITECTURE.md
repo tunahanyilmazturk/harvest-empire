@@ -93,7 +93,12 @@ Bağımlılık yönü: `data ← game ← (render, ui, save)`. `game/` asla `ren
 - Ses düzeyleri ayarlarda (`musicVol`, `sfxVol`, `ambVol`, 0..1) saklanır ve karesel bir eğriyle uygulanır. Yeni alanlar kayıt yüklenirken `normalize` ile varsayılanlarla dolar; kayıt sürümü değişmedi.
 
 ## UI (`ui/`)
-- Dünyaya bağlı etiketler (balon, kamyon/gemi rozeti, öğretici işaretçisi) `dom.placeAt` ile konumlanır: öğenin boyutu önbelleğe alınır ve `translate3d` kesirli piksellerle yazılır. Etiketler `will-change: transform` ile ayrı birleştirici katmanlardır; tarayıcı yazıyı yeniden çizmeden hazır görüntüyü kaydırır, bu yüzden kesirli konum titremez. Tam piksele yuvarlamak (v0.11) kamera yavaşlarken etiketin birkaç kare donup 1 piksel zıplamasına yol açıyordu. CSS'te yüzde öteleme kullanılmaz.
+- **Dünyaya bağlı etiketler** (balon, tabela, uyarı, kamyon/gemi rozeti, öğretici oku) tek bir tuvale (`.label-canvas`) çizilir (v0.12.2).
+  - Her etiketin HTML öğesi düzeni ve tıklamayı sağlamaya devam eder, ama görünmezdir (`.ghost`, opaklık 0). `dom.placeAt` onu her karede yerleştirir ve konumunu `_pos` olarak saklar.
+  - `labelPaint.paintLabel` öğeyi içeriği, sınıfı, piksel oranı ya da yazı tipi değiştiğinde bir kez bit eşleme olarak çizer. Hesaplanmış stilleri ve öğe/yazı kutularını okuyarak arka planı, köşeli kenarlığı, gölgeyi, balon kuyruğunu (`::after`), SVG simgeleri (`currentColor` yazı rengiyle değiştirilir) ve yazıları çizer.
+  - `Overlay.draw` bit eşlemleri her karede kesirli konumda tuvale koyar. Etiket durunca tam cihaz pikseline oturur, böylece dururken keskindir. Zıplama, sallanma ve ok animasyonları kodla yeniden üretilir (CSS animasyonları hayalet öğelerde kapalıdır).
+  - Neden: DOM kutularını her karede piksel altı adımlarla kaydırmak bazı tarayıcılarda yazı ve kenarlıkların yeniden çizilmesine ya da piksele oturmasına yol açıyor, kamera hareketinde titreme olarak görünüyordu. Tam piksele yuvarlamak da (v0.11) etiketi birkaç kare dondurup zıplatıyordu. Tuvaldeki bit eşlem yalnızca yeniden örneklenir ve sahneyle birlikte kayar.
+  - Uçan "+N" yazıları DOM'da kalır: kısa ömürlüdürler ve kamerayı izlemezler.
 - `HUD`, `BuildingPanel`, `Modals`, `Overlay`, `Toasts`, `UI` (birleştirici).
 - `onTapAction`: `data-act` delegasyonu; canlı güncellenen listelerde parmak altındaki buton yeniden çizilse bile dokunuş kaybolmaz.
 - `icons.ts`: el yapımı SVG ikon seti.

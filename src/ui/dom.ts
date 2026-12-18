@@ -40,6 +40,7 @@ export function placeAt(el: HTMLElement, x: number, y: number) {
   const key = el.className + '|' + (e._html ?? '');
   if (e._pk !== key || !e._pw) { e._pw = el.offsetWidth; e._ph = el.offsetHeight; e._pk = key; }
   el.style.transform = `translate3d(${(x - e._pw / 2).toFixed(2)}px, ${(y - e._ph).toFixed(2)}px, 0)`;
+  e._pos = { x, y };
 }
 
 export function toggle(el: Element, cls: string, on: boolean) {

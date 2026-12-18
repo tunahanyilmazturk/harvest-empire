@@ -54,7 +54,7 @@ require('fs').mkdirSync(out, { recursive: true });
   const lvBefore = await page.evaluate(() => window.__game.state.buildings.wheat_field.level);
   const ub = await page.locator('.sheet [data-act="upgrade"]').boundingBox();
   await page.mouse.move(ub.x + ub.width / 2, ub.y + ub.height / 2);
-  await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
+  await page.mouse.down(); await page.waitForTimeout(3500); await page.mouse.up(); // timers run late at the ~3 fps of a software GPU
   const lvHeld = await page.evaluate(() => window.__game.state.buildings.wheat_field.level);
   console.log('hold upgrade', lvBefore, '->', lvHeld);
   if (lvHeld < lvBefore + 3) errors.push('hold-to-upgrade did not repeat');
@@ -86,6 +86,17 @@ require('fs').mkdirSync(out, { recursive: true });
     await page.waitForTimeout(300);
     console.log('modal ok:', m, title);
   }
+  // world labels are drawn on the label canvas (their DOM boxes are invisible hit targets)
+  const lc = await page.evaluate(() => {
+    const cv = document.querySelector('.label-canvas'); const el = document.querySelector('.bubble.show');
+    if (!cv || !el) return { ok: false, why: 'no canvas or visible label' };
+    const r = el.getBoundingClientRect(), k = cv.width / cv.clientWidth;
+    const d = cv.getContext('2d').getImageData(Math.round(r.left * k), Math.round(r.top * k), Math.max(1, Math.round(r.width * k)), Math.max(1, Math.round(r.height * k))).data;
+    let opaque = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) opaque++;
+    return { ok: opaque > d.length / 4 * 0.5, opaque, ghost: getComputedStyle(el).opacity };
+  });
+  console.log('label canvas:', JSON.stringify(lc));
+  if (!lc.ok || lc.ghost !== '0') errors.push('world labels are not drawn on the label canvas');
   // 6) day/night switch in settings
   await page.locator('.round-btn[data-act="settings"]').click();
   await page.waitForTimeout(450);
