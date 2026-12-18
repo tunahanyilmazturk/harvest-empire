@@ -54,6 +54,15 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - **Köprü** çiftliğin büyüdüğünü gösteren bir işarettir: ahşap (Aşama 1–2) → üç kemerli taş (Aşama 3) → fenerli, sancaklı büyük köprü (Aşama 4+).
 - **Yaşam:** ördek ailesi, sıçrayan balıklar, kıyıda balıkçı; nilüfer, saz ve kamışlar. Nehir artık vadinin en canlı yeri.
 
+## Nakliye (v0.14)
+Lojistik artık tek bir kamyon değil, oyuncunun büyüttüğü bir şirket. Amaç: üretim büyüdükçe "satışı nasıl yaparım" sorusuna her aşamada yeni, anlamlı kararlar eklemek.
+- **Filo:** 5 kamyona kadar (Nakliye seviye 1/10/25/50/100, fiyatlar 0 / 1,5B / 40B / 8Mn / 3Mr). Her kamyonun adı olan bir şoförü ve kendi seferi var; şoför (işçi) hepsini otomatik gönderir.
+- **Sınıflar:** Pikap ×1 → Kamyonet ×1,6 yük ×1,1 hız (2,5B) → Tır ×2,5 yük ×1,2 hız (400B, Aşama 2) → Soğutmalı Tır (60Mn, Aşama 3): soğuk ürünleri (süt, peynir, balık, tütsülenmiş balık, pasta) ×1,3 fiyata satar. Yükseltme kamyon depodayken yapılır.
+- **Rotalar:** Kasaba Pazarı (×1 süre, ×1 fiyat) ve Şehir Hali (Aşama 3, ×1,8 süre, ×1,35 fiyat). Üretim darboğazken şehir daha kârlı; kamyon kapasitesi darboğazken pazar. Karar kamyon başına.
+- **Teslimat istekleri:** 6 kasaba esnafı, ürettiğin ürünlerden 1–3 dakikalık üretim kadar ister (en büyük kamyonun %50–90'ına sığacak kadar). Pazar fiyatının ×1,8–2,4'ü ve %30 ihtimalle 2–4 elmas. En fazla 2 istek, 8 dk geçerli, 1–2,5 dk arayla gelir, yalnızca oyun açıkken. Lojistik müdürü istekleri otomatik gönderir; bu, idle oyuncuya da sürekli küçük bir prim verir.
+- **Tren İstasyonu (Aşama 3, 25Mn):** ayrı bir satış kanalı. "Tren" modundaki ürünleri yalnızca tren alır (yedek bırakarak), şehirde pazar ×1,4 (+%0,5/seviye) fiyata satar. Kapasite 400 + 120/sv, sefer 40 sn; kilometre taşları kapasite ve hız ekler. Makinist (40Mn) otomatik kaldırır, İstasyon Şefi (1,5Mr, sv 25) ×1,5 hız.
+- **Dünya:** raylar vadinin batısından geçer; şehir yolu istasyonun önünden hemzemin geçitle rayları keser. Tren geçerken bariyerler iner, şehre giden kamyonlar bekler. Bu, sistemin oyuncuya "görünen" yüzü.
+
 ## Binalar
 Her binanın verisi `src/data/buildings.ts` içindedir: maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
 

@@ -1,15 +1,15 @@
-import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
-import type { SellMode } from '../data';
+import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, CUSTOMERS, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, ROUTES, SHOP_ITEMS, STAGES, VEHICLE_CLASSES } from '../data';
+import type { RouteId, SellMode } from '../data';
 import { EventBus } from '../core/EventBus';
 import { fmt, fmtTime } from '../core/format';
 import type { GameEvents } from './events';
-import { createRunState, type BuyMode, type GameState } from './state';
+import { createRunState, createVehicle, type BuyMode, type GameState, type VehicleState } from './state';
 import {
-  legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
+  nextFleetSlot, vehicleCapacity, legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
 } from './economy';
-import { addStat, collectPending, dispatchShip, dispatchTruck, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
+import { addStat, canServeDelivery, collectPending, dispatchShip, dispatchTrain, dispatchTruck, dispatchVehicle, earnGold, startDelivery, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
-  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, refreshDailies,
+  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeDelivery, makeOrder, refreshDailies,
 } from './progression';
 
 export interface OfflineReport {
@@ -76,6 +76,7 @@ export class Game {
       }
     }
     this.riverCrate(now);
+    this.deliveryBoard(now);
     refreshDailies(s, now);
     const mp = mainQuestProgress(s);
     const q = currentMainQuest(s);
@@ -101,6 +102,26 @@ export class Game {
     const gems = Math.random() < C.gemChance ? C.gems[0] + Math.floor(Math.random() * (C.gems[1] - C.gems[0] + 1)) : 0;
     r.crate = { id: ++r.seq, spawnedAt: now, gems };
     this.bus.emit('crateSpawned', { id: r.crate.id });
+  }
+
+  /** Expires old customer requests and posts new ones (online only, after the early quests). */
+  private deliveryBoard(now: number): void {
+    const s = this.state, L = CONFIG.logistics, d = s.deliveries;
+    const later = () => now + (L.deliveryEverySeconds[0] + Math.random() * (L.deliveryEverySeconds[1] - L.deliveryEverySeconds[0])) * 1000;
+    const gone = d.list.filter((x) => x.expiresAt <= now);
+    if (gone.length) {
+      d.list = d.list.filter((x) => x.expiresAt > now);
+      for (const g of gone) this.bus.emit('deliveryMissed', { customer: g.customer });
+    }
+    if (s.quests.mainIndex < L.deliveryFromQuest) return;
+    if (!d.nextAt || d.nextAt > now + L.deliveryEverySeconds[1] * 1000) { d.nextAt = later(); return; }
+    if (d.list.length >= L.deliverySlots || now < d.nextAt) return;
+    const req = makeDelivery(s, now);
+    d.nextAt = later();
+    if (req) {
+      d.list.push(req);
+      this.bus.emit('deliveryRequest', { id: req.id, customer: req.customer, product: req.product });
+    }
   }
 
   /** Where the crate is on its way downstream: 0 just appeared, 1 about to leave. Null when there is none. */
@@ -176,8 +197,114 @@ export class Game {
   }
 
   dispatchTruck(): ActionResult {
-    if (this.state.truck.phase !== 'idle') return fail('Kamyon yolda');
+    if (!this.state.fleet.some((v) => v.phase === 'idle')) return fail(this.state.fleet.length > 1 ? 'Tüm kamyonlar yolda' : 'Kamyon yolda');
     if (!dispatchTruck(this.ctx())) return fail('Satılacak ürün yok. Envanterden satış seçimlerini kontrol et.');
+    return OK;
+  }
+
+  vehicle(id: number): VehicleState | undefined {
+    return this.state.fleet.find((v) => v.id === id);
+  }
+
+  /** Sends one specific truck on its route. */
+  dispatchVehicle(id: number): ActionResult {
+    const v = this.vehicle(id);
+    if (!v) return fail('Kamyon bulunamadı');
+    if (v.phase !== 'idle') return fail('Kamyon yolda');
+    if (!dispatchVehicle(this.ctx(), v)) return fail('Satılacak ürün yok. Envanterden satış seçimlerini kontrol et.');
+    return OK;
+  }
+
+  /** Buys the next truck of the fleet (a pickup with its own driver). */
+  buyVehicle(): ActionResult {
+    const s = this.state;
+    const slot = nextFleetSlot(s);
+    if (!slot) return fail('Filo tam');
+    if (s.buildings.truck_depot.level < slot.depotLevel) return fail(`Nakliye seviye ${slot.depotLevel} gerekli`);
+    if (s.gold < slot.cost) return fail('Yeterli altın yok');
+    s.gold -= slot.cost;
+    const id = Math.max(0, ...s.fleet.map((v) => v.id)) + 1;
+    s.fleet.push(createVehicle(id));
+    addStat(s, 'vehiclesBought', 1);
+    this.bus.emit('vehicleBought', { id });
+    return OK;
+  }
+
+  /** Cost of the next class for this truck, or undefined at the top class. */
+  vehicleUpgradeCost(id: number): number | undefined {
+    const v = this.vehicle(id);
+    return v ? VEHICLE_CLASSES[v.cls + 1]?.cost : undefined;
+  }
+
+  /** Upgrades a truck to the next class: pikap → kamyonet → tır → soğutmalı tır. */
+  upgradeVehicle(id: number): ActionResult {
+    const s = this.state;
+    const v = this.vehicle(id);
+    if (!v) return fail('Kamyon bulunamadı');
+    const next = VEHICLE_CLASSES[v.cls + 1];
+    if (!next) return fail('En üst sınıf');
+    if (v.phase !== 'idle') return fail('Kamyon garaja dönünce yükseltilebilir');
+    if (s.stage < next.stageRequired) return fail(`Aşama ${next.stageRequired} gerekli`);
+    if (s.gold < next.cost) return fail('Yeterli altın yok');
+    s.gold -= next.cost;
+    v.cls += 1;
+    addStat(s, 'vehicleUpgrades', 1);
+    this.bus.emit('vehicleUpgraded', { id, cls: v.cls });
+    return OK;
+  }
+
+  /** Chooses where a truck sells: the town market or the city wholesale market. */
+  setRoute(id: number, route: RouteId): ActionResult {
+    const v = this.vehicle(id);
+    if (!v) return fail('Kamyon bulunamadı');
+    const r = ROUTES[route];
+    if (!r) return fail('Bilinmeyen rota');
+    if (this.state.stage < r.stageRequired) return fail(`Aşama ${r.stageRequired} gerekli`);
+    v.route = route;
+    return OK;
+  }
+
+  /** Smallest idle truck that can carry this delivery right now. */
+  deliveryVehicle(reqId: string): VehicleState | undefined {
+    const s = this.state;
+    const d = s.deliveries.list.find((x) => x.id === reqId);
+    if (!d) return undefined;
+    return s.fleet
+      .filter((v) => canServeDelivery(s, v, d))
+      .sort((a, b) => vehicleCapacity(s, a) - vehicleCapacity(s, b))[0];
+  }
+
+  /** Sends a truck with a customer's order. Pays (more than the market) when it arrives. */
+  sendDelivery(reqId: string): ActionResult {
+    const s = this.state;
+    const d = s.deliveries.list.find((x) => x.id === reqId);
+    if (!d) return fail('İstek artık geçerli değil');
+    if ((s.inventory[d.product] ?? 0) < d.amount) return fail(`Yeterli ${PRODUCT_MAP[d.product].name.toLocaleLowerCase('tr')} yok`);
+    if (!s.fleet.some((v) => vehicleCapacity(s, v) >= d.amount)) return fail('Bu yük için daha büyük bir kamyon gerekli');
+    const v = this.deliveryVehicle(reqId);
+    if (!v) return fail('Boşta uygun kamyon yok');
+    startDelivery(this.ctx(), v, reqId);
+    return OK;
+  }
+
+  /** Turns down a customer's request; a new one comes sooner. */
+  declineDelivery(reqId: string): ActionResult {
+    const d = this.state.deliveries;
+    if (!d.list.some((x) => x.id === reqId)) return fail('İstek artık geçerli değil');
+    d.list = d.list.filter((x) => x.id !== reqId);
+    d.nextAt = Math.min(d.nextAt, this.now() + CONFIG.logistics.deliveryEverySeconds[0] * 1000);
+    return OK;
+  }
+
+  customerName(id: string): string {
+    return CUSTOMERS.find((c) => c.id === id)?.name ?? id;
+  }
+
+  dispatchTrain(): ActionResult {
+    const s = this.state;
+    if (!s.buildings.rail_station?.built) return fail('İstasyon inşa edilmemiş');
+    if (s.train.phase !== 'idle') return fail('Tren seferde');
+    if (!dispatchTrain(this.ctx())) return fail('Trene yüklenecek ürün yok. Depo menüsünden ürünleri "Tren" olarak işaretle.');
     return OK;
   }
 

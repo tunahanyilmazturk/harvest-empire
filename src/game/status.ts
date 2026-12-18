@@ -1,6 +1,6 @@
 import { BUILDING_MAP, PRODUCT_MAP } from '../data';
 import type { GameState } from './state';
-import { categoryCapacity, categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, truckTripTime } from './economy';
+import { categoryCapacity, categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime, vehicleTripTime } from './economy';
 import { hasPending } from './simulation';
 import { isUnlockable } from './progression';
 
@@ -19,7 +19,8 @@ export function buildingStatus(state: GameState, id: string): BuildingStatus {
     if (b.running) return 'working';
     return 'noInput';
   }
-  if (def.kind === 'logistics') return state.truck.phase === 'idle' ? 'idle' : 'working';
+  if (def.kind === 'logistics') return state.fleet.every((v) => v.phase === 'idle') ? 'idle' : 'working';
+  if (def.kind === 'station') return state.train.phase === 'idle' ? 'idle' : 'working';
   if (def.kind === 'port') return state.ship.phase === 'idle' ? 'idle' : 'working';
   return 'idle';
 }
@@ -28,7 +29,11 @@ export function buildingProgress(state: GameState, id: string): number {
   const def = BUILDING_MAP[id];
   const b = state.buildings[id];
   if (def.kind === 'producer') return b.running ? Math.min(1, b.progress / cycleTime(state, id)) : hasPending(state, id) ? 1 : 0;
-  if (def.kind === 'logistics') return state.truck.phase === 'idle' ? 0 : Math.min(1, state.truck.t / truckTripTime(state));
+  if (def.kind === 'logistics') {
+    const v = state.fleet.find((x) => x.phase !== 'idle');
+    return v ? Math.min(1, v.t / vehicleTripTime(state, v)) : 0;
+  }
+  if (def.kind === 'station') return state.train.phase === 'idle' ? 0 : Math.min(1, state.train.t / trainTripTime(state));
   if (def.kind === 'port') return state.ship.phase === 'idle' ? 0 : Math.min(1, state.ship.t / shipTripTime(state));
   return 0;
 }

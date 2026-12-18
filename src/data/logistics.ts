@@ -1,0 +1,74 @@
+/**
+ * Logistics content (v0.14): truck classes, fleet slots, routes, delivery
+ * customers and the freight train. Balancing numbers live here and in CONFIG.
+ */
+
+export interface VehicleClassDef {
+  id: string;
+  name: string;
+  /** Capacity multiplier on the depot's per-truck capacity. */
+  capMult: number;
+  /** Trip speed multiplier. */
+  speedMult: number;
+  /** Price multiplier for chilled goods (products with `cold`). */
+  coldMult: number;
+  /** Gold to upgrade a truck to this class (from the class below). */
+  cost: number;
+  stageRequired: number;
+  description: string;
+}
+
+export const VEHICLE_CLASSES: VehicleClassDef[] = [
+  { id: 'pickup', name: 'Pikap', capMult: 1, speedMult: 1, coldMult: 1, cost: 0, stageRequired: 1, description: 'Küçük ama çevik. Her şey onunla başladı.' },
+  { id: 'van', name: 'Kamyonet', capMult: 1.6, speedMult: 1.1, coldMult: 1, cost: 2_500, stageRequired: 1, description: 'Kapalı kasa: %60 daha fazla yük, biraz daha hızlı.' },
+  { id: 'lorry', name: 'Tır', capMult: 2.5, speedMult: 1.2, coldMult: 1, cost: 400_000, stageRequired: 2, description: 'Römorklu tır: 2,5 kat yük, %20 daha hızlı.' },
+  { id: 'reefer', name: 'Soğutmalı Tır', capMult: 2.5, speedMult: 1.2, coldMult: 1.3, cost: 60_000_000, stageRequired: 3, description: 'Soğuk zincir: süt, peynir, balık ve pastayı %30 daha pahalıya satar.' },
+];
+
+/** Fleet slots: the n-th truck needs this depot level and costs this much gold. */
+export const FLEET_SLOTS: { depotLevel: number; cost: number }[] = [
+  { depotLevel: 1, cost: 0 },
+  { depotLevel: 10, cost: 1_500 },
+  { depotLevel: 25, cost: 40_000 },
+  { depotLevel: 50, cost: 8_000_000 },
+  { depotLevel: 100, cost: 3_000_000_000 },
+];
+
+export type RouteId = 'market' | 'city';
+
+export interface RouteDef {
+  id: RouteId;
+  name: string;
+  /** Trip time multiplier (the city is past the hills). */
+  tripMult: number;
+  /** Price multiplier on the market price. */
+  priceMult: number;
+  stageRequired: number;
+  description: string;
+}
+
+export const ROUTES: Record<RouteId, RouteDef> = {
+  market: { id: 'market', name: 'Kasaba Pazarı', tripMult: 1, priceMult: 1, stageRequired: 1, description: 'Köprünün karşısındaki pazar. Kısa sefer.' },
+  city: { id: 'city', name: 'Şehir Hali', tripMult: 1.8, priceMult: 1.35, stageRequired: 3, description: 'Tepelerin ardındaki şehir: %35 daha iyi fiyat, sefer 1,8 kat uzun.' },
+};
+
+/** Drivers' names for trucks 1..5 (truck 1 keeps the depot's driver, Murat). */
+export const DRIVERS = ['Murat', 'Ayşe', 'Kemal', 'Zeynep', 'Hakan'];
+
+export interface CustomerDef {
+  id: string;
+  name: string;
+  icon: string;
+  /** Products this customer may ask for (only those the player makes are chosen). */
+  wants: string[];
+}
+
+/** Town customers who ask for truck deliveries (v0.14). */
+export const CUSTOMERS: CustomerDef[] = [
+  { id: 'lokanta', name: 'Köşe Lokantası', icon: 'fork', wants: ['bread', 'cheese', 'fish', 'smoked_fish', 'juice', 'canned', 'tomato'] },
+  { id: 'otel', name: 'Vadi Oteli', icon: 'hotel', wants: ['cheese', 'juice', 'cake', 'smoked_fish', 'breakfast', 'honey', 'olive_oil', 'sweater'] },
+  { id: 'okul', name: 'Köy Okulu', icon: 'school', wants: ['bread', 'milk', 'apple', 'juice', 'cheese'] },
+  { id: 'firinci', name: 'Fırıncı Hasan', icon: 'bread', wants: ['flour', 'milk', 'sugar', 'wheat', 'honey'] },
+  { id: 'terzi', name: 'Terzi Nermin', icon: 'yarn', wants: ['wool', 'yarn', 'sweater'] },
+  { id: 'bakkal', name: 'Bakkal Cemil', icon: 'store', wants: ['canned', 'tomato', 'bread', 'milk', 'apple', 'olive', 'olive_oil', 'fish'] },
+];

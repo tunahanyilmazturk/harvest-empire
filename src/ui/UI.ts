@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, VEHICLE_CLASSES } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -40,11 +40,14 @@ export class UI {
       if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect', id); }
       if (kind === 'ship') { const r = game.dispatchTruck(); if (r.ok) this.sfx('truck'); else game.toast(r.reason!, 'warn'); }
       if (kind === 'export') { const r = game.dispatchShip(); if (r.ok) this.sfx('horn'); else game.toast(r.reason!, 'warn'); }
+      if (kind === 'train') { const r = game.dispatchTrain(); if (!r.ok) game.toast(r.reason!, 'warn'); }
+      if (kind === 'delivery') this.modals.open('logistics', 'deliveries');
     };
     this.panel.onClose = () => scene.select(null);
     this.panel.onSfx = (n) => this.sfx(n, this.panel.openId);
     this.panel.onOpenPrestige = () => this.modals.open('prestige');
     this.panel.onOpenInventory = () => this.modals.open('inventory');
+    this.panel.onOpenLogistics = () => this.modals.open('logistics');
     this.panel.onNavigate = (dir) => this.navigate(dir);
     this.hud.onAction = (act, arg) => this.hudAction(act, arg);
 
@@ -54,6 +57,12 @@ export class UI {
     bus.on('crateSpawned', () => { if ((game.state.stats.crates ?? 0) < 3) this.toasts.show('Nehirde bir sandık akıyor! Kaçmadan dokun', 'info', 'crate'); });
     bus.on('crateClaimed', ({ gold, gems }) => { this.sfx('reward'); this.toasts.show(`Nehir sandığı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'crate'); });
     bus.on('shipDepart', () => this.sfx('horn'));
+    bus.on('trainDepart', () => this.sfx('whistle', 'rail_station'));
+    bus.on('trainSold', ({ revenue }) => { this.sfx('coin'); if (!game.state.buildings.rail_station.worker) this.toasts.show(`Yük treni şehirde satış yaptı · +${fmt(revenue)} altın`, 'good', 'train'); });
+    bus.on('deliveryRequest', ({ customer, product }) => this.toasts.show(`${game.customerName(customer)} ${PRODUCT_MAP[product].name.toLocaleLowerCase('tr')} istiyor · Nakliye Merkezi`, 'info', 'gift'));
+    bus.on('deliveryDone', ({ customer, gold, gems }) => { this.sfx('reward'); this.toasts.show(`${game.customerName(customer)} teslimatı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'gift'); });
+    bus.on('vehicleBought', ({ id }) => this.toasts.show(`Filoya yeni kamyon katıldı · ${DRIVERS[id - 1] ?? 'Yeni şoför'} direksiyonda`, 'good', 'truck'));
+    bus.on('vehicleUpgraded', ({ cls }) => this.toasts.show(`Kamyon yükseltildi: ${VEHICLE_CLASSES[cls].name}`, 'good', 'truck'));
     // automated voyages (captain hired) stay quiet apart from the coin sound
     bus.on('shipSold', ({ revenue, country }) => { this.sfx('coin'); if (!game.state.buildings.port.worker) this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ihracatı tamamlandı · +${fmt(revenue)} altın`, 'good', 'ship'); });
     bus.on('levelUp', ({ level, gems }) => {

@@ -3,7 +3,7 @@ import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
-import { exportableAmount, sellableAmount } from '../game/economy';
+import { exportableAmount, railableAmount, sellableAmount } from '../game/economy';
 import { currentMainQuest } from '../game/progression';
 import { fmt } from '../core/format';
 import { h, setHTML, toggle, placeAt } from './dom';
@@ -29,7 +29,9 @@ export class Overlay {
   private layer = h('div', 'overlay');
   private bubbles = new Map<string, Bubble>();
   private floatPool: HTMLElement[] = [];
-  private truckTag = h('div', 'truck-tag');
+  /** Cargo tags, one per truck of the fleet (up to five). */
+  private truckTags = Array.from({ length: 5 }, () => h('div', 'truck-tag ghost'));
+  private trainTag = h('div', 'truck-tag train-cargo ghost');
   private shipTag = h('div', 'truck-tag ship-cargo');
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
   private pointer = h('div', 'tut-pointer', '<span></span>');
@@ -46,10 +48,10 @@ export class Overlay {
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
     root.appendChild(this.layer);
     this.layer.appendChild(this.canvas);
-    this.truckTag.classList.add('ghost');
     this.shipTag.classList.add('ghost');
     document.fonts?.addEventListener?.('loadingdone', () => this.fontEpoch++);
-    this.layer.appendChild(this.truckTag);
+    for (const t of this.truckTags) this.layer.appendChild(t);
+    this.layer.appendChild(this.trainTag);
     this.layer.appendChild(this.shipTag);
     this.crateTag.type = 'button';
     this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -87,7 +89,12 @@ export class Overlay {
       const p = this.scene.crateWorldPos();
       if (p) this.float(p, `+${fmt(gold)}`, 'coin', true);
     });
-    game.bus.on('sold', ({ revenue }) => this.float(this.scene.anchor('market').setY(7), `+${fmt(revenue)}`, 'coin', true));
+    game.bus.on('sold', ({ id, revenue, route }) => {
+      // the market sale floats over the market; city and delivery sales over the truck (if it is in view)
+      const p = route === 'market' ? this.scene.anchor('market').setY(7) : this.scene.truckWorldPos(id);
+      if (p) this.float(p, `+${fmt(revenue)}`, route === 'delivery' ? 'gift' : 'coin', true);
+    });
+    game.bus.on('trainSold', ({ revenue }) => this.float(this.scene.anchor('rail_station').setY(8), `+${fmt(revenue)}`, 'coin', true));
   }
 
   float(world: THREE.Vector3, text: string, ic: string, big = false) {
@@ -127,13 +134,20 @@ export class Overlay {
       const miss = def.recipe.inputs.find((i) => s.inventory[i.product] < i.amount) ?? def.recipe.inputs[0];
       return { kind: 'noInput', html: `${icon(PRODUCT_MAP[miss.product].icon)}${icon('pause', 'ic sm badge')}`, cls: 'chip idle' };
     }
-    if (def.kind === 'logistics' && !b.worker && s.truck.phase === 'idle') {
+    if (def.kind === 'logistics' && s.deliveries.list.length > 0 && !b.manager && s.fleet.some((v) => v.phase === 'idle')) {
+      return { kind: 'delivery', html: `${icon('gift')}<b>Teslimat</b>`, cls: 'collect offer' };
+    }
+    if (def.kind === 'logistics' && !b.worker && s.fleet.some((v) => v.phase === 'idle')) {
       const n = Object.keys(s.inventory).reduce((a, p) => a + sellableAmount(s, p), 0);
       if (n > 0) return { kind: 'ship', html: `${icon('truck')}<b>Gönder</b>`, cls: 'collect ship' };
     }
     if (def.kind === 'port' && !b.worker && s.ship.phase === 'idle') {
       const n = Object.keys(s.inventory).reduce((a, p) => a + exportableAmount(s, p), 0);
       if (n > 0) return { kind: 'export', html: `${icon('ship')}<b>Gönder</b>`, cls: 'collect ship' };
+    }
+    if (def.kind === 'station' && !b.worker && s.train.phase === 'idle') {
+      const n = Object.keys(s.inventory).reduce((a, p) => a + railableAmount(s, p), 0);
+      if (n > 0) return { kind: 'train', html: `${icon('train')}<b>Kaldır</b>`, cls: 'collect ship' };
     }
     if (def.kind === 'port' && !s.contracts.active && s.contracts.offers.length > 0) {
       return { kind: 'contract', html: `${icon('contract')}<b>Teklif</b>`, cls: 'collect offer' };
@@ -164,13 +178,22 @@ export class Overlay {
       }
     }
     // truck cargo tag
-    const tp = this.scene.truckWorldPos();
-    if (tp && s.truck.phase === 'out' && s.truck.cargoValue > 0) {
+    this.truckTags.forEach((tag, i) => {
+      const v = s.fleet[i];
+      const tp = v && v.phase === 'out' && v.cargoValue > 0 ? this.scene.truckWorldPos(v.id) : null;
+      if (!v || !tp) { toggle(tag, 'show', false); return; }
       const p = this.scene.project(tp);
-      toggle(this.truckTag, 'show', p.visible);
-      setHTML(this.truckTag, `${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}`);
-      placeAt(this.truckTag, p.x, p.y);
-    } else toggle(this.truckTag, 'show', false);
+      toggle(tag, 'show', p.visible);
+      setHTML(tag, `${v.job ? icon('gift', 'ic sm') : v.route === 'city' ? icon('city', 'ic sm') : ''}${icon('coin', 'ic sm')}${fmt(v.cargoValue)}`);
+      placeAt(tag, p.x, p.y);
+    });
+    const trp = s.train.phase === 'out' && s.train.cargoValue > 0 ? this.scene.trainWorldPos() : null;
+    if (trp) {
+      const p = this.scene.project(trp);
+      toggle(this.trainTag, 'show', p.visible);
+      setHTML(this.trainTag, `${icon('train', 'ic sm')}${icon('coin', 'ic sm')}${fmt(s.train.cargoValue)}`);
+      placeAt(this.trainTag, p.x, p.y);
+    } else toggle(this.trainTag, 'show', false);
     // ship cargo tag: destination flag + locked value while sailing out
     const sp = this.scene.shipWorldPos();
     if (sp && s.ship.phase === 'out' && s.ship.cargoValue > 0) {
@@ -254,7 +277,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), this.truckTag, this.shipTag, this.crateTag];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

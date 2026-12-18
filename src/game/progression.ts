@@ -1,8 +1,8 @@
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP } from '../data';
 import type { Goal } from '../data';
 import { localDayKey } from '../core/format';
-import type { ContractState, DailyQuestState, GameState, OrderState } from './state';
-import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime } from './economy';
+import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState } from './state';
+import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
 /** Quest, daily task, achievement and order bookkeeping. */
 
@@ -21,6 +21,8 @@ export function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undef
     case 'sell': return goal.target ? `sold_${goal.target}` : 'sold_total';
     case 'hireManager': return 'managers';
     case 'prestige': return 'prestiges';
+    case 'deliveries': return 'deliveries';
+    case 'trainTrips': return 'trainTrips';
     default: return undefined;
   }
 }
@@ -34,6 +36,7 @@ export function goalProgress(state: GameState, goal: Goal, baseline: number): nu
     case 'level': return b?.built ? b.level : 0;
     case 'hire': return goal.target ? (b?.worker ? 1 : 0) : Object.values(state.buildings).filter((x) => x.worker).length;
     case 'stage': return state.stage;
+    case 'vehicles': return state.fleet.length;
     default: return 0;
   }
 }
@@ -88,7 +91,7 @@ export function refreshDailies(state: GameState, now: number, rand: () => number
   const day = localDayKey(now);
   if (state.quests.daily.day === day) return false;
   const scale = economyScale(state, now);
-  const pool = [...DAILY_TEMPLATES];
+  const pool = DAILY_TEMPLATES.filter((t) => t.type !== 'deliveries' || state.quests.mainIndex >= CONFIG.logistics.deliveryFromQuest);
   const list: DailyQuestState[] = [];
   for (let i = 0; i < 3 && pool.length; i++) {
     const t = pool.splice(Math.floor(rand() * pool.length), 1)[0];
@@ -146,6 +149,37 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
   return { id: `o${state.orders.seq}`, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };
+}
+
+// ---- Truck deliveries (v0.14) ---------------------------------------------------
+
+/**
+ * A town customer asks for a product the player makes. The amount is a couple of
+ * minutes of that producer's output, capped so the fleet's biggest truck carries it;
+ * the reward beats selling the same goods at the market.
+ */
+export function makeDelivery(state: GameState, now: number, rand: () => number = Math.random): DeliveryState | undefined {
+  const L = CONFIG.logistics;
+  const made = new Set(builtProducts(state));
+  const busy = new Set(state.deliveries.list.map((d) => d.customer));
+  for (const v of state.fleet) if (v.job) busy.add(v.job.customer);
+  const options: { customer: string; product: string }[] = [];
+  for (const c of CUSTOMERS) {
+    if (busy.has(c.id)) continue;
+    for (const p of c.wants) if (made.has(p)) options.push({ customer: c.id, product: p });
+  }
+  if (options.length === 0) return undefined;
+  const { customer, product } = options[Math.floor(rand() * options.length)];
+  const rate = Math.max(0.05, outputRate(state, producerOf(product)!));
+  const maxCap = Math.max(...state.fleet.map((v) => vehicleCapacity(state, v)));
+  const capFrac = L.deliveryCapFraction[0] + rand() * (L.deliveryCapFraction[1] - L.deliveryCapFraction[0]);
+  const want = rate * (L.deliveryRate[0] + rand() * (L.deliveryRate[1] - L.deliveryRate[0]));
+  const amount = Math.max(3, Math.min(Math.floor(maxCap * capFrac), niceRound(want)));
+  const mult = L.deliveryReward[0] + rand() * (L.deliveryReward[1] - L.deliveryReward[0]);
+  const gold = niceRound(amount * sellPrice(state, product, now) * mult);
+  const gems = rand() < L.deliveryGemChance ? L.deliveryGems[0] + Math.floor(rand() * (L.deliveryGems[1] - L.deliveryGems[0] + 1)) : 0;
+  state.deliveries.seq += 1;
+  return { id: `d${state.deliveries.seq}`, customer, product, amount, gold, gems, expiresAt: now + L.deliveryLifetimeSeconds * 1000 };
 }
 
 // ---- Export contracts -------------------------------------------------------

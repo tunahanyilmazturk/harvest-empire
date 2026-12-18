@@ -1,10 +1,11 @@
 import { ACHIEVEMENTS, BUILDINGS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
-import type { LegacyPerkDef, SellMode } from '../data';
+import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
-import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice } from '../game/economy';
+import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
 import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
+import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
 import { escapeHtml, h, onTapAction, setHTML } from './dom';
 import { icon } from './icons';
 
@@ -218,13 +219,32 @@ export class Modals {
         },
       },
 
+      logistics: {
+        title: 'Nakliye Merkezi', icon: 'route', tone: 'green',
+        tabs: [['fleet', 'Filo'], ['deliveries', 'Teslimat'], ['rail', 'Tren']],
+        body: (tab) => tab === 'deliveries' ? deliveriesHtml(G()) : tab === 'rail' ? railHtml(G()) : fleetHtml(G()),
+        act: (act, arg) => {
+          const g = G();
+          if (act === 'vsend' && this.fail(g.dispatchVehicle(Number(arg)))) host.sfx('truck');
+          if (act === 'vbuy' && this.fail(g.buyVehicle())) host.sfx('build');
+          if (act === 'vup' && this.fail(g.upgradeVehicle(Number(arg)))) host.sfx('upgrade');
+          if (act === 'route') { const [id, r] = arg!.split(':'); if (this.fail(g.setRoute(Number(id), r as RouteId))) host.sfx('click'); }
+          if (act === 'dsend' && this.fail(g.sendDelivery(arg!))) host.sfx('truck');
+          if (act === 'ddecline' && this.fail(g.declineDelivery(arg!))) host.sfx('click');
+          if (act === 'tsend' && this.fail(g.dispatchTrain())) host.sfx('whistle');
+          if (act === 'rail') { g.setSell(arg!, g.state.sell[arg!] === 'rail' ? PRODUCT_MAP[arg!].defaultSell : 'rail'); host.sfx('click'); }
+          if (act === 'focus' || act === 'goto') { const b = act === 'focus' ? arg! : buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
+        },
+      },
+
       inventory: {
         title: 'Depo ve satış', icon: 'crate', tone: 'brown',
         body: () => {
           const s = S(), now = G().now();
           const port = s.buildings.port?.built;
-          const modes: SellMode[] = port ? ['all', 'surplus', 'export', 'none'] : ['all', 'surplus', 'none'];
-          const label: Record<SellMode, string> = { all: 'Sat', surplus: 'Fazlası', export: 'İhraç', none: 'Tut' };
+          const rail = s.buildings.rail_station?.built;
+          const modes: SellMode[] = ['all', 'surplus', ...(rail ? ['rail' as const] : []), ...(port ? ['export' as const] : []), 'none'];
+          const label: Record<SellMode, string> = { all: 'Sat', surplus: 'Fazlası', export: 'İhraç', none: 'Tut', rail: 'Tren' };
           const section = (cat: 'raw' | 'goods', name: string) => {
             const used = categoryUsed(s, cat), cap = categoryCapacity(s, cat);
             const prods = PRODUCTS.filter((p) => p.category === cat && (buildingProducing(p.id) && s.buildings[buildingProducing(p.id)!].built || s.inventory[p.id] > 0));
@@ -234,12 +254,12 @@ export class Modals {
                 const res = sellReserve(s, p.id);
                 return `<div class="inv-row">
                   <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
-                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet${(mode === 'surplus' || mode === 'export') && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small><small class="prices">${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${port ? ` · ihracat ${fmt(exportPrice(s, p.id, now))}` : ''}</small></div>
+                  <div class="rc-main"><b>${p.name}</b><small>${fmt(s.inventory[p.id])} adet${(mode === 'surplus' || mode === 'export' || mode === 'rail') && res > 0 ? ` · ${fmt(res)} yedek` : ''}</small><small class="prices">${icon('coin', 'ic xs')}${fmt(sellPrice(s, p.id, now))}/adet${rail ? ` · tren ${fmt(trainPrice(s, p.id, now))}` : ''}${port ? ` · ihracat ${fmt(exportPrice(s, p.id, now))}` : ''}</small></div>
                   <div class="seg sm">${modes.map((m) => `<button data-act="sell" data-arg="${p.id}:${m}" class="${mode === m ? 'on' : ''}">${label[m]}</button>`).join('')}</div>
                 </div>`;
               }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
           };
-          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''}</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
+          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${rail ? ' "Tren" işaretli ürünleri yalnızca yük treni şehre taşır (yedek bırakarak) ve pazardan pahalıya satar.' : ''}${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''}</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
         },
         act: (act, arg) => {
           if (act === 'sell') { const [p, m] = arg!.split(':'); G().setSell(p, m as SellMode); host.sfx('click'); }
@@ -278,6 +298,8 @@ export class Modals {
             ${row('Toplam kazanç', fmt(st.totalEarned ?? 0))}
             ${row('Çiftlik aşaması', `${s.stage} · ${STAGES.find((x) => x.id === s.stage)!.name}`)}
             ${row('Kamyon seferi', fmt(st.trips ?? 0))}
+            ${row('Müşteri teslimatı', fmt(st.deliveries ?? 0))}
+            ${row('Tren seferi', fmt(st.trainTrips ?? 0))}
             ${row('Elle toplama', fmt(st.taps ?? 0))}
             ${row('Geliştirme', fmt(st.upgrades ?? 0))}
             ${row('Teslim edilen sipariş', fmt(st.orders ?? 0))}

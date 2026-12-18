@@ -1,6 +1,6 @@
-import { BUILDING_MAP, CONFIG, COUNTRIES, LEGACY_PERKS, PRODUCT_MAP, STAGES } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CountryDef, LegacyEffect, Milestone, ProductCategory } from '../data';
-import type { GameState } from './state';
+import type { GameState, VehicleState } from './state';
 
 /** Pure balancing formulas. No side effects – safe to call from UI and tests. */
 
@@ -187,6 +187,76 @@ export function truckTripTime(state: GameState, level?: number): number {
   const def = BUILDING_MAP.truck_depot;
   const lv = level ?? state.buildings.truck_depot.level;
   return def.logistics!.tripTime / (milestoneMults(def, lv).speed * managerMult(def, state.buildings.truck_depot.manager, 'speed'));
+}
+
+// ---- Truck fleet (v0.14) ------------------------------------------------------
+
+type VehicleLike = Pick<VehicleState, 'cls' | 'route' | 'job'>;
+
+/** Load one truck of this class can carry (the depot's capacity × class). */
+export function vehicleCapacity(state: GameState, v: Pick<VehicleState, 'cls'>, level?: number): number {
+  return Math.floor(truckCapacity(state, level) * VEHICLE_CLASSES[v.cls].capMult);
+}
+
+/** Full round trip in seconds: class speed, and the route (or a delivery) sets the distance. */
+export function vehicleTripTime(state: GameState, v: VehicleLike, level?: number): number {
+  const dist = v.job ? CONFIG.logistics.deliveryTripMult : ROUTES[v.route].tripMult;
+  return (truckTripTime(state, level) / VEHICLE_CLASSES[v.cls].speedMult) * dist;
+}
+
+/** What one unit sells for with this truck: route price × cold-chain bonus. */
+export function vehiclePrice(state: GameState, v: Pick<VehicleState, 'cls' | 'route'>, productId: string, now: number): number {
+  const cold = PRODUCT_MAP[productId].cold ? VEHICLE_CLASSES[v.cls].coldMult : 1;
+  return sellPrice(state, productId, now) * ROUTES[v.route].priceMult * cold;
+}
+
+/** The next fleet slot (undefined when all five trucks are bought). */
+export function nextFleetSlot(state: GameState): { depotLevel: number; cost: number } | undefined {
+  return FLEET_SLOTS[state.fleet.length];
+}
+
+/** Total units the whole fleet moves per second on the market route (for previews and tests). */
+export function fleetThroughput(state: GameState): number {
+  return state.fleet.reduce((a, v) => a + vehicleCapacity(state, v) / vehicleTripTime(state, { ...v, job: null }), 0);
+}
+
+// ---- Freight train (v0.14) ---------------------------------------------------
+
+export function trainCapacity(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.rail_station;
+  const b = state.buildings.rail_station;
+  if (!def?.rail || !b) return 0;
+  const lv = level ?? Math.max(1, b.level);
+  const R = def.rail;
+  return Math.floor((R.baseCapacity + R.perLevel * (lv - 1)) * milestoneMults(def, lv).output * legacyTruckMult(state));
+}
+
+export function trainTripTime(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.rail_station;
+  const b = state.buildings.rail_station;
+  if (!def?.rail || !b) return Infinity;
+  const lv = level ?? Math.max(1, b.level);
+  return def.rail.tripTime / (milestoneMults(def, lv).speed * managerMult(def, b.manager, 'speed'));
+}
+
+/** Train price multiplier on the market price (city wholesale + level bonus). */
+export function railPriceMult(state: GameState, level?: number): number {
+  const def = BUILDING_MAP.rail_station;
+  const b = state.buildings.rail_station;
+  if (!def?.rail || !b) return 1;
+  const lv = level ?? Math.max(1, b.level);
+  return def.rail.priceMult * (1 + def.rail.priceBonusPerLevel * (lv - 1));
+}
+
+export function trainPrice(state: GameState, productId: string, now: number): number {
+  return sellPrice(state, productId, now) * railPriceMult(state);
+}
+
+/** Units of a product the train may take right now (rail mode, keeps the reserve). */
+export function railableAmount(state: GameState, productId: string): number {
+  if (state.sell[productId] !== 'rail' || !state.buildings.rail_station?.built) return 0;
+  const have = Math.floor(state.inventory[productId] ?? 0);
+  return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
 }
 
 export function marketMult(state: GameState, level?: number): number {

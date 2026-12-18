@@ -1,6 +1,7 @@
-import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
+import { BUILDINGS, CONFIG, PRODUCTS, ROUTES, VEHICLE_CLASSES } from '../data';
+import type { RouteId } from '../data';
 import { hashString } from '../core/format';
-import { createBuildingState, createNewState, type GameState } from '../game/state';
+import { createBuildingState, createNewState, createVehicle, type GameState } from '../game/state';
 import type { StorageAdapter } from '../platform/StorageAdapter';
 import { MIGRATIONS } from './migrations';
 
@@ -118,13 +119,20 @@ export function normalize(data: any): GameState {
     }
   };
   fill(data, fresh);
+  if (!Array.isArray(data.fleet) || data.fleet.length === 0) data.fleet = structuredClone(fresh.fleet);
+  data.fleet.forEach((v: any, i: number) => {
+    fill(v, createVehicle(i + 1));
+    if (!(v.cls >= 0 && v.cls < VEHICLE_CLASSES.length)) v.cls = 0;
+    if (!ROUTES[v.route as RouteId]) v.route = 'market';
+  });
+  if (!Array.isArray(data.deliveries.list)) data.deliveries.list = [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const p of PRODUCTS) {
     if (typeof data.inventory[p.id] !== 'number' || !isFinite(data.inventory[p.id])) data.inventory[p.id] = 0;
     const sm = data.sell[p.id];
     if (sm === true) data.sell[p.id] = 'all';
     else if (sm === false) data.sell[p.id] = 'none';
-    else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none' && sm !== 'export') data.sell[p.id] = p.defaultSell;
+    else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none' && sm !== 'export' && sm !== 'rail') data.sell[p.id] = p.defaultSell;
   }
   if (!isFinite(data.gold)) data.gold = 0;
   return data as GameState;

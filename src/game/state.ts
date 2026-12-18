@@ -1,5 +1,5 @@
 import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
-import type { BuildingId, ProductId, SellMode } from '../data';
+import type { BuildingId, ProductId, RouteId, SellMode } from '../data';
 
 export interface BuildingState {
   built: boolean;
@@ -24,6 +24,37 @@ export interface TruckState {
   cargo: Record<ProductId, number>;
   /** Gold value of the current cargo, locked in at departure for display. */
   cargoValue: number;
+}
+
+/** A delivery a truck is carrying to a town customer (paid on arrival). */
+export interface DeliveryJob {
+  customer: string;
+  product: ProductId;
+  amount: number;
+  gold: number;
+  gems: number;
+}
+
+/**
+ * One truck of the fleet (v0.14). `cls` indexes VEHICLE_CLASSES, `route` is where
+ * it sells; with a `job` it runs a customer delivery instead.
+ */
+export interface VehicleState extends TruckState {
+  id: number;
+  cls: number;
+  route: RouteId;
+  job: DeliveryJob | null;
+}
+
+/** A town customer's delivery request on the logistics board. */
+export interface DeliveryState {
+  id: string;
+  customer: string;
+  product: ProductId;
+  amount: number;
+  gold: number;
+  gems: number;
+  expiresAt: number;
 }
 
 /** Export cargo ship. `country` is the destination of the current voyage. */
@@ -111,8 +142,13 @@ export interface GameState {
   inventory: Record<ProductId, number>;
   sell: Record<ProductId, SellMode>;
   buildings: Record<BuildingId, BuildingState>;
-  truck: TruckState;
+  /** Truck fleet (v0.14; replaces the single `truck`). Always at least one truck. */
+  fleet: VehicleState[];
   ship: ShipState;
+  /** Freight train of the rail station (v0.14). */
+  train: TruckState;
+  /** Delivery requests from town customers (v0.14). */
+  deliveries: { list: DeliveryState[]; nextAt: number; seq: number };
   run: { earned: number; startedAt: number };
   /**
    * tokens: every Golden Sheaf ever earned (drives the profit bonus).
@@ -145,7 +181,11 @@ export function createBuildingState(built: boolean): BuildingState {
   return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {} };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'truck' | 'ship' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
+export function createVehicle(id: number, cls = 0): VehicleState {
+  return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+}
+
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -156,10 +196,13 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.sell = Object.fromEntries(PRODUCTS.map((p) => {
     let m = prevSell[p.id] ?? p.defaultSell;
     if (con && con.product === p.id && m === 'export') m = con.prevMode ?? p.defaultSell;
+    if (m === 'rail') m = p.defaultSell; // the station is rebuilt each run
     return [p.id, m];
   }));
   state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
-  state.truck = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+  state.fleet = [createVehicle(1)];
+  state.train = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+  state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
   state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
   state.contracts = {

@@ -8,6 +8,7 @@ import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
   contractPayout, cycleTime, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -70,6 +71,128 @@ async function main() {
     advance(11);
     assert(g.state.gold > 9.9, `gold ${g.state.gold}`);
     assert(g.state.stats.trips === 1);
+  });
+  console.log('Logistics (v0.14)');
+  await test('fleet: buy trucks by depot level, each with its own trip', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    assert(s.fleet.length === 1 && s.fleet[0].cls === 0, 'starts with one pickup');
+    s.gold = 1e6;
+    assert(!g.buyVehicle().ok, 'second truck needs depot level 10');
+    s.buildings.truck_depot.level = 10;
+    assert(g.buyVehicle().ok && (s.fleet.length as number) === 2 && s.fleet[1].id === 2);
+    s.inventory.wheat = 500;
+    assert(g.dispatchVehicle(1).ok && g.dispatchVehicle(2).ok, 'both trucks leave');
+    assert(!g.dispatchTruck().ok, 'no idle truck left');
+    advance(12);
+    assert(s.stats.trips === 2 && s.fleet.every((v) => v.phase === 'idle'), 'both come back');
+  });
+  await test('vehicle classes: bigger, faster, and the reefer pays more for chilled goods', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.gold = 1e12;
+    const v = s.fleet[0];
+    const cap0 = vehicleCapacity(s, v), trip0 = vehicleTripTime(s, v);
+    assert(g.upgradeVehicle(1).ok && v.cls === 1, 'pickup → van');
+    assert(vehicleCapacity(s, v) > cap0 && vehicleTripTime(s, v) < trip0, 'van carries more and is faster');
+    assert(!g.upgradeVehicle(1).ok, 'lorry needs stage 2');
+    s.stage = 3;
+    assert(g.upgradeVehicle(1).ok && g.upgradeVehicle(1).ok && (v.cls as number) === 3, 'lorry → reefer');
+    assert(!g.upgradeVehicle(1).ok, 'top class');
+    const now = g.now();
+    assert(Math.abs(vehiclePrice(s, v, 'cheese', now) / sellPrice(s, 'cheese', now) - 1.3) < 1e-9, 'cheese +30% with the reefer');
+    assert(Math.abs(vehiclePrice(s, v, 'bread', now) / sellPrice(s, 'bread', now) - 1) < 1e-9, 'bread is not chilled');
+  });
+  await test('routes: the city pays 35% more but takes longer; it unlocks at stage 3', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    const v = s.fleet[0];
+    assert(!g.setRoute(1, 'city').ok, 'city needs stage 3');
+    s.stage = 3;
+    const tripMarket = vehicleTripTime(s, v);
+    assert(g.setRoute(1, 'city').ok && v.route === 'city');
+    assert(Math.abs(vehicleTripTime(s, v) / tripMarket - 1.8) < 1e-9, 'trip ×1.8');
+    s.inventory.bread = 10;
+    const expect = 10 * vehiclePrice(s, v, 'bread', g.now());
+    const gold0 = s.gold;
+    assert(g.dispatchVehicle(1).ok);
+    advance(vehicleTripTime(s, v) + 0.5);
+    assert(Math.abs(s.gold - gold0 - expect) / expect < 0.01, `city price paid (${s.gold - gold0} vs ${expect})`);
+    assert(s.stats.cityTrips === 1);
+  });
+  await test('deliveries: requests appear, a truck carries them and pays more than the market', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    s.quests.mainIndex = CONFIG.logistics.deliveryFromQuest;
+    s.buildings.mill.built = true;
+    advance(CONFIG.logistics.deliveryEverySeconds[1] * 2 + 2, 1);
+    assert(s.deliveries.list.length >= 1, 'a customer asked for something');
+    const d = s.deliveries.list[0];
+    assert(d.amount <= vehicleCapacity(s, s.fleet[0]), 'fits the truck');
+    assert(d.gold > d.amount * sellPrice(s, d.product, g.now()), 'pays better than the market');
+    assert(!g.sendDelivery(d.id).ok, 'needs the goods in storage');
+    s.inventory[d.product] = d.amount;
+    const gold0 = s.gold, gems0 = s.gems;
+    assert(g.sendDelivery(d.id).ok, 'truck leaves with the order');
+    assert(s.fleet[0].job?.customer === d.customer && !s.deliveries.list.some((x) => x.id === d.id));
+    advance(vehicleTripTime(s, s.fleet[0]) + 0.5);
+    assert(s.stats.deliveries === 1 && s.gold - gold0 >= d.gold && s.gems - gems0 >= d.gems, 'paid on arrival');
+    assert(s.fleet[0].job === null && s.fleet[0].phase === 'idle');
+  });
+  await test('deliveries expire, and the logistics manager serves them automatically', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    const now = g.now();
+    s.deliveries.list.push({ id: 'dx', customer: 'okul', product: 'bread', amount: 5, gold: 999, gems: 0, expiresAt: now + 5000 });
+    advance(6, 1);
+    assert(!s.deliveries.list.some((x) => x.id === 'dx'), 'expired request is gone');
+    s.buildings.truck_depot.manager = true;
+    s.inventory.bread = 5;
+    s.deliveries.list.push({ id: 'dy', customer: 'okul', product: 'bread', amount: 5, gold: 999, gems: 0, expiresAt: g.now() + 60_000 });
+    advance(1, 0.5);
+    assert(s.fleet[0].job?.customer === 'okul', 'manager sent it');
+  });
+  await test('train: rail goods ride to the city at a better price; the driver automates it', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    s.stage = 3;
+    s.gold = 1e9;
+    assert(g.build('rail_station').ok, 'station builds at stage 3');
+    s.inventory.cheese = 100;
+    s.sell.cheese = 'rail';
+    assert(!g.dispatchTruck().ok, 'trucks do not take rail goods');
+    const expect = 100 * trainPrice(s, 'cheese', g.now());
+    assert(expect > 100 * sellPrice(s, 'cheese', g.now()) * 1.39, 'train pays at least 40% more');
+    const gold0 = s.gold;
+    assert(g.dispatchTrain().ok && s.train.phase === 'out');
+    advance(41, 0.5);
+    assert(s.stats.trainTrips === 1 && Math.abs(s.gold - gold0 - expect) / expect < 0.01, 'sold in the city and back');
+    g.hire('rail_station', 'worker');
+    s.inventory.cheese = 400;
+    advance(15, 0.5);
+    assert((s.train.phase as string) !== 'idle', 'the driver leaves on his own');
+  });
+  await test('prestige resets the fleet to one pickup and rail modes', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.buildings.truck_depot.level = 30; s.gold = 1e6;
+    g.buyVehicle(); g.buyVehicle(); g.upgradeVehicle(1);
+    s.sell.cheese = 'rail';
+    s.run.earned = 1e13;
+    assert(g.prestige().ok);
+    assert(s.fleet.length === 1 && s.fleet[0].cls === 0 && s.sell.cheese !== 'rail' && s.train.phase === 'idle');
+  });
+  await test('migration v9 -> v10: the single truck becomes truck 1 of the fleet', () => {
+    const v9: any = createNewState(1);
+    delete v9.fleet; delete v9.train; delete v9.deliveries;
+    v9.truck = { phase: 'out', t: 3, waited: 0, cargo: { wheat: 5 }, cargoValue: 10 };
+    v9.buildings.truck_depot.level = 60;
+    v9.version = 9;
+    v9.quests.mainIndex = 23; // old "reach stage 3"
+    const s = normalize(migrate(v9, 9));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
+    assert(s.fleet.length === 1 && s.fleet[0].phase === 'out' && s.fleet[0].cargo.wheat === 5 && s.fleet[0].cls === 2 && s.fleet[0].route === 'market');
+    assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
   });
   await test('automated chain produces bread and money', () => {
     const { g, advance } = makeGame();
@@ -139,7 +262,7 @@ async function main() {
   await test('migration v1 -> current and normalize fills new content', () => {
     const old: any = { money: 99, buildings: { wheat_field: { built: true, level: 7, worker: true, manager: false, progress: 0, running: false, batches: 0, pending: {} } }, inventory: { wheat: 3 }, sell: {}, truck: { phase: 'idle', t: 0, waited: 0, cargo: {} } };
     const s = normalize(migrate(old, 1));
-    assert(s.gold === 99 && s.buildings.wheat_field.level === 7 && s.buildings.mill && s.inventory.cheese === 0 && s.truck.cargoValue === 0);
+    assert(s.gold === 99 && s.buildings.wheat_field.level === 7 && s.buildings.mill && s.inventory.cheese === 0 && s.fleet.length === 1 && s.fleet[0].cargoValue === 0);
   });
   await test('migration v2 -> v3 keeps players on their story quest and adds v0.2 fields', () => {
     const v2: any = createNewState(1);
@@ -715,7 +838,9 @@ async function main() {
     for (; t < 8 * 3600 && s.stage < 5; t += tapEvery) {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
-      if (s.truck.phase === 'idle' && !s.buildings.truck_depot.worker) g.dispatchTruck();
+      if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker) g.dispatchTrain();
+      for (const d of s.deliveries.list) g.sendDelivery(d.id);
       if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t % 5 === 0) botSpend(g);
@@ -753,7 +878,9 @@ async function main() {
     for (; t2 < 8 * 3600 && !(s.buildings.breakfast_house.built && t2 > (built2.breakfast_house ?? 0) + 3600); t2 += tapEvery) {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
-      if (s.truck.phase === 'idle' && !s.buildings.truck_depot.worker) g.dispatchTruck();
+      if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker) g.dispatchTrain();
+      for (const d of s.deliveries.list) g.sendDelivery(d.id);
       if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t2 % 5 === 0) botSpend(g);
@@ -853,6 +980,16 @@ function botSpend(g: Game) {
     for (const d of BUILDINGS) if (!s.buildings[d.id].built && d.buildCost > 0 && isUnlockable(s, d.id).ok && d.buildCost <= s.run.earned * 0.5) reserve = Math.max(reserve, d.buildCost);
     // route the most valuable goods to export once the port exists
     if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese', 'breakfast']) if (s.sell[p] === 'all') s.sell[p] = 'export';
+    // goods the port does not take ride the freight train once the station exists
+    if (s.buildings.rail_station?.built) for (const p of ['sweater', 'smoked_fish', 'cake']) if (s.sell[p] === 'all') s.sell[p] = 'rail';
+    // grow and upgrade the truck fleet like a player would: when it is cheap next to the bank
+    const slot = nextFleetSlot(s);
+    if (slot && s.buildings.truck_depot.level >= slot.depotLevel && slot.cost <= s.gold * 0.3) g.buyVehicle();
+    for (const v of s.fleet) {
+      const c = g.vehicleUpgradeCost(v.id);
+      if (c !== undefined && c <= s.gold * 0.3) g.upgradeVehicle(v.id);
+      if (s.stage >= 3 && v.id % 2 === 0 && v.route === 'market') g.setRoute(v.id, 'city');
+    }
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

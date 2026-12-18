@@ -68,4 +68,23 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number' && d.quests.mainIndex >= 19) d.quests.mainIndex += 3;
     return d;
   },
+  /**
+   * v0.14 replaced the single truck with a fleet. The old truck becomes truck 1, keeps its
+   * trip in progress, and gets the class its depot tier earned (up to a lorry).
+   */
+  9: (d) => {
+    if (!Array.isArray(d.fleet)) {
+      const t = d.truck ?? {};
+      const lv = d.buildings?.truck_depot?.level ?? 1;
+      const cls = lv >= 50 ? 2 : lv >= 10 ? 1 : 0;
+      d.fleet = [{ id: 1, cls, route: 'market', job: null, phase: t.phase ?? 'idle', t: t.t ?? 0, waited: t.waited ?? 0, cargo: t.cargo ?? {}, cargoValue: t.cargoValue ?? 0 }];
+    }
+    delete d.truck;
+    // two fleet quests went in before "reach stage 2" (index 15), two railway quests after "reach stage 3" (old 23)
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const i = d.quests.mainIndex;
+      d.quests.mainIndex = i + (i >= 24 ? 4 : i >= 15 ? 2 : 0);
+    }
+    return d;
+  },
 };

@@ -1,10 +1,10 @@
 import { BUILDINGS, BUILDING_MAP, CONFIG, PRODUCT_MAP, STAGES } from '../data';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from './events';
-import type { GameState } from './state';
+import type { DeliveryState, GameState, VehicleState } from './state';
 import {
-  batchesPerCycle, contractPayout, cycleTime, exportCountry, exportPrice, exportableAmount, freeSpaceFor, sellableAmount, sellPrice, shipCapacity, shipTripTime, truckCapacity,
-  truckTripTime, xpForLevel,
+  batchesPerCycle, contractPayout, cycleTime, exportCountry, exportPrice, exportableAmount, freeSpaceFor, railableAmount, sellableAmount, shipCapacity, shipTripTime,
+  trainCapacity, trainPrice, trainTripTime, vehicleCapacity, vehiclePrice, vehicleTripTime, xpForLevel,
 } from './economy';
 
 /**
@@ -99,15 +99,14 @@ function advanceProducer(ctx: SimContext, id: string, dt: number): void {
   }
 }
 
-/** Loads the truck with the most valuable sellable goods. Returns false if nothing to ship. */
-export function dispatchTruck(ctx: SimContext): boolean {
+/** Loads a truck with the goods it sells best (route + cold chain). Returns false if nothing to ship. */
+export function dispatchVehicle(ctx: SimContext, v: VehicleState): boolean {
   const s = ctx.state;
-  const t = s.truck;
-  if (t.phase !== 'idle') return false;
-  let cap = truckCapacity(s);
+  if (v.phase !== 'idle') return false;
+  let cap = vehicleCapacity(s, v);
   const candidates = Object.keys(s.inventory)
     .filter((p) => sellableAmount(s, p) >= 1)
-    .sort((a, b) => PRODUCT_MAP[b].basePrice - PRODUCT_MAP[a].basePrice);
+    .sort((a, b) => vehiclePrice(s, v, b, ctx.now) - vehiclePrice(s, v, a, ctx.now));
   if (candidates.length === 0) return false;
   const cargo: Record<string, number> = {};
   let value = 0;
@@ -118,33 +117,69 @@ export function dispatchTruck(ctx: SimContext): boolean {
     s.inventory[p] -= take;
     cargo[p] = take;
     cap -= take;
-    value += take * sellPrice(s, p, ctx.now);
+    value += take * vehiclePrice(s, v, p, ctx.now);
   }
-  t.cargo = cargo;
-  t.cargoValue = value;
-  t.phase = 'out';
-  t.t = 0;
-  t.waited = 0;
-  ctx.bus?.emit('truckDepart', { cargo, value });
+  v.job = null;
+  v.cargo = cargo;
+  v.cargoValue = value;
+  v.phase = 'out';
+  v.t = 0;
+  v.waited = 0;
+  ctx.bus?.emit('truckDepart', { id: v.id, cargo, value });
   return true;
 }
 
-function sellCargo(ctx: SimContext): void {
+/** Sends the first idle truck to market (the classic "send truck" button). */
+export function dispatchTruck(ctx: SimContext): boolean {
+  const v = ctx.state.fleet.find((x) => x.phase === 'idle');
+  return v ? dispatchVehicle(ctx, v) : false;
+}
+
+/** True when this idle truck can take this delivery right now. */
+export function canServeDelivery(state: GameState, v: VehicleState, d: DeliveryState): boolean {
+  return v.phase === 'idle' && vehicleCapacity(state, v) >= d.amount && (state.inventory[d.product] ?? 0) >= d.amount;
+}
+
+/** Loads a customer's delivery onto a truck. The request leaves the board; it pays on arrival. */
+export function startDelivery(ctx: SimContext, v: VehicleState, reqId: string): boolean {
+  const s = ctx.state;
+  const d = s.deliveries.list.find((x) => x.id === reqId);
+  if (!d || !canServeDelivery(s, v, d)) return false;
+  s.inventory[d.product] -= d.amount;
+  s.deliveries.list = s.deliveries.list.filter((x) => x.id !== reqId);
+  v.job = { customer: d.customer, product: d.product, amount: d.amount, gold: d.gold, gems: d.gems };
+  v.cargo = { [d.product]: d.amount };
+  v.cargoValue = d.gold;
+  v.phase = 'out';
+  v.t = 0;
+  v.waited = 0;
+  ctx.bus?.emit('truckDepart', { id: v.id, cargo: v.cargo, value: d.gold });
+  return true;
+}
+
+function sellCargo(ctx: SimContext, v: VehicleState): void {
   const s = ctx.state;
   let revenue = 0;
   let xp = 0;
-  for (const p in s.truck.cargo) {
-    const n = s.truck.cargo[p];
-    revenue += n * sellPrice(s, p, ctx.now);
+  for (const p in v.cargo) {
+    const n = v.cargo[p];
+    revenue += v.job ? 0 : n * vehiclePrice(s, v, p, ctx.now);
     xp += n * PRODUCT_MAP[p].xp;
     addStat(s, `sold_${p}`, n);
     addStat(s, 'sold_total', n);
   }
+  if (v.job) {
+    const job = v.job;
+    revenue = job.gold;
+    s.gems += job.gems;
+    addStat(s, 'deliveries', 1);
+    ctx.bus?.emit('deliveryDone', { id: v.id, customer: job.customer, product: job.product, gold: job.gold, gems: job.gems });
+  } else if (v.route === 'city') addStat(s, 'cityTrips', 1);
   earnGold(ctx, revenue);
   addXp(ctx, xp);
-  ctx.bus?.emit('sold', { revenue, cargo: s.truck.cargo });
-  s.truck.cargo = {};
-  s.truck.cargoValue = 0;
+  ctx.bus?.emit('sold', { id: v.id, revenue, cargo: v.cargo, route: v.job ? 'delivery' : v.route });
+  v.cargo = {};
+  v.cargoValue = 0;
 }
 
 export function earnGold(ctx: SimContext, amount: number): void {
@@ -178,42 +213,141 @@ export function checkStage(ctx: SimContext): void {
   }
 }
 
-function advanceTruck(ctx: SimContext, dt: number): void {
+function advanceVehicle(ctx: SimContext, v: VehicleState, dt: number): void {
   const s = ctx.state;
-  const t = s.truck;
   const depot = s.buildings.truck_depot;
   let time = dt;
   for (let guard = 0; guard < 10_000 && time > 0; guard++) {
-    if (t.phase === 'idle') {
+    if (v.phase === 'idle') {
+      // The logistics manager takes customer deliveries first: they pay best.
+      if (depot.manager && s.deliveries.list.length) {
+        const d = s.deliveries.list.find((x) => x.expiresAt > ctx.now && canServeDelivery(s, v, x));
+        if (d && startDelivery(ctx, v, d.id)) continue;
+      }
       if (!depot.worker) return;
       const sellable = Object.keys(s.inventory).reduce((a, p) => a + sellableAmount(s, p), 0);
-      if (sellable <= 0) { t.waited = 0; return; }
-      if (sellable < truckCapacity(s) && t.waited < CONFIG.truckAutoWaitSeconds) {
-        const step = Math.min(time, CONFIG.truckAutoWaitSeconds - t.waited);
-        t.waited += step;
+      if (sellable <= 0) { v.waited = 0; return; }
+      if (sellable < vehicleCapacity(s, v) && v.waited < CONFIG.truckAutoWaitSeconds) {
+        const step = Math.min(time, CONFIG.truckAutoWaitSeconds - v.waited);
+        v.waited += step;
         time -= step;
         continue;
       }
-      if (!dispatchTruck(ctx)) return;
+      if (!dispatchVehicle(ctx, v)) return;
     }
-    const trip = truckTripTime(s);
+    const trip = vehicleTripTime(s, v);
     const half = trip / 2;
-    if (t.phase === 'out') {
-      const need = half - t.t;
-      if (time < need) { t.t += time; return; }
+    if (v.phase === 'out') {
+      const need = half - v.t;
+      if (time < need) { v.t += time; return; }
       time -= need;
-      t.t = half;
-      sellCargo(ctx);
-      t.phase = 'back';
+      v.t = half;
+      sellCargo(ctx, v);
+      v.phase = 'back';
     }
-    if (t.phase === 'back') {
-      const need = trip - t.t;
-      if (time < need) { t.t += time; return; }
+    if (v.phase === 'back') {
+      const need = trip - v.t;
+      if (time < need) { v.t += time; return; }
       time -= need;
-      t.phase = 'idle';
-      t.t = 0;
+      v.phase = 'idle';
+      v.t = 0;
+      v.job = null;
       addStat(s, 'trips', 1);
-      ctx.bus?.emit('truckReturn', {});
+      ctx.bus?.emit('truckReturn', { id: v.id });
+    }
+  }
+}
+
+// ---- Freight train ------------------------------------------------------------
+
+/** Loads the freight train with rail-mode goods, best price first. */
+export function dispatchTrain(ctx: SimContext): boolean {
+  const s = ctx.state;
+  const tr = s.train;
+  if (tr.phase !== 'idle' || !s.buildings.rail_station?.built) return false;
+  let cap = trainCapacity(s);
+  const candidates = Object.keys(s.inventory)
+    .filter((p) => railableAmount(s, p) >= 1)
+    .sort((a, b) => trainPrice(s, b, ctx.now) - trainPrice(s, a, ctx.now));
+  if (candidates.length === 0) return false;
+  const cargo: Record<string, number> = {};
+  let value = 0;
+  for (const p of candidates) {
+    if (cap <= 0) break;
+    const take = Math.min(railableAmount(s, p), cap);
+    if (take <= 0) continue;
+    s.inventory[p] -= take;
+    cargo[p] = take;
+    cap -= take;
+    value += take * trainPrice(s, p, ctx.now);
+  }
+  tr.cargo = cargo;
+  tr.cargoValue = value;
+  tr.phase = 'out';
+  tr.t = 0;
+  tr.waited = 0;
+  ctx.bus?.emit('trainDepart', { cargo, value });
+  return true;
+}
+
+function sellTrainCargo(ctx: SimContext): void {
+  const s = ctx.state;
+  const tr = s.train;
+  let revenue = 0;
+  let xp = 0;
+  for (const p in tr.cargo) {
+    const n = tr.cargo[p];
+    revenue += n * trainPrice(s, p, ctx.now);
+    xp += n * PRODUCT_MAP[p].xp;
+    addStat(s, `sold_${p}`, n);
+    addStat(s, 'sold_total', n);
+  }
+  addStat(s, 'railEarned', revenue);
+  earnGold(ctx, revenue);
+  addXp(ctx, xp);
+  ctx.bus?.emit('trainSold', { revenue, cargo: tr.cargo });
+  tr.cargo = {};
+  tr.cargoValue = 0;
+}
+
+function advanceTrain(ctx: SimContext, dt: number): void {
+  const s = ctx.state;
+  const tr = s.train;
+  const st = s.buildings.rail_station;
+  if (!st?.built) return;
+  let time = dt;
+  for (let guard = 0; guard < 10_000 && time > 0; guard++) {
+    if (tr.phase === 'idle') {
+      if (!st.worker) return;
+      const ready = Object.keys(s.inventory).reduce((a, p) => a + railableAmount(s, p), 0);
+      if (ready <= 0) { tr.waited = 0; return; }
+      const { trainAutoWaitSeconds, trainAutoMinFill } = CONFIG.logistics;
+      if (ready < trainCapacity(s) * trainAutoMinFill && tr.waited < trainAutoWaitSeconds) {
+        const step = Math.min(time, trainAutoWaitSeconds - tr.waited);
+        tr.waited += step;
+        time -= step;
+        continue;
+      }
+      if (!dispatchTrain(ctx)) return;
+    }
+    const trip = trainTripTime(s);
+    const half = trip / 2;
+    if (tr.phase === 'out') {
+      const need = half - tr.t;
+      if (time < need) { tr.t += time; return; }
+      time -= need;
+      tr.t = half;
+      sellTrainCargo(ctx);
+      tr.phase = 'back';
+    }
+    if (tr.phase === 'back') {
+      const need = trip - tr.t;
+      if (time < need) { tr.t += time; return; }
+      time -= need;
+      tr.phase = 'idle';
+      tr.t = 0;
+      addStat(s, 'trainTrips', 1);
+      ctx.bus?.emit('trainReturn', {});
     }
   }
 }
@@ -369,8 +503,9 @@ export function simulate(ctx: SimContext, dt: number): void {
     if (!ctx.state.buildings[def.id].built) continue;
     advanceProducer(ctx, def.id, dt);
   }
-  advanceTruck(ctx, dt);
+  for (const v of ctx.state.fleet) advanceVehicle(ctx, v, dt);
   advanceShip(ctx, dt);
+  advanceTrain(ctx, dt);
   const con = ctx.state.contracts.active;
   // Once every unit is aboard the contract is safe; the payout arrives with the ship.
   if (con && !con.shipped && ctx.now > con.expiresAt) failContract(ctx, 'expired');

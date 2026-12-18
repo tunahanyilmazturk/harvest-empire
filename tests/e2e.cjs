@@ -77,7 +77,7 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('camera', yaw1.toFixed(2), JSON.stringify(cam));
   if (Math.abs(yaw1 - Math.PI / 2) > 0.05 || Math.abs(cam.yaw - Math.PI / 4) > 0.05 || Math.abs(cam.d - 74) > 2) errors.push('camera buttons failed');
   // 5) modals
-  for (const m of ['quests', 'orders', 'inventory', 'shop', 'stats', 'settings']) {
+  for (const m of ['quests', 'orders', 'inventory', 'logistics', 'shop', 'stats', 'settings']) {
     await page.locator(m === 'settings' ? '.round-btn[data-act="settings"]' : `.dock [data-act="${m}"]`).click();
     await page.waitForTimeout(450);
     const title = await page.locator('.modal h2').textContent();
@@ -201,6 +201,51 @@ require('fs').mkdirSync(out, { recursive: true });
   });
   console.log('river crate:', JSON.stringify(crate));
   if (!crate.shown || !crate.claimed) errors.push('river crate tap failed');
+  // logistics: buy a second truck from the Nakliye Merkezi, send a delivery, run the train over the crossing
+  await page.evaluate(() => { const s = window.__game.state; s.gold = 1e12; s.buildings.truck_depot.level = Math.max(10, s.buildings.truck_depot.level); s.buildings.truck_depot.worker = false; });
+  await page.locator('.dock [data-act="logistics"]').click();
+  await page.waitForTimeout(450);
+  await page.evaluate(() => document.querySelector('.modal [data-act="vbuy"]').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  await page.locator('.modal [data-act="vbuy"]').click({ force: true });
+  await page.waitForTimeout(400);
+  const fleetN = await page.evaluate(() => window.__game.state.fleet.length);
+  await page.evaluate(() => {
+    const g = window.__game, s = g.state;
+    s.quests.mainIndex = Math.max(s.quests.mainIndex, 7);
+    s.deliveries.list.push({ id: 'dE2E', customer: 'okul', product: 'bread', amount: 5, gold: 777, gems: 1, expiresAt: Date.now() + 120000 });
+    s.inventory.bread = 50;
+    for (const v of s.fleet) { v.phase = 'idle'; v.t = 0; }
+  });
+  await page.locator('.modal .tabs [data-arg="deliveries"]').click();
+  await page.waitForTimeout(400);
+  // the list re-renders every second (countdowns): tap by position like a finger would
+  const tapAt = async (sel) => {
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'center' }), sel);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, sel);
+    await page.mouse.click(r.x, r.y);
+  };
+  await tapAt('.modal [data-act="dsend"]');
+  await page.waitForTimeout(300);
+  const job = await page.evaluate(() => window.__game.state.fleet.some((v) => v.job && v.job.customer === 'okul'));
+  await page.screenshot({ path: out + 'modal-logistics-deliveries.png' });
+  await page.locator('.modal .tabs [data-arg="rail"]').click();
+  await page.waitForTimeout(300);
+  await page.locator('.modal [data-act="close"]').click();
+  const rail = await page.evaluate(async () => {
+    const g = window.__game, s = g.state;
+    s.stage = Math.max(3, s.stage); s.gold = 1e12;
+    g.build('rail_station');
+    s.inventory.cheese = 500; s.sell.cheese = 'rail';
+    const r = g.dispatchTrain();
+    await new Promise((res) => setTimeout(res, 2500));
+    return { ok: r.ok, phase: s.train.phase, closed: window.__scene.crossingClosed };
+  });
+  console.log('logistics:', JSON.stringify({ fleetN, job, rail }));
+  if (fleetN < 2) errors.push('buying a truck from the Nakliye Merkezi failed');
+  if (!job) errors.push('sending a delivery failed');
+  if (!rail.ok || rail.phase !== 'out' || !(rail.closed > 0.5)) errors.push('train departure / level crossing failed');
   // every model at its largest tier fits the footprint declared in the building data
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {

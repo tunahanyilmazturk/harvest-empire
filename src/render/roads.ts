@@ -15,6 +15,10 @@ export type P = [number, number];
 export const riverX = (z: number) => 31 + 3 * Math.sin(z * 0.06);
 export const RIVER_HALF = 3.6;
 
+/** The railway runs north–south (along z) at this x, west of the farm (v0.14). */
+export const RAIL_X = -53;
+const RAIL_X_ABS = 53;
+
 export interface Road {
   pts: P[];
   /** Ribbon width in world units. */
@@ -70,7 +74,25 @@ export const ROADS: Road[] = [
   { main: true, w: 2.4, pts: [[-7.2, -4.5], [-6.6, -10.8]] },
   // 14 river lane (v0.13 fish chain): east road → along the east bank → smokehouse and fishing pier
   { w: 2.2, pts: [[38.95, -3.9], [37.5, -9], [37, -15], [37.4, -22], [38.4, -28.6]] },
+  // 15 city road (v0.14): off the west lane, between the wheat field and the cow barn, past the station,
+  // over the level crossing and into the hills towards the city
+  { w: 2.6, pts: [[-13.7, 11.6], [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14]] },
+  // 16 station forecourt: city road → station
+  { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
 ];
+
+/** Where the city road crosses the railway (level crossing). */
+export const CROSSING: P = [RAIL_X, 11.9];
+/**
+ * City truck path: depot → south street → west lane → city road → over the level crossing,
+ * off the map into the hills (reversed on the way back).
+ */
+export const CITY_ROUTE: P[] = [
+  [13, 15.2], [12.6, 18.4], [13.2, 20.9], [10, 21.35], [6, 21.3], [-2, 20.8], [-9.5, 19.4], [-13.9, 15], [-13.7, 11.6],
+  [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14],
+];
+/** Index of the level crossing in CITY_ROUTE. */
+export const CITY_CROSSING = 14;
 
 /** The road the delivery truck crosses the river on (for the bridge and its power line). */
 export const BRIDGE_ROAD = ROADS[11];

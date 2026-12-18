@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.13 (bu sürüm) ✅
+## v0.14 (bu sürüm) ✅
+Nakliye: Nakliye Merkezi, beş kamyonluk filo (şoförler, rotalar), araç sınıfları (pikap → kamyonet → tır → soğutmalı tır, soğuk zincir fiyatı), şehir hali rotası ve şehir yolu, kasaba esnafının teslimat istekleri, Tren İstasyonu ve yük treni ("Tren" satış modu), raylar ve hemzemin geçit, lokomotif düdüğü.
+
+## v0.13 ✅
 Nehir ve köprü: balık zinciri (iskele → tütsühane), nehir sandığı etkinliği, aşamayla büyüyen köprü (ahşap → taş kemer → fenerli büyük köprü), yeni su shader'ı, kıyı kayaları, sazlar ve nilüferler, ördek ailesi, sıçrayan balıklar, balıkçı.
 
 ## v0.12 ✅

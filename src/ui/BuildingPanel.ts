@@ -1,9 +1,10 @@
-import { BUILDING_MAP, CONFIG, COUNTRY_MAP, PRODUCT_MAP, STAGES } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import {
   categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
-  prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, truckTripTime, upgradeCost,
+  prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, upgradeCost, vehicleCapacity, vehicleTripTime,
+  railPriceMult, railableAmount, trainCapacity, trainPrice, trainTripTime,
   exportCountry, exportDemand, exportPrice, exportWindowRemaining, exportableAmount, portPriceMult, shipCapacity, shipTripTime,
 } from '../game/economy';
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
@@ -21,7 +22,7 @@ const STATUS_TEXT: Record<string, [string, string]> = {
 
 function buildingIcon(def: BuildingDef): string {
   if (def.recipe) return PRODUCT_MAP[def.recipe.outputs[0].product].icon;
-  return { storage: 'crate', logistics: 'truck', market: 'market', hq: 'home', producer: 'wheat', port: 'ship' }[def.kind];
+  return { storage: 'crate', logistics: 'truck', market: 'market', hq: 'home', producer: 'wheat', port: 'ship', station: 'train' }[def.kind];
 }
 
 const perMin = (perSec: number) => `${fmt(perSec * 60)}/dk`;
@@ -38,6 +39,7 @@ export class BuildingPanel {
   onClose?: () => void;
   onSfx?: (name: 'upgrade' | 'build' | 'hire' | 'error' | 'collect' | 'truck' | 'click') => void;
   onOpenPrestige?: () => void;
+  onOpenLogistics?: () => void;
   onOpenInventory?: () => void;
   onNavigate?: (dir: number) => void;
   /** Upgrades done by the current press-and-hold; the release tap is skipped when > 0. */
@@ -149,6 +151,8 @@ export class BuildingPanel {
       case 'collect': r = g.collect(id); if (r.ok) this.onSfx?.('collect'); break;
       case 'ship': r = g.dispatchTruck(); if (r.ok) this.onSfx?.('truck'); break;
       case 'export': r = g.dispatchShip(); if (r.ok) this.onSfx?.('truck'); break;
+      case 'train': r = g.dispatchTrain(); if (r.ok) this.onSfx?.('truck'); break;
+      case 'logistics': this.onOpenLogistics?.(); return;
       case 'inventory': this.onOpenInventory?.(); return;
       case 'contract': r = g.acceptContract(arg!); if (r.ok) this.onSfx?.('hire'); break;
       case 'abandonContract': r = g.abandonContract(); if (r.ok) this.onSfx?.('error'); break;
@@ -188,7 +192,8 @@ export class BuildingPanel {
         <div class="status-row"><span class="status" data-ref="status"></span><div class="bar"><i data-ref="bar"></i></div><span class="bar-text" data-ref="barText"></span></div>
         <div class="info" data-ref="info"></div>
         ${def.kind === 'producer' ? `<button class="btn btn-gold wide" data-act="collect" data-ref="collect">${icon('wheat')}<span>Topla</span></button>` : ''}
-        ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button>` : ''}
+        ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="logistics">${icon('route')}<span>Nakliye Merkezi</span></button>` : ''}
+        ${def.kind === 'station' ? `<button class="btn btn-gold wide" data-act="train" data-ref="ship">${icon('train')}<span>Treni kaldır</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>Trene yüklenecek ürünleri seç</span></button>` : ''}
         ${def.kind === 'port' ? `<button class="btn btn-gold wide" data-act="export" data-ref="ship">${icon('ship')}<span>Gemiyi yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>İhraç edilecek ürünleri seç</span></button>` : ''}
         <div class="milestone" data-ref="milestone"></div>
         ${this.renderStaff(def)}`;
@@ -304,12 +309,32 @@ export class BuildingPanel {
     } else if (def.kind === 'logistics') {
       const p = buildingProgress(s, id);
       bar.style.width = `${(p * 100).toFixed(1)}%`;
-      const phaseText = { idle: 'Depoda bekliyor', out: 'Pazara gidiyor', back: 'Dönüyor' }[s.truck.phase];
-      setText(barText, phaseText);
-      info = `<div class="kv"><span>Kapasite</span><b>${fmt(truckCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${truckTripTime(s).toFixed(1)}sn</b></div>
-        ${s.truck.phase === 'out' ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(s.truck.cargoValue)}</b></div>` : ''}`;
+      const away = s.fleet.filter((v) => v.phase !== 'idle').length;
+      setText(barText, away === 0 ? 'Tüm kamyonlar depoda' : `${away}/${s.fleet.length} kamyon yolda`);
+      const rows = s.fleet.map((v, i) => {
+        const where = v.phase === 'idle' ? 'depoda' : v.job ? `${g.customerName(v.job.customer)} teslimatı` : v.phase === 'out' ? `${ROUTES[v.route].name} yolunda` : 'dönüyor';
+        return `<div class="kv"><span>${icon('truck', 'ic sm')} ${DRIVERS[i] ?? 'Şoför'} · ${VEHICLE_CLASSES[v.cls].name}</span><b>${where}</b></div>`;
+      }).join('');
+      const first = s.fleet[0];
+      info = `<div class="kv"><span>Filo</span><b>${s.fleet.length} kamyon · ${fmt(s.fleet.reduce((a, v) => a + vehicleCapacity(s, v), 0))} ürün</b></div><div class="kv"><span>Sefer süresi (1. kamyon)</span><b>${vehicleTripTime(s, first).toFixed(1)}sn</b></div>${rows}
+        ${s.deliveries.list.length ? `<div class="kv"><span>${icon('gift', 'ic sm')} Teslimat istekleri</span><b>${s.deliveries.list.length}</b></div>` : ''}`;
       const sb = ref('ship')!;
-      toggle(sb, 'hidden', b.worker || s.truck.phase !== 'idle');
+      toggle(sb, 'hidden', b.worker || !s.fleet.some((v) => v.phase === 'idle'));
+    } else if (def.kind === 'station') {
+      const p = buildingProgress(s, id);
+      bar.style.width = `${(p * 100).toFixed(1)}%`;
+      const tr = s.train;
+      setText(barText, tr.phase === 'idle' ? 'Peronda yükleniyor' : tr.phase === 'out' ? 'Şehre gidiyor' : 'Dönüyor');
+      const now = g.now();
+      const ready = Object.keys(s.inventory).reduce((a, k) => a + railableAmount(s, k), 0);
+      const prods = Object.keys(PRODUCT_MAP).filter((pid) => s.sell[pid] === 'rail');
+      info = `<div class="kv"><span>Vagon kapasitesi</span><b>${fmt(trainCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${trainTripTime(s).toFixed(0)}sn</b></div>
+        <div class="kv"><span>Şehir fiyatı</span><b>pazar ×${railPriceMult(s).toFixed(2)}</b></div>
+        <div class="kv"><span>Yüklemeye hazır</span><b>${fmt(ready)} ürün</b></div>
+        ${tr.phase === 'out' ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(tr.cargoValue)}</b></div>` : ''}
+        ${prods.length ? `<div class="contents">${prods.map((pid) => `<span class="chipp">${icon(PRODUCT_MAP[pid].icon)}${fmt(trainPrice(s, pid, now))}</span>`).join('')}</div>` : '<p class="hint">Depo menüsünden ürünleri "Tren" olarak işaretle: tren onları şehre götürür.</p>'}`;
+      const sb = ref('ship')!;
+      toggle(sb, 'hidden', b.worker || tr.phase !== 'idle');
     } else if (def.kind === 'port') {
       const p = buildingProgress(s, id);
       bar.style.width = `${(p * 100).toFixed(1)}%`;
@@ -349,7 +374,7 @@ export class BuildingPanel {
     if (nm) {
       const prev = prevMilestoneLevel(def, b.level);
       const pct = ((b.level - prev) / (nm.level - prev)) * 100;
-      const parts = [nm.speedMult ? `Hız ×${nm.speedMult}` : '', nm.outputMult ? (def.kind === 'storage' || def.kind === 'logistics' || def.kind === 'port' ? `Kapasite ×${nm.outputMult}` : def.kind === 'market' ? `Fiyat ×${nm.outputMult}` : `Üretim ×${nm.outputMult}`) : '', nm.tier !== undefined ? 'Yeni görünüm' : ''].filter(Boolean).join(' + ');
+      const parts = [nm.speedMult ? `Hız ×${nm.speedMult}` : '', nm.outputMult ? (def.kind === 'storage' || def.kind === 'logistics' || def.kind === 'port' || def.kind === 'station' ? `Kapasite ×${nm.outputMult}` : def.kind === 'market' ? `Fiyat ×${nm.outputMult}` : `Üretim ×${nm.outputMult}`) : '', nm.tier !== undefined ? 'Yeni görünüm' : ''].filter(Boolean).join(' + ');
       setHTML(ref('milestone')!, `<div class="ms-top"><span>${icon('star', 'ic sm')}Seviye ${nm.level}: <b>${parts}</b></span><span>${b.level}/${nm.level}</span></div><div class="bar thin"><i style="width:${pct.toFixed(1)}%"></i></div>`);
     } else setHTML(ref('milestone')!, '');
 
@@ -387,7 +412,8 @@ export class BuildingPanel {
     switch (def.kind) {
       case 'producer': return `${perMin(outputRateAt(s, def.id, from))} → ${perMin(outputRateAt(s, def.id, to))}`;
       case 'storage': return `Kapasite ${fmt(storageCapacityOf(s, def.id, from))} → ${fmt(storageCapacityOf(s, def.id, to))}`;
-      case 'logistics': return `Kapasite ${fmt(truckCapacity(s, from))} → ${fmt(truckCapacity(s, to))}`;
+      case 'logistics': return `Kamyon başı kapasite ${fmt(truckCapacity(s, from))} → ${fmt(truckCapacity(s, to))}`;
+      case 'station': return `Kapasite ${fmt(trainCapacity(s, from))} → ${fmt(trainCapacity(s, to))} · fiyat ×${railPriceMult(s, from).toFixed(2)} → ×${railPriceMult(s, to).toFixed(2)}`;
       case 'port': return `Kapasite ${fmt(shipCapacity(s, from))} → ${fmt(shipCapacity(s, to))} · fiyat ×${portPriceMult(s, from).toFixed(2)} → ×${portPriceMult(s, to).toFixed(2)}`;
       case 'market': return `Fiyat ×${marketMult(s, from).toFixed(2)} → ×${marketMult(s, to).toFixed(2)}`;
       default: return '';

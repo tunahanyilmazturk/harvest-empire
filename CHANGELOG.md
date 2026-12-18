@@ -2,6 +2,42 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.14.0] – 2026-12-18
+### Eklendi
+- **Nakliye Merkezi:** alt menüde yeni "Nakliye" düğmesi. Üç sekmesi var: Filo, Teslimat, Tren.
+- **Kamyon filosu:** tek kamyon yerine beş kamyona kadar bir filo. Her kamyonun kendi şoförü (Murat, Ayşe, Kemal, Zeynep, Hakan), sınıfı, rotası ve seferi var.
+  - Kamyonlar Nakliye seviye 10, 25, 50 ve 100'de satın alınabiliyor. Yeni kamyon pikap olarak geliyor.
+  - Her kamyonun kartında yol şeridi üzerinde ilerleyen kamyon, varış süresi, yük ve değeri, rota seçimi, gönderme ve yükseltme düğmeleri var.
+  - Haritada kamyonlar depo önünde yan yana park ediyor, yolda sağ şeritten gidip karşılaşınca yan yana geçiyor. Pikaplar ayrı renklerde.
+- **Araç sınıfları:** Pikap → Kamyonet (%60 daha fazla yük, %10 hızlı) → Tır (2,5 kat yük, %20 hızlı, Aşama 2) → Soğutmalı Tır (Aşama 3). Soğutmalı tır süt, peynir, balık, tütsülenmiş balık ve pastayı %30 daha pahalıya satıyor. Her sınıfın haritada kendi modeli var; soğutmalı tırın soğutma ünitesi ve buz mavisi şeridi var.
+- **Rotalar:** Kasaba Pazarı (kısa) ve Şehir Hali (Aşama 3, sefer 1,8 kat uzun, fiyat %35 daha iyi). Şehir yolu buğday tarlası ile inek ahırı arasından geçip istasyonun önünden, hemzemin geçitten ve tepelerden şehre gidiyor.
+- **Teslimat istekleri:** kasaba esnafı (Köşe Lokantası, Vadi Oteli, Köy Okulu, Fırıncı Hasan, Terzi Nermin, Bakkal Cemil) ürettiğin ürünleri kapısına kadar istiyor.
+  - Aynı anda en fazla iki istek, her biri 8 dakika geçerli. Pazar fiyatının 1,8–2,4 katı ödüyorlar, bazen 2–4 elmas da veriyorlar.
+  - "Gönder" yükü taşıyabilen boştaki en küçük kamyonu yolluyor, ödeme varışta. İstek reddedilebiliyor.
+  - Lojistik Müdürü Selin uygun istekleri kendisi gönderiyor. Bekleyen isteği karşılayacak malın varsa Nakliye binasında "Teslimat" baloncuğu ve menüde rozet çıkıyor.
+- **Tren İstasyonu (Aşama 3):** çiftliğin batısında, rayların yanında tuğla süslemeli iki katlı bir istasyon, kanopili peron, bekleyen koliler, peronda yürüyen istasyon şefi ve hamal. Kademeler bank ve fenerler, mal deposu, en sonunda saat kulesi ekliyor.
+  - **Yük treni:** dizel lokomotif, kapalı vagonlar ve konteynerli vagonlar. İstasyon geliştikçe vagon sayısı artıyor, vagonlar yüke göre doluyor. Tren kuzeye, şehre çıkıyor, güneyden dönüyor.
+  - Depoda yeni **"Tren"** satış modu: işaretli ürünleri yalnızca tren taşıyor (binalar için yedek bırakarak) ve pazardan %40 daha pahalıya satıyor. Her istasyon seviyesi fiyatı %0,5 artırıyor.
+  - Makinist Orhan treni vagonlar yeterince dolunca kendisi kaldırıyor. İstasyon Şefi Leyla seferleri hızlandırıyor.
+- **Hemzemin geçit:** şehir yolunun rayları kestiği yerde kırmızı-beyaz bariyerler, Andreas haçları ve sırayla yanıp sönen kırmızı lambalar. Tren yaklaşınca bariyerler iniyor, şehre giden kamyonlar bariyerde bekleyip sonra yola devam ediyor.
+- Raylar vadinin batısı boyunca uzanıyor: balast, traversler, raylar ve tepelerde yarma.
+- Yeni sesler: lokomotif düdüğü (iki notalı dizel kornası).
+- Yeni görevler: ikinci kamyonu al, bir teslimat yap, tren istasyonunu kur, 5 tren seferi. Yeni günlük görev: müşteri teslimatı. Yeni başarımlar: Filo Sahibi, Kapıya Teslim, Demiryolcu.
+- Yeni simgeler: tren, şehir, hediye paketi, lokanta, otel, okul, bakkal, kar tanesi, rota.
+
+### Değişti
+- Kamera biraz daha batıya kayabiliyor (istasyon ve raylar görünsün diye).
+- İstatistiklerde teslimat ve tren seferi sayıları.
+- Miras yatırımında filo yeniden tek pikaba iner, "Tren" modundaki ürünler varsayılan satış moduna döner.
+- Kayıt sürümü 10. Eski kayıtlardaki kamyon filonun 1. kamyonu oluyor: yoldaki seferi korunuyor, Nakliye kademesine göre pikap, kamyonet ya da tır olarak geliyor. Hikâye görevlerinde kaldığın yer korunuyor.
+
+### Testler
+- Filo: kamyon satın alma, ayrı seferler. Sınıflar: kapasite, hız, soğuk zincir fiyatı. Rotalar: şehir fiyatı ve süresi.
+- Teslimat: isteklerin gelmesi, kamyona sığması, ödeme, süre dolması, müdürün otomatik göndermesi.
+- Tren: istasyon, "Tren" modu, şehir fiyatı, makinistin otomatik sefer yapması. Miras yatırımında sıfırlama. Kayıt göçü (v9→v10).
+- Tempo botu filoyu büyütüyor, kamyonları yükseltiyor, şehir rotası ve treni kullanıyor; aşama süreleri sınırlar içinde.
+- Tarayıcı testi: Nakliye Merkezi'nden kamyon alma, teslimat gönderme, tren kalkışında bariyerlerin inmesi.
+
 ## [0.13.0] – 2026-12-18
 ### Eklendi
 - **Balık zinciri (Aşama 2):** Balıkçı İskelesi → (balık) → Balık Tütsühanesi → (tütsülenmiş balık), nehrin doğu kıyısında.

@@ -44,6 +44,7 @@ export class HUD {
         <button data-act="quests">${icon('calendar')}<span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
         <button data-act="orders">${icon('orders')}<span>Siparişler</span><i class="badge" data-ref="bOrders"></i></button>
         <button data-act="inventory">${icon('crate')}<span>Depo</span><i class="badge warn" data-ref="bInv"></i></button>
+        <button data-act="logistics">${icon('truck')}<span>Nakliye</span><i class="badge" data-ref="bLog"></i></button>
         <button data-act="shop">${icon('shop')}<span>Mağaza</span></button>
         <button data-act="stats">${icon('chart')}<span>İstatistik</span></button>
       </nav>`;
@@ -87,6 +88,7 @@ export class HUD {
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);
     this.badge('bOrders', s.orders.list.filter((o) => s.inventory[o.product] >= o.amount).length);
+    this.badge('bLog', s.deliveries.list.filter((d) => (s.inventory[d.product] ?? 0) >= d.amount).length);
     void CONFIG;
   }
 

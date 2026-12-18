@@ -7,3 +7,5 @@ export { SHOP_ITEMS } from './shop';
 export { LEGACY_PERKS, LEGACY_MAP } from './legacy';
 export { COUNTRIES, COUNTRY_MAP } from './countries';
 export { CONFIG } from './config';
+export { VEHICLE_CLASSES, FLEET_SLOTS, ROUTES, DRIVERS, CUSTOMERS } from './logistics';
+export type { VehicleClassDef, RouteId, RouteDef, CustomerDef } from './logistics';

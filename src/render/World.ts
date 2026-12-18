@@ -3,7 +3,8 @@ import { BUILDINGS } from '../data';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from './geom';
 import { PAL, mat } from './materials';
 import { globalUniforms, makeSwayMaterial } from './shaders';
-import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, nearestFootprint } from './roads';
+import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, RAIL_X, nearestFootprint } from './roads';
+import { buildRailway, RAIL_BED_HALF } from './railway';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from './contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
@@ -53,6 +54,9 @@ export function terrainHeight(x: number, z: number): number {
     const k = 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF - 1.2, RIVER_HALF + 2.5);
     h = THREE.MathUtils.lerp(h, -1.4, k);
   }
+  // flat rail bed: a cutting where the line runs through the hills
+  const dx = Math.abs(x - RAIL_X);
+  if (dx < RAIL_BED_HALF + 9) h = THREE.MathUtils.lerp(h, 0.02, 1 - THREE.MathUtils.smoothstep(dx, RAIL_BED_HALF, RAIL_BED_HALF + 9));
   return h;
 }
 
@@ -196,6 +200,7 @@ export class World {
   private buildRoads() {
     this.roads = buildRoadNetwork(terrainHeight);
     this.group.add(this.roads.group);
+    this.group.add(buildRailway(terrainHeight, this.quality));
   }
 
   private buildTown() {
@@ -250,6 +255,7 @@ export class World {
     if (this.roads.clearance(x, z) < roadMargin) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
     if (x > 38 && x < 54 && z > -54 && z < -44) return true; // solar field
+    if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 1.5 + margin) return true; // railway
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
     return false;
   }

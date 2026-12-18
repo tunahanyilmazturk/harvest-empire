@@ -126,12 +126,17 @@ export function wander(obj: THREE.Group, minX: number, maxX: number, minZ: numbe
   };
 }
 
-/** Delivery truck. Tier changes size/colour: pickup → box truck → big rig. */
-export function makeTruck(tier: number): THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } } {
+/**
+ * Delivery truck. Tier changes size/colour: pickup → box truck → big rig; tier 4 is the
+ * refrigerated rig (white reefer box with a cooling unit). `paint` overrides the cab colour.
+ */
+export function makeTruck(tier: number, paint?: number): THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } } {
   const g = new THREE.Group() as any;
+  const reefer = tier >= 4;
+  tier = Math.min(tier, 3);
   const colors = [PAL.red, PAL.roofBlue, PAL.orange, PAL.roofGreen];
-  const c = colors[Math.min(tier, 3)];
-  const len = [2.6, 3.0, 3.6, 4.4][Math.min(tier, 3)];
+  const c = paint ?? colors[tier];
+  const len = [2.6, 3.0, 3.6, 4.4][tier];
   const wheels: THREE.Object3D[] = [];
   // chassis
   g.add(box(1.3, 0.25, len, PAL.black, 0, 0.35, 0));
@@ -150,7 +155,13 @@ export function makeTruck(tier: number): THREE.Group & { userData: { wheels: THR
   } else {
     // box body; cargo shown as a sliding crate stack at the rear
     g.add(box(1.4, 1.3, bedLen, tier >= 2 ? PAL.white : PAL.cream, 0, 0.6, -0.6));
-    g.add(box(1.42, 0.25, bedLen * 0.7, c, 0, 1.1, -0.6));
+    g.add(box(1.42, 0.25, bedLen * 0.7, reefer ? 0x5fb4e0 : c, 0, 1.1, -0.6));
+    if (reefer) {
+      // cooling unit on the front of the box and a frosty stripe
+      g.add(box(1.0, 0.7, 0.3, PAL.metal, 0, 1.15, -0.6 + bedLen / 2 + 0.1));
+      g.add(box(0.7, 0.08, 0.04, PAL.metalDark, 0, 1.5, -0.6 + bedLen / 2 + 0.26));
+      g.add(box(1.43, 0.08, bedLen * 0.9, 0xbfe6f7, 0, 1.75, -0.6));
+    }
     for (let i = 0; i < 2; i++) cargo.add(box(0.5, 0.4, 0.4, PAL.plank, -0.3 + i * 0.6, 1.95, -0.6));
   }
   g.add(cargo);

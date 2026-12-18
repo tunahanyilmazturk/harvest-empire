@@ -7,6 +7,7 @@ import { sheepFarm, spinningMill, textile } from './farmWool';
 import { apiary, breakfastHouse, oilPress, oliveGrove } from './farmBreakfast';
 import { port } from './port';
 import { fishingPier, smokehouse } from './farmFish';
+import { railStation } from './rail';
 
 /**
  * Registry: building data refers to models by key (BuildingDef.model).
@@ -14,10 +15,11 @@ import { fishingPier, smokehouse } from './farmFish';
  */
 export const MODEL_FACTORIES: Record<string, ModelFactory> = {
   farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port, beetField, sugarMill, patisserie, sheepFarm, spinningMill, textile,
-  apiary, oliveGrove, oilPress, breakfastHouse, fishingPier, smokehouse,
+  apiary, oliveGrove, oilPress, breakfastHouse, fishingPier, smokehouse, railStation,
 };
 
 export { constructionSite } from './farmExpansion';
 export { makeTruck, makeWorker, makeCow } from './characters';
 export { makeShip } from './port';
+export { makeTrain, makeCrossing, LOCO_LEN, RAIL_TOP, type TrainModel, type CrossingModel } from './rail';
 export type { BuildingModel, BuildingStatus, ViewInfo, ModelFactory } from './types';

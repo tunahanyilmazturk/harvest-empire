@@ -3,7 +3,8 @@ import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
-import { shipCapacity, shipTripTime, truckTripTime } from '../game/economy';
+import { shipCapacity, shipTripTime, trainCapacity, trainTripTime, vehicleCapacity, vehicleTripTime } from '../game/economy';
+import type { VehicleState } from '../game/state';
 import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
@@ -11,10 +12,11 @@ import { PostFX } from './PostFX';
 import { contactShadows, isContactGeometry, isContactMaterial } from './contact';
 import { HIT_MATERIAL, PAL, isSharedMaterial, mat } from './materials';
 import { box, isSharedGeometry, roundSphere } from './geom';
-import { MODEL_FACTORIES, constructionSite, makeShip, makeTruck, type BuildingModel, type ViewInfo } from './models';
+import { MODEL_FACTORIES, constructionSite, makeCrossing, makeShip, makeTrain, makeTruck, LOCO_LEN, type BuildingModel, type CrossingModel, type TrainModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { TRUCK_ROUTE, World, riverX, terrainHeight } from './World';
-import { TRUCK_BRIDGE } from './roads';
+import { CITY_ROUTE, CROSSING, RAIL_X, TRUCK_BRIDGE } from './roads';
+import { RAIL_END } from './railway';
 import { BRIDGE_Z, bridgeDeckY } from './river';
 
 interface BuildingView {
@@ -25,6 +27,18 @@ interface BuildingView {
   key: string;
   hit: THREE.Mesh;
   bounce: number;
+}
+
+/** Cab colours of the pickups, so a fleet of them is easy to tell apart. */
+const TRUCK_PAINT = [PAL.red, PAL.roofBlue, PAL.orange, PAL.roofGreen, PAL.yellow];
+
+interface TruckView {
+  group: ReturnType<typeof makeTruck>;
+  model: number;
+  odo: number;
+  dust: number;
+  /** Shown position along the path (may lag the simulation at the level crossing). */
+  e?: number;
 }
 
 export interface ScreenPoint { x: number; y: number; visible: boolean }
@@ -45,13 +59,18 @@ export class GameScene {
   readonly post: PostFX;
   private views = new Map<string, BuildingView>();
   private sun: THREE.DirectionalLight;
-  private truck?: THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } };
-  private truckTier = -1;
-  private truckOdo = 0;
-  private truckDust = 0;
+  /** One view per truck of the fleet (v0.14), keyed by vehicle id. */
+  private trucks = new Map<number, TruckView>();
+  /** Cached paths: `${slot}|${route}` → curve from that parking slot along the route. */
+  private truckCurves = new Map<string, THREE.CatmullRomCurve3>();
+  private train?: TrainModel;
+  private trainWagons = -1;
+  private trainSpeed = 0;
+  private trainFront = 0;
+  private crossing: CrossingModel;
+  private crossingClosed = 0;
   /** Dust density by quality (fewer puffs on low). */
   private dustRate = 1;
-  private truckCurve: THREE.CatmullRomCurve3;
   private ship?: ReturnType<typeof makeShip>;
   /** The river crate event (v0.13): a wooden crate drifting downstream. */
   private crate = makeRiverCrate();
@@ -108,7 +127,9 @@ export class GameScene {
     this.selectRing.visible = false;
     this.scene.add(this.selectRing);
 
-    this.truckCurve = new THREE.CatmullRomCurve3(TRUCK_ROUTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    this.crossing = makeCrossing(1.3);
+    this.crossing.group.position.set(CROSSING[0], Math.max(0, terrainHeight(CROSSING[0], CROSSING[1])), CROSSING[1]);
+    this.scene.add(this.crossing.group);
     // ship: from the port pier downstream (south) to the edge of the valley
     const pd = BUILDING_MAP.port;
     const pz = pd ? pd.position[1] : 37;
@@ -118,7 +139,7 @@ export class GameScene {
 
     this.post = new PostFX(this.renderer, this.scene, this.camera, quality);
 
-    this.controller = new CameraController(this.camera, canvas, { minX: -45, maxX: 62, minZ: -45, maxZ: 48 });
+    this.controller = new CameraController(this.camera, canvas, { minX: -58, maxX: 62, minZ: -45, maxZ: 48 });
     for (const def of BUILDINGS) this.createView(def);
     this.bindEvents();
     this.syncAll();
@@ -218,7 +239,7 @@ export class GameScene {
       this.effects.sparkle(p.clone().setY(0.4), 26, 0x9fe3ff);
       this.effects.ring(p.clone().setY(-0.3), 1.6, 0xffffff);
     });
-    bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.truckTier = -1; this.shipTier = -1; });
+    bus.on('reset', () => { for (const v of this.views.values()) v.key = ''; this.syncAll(); this.clearTrucks(); this.trainWagons = -1; this.shipTier = -1; });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -301,8 +322,15 @@ export class GameScene {
     this.crate.rotation.z = Math.cos(this.time * 1.1) * 0.08;
   }
 
-  truckWorldPos(): THREE.Vector3 | null {
-    return this.truck ? this.truck.position.clone().setY(3.2) : null;
+  /** Where a truck is (for its cargo tag), or null when it has no view yet. */
+  truckWorldPos(id: number): THREE.Vector3 | null {
+    const v = this.trucks.get(id);
+    return v ? v.group.position.clone().setY(3.2) : null;
+  }
+
+  /** The freight train's locomotive (for its tag), or null while it is off the map. */
+  trainWorldPos(): THREE.Vector3 | null {
+    return this.train?.group.visible ? this.train.group.position.clone().add(new THREE.Vector3(0, 4.6, -LOCO_LEN / 2)) : null;
   }
 
   // ---------------------------------------------------------------- frame --
@@ -357,55 +385,120 @@ export class GameScene {
     ship.update(this.time, sh.phase !== 'idle');
   }
 
-  private updateTruck(dt: number) {
-    const s = this.game.state;
-    const tier = buildingTier(s, 'truck_depot');
-    if (tier !== this.truckTier) {
-      if (this.truck) this.scene.remove(this.truck);
-      this.truck = makeTruck(tier);
-      this.truck.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-      this.scene.add(this.truck);
-      this.truckTier = tier;
+  private clearTrucks() {
+    for (const v of this.trucks.values()) this.scene.remove(v.group);
+    this.trucks.clear();
+  }
+
+  /** Path from a parking slot in the depot yard along a route (market or city). */
+  private truckCurve(slot: number, route: 'market' | 'city'): THREE.CatmullRomCurve3 {
+    const key = `${slot}|${route}`;
+    let c = this.truckCurves.get(key);
+    if (!c) {
+      const pts = route === 'city' ? CITY_ROUTE : TRUCK_ROUTE;
+      // slots side by side in front of the garage, across the drive
+      const off = [0, -2.1, 2.1, -4.0, 4.0][slot] ?? 0;
+      const first: [number, number] = [pts[0][0] + off * 0.98, pts[0][1] - off * 0.2 + Math.abs(off) * 0.12];
+      c = new THREE.CatmullRomCurve3([first, ...pts.slice(1)].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+      this.truckCurves.set(key, c);
     }
-    const t = s.truck;
-    const trip = truckTripTime(s);
-    let u = 0; // 0 = depot, 1 = market
+    return c;
+  }
+
+  /** Curve parameters of the stop lines on either side of the level crossing. */
+  private crossingStops(curve: THREE.CatmullRomCurve3): [number, number] {
+    const c = curve as THREE.CatmullRomCurve3 & { stops?: [number, number] };
+    if (!c.stops) {
+      let out = 0, back = 1;
+      for (let i = 0; i <= 2000; i++) {
+        const k = i / 2000, p = curve.getPoint(k);
+        if (Math.abs(p.z - CROSSING[1]) > 3) continue;
+        if (p.x > CROSSING[0] + 4.6) out = k; // last point before the farm-side stop line
+        if (p.x < CROSSING[0] - 4.6 && back === 1) back = k; // first point past the hill-side stop line
+      }
+      c.stops = [out, back];
+    }
+    return c.stops;
+  }
+
+  private updateTrucks(dt: number) {
+    const s = this.game.state;
+    const alive = new Set<number>();
+    s.fleet.forEach((veh, slot) => {
+      alive.add(veh.id);
+      let view = this.trucks.get(veh.id);
+      const model = [0, 1, 3, 4][veh.cls] ?? 0;
+      if (!view || view.model !== model) {
+        if (view) this.scene.remove(view.group);
+        const group = makeTruck(model, model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined);
+        group.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+        this.scene.add(group);
+        view = { group, model, odo: view?.odo ?? 0, dust: 0, e: view?.e };
+        this.trucks.set(veh.id, view);
+      }
+      this.updateTruck(veh, slot, view, dt);
+    });
+    for (const [id, v] of this.trucks) if (!alive.has(id)) { this.scene.remove(v.group); this.trucks.delete(id); }
+  }
+
+  private updateTruck(t: VehicleState, slot: number, view: TruckView, dt: number) {
+    const s = this.game.state;
+    const route = t.job ? 'market' : t.route;
+    const curve = this.truckCurve(slot, route);
+    const trip = vehicleTripTime(s, t);
+    let u = 0; // 0 = depot, 1 = market / edge of the map
     if (t.phase === 'out') u = Math.min(1, t.t / (trip / 2));
     else if (t.phase === 'back') u = Math.max(0, 1 - (t.t - trip / 2) / (trip / 2));
     // ease at both ends
-    const e = u * u * (3 - 2 * u);
-    const p = this.truckCurve.getPoint(e);
-    const ahead = this.truckCurve.getPoint(Math.min(1, e + 0.01));
-    const behind = this.truckCurve.getPoint(Math.max(0, e - 0.01));
-    const dir = t.phase === 'back' ? behind.sub(p) : ahead.sub(p);
-    const truck = this.truck!;
+    let e = u * u * (3 - 2 * u);
+    // city trucks wait at the level crossing while the barriers are down, then catch up
+    if (route === 'city' && t.phase !== 'idle') {
+      const [sOut, sIn] = this.crossingStops(curve);
+      const prev = view.e ?? e;
+      const blocked = this.crossingClosed > 0.05;
+      let target = e;
+      if (blocked && t.phase === 'out' && prev <= sOut + 1e-4 && e > sOut) target = sOut;
+      if (blocked && t.phase === 'back' && prev >= sIn - 1e-4 && e < sIn) target = sIn;
+      const lag = target - prev;
+      const step = Math.max(Math.abs(lag) * Math.min(1, dt * 1.5), dt * 0.012);
+      e = Math.abs(lag) <= step ? target : prev + Math.sign(lag) * step;
+    }
+    view.e = e;
+    const p = curve.getPoint(e);
+    const tan = curve.getTangent(e);
+    const dir = t.phase === 'back' ? tan.clone().negate() : tan;
+    const truck = view.group;
+    // keep to the right-hand lane so trucks pass each other instead of overlapping
+    const lane = t.phase === 'idle' ? 0 : 0.55 * Math.min(1, e * 12, (1 - e) * 12);
+    p.x += -dir.z * lane; p.z += dir.x * lane;
     const prevX = truck.position.x, prevZ = truck.position.z;
     // bridge deck height, otherwise follow the (levelled) ground
     const bridgeX = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bridgeX2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
-    const onBridge = p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
+    const onBridge = route === 'market' && p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
     const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05) : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
     if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
-    else if (t.phase === 'idle') truck.rotation.y = Math.atan2(TRUCK_ROUTE[1][0] - TRUCK_ROUTE[0][0], TRUCK_ROUTE[1][1] - TRUCK_ROUTE[0][1]);
+    else if (t.phase === 'idle') { const q = curve.getPoint(0.02); truck.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
     const moved = Math.hypot(p.x - prevX, p.z - prevZ);
-    this.truckOdo += moved;
+    view.odo += moved;
     for (const w of truck.userData.wheels) w.rotation.x += moved / 0.32;
-    truck.userData.cargo.visible = t.phase === 'out' || (t.phase === 'idle' && false);
+    truck.userData.cargo.visible = t.phase === 'out';
     // suspension: bumps keyed to distance travelled, rougher on dirt than on cobbles or asphalt
     const style = this.stage >= 4 || onBridge ? 0 : this.stage >= 2 ? 1 : 2;
     const rough = [0.012, 0.03, 0.06][style];
-    const o = this.truckOdo;
-    const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * (moved > 1e-4 ? 1 : 0);
+    const o = view.odo;
+    const go = moved > 1e-4 && moved < 5 ? 1 : 0;
+    const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * go;
     truck.position.set(p.x, ground + bump, p.z);
-    truck.rotation.z = (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * (moved > 1e-4 ? 1 : 0);
-    truck.rotation.x = Math.sin(o * 3.4 + 2.1) * rough * 0.4 * (moved > 1e-4 ? 1 : 0);
+    truck.rotation.z = (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * go;
+    truck.rotation.x = Math.sin(o * 3.4 + 2.1) * rough * 0.4 * go;
     // dust from the rear wheels on dirt (a little on cobbles), none when the road is wet
-    const speed = dt > 0 ? moved / dt : 0;
+    const speed = dt > 0 && go ? moved / dt : 0;
     const rate = [0, 0.35, 1][style] * (1 - this.atmosphere.rain) * this.dustRate;
     if (rate > 0 && speed > 0.8) {
-      this.truckDust += speed * dt * rate * 1.6;
+      view.dust += speed * dt * rate * 1.6;
       const fx = Math.sin(truck.rotation.y), fz = Math.cos(truck.rotation.y);
-      while (this.truckDust >= 1) {
-        this.truckDust -= 1;
+      while (view.dust >= 1) {
+        view.dust -= 1;
         for (const sideX of [-0.75, 0.75]) {
           // rear axle, just behind the truck
           this.tmpV.set(p.x - fx * 1.5 + fz * sideX, ground + 0.25, p.z - fz * 1.5 - fx * sideX);
@@ -413,6 +506,50 @@ export class GameScene {
         }
       }
     }
+    void vehicleCapacity;
+  }
+
+  /**
+   * Freight train: parked at the platform with its nose just short of the level crossing,
+   * it pulls out north (+z) towards the city and comes back from the south, as if
+   * round a loop. The barriers come down while any part of it is near the crossing.
+   */
+  private updateTrain(dt: number) {
+    const s = this.game.state;
+    const built = !!s.buildings.rail_station?.built;
+    const wagons = built ? 3 + Math.min(3, buildingTier(s, 'rail_station')) : 0;
+    if (wagons !== this.trainWagons) {
+      if (this.train) this.scene.remove(this.train.group);
+      this.train = built ? makeTrain(wagons) : undefined;
+      if (this.train) this.scene.add(this.train.group);
+      this.trainWagons = wagons;
+    }
+    const tr = s.train;
+    let closed = 0;
+    if (this.train) {
+      const stop = CROSSING[1] - 3.6;
+      const far = RAIL_END + this.train.length + 40;
+      const trip = trainTripTime(s);
+      let front = stop;
+      if (tr.phase === 'out') { const u = Math.min(1, tr.t / (trip / 2)); front = stop + (far - stop) * u * u; }
+      else if (tr.phase === 'back') { const u = Math.min(1, (tr.t - trip / 2) / (trip / 2)); front = stop - (far + stop) * (1 - u) * (1 - u); }
+      const moved = front - this.trainFront;
+      this.trainFront = front;
+      this.trainSpeed = dt > 0 && Math.abs(moved) < 30 ? moved / dt : 0;
+      const g = this.train.group;
+      const tail = front - this.train.length;
+      g.visible = tail < RAIL_END && front > -RAIL_END;
+      g.position.set(RAIL_X, Math.max(0, terrainHeight(RAIL_X, front)), front);
+      const load = tr.phase === 'out' ? Object.values(tr.cargo).reduce((a, n) => a + n, 0) / Math.max(1, trainCapacity(s))
+        : tr.phase === 'idle' ? Object.keys(s.inventory).reduce((a, k) => a + (s.sell[k] === 'rail' ? s.inventory[k] : 0), 0) / Math.max(1, trainCapacity(s)) : 0;
+      this.train.setLoad(Math.min(1, load));
+      this.train.update(this.time, this.trainSpeed);
+      const near = tail - 5 < CROSSING[1] && front + 16 > CROSSING[1];
+      closed = tr.phase !== 'idle' && near ? 1 : 0;
+    }
+    // barriers move over about a second and a half
+    this.crossingClosed += Math.sign(closed - this.crossingClosed) * Math.min(Math.abs(closed - this.crossingClosed), dt / 1.5);
+    this.crossing.update(this.time, this.crossingClosed);
   }
 
   /** Dust from vehicles inside building models (the field tractor) on soil. */
@@ -482,7 +619,8 @@ export class GameScene {
       this.selectRing.scale.setScalar(v.def.radius * (1.05 + Math.sin(this.time * 4) * 0.03));
     } else this.selectRing.visible = false;
 
-    this.updateTruck(dt);
+    this.updateTrucks(dt);
+    this.updateTrain(dt);
     this.updateDusters(dt);
     this.updateShip();
     this.updateCrate();

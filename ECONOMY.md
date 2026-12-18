@@ -91,6 +91,13 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
 
+## Nakliye dengesi (v0.14)
+- **Filo:** kamyon kapasitesi = Nakliye kapasitesi × sınıf çarpanı; sefer = Nakliye sefer süresi ÷ sınıf hızı × rota (teslimatta ×1,2). Fiyat = pazar fiyatı × rota çarpanı × (soğuk ürün ve soğutmalı tır ise ×1,3). Değerler `src/data/logistics.ts` ve `CONFIG.logistics` içinde.
+- Kamyon yuvaları (Nakliye sv 10/25/50/100) ve sınıf fiyatları, o seviyeye gelindiğinde oyuncunun birkaç dakikalık geliriyle alınabilecek şekilde seçildi. Kapasite oyun boyunca nadiren darboğaz olduğundan filonun asıl katkısı şehir rotası ve soğuk zincir fiyatlarıdır.
+- **Teslimat:** miktar = ürün üretim hızı × 60–180 sn (en az 3, en büyük kamyonun %50–90'ı ile sınırlı); ödül = miktar × pazar fiyatı × 1,8–2,4.
+- **Tren:** kapasite (400 + 120·(sv−1)) × kilometre taşı × miras kamyon çarpanı; fiyat = pazar × 1,4 × (1 + 0,005·(sv−1)). Sefer 40 sn ÷ hız.
+- Tempo botu (sabit tohum) artık filoyu büyütüyor, kamyonları yükseltiyor, çift numaralı kamyonları şehre gönderiyor, kazak, tütsülenmiş balık ve pastayı trene veriyor: Aşama 2 29,0 dk · Aşama 3 56,8 dk (önce 57,6) · Aşama 4 2,75 sa (önce 2,98) · 8 saatte ≈ 783 Tn (önce 527) · ikinci turda Aşama 5 2,04 sa (önce 3,07). Tüm değerler test sınırları içinde; ilk tur ≈ 223 Altın Başak veriyor.
+
 ## Balık zinciri ve nehir sandığı (v0.13)
 - Balık zinciri Aşama 2'nin sonuna konur (iskele 400B, tütsühane 1,5Mn). Tütsülenmiş balığın katma değeri ≈ ×1,8 (3 × 140 → 760); peynirden (≈ ×1,75) biraz iyi, elmadan önce Aşama 3'e geçişi hızlandıran ikinci bir gelir kolu.
 - Tempo botu (sabit tohum): Aşama 2 29,0 dk · Aşama 3 57,6 dk (önce 58,7) · Aşama 4 2,98 sa · 8 saatte ≈ 527 Tn · ikinci turda Aşama 5 3,07 sa. Bot zinciri kurar (iskele ≈ sv 120, tütsühane ≈ sv 107).

@@ -14,7 +14,7 @@ import { BEATS_PER_BAR, PHRASE_BARS, TONIC, composeBar, degree, midiToHz, moodFo
 import { ambienceMix, type AmbienceSource, type Listener } from './ambience';
 import { Synth, buildGraph, type Graph } from './synth';
 
-export type Sfx = 'click' | 'collect' | 'coin' | 'upgrade' | 'build' | 'hire' | 'levelUp' | 'fanfare' | 'error' | 'open' | 'close' | 'truck' | 'reward' | 'horn';
+export type Sfx = 'click' | 'collect' | 'coin' | 'upgrade' | 'build' | 'hire' | 'levelUp' | 'fanfare' | 'error' | 'open' | 'close' | 'truck' | 'reward' | 'horn' | 'whistle';
 
 export interface Volumes { music: number; sfx: number; ambience: number }
 
@@ -185,6 +185,7 @@ export class AudioManager {
     if (name === 'levelUp' || name === 'reward') this.duck(0.45, 0.9);
     if (name === 'fanfare') this.duck(0.75, 1.8);
     if (name === 'horn') this.duck(0.3, 1.2);
+    if (name === 'whistle') this.duck(0.25, 1.4);
   }
 
   /** Pitch step for repeated effects: coins and held upgrades climb the scale, then reset after a pause. */
@@ -230,7 +231,7 @@ export class AudioManager {
       for (const e of composeBar(bar++, 'day', 5, 7)) s.note(e, t + e.beat * spb, spb, g.musicBus);
       t += BEATS_PER_BAR * spb;
     }
-    const all: Sfx[] = ['click', 'collect', 'coin', 'coin', 'coin', 'upgrade', 'build', 'hire', 'levelUp', 'fanfare', 'error', 'open', 'close', 'truck', 'reward', 'horn'];
+    const all: Sfx[] = ['click', 'collect', 'coin', 'coin', 'coin', 'upgrade', 'build', 'hire', 'levelUp', 'fanfare', 'error', 'open', 'close', 'truck', 'reward', 'horn', 'whistle'];
     all.forEach((n, i) => playSfx(s, n, 0.3 + i * (seconds - 1.5) / all.length, g.sfxBus, n === 'coin' ? i * 2 : 0));
     s.moo(1, 0.07, g.ambBus); s.baa(2, 0.05, g.ambBus); s.birdChirp(3, 0.03, g.ambBus); s.buzz(4, 0.035, g.ambBus); s.gull(5, 0.03, g.ambBus); s.cricket(6, 0.012, g.ambBus);
     const buf = await ctx.startRendering();
@@ -329,6 +330,21 @@ function playSfx(s: Synth, name: Sfx, t: number, out: AudioNode, step: number) {
         g.gain.linearRampToValueAtTime(0, t + 1.5);
         g.connect(out);
         s.osc('sawtooth', hz, t, t + 1.5, s.filter('lowpass', 520, 1.5, g), 6);
+      }
+      break;
+    }
+    case 'whistle': {
+      // diesel locomotive horn: a three-note chord, a short blast then a long one
+      for (const [start, len] of [[0, 0.35], [0.5, 0.9]] as const) {
+        for (const hz of [277, 349, 415]) {
+          const g = s.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t + start);
+          g.gain.linearRampToValueAtTime(0.022, t + start + 0.06);
+          g.gain.setValueAtTime(0.022, t + start + len - 0.08);
+          g.gain.linearRampToValueAtTime(0, t + start + len);
+          g.connect(out);
+          s.osc('sawtooth', hz, t + start, t + start + len, s.filter('lowpass', 1500, 1.2, g), 4);
+        }
       }
       break;
     }

@@ -36,10 +36,11 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 ## Nasıl oynanır
 
 1. Tarladaki **baloncuğa** dokunarak olgun buğdayı topla.
-2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu pazara yolla → altın kazan.
+2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu pazara yolla → altın kazan. **Nakliye Merkezi**'nde (alt menü) filoyu beş kamyona büyüt, kamyonları pikaptan soğutmalı tıra yükselt, Aşama 3'te şehir haline daha iyi fiyata gönder ve kasaba esnafının teslimat isteklerini karşıla.
 3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
 4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
-5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *İhraç* (liman kurulunca), *Tut*.
+5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *Tren* (istasyon kurulunca), *İhraç* (liman kurulunca), *Tut*.
+   Aşama 3'te **Tren İstasyonu**'nu kur: yük treni "Tren" işaretli ürünleri şehre götürüp pazardan %40 pahalıya satar; geçerken hemzemin geçidin bariyerleri iner.
 6. Aşamalar ilerledikçe ahır, mandıra, nehir kıyısında balıkçı iskelesi → balık tütsühanesi, elma bahçesi, meyve suyu tesisi, koyun çiftliği → iplik fabrikası → tekstil atölyesi (yün → kazak), sera ve konserve fabrikası açılır; dünya görsel olarak değişir. Aşama 4'ün sonunda nehrin karşı yakasına **şeker zinciri** kurulur: pancar → şeker → pasta (Pastane şekerin yanında süt de ister).
 7. Aşama 4'te **Liman**ı kur: Depo'da ürünleri *İhraç* olarak işaretle, kargo gemisi onları ülke talebine göre çok daha yüksek fiyata yurt dışına satar. Liman panelindeki ihracat panosu hangi ülkenin ne istediğini ve fiyatın yükselip düştüğünü gösterir. Panodaki **ihracat sözleşmelerini** kabul et: istenen miktarı süre dolmadan gemiye yükle, ekstra altın ve elmas kazan; art arda başarı ödülü büyütür.
 8. Aşama 5'te kuzeydeki **Kahvaltı Vadisi** açılır: arılık (bal), zeytinlik → zeytinyağı fabrikası, ve hepsini fırının ekmeği ve mandıranın peyniriyle birleştirip dünyaya kahvaltı sepeti gönderen **Kahvaltı Konağı**.

@@ -17,8 +17,9 @@ export type ProductCategory = 'raw' | 'goods';
  * surplus – truck keeps a reserve for buildings that consume the product
  * none    – never shipped (kept for processing or orders)
  * export  – only the port's cargo ship takes it (keeps the same reserve as surplus)
+ * rail    – only the freight train takes it to the city (same reserve as surplus)
  */
-export type SellMode = 'all' | 'surplus' | 'none' | 'export';
+export type SellMode = 'all' | 'surplus' | 'none' | 'export' | 'rail';
 
 export interface ProductDef {
   id: ProductId;
@@ -33,6 +34,8 @@ export interface ProductDef {
   icon: IconId;
   /** Default truck behaviour for this product. */
   defaultSell: SellMode;
+  /** Chilled goods: a refrigerated truck sells them for more (v0.14). */
+  cold?: boolean;
 }
 
 export interface ProductAmount {
@@ -49,7 +52,7 @@ export interface Recipe {
   cycleTime: number;
 }
 
-export type BuildingKind = 'producer' | 'storage' | 'logistics' | 'market' | 'hq' | 'port';
+export type BuildingKind = 'producer' | 'storage' | 'logistics' | 'market' | 'hq' | 'port' | 'station';
 
 export interface Milestone {
   level: number;
@@ -96,6 +99,8 @@ export interface BuildingDef {
   market?: { priceBonusPerLevel: number };
   /** Export port: ship capacity/trip like logistics, plus an export price bonus per level. */
   port?: { baseCapacity: number; perLevel: number; tripTime: number; priceBonusPerLevel: number };
+  /** Rail station (v0.14): freight train capacity/trip, city price multiplier and a price bonus per level. */
+  rail?: { baseCapacity: number; perLevel: number; tripTime: number; priceMult: number; priceBonusPerLevel: number };
   /** Worker = automation. Omitted for buildings that need no hands. */
   worker?: StaffDef;
   manager?: ManagerDef;
@@ -143,6 +148,9 @@ export type GoalType =
   | 'stage' // reach stage
   | 'upgrades' // number of upgrade purchases
   | 'orders' // complete delivery orders
+  | 'vehicles' // trucks in the fleet
+  | 'deliveries' // truck deliveries to town customers
+  | 'trainTrips' // freight train trips
   | 'taps' // manual collections
   | 'prestige';
 
