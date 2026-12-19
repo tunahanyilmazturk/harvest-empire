@@ -132,13 +132,18 @@ export class World {
         if (w.coast > 0.01) c.lerp(cCoast, w.coast * 0.5);
         if (w.quarry > 0.01) c.lerp(cMarble, w.quarry * Math.max(0.25 + sm(slope, 0.3, 0.8) * 0.6, 0.9 * (1 - sm(Math.hypot(x - QUARRY_PIT.x, z - QUARRY_PIT.z), QUARRY_PIT.r - 2, QUARRY_PIT.r + 6))));
         if (w.paddy > 0.01) c.lerp(cPaddy, w.paddy * 0.5);
-        if (w.springs > 0.01) c.lerp(cTrav, w.springs * sm(20 - x, 0, 14) * 0.85);
-        if (w.peak > 0.01) c.lerp(cSnow, w.peak * sm(h, 13, 21) * 0.95);
         const steep = (w.falls + w.canyon * 0.6 + w.peak + w.quarry * 0.5) * sm(slope, 0.55, 1.1);
         if (steep > 0.01) c.lerp(w.canyon > 0.5 ? cRust : cRock, Math.min(1, steep) * 0.75);
         const rock = w.wild * THREE.MathUtils.smoothstep(h, 8, 18) + w.highland * THREE.MathUtils.smoothstep(h, 10, 14) * 0.5;
         if (rock > 0.01) c.lerp(cRock, Math.min(1, rock) * (0.55 + n * 0.35));
         if (h > 26) c.lerp(cSnow, THREE.MathUtils.smoothstep(h, 26, 32) * 0.9);
+        // after the rock pass, so the white stays white: travertine terraces and
+        // the peak's snow cap (ragged edge from noise, a little rock on the steepest faces)
+        if (w.springs > 0.01) c.lerp(cTrav, w.springs * sm(20 - x, 0, 14) * 0.95);
+        if (w.peak > 0.01) c.lerp(cSnow, w.peak * sm(h + (n - 0.5) * 4, 9, 15) * (1 - sm(slope, 1.2, 1.8) * 0.35));
+        // Mavi Körfez: dry dune grass behind the beach
+        const be = bayEdge(x, z);
+        if (w.coast > 0.01) c.lerp(cSand, w.coast * (1 - sm(be, 0.45, 0.8)) * 0.45);
         const dr = Math.abs(x - riverX(z));
         if (dr < RIVER_HALF + 2.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.4, RIVER_HALF + 2.6));
         // darker wet sand just above the waterline
@@ -146,8 +151,7 @@ export class World {
         const le = lakeEdge(x, z);
         if (le < 0.3) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(le, 0.05, 0.3));
         if (le < 0.1) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(le, -0.02, 0.1)) * 0.7);
-        const be = bayEdge(x, z);
-        if (be < 0.45) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(be, 0.1, 0.45));
+        if (be < 0.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(be, 0.1, 0.6));
         if (be < 0.12) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(be, -0.02, 0.12)) * 0.7);
         col.push(c.r, c.g, c.b);
         if (i < perTile && j < perTile) { const a = j * row + i; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }

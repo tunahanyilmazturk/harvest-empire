@@ -3,7 +3,7 @@ import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
 import { BAY, bayEdge, terrainHeight } from '../terrain';
-import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const SEA_Y = -0.45;
 
@@ -92,6 +92,8 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
   const [rx, rz] = shore(Math.PI * 1.32, 0.38);
   const resto = new THREE.Group();
   resto.add(box(6, 2.8, 4.5, PAL.white, 0, 0, 0), gableRoof(6, 1.3, 4.5, 0x2f6db0, 0, 2.8, 0), panel(1.2, 2, 0x2f6db0, 0, 0, 2.27), panel(1.3, 0.9, PAL.glass, -1.9, 1.3, 2.27), panel(1.3, 0.9, PAL.glass, 1.9, 1.3, 2.27));
+  windowsAround(resto, 6, 4.5, 1.3, 1.1);
+  windowsAround(lh, 3.4, 2.6, 0.9, 0.7, 2.6, 0);
   for (let i = 0; i < 3; i++) resto.add(cyl(0.6, 0.6, 0.08, PAL.wood, -2 + i * 2, 0.8, 4, 10), cyl(0.06, 0.06, 0.8, PAL.woodDark, -2 + i * 2, 0, 4, 5));
   resto.position.set(rx, terrainHeight(rx, rz), rz);
   resto.rotation.y = Math.atan2(BAY.x - rx, BAY.z - rz);

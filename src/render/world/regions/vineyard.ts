@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, drapedStrip, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { addAll, blockedLand, byQuality, drapedRect, drapedStrip, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const WINERY: [number, number] = [104, 98];
 
@@ -32,15 +33,28 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
 
   // ---- vine rows in blocks, each block with its own row direction
   const posts: THREE.Matrix4[] = [], leaves: THREE.Matrix4[] = [], grapes: THREE.Matrix4[] = [];
+  const soil: THREE.BufferGeometry[] = [];
+  const soilMat = mat(0x9a7048);
   const step = byQuality(q, [1.8, 1.4, 1.15]);
   for (let bx = x0 + 6; bx < x1 - 10; bx += 19) for (let bz = z0 + 6; bz < z1 - 10; bz += 19) {
     if (Math.hypot(bx + 8 - WINERY[0], bz + 8 - WINERY[1]) < 16) continue;
     const ang = r() < 0.5 ? 0 : Math.PI / 2 + (r() - 0.5) * 0.3;
     const c = Math.cos(ang), s = Math.sin(ang);
-    for (let row = 0; row < 7; row++) for (let k = 0; k < 15 / step; k++) {
+    for (let row = 0; row < 7; row++) {
+    let run: number | null = null, last = 0;
+    // tilled soil under each unbroken run of vines (tracks and banks stay grass)
+    const closeRun = () => {
+      if (run === null) return;
+      const lx = row * 2.4 - 7.2, mid = (run + last) / 2, len = last - run + step;
+      soil.push(drapedRect(bx + 8 + lx * c + mid * s, bz + 8 - lx * s + mid * c, 1.6, len, ang, soilMat, 0.04, 1.5).geometry);
+      run = null;
+    };
+    for (let k = 0; k < 15 / step; k++) {
       const lx = row * 2.4 - 7.2, lz = k * step - 7.5;
       const x = bx + 8 + lx * c + lz * s, z = bz + 8 - lx * s + lz * c;
-      if (blockedLand(ctx, x, z, 1.5) || nearTrack(x, z, 2.6)) continue;
+      if (blockedLand(ctx, x, z, 1.5) || nearTrack(x, z, 2.6)) { closeRun(); continue; }
+      if (run === null) run = lz;
+      last = lz;
       const y = terrainHeight(x, z);
       if (k % 4 === 0) posts.push(placed(x, y, z));
       leaves.push(placed(x, y + 0.55, z, ang, 0.9 + r() * 0.25, 0.8 + r() * 0.3, 1));
@@ -50,9 +64,13 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
         grapes.push(placed(x + o * c + along * s, y + 0.25 + r() * 0.2, z - o * s + along * c, r() * 6, 0.9 + r() * 0.4, 1.3, 0.9 + r() * 0.4));
       }
     }
+    closeRun();
+    }
   }
+  if (soil.length) { const m = new THREE.Mesh(mergeGeometries(soil), soilMat); m.receiveShadow = true; g.add(m); soil.forEach((x) => x.dispose()); }
   const postGeo = new THREE.CylinderGeometry(0.05, 0.06, 1.4, 4); postGeo.translate(0, 0.7, 0);
-  const leafGeo = new THREE.BoxGeometry(0.55, 0.75, 1.25); leafGeo.translate(0, 0.38, 0);
+  // leafy, slightly lumpy clumps that overlap along the row (a hedge of boxes read as bricks)
+  const leafGeo = new THREE.IcosahedronGeometry(1, 0); leafGeo.scale(0.34, 0.42, 0.78); leafGeo.translate(0, 0.4, 0);
   const grapeGeo = new THREE.IcosahedronGeometry(0.16, 0);
   addAll(g, instanced(postGeo, mat(PAL.woodDark), posts, false), instanced(leafGeo, makeSwayMaterial(0x5f9a35, 0.04), leaves), instanced(grapeGeo, mat(0x5b2a6e), grapes, false));
 
@@ -83,6 +101,8 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   const house = new THREE.Group();
   house.add(box(9, 3.6, 6, 0xd8c7a6, 0, 0, 0), gableRoof(9, 2, 6, 0xb5552f, 0, 3.6, 0));
   house.add(box(4, 2.6, 4, 0xd8c7a6, 6, 0, 1), gableRoof(4, 1.3, 4, 0xb5552f, 6, 2.6, 1));
+  windowsAround(house, 9, 6, 1.6);
+  windowsAround(house, 4, 4, 1.1, 0.8, 6, 1);
   house.add(panel(1.4, 2.2, PAL.woodDark, 0, 0, 3.02), panel(0.9, 0.9, PAL.glass, -2.8, 1.6, 3.02), panel(0.9, 0.9, PAL.glass, 2.8, 1.6, 3.02));
   for (let i = 0; i < 6; i++) {
     const b = cyl(0.55, 0.55, 1.1, 0x8a5a33, -3.6 + (i % 3) * 1.2, (i < 3 ? 0.55 : 1.6), 4.5, 10);

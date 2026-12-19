@@ -41,9 +41,25 @@ export function buildCanyon(ctx: SceneryContext): SceneryBuild {
     p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k);
   }
   coneGeo.computeVertexNormals();
+  // soft strata of tuff: cream, rose and ochre bands up the chimney
+  const bands = [new THREE.Color(0xf1dcbd), new THREE.Color(0xe3b48c), new THREE.Color(0xeccba2), new THREE.Color(0xd9a77c)];
+  const cols: number[] = [], tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), t = y * 5.5;
+    tmp.copy(bands[Math.floor(t) % bands.length]).lerp(bands[(Math.floor(t) + 1) % bands.length], THREE.MathUtils.smoothstep(t % 1, 0.7, 1));
+    cols.push(tmp.r, tmp.g, tmp.b);
+  }
+  coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const capGeo = new THREE.ConeGeometry(1, 1, 7); capGeo.translate(0, 0.5, 0);
   const doorGeo = new THREE.BoxGeometry(0.7, 1.3, 0.12); doorGeo.translate(0, 0.65, 0);
-  addAll(g, instanced(coneGeo, mat(0xe6c49a), cones), instanced(capGeo, mat(0x6b4b3a), caps), instanced(doorGeo, mat(0x3a2418), doors, false));
+  const coneMesh = instanced(coneGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), cones);
+  if (coneMesh) {
+    // each chimney weathered a little differently
+    const tints = [0xffffff, 0xfff1e6, 0xf6e6d6, 0xffe9dc];
+    for (let i = 0; i < cones.length; i++) coneMesh.setColorAt(i, tmp.setHex(tints[Math.floor(r() * tints.length)]));
+    coneMesh.instanceColor!.needsUpdate = true;
+  }
+  addAll(g, coneMesh, instanced(capGeo, mat(0x6b4b3a), caps), instanced(doorGeo, mat(0x3a2418), doors, false));
 
   // ---- loose boulders and dry shrubs
   const rocks: THREE.Matrix4[] = [], shrubs: THREE.Matrix4[] = [];

@@ -3,7 +3,7 @@ import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { PEAK, terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const LODGE: [number, number] = [-78, -76];
 
@@ -60,6 +60,7 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
   lodge.add(box(7, 3, 5, 0x8a5a33, 0, 0, 0), gableRoof(7, 2.6, 5, 0xf4f7fa, 0, 3, 0, 0.5));
   for (let i = 0; i < 6; i++) lodge.add(box(7.1, 0.12, 5.1, 0x6e4325, 0, 0.4 + i * 0.48, 0));
   lodge.add(panel(1.1, 1.9, PAL.woodDark, 0, 0, 2.52), panel(0.9, 0.8, PAL.glass, -2.2, 1.4, 2.52), panel(0.9, 0.8, PAL.glass, 2.2, 1.4, 2.52));
+  windowsAround(lodge, 7, 5, 1.4);
   lodge.add(box(0.8, 3, 0.8, PAL.stone, 2.4, 3, -1));
   lodge.add(box(7.6, 0.2, 2, PAL.wood, 0, 0.3, 3.4));
   const woodpile: [number, number][] = [[-4.3, 1], [-4.3, 0], [-4.3, -1]];

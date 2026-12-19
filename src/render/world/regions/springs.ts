@@ -19,29 +19,55 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
   const r = rng(1501);
   const [x0, z0, , z1] = ctx.region.rect;
 
-  // ---- pools on flat travertine steps (x < 16), each with a white lip
-  const CELL = 3.5;
-  const pools: THREE.Matrix4[] = [], lips: THREE.Matrix4[] = [], steamAt: THREE.Vector3[] = [];
+  // ---- the boardwalk's line, worked out first so the pools leave room for it.
+  // Its deck is smoothed over the terrace steps (a running maximum, then an
+  // average), so it glides above them on posts instead of stepping like stairs.
+  const wz = (z0 + z1) / 2 + 6;
+  const walk: { x: number; z: number; y: number; a: number }[] = [];
+  for (let x = x0 + 6; x < 12; x += 0.55) {
+    const z = wz + Math.sin(x * 0.08) * 6;
+    if (blockedLand(ctx, x, z, 2)) continue;
+    walk.push({ x, z, y: terrainHeight(x, z) + 0.5, a: -Math.atan2(0.48 * Math.cos(x * 0.08), 1) });
+  }
+  const raw = walk.map((w) => w.y);
+  const W = 5;
+  const peak = raw.map((_, i) => Math.max(...raw.slice(Math.max(0, i - W), i + W + 1)));
+  walk.forEach((w, i) => { const win = peak.slice(Math.max(0, i - W), i + W + 1); w.y = win.reduce((a, b) => a + b, 0) / win.length; });
+  const nearWalk = (x: number, z: number, d: number) => walk.some((w) => Math.abs(w.x - x) < d && Math.abs(w.z - z) < d);
+
+  // ---- pools on flat travertine steps (x < 16): overlapping turquoise basins
+  // with white lips, and a pale calcite curtain where a basin spills to the
+  // next step down (the terraces fall towards +z)
+  const CELL = 2.6;
+  const pools: THREE.Matrix4[] = [], deep: THREE.Matrix4[] = [], lips: THREE.Matrix4[] = [], drips: THREE.Matrix4[] = [], steamAt: THREE.Vector3[] = [];
   const pooled = new Set<string>();
   for (let x = x0 + 4; x < 14; x += CELL) for (let z = z0 + 3; z < z1 - 3; z += CELL) {
     const cx = x + CELL / 2, cz = z + CELL / 2;
-    if (blockedLand(ctx, cx, cz, 3)) continue;
+    if (blockedLand(ctx, cx, cz, 3) || nearWalk(cx, cz, 2.2)) continue;
     const hs = [terrainHeight(x, z), terrainHeight(x + CELL, z), terrainHeight(x, z + CELL), terrainHeight(x + CELL, z + CELL), terrainHeight(cx, cz)];
     const lo = Math.min(...hs), hi = Math.max(...hs);
-    if (hi - lo > 0.3 || r() < 0.15) continue;
+    if (hi - lo > 0.35 || r() < 0.08) continue;
     pooled.add(`${x},${z}`);
-    // rounded pools: slightly irregular discs that overlap into chains
-    const sx = CELL * (0.5 + r() * 0.12), sz = CELL * (0.5 + r() * 0.12);
-    pools.push(placed(cx, hi + 0.2, cz, r() * 6, sx * 0.86, 1, sz * 0.86));
+    // rounded basins, big enough to overlap their neighbours into scalloped chains
+    const sx = CELL * (0.6 + r() * 0.14), sz = CELL * (0.6 + r() * 0.14);
+    (Math.round(hi / 1.3) % 2 ? deep : pools).push(placed(cx, hi + 0.2, cz, r() * 6, sx * 0.86, 1, sz * 0.86));
     lips.push(placed(cx, hi - 0.15, cz, 0, sx, 1, sz));
-    if (r() < 0.22) steamAt.push(new THREE.Vector3(cx, hi + 0.2, cz));
+    const below = terrainHeight(cx, cz + CELL);
+    if (hi - below > 0.5) drips.push(placed(cx, below - 0.1, cz + sz * 0.85, 0, sx * 1.6, hi - below + 0.25, 0.5));
+    if (r() < 0.18) steamAt.push(new THREE.Vector3(cx, hi + 0.2, cz));
   }
   const poolGeo = new THREE.CircleGeometry(1, 14); poolGeo.rotateX(-Math.PI / 2);
   const lipGeo = new THREE.CylinderGeometry(1, 1.05, 0.3, 14); lipGeo.translate(0, 0.15, 0);
   const poolMat = new THREE.MeshLambertMaterial({ color: 0x5fd3e0, emissive: 0x0d4a52, transparent: true, opacity: 0.9 });
-  const pm = instanced(poolGeo, poolMat, pools, false);
-  if (pm) pm.receiveShadow = true;
-  addAll(g, instanced(lipGeo, mat(TRAVERTINE), lips, false), pm);
+  const deepMat = new THREE.MeshLambertMaterial({ color: 0x3fb8d6, emissive: 0x0a3a4c, transparent: true, opacity: 0.9 });
+  // the curtain: a box ribbed with vertical grooves so the calcite reads as dripping stone
+  const dripGeo = new THREE.CylinderGeometry(0.5, 0.56, 1, 18, 1, true, -Math.PI / 2, Math.PI); dripGeo.translate(0, 0.5, 0);
+  const pos = dripGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) { const k = Math.sin(Math.atan2(pos.getX(i), pos.getZ(i)) * 9) * 0.04; pos.setX(i, pos.getX(i) * (1 + k)); pos.setZ(i, pos.getZ(i) * (1 + k)); }
+  dripGeo.computeVertexNormals();
+  const pm = instanced(poolGeo, poolMat, pools, false), dm = instanced(poolGeo, deepMat, deep, false);
+  for (const m of [pm, dm]) if (m) m.receiveShadow = true;
+  addAll(g, instanced(lipGeo, mat(TRAVERTINE), lips, false), pm, dm, instanced(dripGeo, mat(0xe8e2d4), drips, false));
 
   // ---- steam: soft puffs rising from a few warm pools
   const puffGeo = new THREE.IcosahedronGeometry(0.7, 1);
@@ -76,19 +102,23 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
   ruin.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.add(ruin);
 
-  // ---- boardwalk across the terraces, following the ground
-  const planks: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
-  const wz = (z0 + z1) / 2 + 6;
-  for (let x = x0 + 6; x < 10; x += 1.1) {
-    const z = wz + Math.sin(x * 0.08) * 6;
-    if (blockedLand(ctx, x, z, 2)) continue;
-    const y = terrainHeight(x, z) + 0.45;
-    planks.push(placed(x, y, z, 0, 1, 1, 1));
-    if (Math.round(x / 1.1) % 3 === 0) for (const s of [-0.9, 0.9]) posts.push(placed(x, y - 0.6, z + s, 0, 1, 1.4, 1));
-  }
-  const plankGeo = new THREE.BoxGeometry(1.18, 0.1, 2); plankGeo.translate(0, 0.05, 0);
+  // ---- the boardwalk: planks across the line, posts down to the rock, a rail each side
+  const planks: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [], rails: THREE.Matrix4[] = [];
+  walk.forEach((w, i) => {
+    planks.push(placed(w.x, w.y, w.z, w.a));
+    const px = -Math.sin(w.a), pz = -Math.cos(w.a); // across the path (left)
+    for (const sd of [-0.95, 0.95]) {
+      rails.push(placed(w.x + px * sd, w.y + 0.85, w.z + pz * sd, w.a));
+      if (i % 4 === 0) {
+        const gx = w.x + px * sd, gz = w.z + pz * sd, gy = terrainHeight(gx, gz) - 0.2;
+        posts.push(placed(gx, gy, gz, 0, 1, w.y + 0.95 - gy, 1));
+      }
+    }
+  });
+  const plankGeo = new THREE.BoxGeometry(0.5, 0.1, 2.1); plankGeo.translate(0, 0.05, 0);
+  const railGeo = new THREE.BoxGeometry(0.58, 0.08, 0.08);
   const postGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5); postGeo.translate(0, 0.5, 0);
-  addAll(g, instanced(plankGeo, mat(PAL.wood), planks), instanced(postGeo, mat(PAL.woodDark), posts, false));
+  addAll(g, instanced(plankGeo, mat(PAL.wood), planks), instanced(railGeo, mat(PAL.woodDark), rails, false), instanced(postGeo, mat(PAL.woodDark), posts, false));
 
   // ---- olives, figs and grass on the green ground (mostly east, x > 6)
   const trunks: THREE.Matrix4[] = [], crowns: THREE.Matrix4[] = [], tufts: THREE.Matrix4[] = [];
@@ -109,6 +139,7 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
     update(t) {
       const l = globalUniforms.uLight.value;
       poolMat.emissive.setRGB(0.05 * l.r, 0.29 * l.g, 0.32 * l.b);
+      deepMat.emissive.setRGB(0.04 * l.r, 0.23 * l.g, 0.3 * l.b);
       if (!steam) return;
       let n = 0;
       for (const [i, p] of steamAt.entries()) for (let k = 0; k < PER; k++) {

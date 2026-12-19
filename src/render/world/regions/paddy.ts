@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { box, cone, cyl } from '../../geom';
+import { box, cone, cyl, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
@@ -17,42 +17,64 @@ export function buildPaddy(ctx: SceneryContext): SceneryBuild {
   const r = rng(1401);
   const [x0, z0, x1, z1] = ctx.region.rect;
 
-  // ---- flooded treads: a grid of cells, each kept where the ground is flat
-  // (all four corners on the same terrace step) and clear of river, rail, road
-  const CELL = 4;
-  const water: THREE.Matrix4[] = [], tufts: THREE.Matrix4[] = [], bunds: THREE.Matrix4[] = [];
-  const flooded = new Set<string>();
-  for (let x = x0 + 3; x < x1 - 3; x += CELL) for (let z = z0 + 3; z < z1 - 3; z += CELL) {
-    const cx = x + CELL / 2, cz = z + CELL / 2;
+  // ---- flooded treads: a fine grid; a cell floods where its ground is flat
+  // (one terrace step) and clear of river, rail and road. Neighbouring cells
+  // on the same step merge into one field; a low earth bund runs only where
+  // a field meets dry ground or the next step.
+  const CELL = 3;
+  const level = new Map<string, number>();
+  const key = (i: number, j: number) => `${i},${j}`;
+  const ni = Math.floor((x1 - x0 - 6) / CELL), nj = Math.floor((z1 - z0 - 6) / CELL);
+  const cellX = (i: number) => x0 + 3 + i * CELL, cellZ = (j: number) => z0 + 3 + j * CELL;
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) {
+    const x = cellX(i), z = cellZ(j), cx = x + CELL / 2, cz = z + CELL / 2;
     if (blockedLand(ctx, cx, cz, 3)) continue;
     const hs = [terrainHeight(x, z), terrainHeight(x + CELL, z), terrainHeight(x, z + CELL), terrainHeight(x + CELL, z + CELL), terrainHeight(cx, cz)];
-    const lo = Math.min(...hs), hi = Math.max(...hs);
-    if (hi - lo > 0.25) continue;
-    flooded.add(`${x},${z}`);
-    water.push(placed(cx, hi + 0.1, cz, 0, CELL - 0.35, 1, CELL - 0.35));
-    bunds.push(placed(cx, hi - 0.16, cz, 0, CELL, 1, CELL));
-    // rice in neat rows, some cells freshly planted and sparse
-    const rows = r() < 0.25 ? 2 : 4;
-    for (let i = 0; i < rows; i++) for (let j = 0; j < 4; j++) {
-      const tx = x + 0.6 + (i + 0.5) * ((CELL - 1.2) / rows), tz = z + 0.6 + (j + 0.5) * ((CELL - 1.2) / 4);
-      tufts.push(placed(tx, hi + 0.02, tz, r() * 6, 0.8 + r() * 0.4, 0.8 + r() * 0.5));
+    if (Math.max(...hs) - Math.min(...hs) > 0.22) continue;
+    level.set(key(i, j), Math.max(...hs));
+  }
+  const water: THREE.Matrix4[] = [], bunds: THREE.Matrix4[] = [];
+  const young: THREE.Matrix4[] = [], green: THREE.Matrix4[] = [], ripe: THREE.Matrix4[] = [];
+  for (const [k, hi] of level) {
+    const [i, j] = k.split(',').map(Number);
+    const x = cellX(i), z = cellZ(j), cx = x + CELL / 2, cz = z + CELL / 2;
+    water.push(placed(cx, hi + 0.1, cz, 0, CELL + 0.02, 1, CELL + 0.02));
+    // a bund on each side that does not continue the same field
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const n = level.get(key(i + di, j + dj));
+      if (n !== undefined && Math.abs(n - hi) < 0.15) continue;
+      bunds.push(placed(cx + di * CELL / 2, hi - 0.05, cz + dj * CELL / 2, 0, dj ? CELL + 0.3 : 0.35, 1, di ? CELL + 0.3 : 0.35));
+    }
+    // fields are planted at different times: freshly set seedlings, lush green, or ripening gold
+    const stage = Math.sin(cx * 0.09 + Math.sin(cz * 0.05) * 2) + Math.sin(cz * 0.11 - 1.3);
+    const list = stage < -0.6 ? young : stage > 0.9 ? ripe : green;
+    const cols = byQuality(q, [2, 3, 4]), rows = list === young ? Math.max(2, cols - 1) : cols;
+    for (let a = 0; a < rows; a++) for (let b = 0; b < cols; b++) {
+      const tx = x + (a + 0.5) * (CELL / rows) + (r() - 0.5) * 0.15, tz = z + (b + 0.5) * (CELL / cols) + (r() - 0.5) * 0.15;
+      const sc = list === young ? 0.55 : list === ripe ? 1.15 : 0.95;
+      list.push(placed(tx, hi + 0.02, tz, r() * 6, sc * (0.85 + r() * 0.3), sc * (0.8 + r() * 0.4)));
     }
   }
+  const flooded = new Set([...level.keys()].map((k) => { const [i, j] = k.split(',').map(Number); return `${cellX(i)},${cellZ(j)}`; }));
   const waterGeo = new THREE.PlaneGeometry(1, 1); waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new THREE.MeshLambertMaterial({ color: 0x8fc6d8, emissive: 0x1d3640, transparent: true, opacity: 0.85 });
-  const bundGeo = new THREE.BoxGeometry(1, 0.22, 1); bundGeo.translate(0, 0.11, 0);
-  const tuftGeo = new THREE.ConeGeometry(0.18, 0.75, 4); tuftGeo.translate(0, 0.38, 0);
+  const waterMat = new THREE.MeshLambertMaterial({ color: 0x4f9ea6, emissive: 0x0e2c30, transparent: true, opacity: 0.9 });
+  const bundGeo = new THREE.BoxGeometry(1, 0.3, 1); bundGeo.translate(0, 0.15, 0);
+  const tuftGeo = new THREE.ConeGeometry(0.3, 0.85, 5); tuftGeo.translate(0, 0.42, 0);
   const wm = instanced(waterGeo, waterMat, water, false);
   if (wm) wm.receiveShadow = true;
-  addAll(g, instanced(bundGeo, mat(0x8a6a3e), bunds, false), wm, instanced(tuftGeo, makeSwayMaterial(0x9ad35a, 0.06), tufts, false));
+  addAll(g, instanced(bundGeo, mat(0x7d6a3a), bunds, false), wm,
+    instanced(tuftGeo, makeSwayMaterial(0xb6e27a, 0.05), young, false),
+    instanced(tuftGeo, makeSwayMaterial(0x6fbf3f, 0.06), green, false),
+    instanced(tuftGeo, makeSwayMaterial(0xd9c25a, 0.07), ripe, false));
 
   // ---- stilt huts on dry ground between the treads
-  const dry = (x: number, z: number) => !flooded.has(`${x0 + 3 + Math.floor((x - x0 - 3) / CELL) * CELL},${z0 + 3 + Math.floor((z - z0 - 3) / CELL) * CELL}`);
+  const dry = (x: number, z: number) => !flooded.has(`${cellX(Math.floor((x - x0 - 3) / CELL))},${cellZ(Math.floor((z - z0 - 3) / CELL))}`);
   const huts = scatter(ctx, byQuality(q, [3, 4, 6]), 1402, { margin: 6, spacing: 18, roadMargin: 4, accept: (x, z) => dry(x, z) && dry(x + 2.5, z) && dry(x - 2.5, z) && dry(x, z + 2.5) && dry(x, z - 2.5) });
   for (const [x, z, y] of huts) {
     const h = new THREE.Group();
     for (const sx of [-1.3, 1.3]) for (const sz of [-1.1, 1.1]) h.add(cyl(0.1, 0.12, 1.4, PAL.woodDark, sx, 0, sz, 5));
     h.add(box(3, 0.15, 2.6, PAL.plank, 0, 1.4, 0), box(2.6, 1.6, 2.2, PAL.woodLight, 0, 1.55, 0), box(0.8, 1.1, 0.05, PAL.woodDark, 0, 1.55, 1.12));
+    h.add(panel(0.6, 0.5, PAL.glass, 1.32, 2, 0, Math.PI / 2), panel(0.6, 0.5, PAL.glass, -1.32, 2, 0, Math.PI / 2), panel(0.6, 0.5, PAL.glass, 0, 2, -1.12));
     const roof = cone(2.4, 1.6, 0xc9a45c, 0, 3.15, 0, 4);
     roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.85);
     h.add(roof, box(0.5, 0.08, 1.2, PAL.woodDark, 0, 0.7, 1.9));
@@ -101,7 +123,7 @@ export function buildPaddy(ctx: SceneryContext): SceneryBuild {
     group: g,
     update(t) {
       const l = globalUniforms.uLight.value;
-      waterMat.emissive.setRGB(0.11 * l.r, 0.21 * l.g, 0.25 * l.b);
+      waterMat.emissive.setRGB(0.055 * l.r, 0.17 * l.g, 0.19 * l.b);
       for (const e of egrets) {
         const cyc = (t + e.phase) % 40;
         if (cyc < 32) {

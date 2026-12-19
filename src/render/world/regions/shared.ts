@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { panel } from '../../geom';
+import { PAL } from '../../materials';
 import type { RegionDef } from '../../../data';
 import { RAIL_X, RIVER_HALF, riverX } from '../roads';
 import { RAIL_BED_HALF, RAIL_END } from '../railway';
@@ -139,4 +141,15 @@ export function drapedRect(cx: number, cz: number, w: number, d: number, rot: nu
   const m = new THREE.Mesh(geo, material);
   m.receiveShadow = true;
   return m;
+}
+
+/**
+ * Glass windows on the back and side walls of a box-shaped house (w along x,
+ * d along z, centred on the origin). The shared glass material glows at night
+ * (see `Atmosphere.applyGlow`), so a house lights up whichever way it faces.
+ */
+export function windowsAround(g: THREE.Group, w: number, d: number, y: number, size = 0.9, ox = 0, oz = 0): void {
+  const pw = size, ph = size * 0.9;
+  for (const sx of [-1, 1]) g.add(panel(pw, ph, PAL.glass, ox + w * 0.25 * sx, y, oz - d / 2 - 0.02));
+  for (const s of [-1, 1]) g.add(panel(pw, ph, PAL.glass, ox + s * (w / 2 + 0.02), y, oz, Math.PI / 2));
 }

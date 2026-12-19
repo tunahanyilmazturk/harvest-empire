@@ -7,6 +7,7 @@
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
 ## v0.16 (bu sürüm) ✅
+v0.16.1: yeni bölgelerde görsel cila (çeltik tarlaları, traverten havuzları ve yürüyüş yolu, zirve karı, bağ toprağı, tüf katmanları, kumsal, gece pencereleri).
 Harita 1,5 kat büyüdü: Aşama 6 (Tarım Hanedanı) ve iç halkanın köşelerinde ve dışında sekiz yeni bölge (bağlar, peri bacaları, şelale, karlı zirve, körfez, çeltik basamakları, mermer ocağı, travertenler). Yeni bölgeler komşularını ister. Şirket zeplini, uzayan raylar, yol ve nehir, yeni tüneller.
 Sıradaki: bölgelere özgü zincirler (bağda şarap yerine üzüm suyu ve pekmez, körfezde balık çiftliği, ocakta mermer atölyesi, çeltikte pirinç).
 

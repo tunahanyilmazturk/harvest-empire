@@ -43,7 +43,7 @@ render/
   GameScene.ts      renderer, binalar, seçim; görünümlere delege eder
   world/            World.ts · terrain.ts (yükseklik, gürültü, bölge karışımı) · roads.ts (veri)
                     roadMesh.ts · railway.ts · river.ts
-    regions/        shared.ts (dağıtım/instancing yardımcıları) · water.ts (elips su shader'ı)
+    regions/        shared.ts (dağıtım/instancing yardımcıları, `windowsAround` gece pencereleri) · water.ts (elips su shader'ı)
                     plains · forest · lake · highland (v0.15)
                     vineyard · canyon · falls · peak · coast · paddy · quarry · springs (v0.16)
                     wild (dağlar, tüneller) · veil.ts (sis perdesi) · index.ts (RegionLayer)

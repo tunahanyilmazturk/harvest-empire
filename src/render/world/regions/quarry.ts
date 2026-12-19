@@ -3,7 +3,7 @@ import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { QUARRY_PIT, terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const MARBLE = 0xece8df, MARBLE_VEIN = 0xd6d0c4;
 
@@ -77,6 +77,7 @@ export function buildQuarry(ctx: SceneryContext): SceneryBuild {
   for (let tries = 0; tries < 12 && !free(shed[0], shed[1], 5); tries++) shed = [shed[0] + 3, shed[1] - 2];
   const sh = new THREE.Group();
   sh.add(box(7, 3, 4.5, 0xd8d2c4, 0, 0, 0), gableRoof(7, 1.4, 4.5, PAL.roofOrange, 0, 3, 0), panel(2.2, 2.2, PAL.woodDark, -1.6, 0, 2.27), panel(1, 0.8, PAL.glass, 1.8, 1.4, 2.27));
+  windowsAround(sh, 7, 4.5, 1.4);
   sh.add(box(3, 0.9, 1.6, PAL.metalDark, 1, 0, 4.3), cyl(0.8, 0.8, 0.08, PAL.metal, 1, 0.9, 4.3, 16), box(1.4, 0.8, 1, MARBLE, 2.2, 0.9, 4.3));
   sh.position.set(shed[0], terrainHeight(shed[0], shed[1]), shed[1]);
   sh.rotation.y = Math.PI;

@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.16.1] – 2026-12-19
+### Değişti (görsel cila)
+- **Çeltik Basamakları:** aynı basamaktaki tarlalar artık tek parça; toprak sedde yalnızca kuru zeminle ya da alt basamakla birleştiği yerde. Tarlalar farklı zamanlarda ekilmiş: yeni dikilmiş açık yeşil fideler, gür yeşil ve olgunlaşan altın pirinç. Su daha derin bir yeşil-mavi.
+- **Beyaz Travertenler:** daha çok ve iç içe geçen havuzlar, iki ton turkuaz. Basamaktan taşan yerde oluklu beyaz kireç perdesi. Ahşap yürüyüş yolu artık basamakları merdiven gibi inmiyor, direklerin üstünde yumuşak bir yay çiziyor; iki yanında korkuluk var. Zemin daha beyaz.
+- **Karlı Zirve:** zirvede gerçek bir kar örtüsü. Kar sınırı daha aşağıda ve düzensiz, yalnızca en dik yamaçlarda kaya görünüyor.
+- **Bağ Tepeleri:** her bağ sırasının altında sürülmüş toprak şeridi. Asma yaprakları tuğla gibi kutular yerine yumru yumru öbekler.
+- **Peri Bacaları:** krem, pembe ve hardal renkli tüf katmanları, her baca biraz farklı tonda.
+- **Mavi Körfez:** daha geniş kumsal, arkasında kuru kumul otları.
+- **Gece ışıkları:** bağ evi, dağ evi, balık lokantası, fener evi, taş atölye ve kazıklı kulübelerin pencereleri artık her cephede; geceleri yanıyorlar.
+- Pirinç sıklığı grafik kalitesine göre ayarlanıyor.
+
 ## [0.16.0] – 2026-12-19
 ### Eklendi
 - **Harita yeniden büyüdü:** dünya yaklaşık 1,5 katına çıktı. İç halkanın dört köşesine ve dışına sekiz yeni bölge eklendi; artık Ana Vadi dahil 13 bölge var.
