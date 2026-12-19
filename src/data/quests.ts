@@ -62,6 +62,11 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_konak50', title: 'Kahvaltı Konağını 50. seviyeye çıkar', goal: { type: 'level', target: 'breakfast_house', amount: 50 }, reward: { gems: 100 }, focus: 'breakfast_house' },
   { id: 'q_contracts10', title: '10 ihracat sözleşmesini tamamla', goal: { type: 'contracts', amount: 10 }, reward: { gems: 100 }, focus: 'port' },
   { id: 'q_prestige3', title: '3 Miras yatırımı daha yap', goal: { type: 'prestige', amount: 3 }, reward: { gems: 150 }, focus: 'farmhouse' },
+  // v0.16: stage 6 and the bigger map
+  { id: 'q_stage6', title: 'Tarım Hanedanı aşamasına ulaş', goal: { type: 'stage', amount: 6 }, reward: { gems: 200 }, focus: 'farmhouse' },
+  { id: 'q_land_corner', title: 'Bir köşe bölgesi satın al', goal: { type: 'regions', amount: 5 }, reward: { gems: 120 }, focus: 'farmhouse' },
+  { id: 'q_land_corners', title: 'Dört köşeyi de satın al', goal: { type: 'regions', amount: 8 }, reward: { gems: 180 }, focus: 'farmhouse' },
+  { id: 'q_land_all', title: 'Haritanın tamamına sahip ol', goal: { type: 'regions', amount: 12 }, reward: { gems: 300 }, focus: 'farmhouse' },
 ];
 
 /** Daily quest templates; amounts scale with the player's current economy. */
@@ -93,7 +98,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_fleet', title: 'Filo Sahibi', description: 'Filoya kamyon kat', stat: 'vehiclesBought', thresholds: [1, 4, 15], gems: [10, 20, 40] },
   { id: 'a_deliveries', title: 'Kapıya Teslim', description: 'Müşteri teslimatı yap', stat: 'deliveries', thresholds: [5, 50, 500], gems: [10, 20, 40] },
   { id: 'a_rail', title: 'Demiryolcu', description: 'Tren seferi tamamla', stat: 'trainTrips', thresholds: [10, 100, 1_000], gems: [15, 30, 60] },
-  { id: 'a_land', title: 'Toprak Ağası', description: 'Arazi bölgesi satın al', stat: 'regionsBought', thresholds: [1, 4, 12], gems: [15, 40, 80] },
+  { id: 'a_land', title: 'Toprak Ağası', description: 'Arazi bölgesi satın al', stat: 'regionsBought', thresholds: [1, 4, 12, 30], gems: [15, 40, 80, 150] },
   { id: 'a_taps', title: 'Çalışkan Eller', description: 'Elle toplama yap', stat: 'taps', thresholds: [50, 500, 5_000], gems: [5, 10, 20] },
   { id: 'a_upgrades', title: 'Mimar', description: 'Geliştirme satın al', stat: 'upgrades', thresholds: [25, 250, 2_500, 25_000], gems: [5, 10, 20, 40] },
   { id: 'a_orders', title: 'Kasabanın Gözdesi', description: 'Sipariş teslim et', stat: 'orders', thresholds: [5, 50, 500], gems: [5, 15, 30] },

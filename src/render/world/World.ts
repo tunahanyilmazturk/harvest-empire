@@ -5,7 +5,7 @@ import { PAL, mat } from '../materials';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
 import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
-import { distToPolyline, grassTexture, hash, lakeEdge, landWeights, terrainHeight, vnoise } from './terrain';
+import { distToPolyline, grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
@@ -52,6 +52,8 @@ export class World {
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
   private balloon?: THREE.Group;
+  private zeppelin?: THREE.Group;
+  private zeppelinProp?: THREE.Object3D;
   private birds: THREE.Group[] = [];
   /** Own material so weather can grey the clouds without touching other white meshes. */
   private cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, transparent: true, opacity: 0.92, depthWrite: false });
@@ -81,7 +83,7 @@ export class World {
    */
   private buildTerrain() {
     const size = WORLD.size;
-    const tiles = 4;
+    const tiles = 5;
     const perTile = this.quality >= 2 ? 64 : this.quality === 1 ? 46 : 28;
     const n = tiles * perTile, cell = size / n;
     const x0 = WORLD.centerX - size / 2, z0 = WORLD.centerZ - size / 2;
@@ -89,6 +91,8 @@ export class World {
     const H = new Float32Array(W * W);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = terrainHeight(x0 + (i - 1) * cell, z0 + (j - 1) * cell);
     const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cWet = new THREE.Color(0xb39a68), cHill = new THREE.Color(0x5b9c45);
+    const cVine = new THREE.Color(0x9fae57), cSoil = new THREE.Color(0xa98a5c), cOchre = new THREE.Color(0xd79a63), cRust = new THREE.Color(0xbd6a43), cMoss = new THREE.Color(0x4c9447);
+    const cCoast = new THREE.Color(0xb3cf78), cMarble = new THREE.Color(0xdcd9d1), cPaddy = new THREE.Color(0x86c94f), cTrav = new THREE.Color(0xf0eee6);
     const cGold = new THREE.Color(0xd2c46a), cForest = new THREE.Color(0x3f7d34), cNeedle = new THREE.Color(0x6b6a3a), cMoor = new THREE.Color(0x8fae63), cRock = new THREE.Color(0x8d8a80), cSnow = new THREE.Color(0xf2f4f6);
     const c = new THREE.Color();
     const map = grassTexture();
@@ -119,6 +123,19 @@ export class World {
         if (w.plains > 0.01) c.lerp(cGold, w.plains * (0.35 + vnoise(x * 0.06, z * 0.11) * 0.4));
         if (w.forest > 0.01) c.lerp(n2 > 0.6 ? cNeedle : cForest, w.forest * 0.65);
         if (w.highland > 0.01) c.lerp(cMoor, w.highland * 0.5);
+        // v0.16 regions
+        const sm = THREE.MathUtils.smoothstep;
+        const slope = Math.hypot(dx, dz) / (2 * cell);
+        if (w.vineyard > 0.01) c.lerp(Math.sin(x * 0.9) > 0.2 ? cSoil : cVine, w.vineyard * 0.55);
+        if (w.canyon > 0.01) c.lerp(Math.sin(h * 2.1) > 0.35 ? cRust : cOchre, w.canyon * (0.6 + sm(h, 3, 10) * 0.35));
+        if (w.falls > 0.01) c.lerp(cMoss, w.falls * 0.55);
+        if (w.coast > 0.01) c.lerp(cCoast, w.coast * 0.5);
+        if (w.quarry > 0.01) c.lerp(cMarble, w.quarry * Math.max(0.25 + sm(slope, 0.3, 0.8) * 0.6, 0.9 * (1 - sm(Math.hypot(x - QUARRY_PIT.x, z - QUARRY_PIT.z), QUARRY_PIT.r - 2, QUARRY_PIT.r + 6))));
+        if (w.paddy > 0.01) c.lerp(cPaddy, w.paddy * 0.5);
+        if (w.springs > 0.01) c.lerp(cTrav, w.springs * sm(20 - x, 0, 14) * 0.85);
+        if (w.peak > 0.01) c.lerp(cSnow, w.peak * sm(h, 13, 21) * 0.95);
+        const steep = (w.falls + w.canyon * 0.6 + w.peak + w.quarry * 0.5) * sm(slope, 0.55, 1.1);
+        if (steep > 0.01) c.lerp(w.canyon > 0.5 ? cRust : cRock, Math.min(1, steep) * 0.75);
         const rock = w.wild * THREE.MathUtils.smoothstep(h, 8, 18) + w.highland * THREE.MathUtils.smoothstep(h, 10, 14) * 0.5;
         if (rock > 0.01) c.lerp(cRock, Math.min(1, rock) * (0.55 + n * 0.35));
         if (h > 26) c.lerp(cSnow, THREE.MathUtils.smoothstep(h, 26, 32) * 0.9);
@@ -129,6 +146,9 @@ export class World {
         const le = lakeEdge(x, z);
         if (le < 0.3) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(le, 0.05, 0.3));
         if (le < 0.1) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(le, -0.02, 0.1)) * 0.7);
+        const be = bayEdge(x, z);
+        if (be < 0.45) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(be, 0.1, 0.45));
+        if (be < 0.12) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(be, -0.02, 0.12)) * 0.7);
         col.push(c.r, c.g, c.b);
         if (i < perTile && j < perTile) { const a = j * row + i; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
       }
@@ -278,7 +298,7 @@ export class World {
   }
 
   private buildClouds() {
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
       const c = new THREE.Group();
       // Own material per cloud so each can fade on its own when it drifts in front of the camera.
       const cm = this.cloudMat.clone();
@@ -290,7 +310,7 @@ export class World {
         s.receiveShadow = false;
         c.add(s);
       }
-      c.position.set(-190 + Math.random() * 380, 50 + Math.random() * 8, -170 + Math.random() * 340);
+      c.position.set(-250 + Math.random() * 500, 50 + Math.random() * 8, -240 + Math.random() * 480);
       c.userData.speed = 0.6 + Math.random() * 0.8;
       this.clouds.push(c);
       this.group.add(c);
@@ -404,7 +424,27 @@ export class World {
     balloon.scale.setScalar(0.8);
     s5.add(balloon);
     this.balloon = balloon;
-    this.stageGroups = [s2, s3, s4, s5];
+    // Stage 6 (v0.16): the company zeppelin on a slow tour over the whole map
+    const s6 = new THREE.Group();
+    const zep = new THREE.Group();
+    const hull = roundSphere(1, PAL.white, 0, 0, 0, 20);
+    hull.scale.set(9, 2.6, 2.6);
+    const band = roundSphere(1.02, PAL.gold, 0, 0, 0, 20);
+    band.scale.set(1.6, 2.65, 2.65);
+    zep.add(hull, band, box(3.2, 1, 1.3, PAL.red, 0, -3.2, 0), box(0.1, 0.8, 0.1, PAL.black, -1, -2.6, 0), box(0.1, 0.8, 0.1, PAL.black, 1, -2.6, 0));
+    for (let k = 0; k < 4; k++) {
+      const fin = box(2.4, 0.15, 2.2, PAL.red, -7.6, 0, 0);
+      fin.geometry = fin.geometry.clone(); fin.geometry.translate(0, -0.07, 1.6);
+      fin.position.y = 0; fin.rotation.x = (k * Math.PI) / 2;
+      zep.add(fin);
+    }
+    const prop = box(0.1, 1.6, 0.25, PAL.black, -9.2, 0, 0);
+    zep.add(prop);
+    zep.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.raycast = () => {}; } });
+    s6.add(zep);
+    this.zeppelin = zep;
+    this.zeppelinProp = prop;
+    this.stageGroups = [s2, s3, s4, s5, s6];
     for (const g of this.stageGroups) { g.visible = false; this.group.add(g); }
   }
 
@@ -426,7 +466,7 @@ export class World {
   update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {
     for (const c of this.clouds) {
       c.position.x += c.userData.speed * (c.userData.rainBoost ?? 1) * dt;
-      if (c.position.x > 200) c.position.x = -200;
+      if (c.position.x > 260) c.position.x = -260;
       if (cam && look) {
         // Fade clouds that are close to the camera or sit on the line of sight, so they never block the farm.
         _seg.set(look, cam);
@@ -445,6 +485,19 @@ export class World {
       const a = t * 0.018;
       this.balloon.position.set(8 + Math.sin(a) * 62, 28 + Math.sin(t * 0.4) * 1.2, 2 + Math.cos(a) * 52);
       this.balloon.rotation.y = t * 0.05;
+    }
+    if (this.zeppelin?.parent?.visible) {
+      // a wide loop over the first ring of lands, nose along the direction of travel
+      const a = t * 0.012;
+      this.zeppelin.position.set(2 + Math.cos(a) * 82, 40 + Math.sin(t * 0.3) * 1.5, -2 + Math.sin(a) * 74);
+      this.zeppelin.rotation.y = Math.atan2(-Math.cos(a) * 74, -Math.sin(a) * 82);
+      this.zeppelinProp!.rotation.x = t * 12;
+      // like the clouds, never let it block the view (its materials are shared, so hide rather than fade)
+      if (cam && look) {
+        _seg.set(look, cam);
+        _seg.closestPointToPoint(this.zeppelin.position, true, _tmp);
+        this.zeppelin.visible = _tmp.distanceTo(this.zeppelin.position) > 14 && this.zeppelin.position.distanceTo(cam) > 40;
+      }
     }
     for (const b of this.birds) {
       const u = b.userData;

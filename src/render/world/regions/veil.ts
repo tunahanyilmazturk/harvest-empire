@@ -9,7 +9,8 @@ import { addAll, blockedLand, instanced, placed, rng, type SceneryContext } from
 /**
  * The fog over a region that is not owned yet: two drifting cloud layers
  * (soft at the edges), a few cloud puffs for volume, a rope fence with
- * pennants along the border with the home valley, and a "for sale" sign.
+ * pennants along the borders it is reached across (its `requires`
+ * neighbours, or the home valley), and a "for sale" sign.
  * `reveal()` dissolves it outwards from the sign.
  */
 export class RegionVeil {
@@ -21,7 +22,7 @@ export class RegionVeil {
   private revealT = -1;
   readonly top: number;
 
-  constructor(region: RegionDef, ctx: SceneryContext, home: RegionDef) {
+  constructor(region: RegionDef, ctx: SceneryContext, gates: RegionDef[]) {
     const [x0, z0, x1, z1] = region.rect;
     // tallest ground (plus room for towers) decides how high the clouds float
     let maxH = 0;
@@ -40,14 +41,16 @@ export class RegionVeil {
       this.layers.push(m);
       this.group.add(plane);
     }
-    // puffs along the border facing home, for a sense of volume from low angles
+    // puffs along the borders it is bought across, for a sense of volume from low angles
     this.puffMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, flatShading: true });
     const r = rng(region.id.length * 977);
-    const edge = borderWith(region, home);
-    if (edge) {
+    const edges = gates.map((g) => borderWith(region, g)).filter((e): e is Edge => !!e);
+    const puffs: THREE.Matrix4[] = [];
+    const posts: (THREE.Vector3 | null)[] = [];
+    const postM: THREE.Matrix4[] = [], ropeM: THREE.Matrix4[] = [], flagM: THREE.Matrix4[] = [];
+    for (const edge of edges) {
       const [ax, az, bx, bz, nx, nz] = edge;
       const len = Math.hypot(bx - ax, bz - az);
-      const puffs: THREE.Matrix4[] = [];
       for (let s = 4; s < len - 2; s += 7 + r() * 5) {
         const t = s / len, px = ax + (bx - ax) * t + nx * (6 + r() * 10), pz = az + (bz - az) * t + nz * (6 + r() * 10);
         const base = Math.max(0, terrainHeight(px, pz));
@@ -56,11 +59,7 @@ export class RegionVeil {
           puffs.push(placed(px + (r() - 0.5) * 4, base + 3 + k * 2.2 + r() * 2, pz + (r() - 0.5) * 4, r() * 6, rad, rad * 0.65, rad));
         }
       }
-      const puffMesh = instanced(new THREE.IcosahedronGeometry(1, 1), this.puffMat, puffs, false);
-      if (puffMesh) { puffMesh.receiveShadow = false; puffMesh.raycast = () => {}; this.group.add(puffMesh); }
       // rope fence with pennants on the border, skipping roads, water and rails
-      const posts: (THREE.Vector3 | null)[] = [];
-      const postM: THREE.Matrix4[] = [], ropeM: THREE.Matrix4[] = [], flagM: THREE.Matrix4[] = [];
       for (let s = 0; s <= len; s += 3) {
         const t = s / len, px = ax + (bx - ax) * t + nx * 1.2, pz = az + (bz - az) * t + nz * 1.2;
         if (blockedLand(ctx, px, pz, 0.8)) { posts.push(null); continue; }
@@ -69,6 +68,11 @@ export class RegionVeil {
         postM.push(placed(px, y, pz));
         if (posts.length % 4 === 0) flagM.push(placed(px, y + 1.3, pz, r() * 6));
       }
+      posts.push(null); // no rope between two edges
+    }
+    const puffMesh = instanced(new THREE.IcosahedronGeometry(1, 1), this.puffMat, puffs, false);
+    if (puffMesh) { puffMesh.receiveShadow = false; puffMesh.raycast = () => {}; this.group.add(puffMesh); }
+    {
       const q = new THREE.Quaternion(), fwd = new THREE.Vector3(0, 0, 1);
       for (let i = 0; i + 1 < posts.length; i++) {
         const a = posts[i], b = posts[i + 1];
@@ -86,7 +90,7 @@ export class RegionVeil {
       addAll(this.fence, instanced(postGeo, mat(PAL.woodDark), postM), instanced(ropeGeo, mat(0xf2e4c4), ropeM, false), instanced(flagGeo, mat(PAL.red, { side: THREE.DoubleSide }), flagM, false));
       this.group.add(this.fence);
     }
-    this.sign = forSaleSign(region);
+    this.sign = forSaleSign(region, edges[0]);
     this.group.add(this.sign);
   }
 
@@ -123,8 +127,10 @@ export class RegionVeil {
   }
 }
 
+type Edge = [number, number, number, number, number, number];
+
 /** The edge `region` shares with `home`: [ax, az, bx, bz, nx, nz] (n points into the region). */
-function borderWith(region: RegionDef, home: RegionDef): [number, number, number, number, number, number] | null {
+function borderWith(region: RegionDef, home: RegionDef): Edge | null {
   const [x0, z0, x1, z1] = region.rect, [hx0, hz0, hx1, hz1] = home.rect;
   if (Math.abs(x0 - hx1) < 0.5) return [x0, Math.max(z0, hz0), x0, Math.min(z1, hz1), 1, 0];
   if (Math.abs(x1 - hx0) < 0.5) return [x1, Math.max(z0, hz0), x1, Math.min(z1, hz1), -1, 0];
@@ -133,8 +139,8 @@ function borderWith(region: RegionDef, home: RegionDef): [number, number, number
   return null;
 }
 
-/** A wooden board on two posts with the region's name under a red "SATILIK" band, facing the valley. */
-function forSaleSign(region: RegionDef): THREE.Group {
+/** A wooden board on two posts with the region's name under a red "SATILIK" band, facing the land it is reached from. */
+function forSaleSign(region: RegionDef, edge: Edge | undefined): THREE.Group {
   const g = new THREE.Group();
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 256;
@@ -160,7 +166,7 @@ function forSaleSign(region: RegionDef): THREE.Group {
   g.add(cyl(0.1, 0.12, 3, PAL.woodDark, -1.4, 0, -0.12, 6), cyl(0.1, 0.12, 3, PAL.woodDark, 1.4, 0, -0.12, 6), back, board);
   const [x, z] = region.sign;
   g.position.set(x, Math.max(0, terrainHeight(x, z)), z);
-  g.rotation.y = Math.atan2(-x, -z); // face the middle of the valley
+  g.rotation.y = edge ? Math.atan2(-edge[4], -edge[5]) : Math.atan2(-x, -z); // face across the border it is bought from
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return g;
 }

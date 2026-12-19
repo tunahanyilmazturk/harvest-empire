@@ -304,7 +304,7 @@ export class River {
 
   constructor(private quality: number, private roads: RoadNetwork, private heightAt: (x: number, z: number) => number) {
     const pts: P[] = [];
-    for (let z = -204; z <= 204; z += 6) pts.push([riverX(z), z]);
+    for (let z = -270; z <= 270; z += 6) pts.push([riverX(z), z]);
     this.waterMat = makeWaterMaterial(WATER_W);
     this.waterMat.uniforms.uLake.value.set(LAKE.x, LAKE.z, LAKE.rx * 1.04, LAKE.rz * 1.04);
     this.water = waterRibbon(pts, WATER_W, WATER_Y, this.waterMat);

@@ -40,7 +40,24 @@ export function lakeEdge(x: number, z: number): number {
   return e - 1 + (vnoise(x * 0.09 + 40, z * 0.09) - 0.5) * 0.16;
 }
 
-const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland'];
+/** The bay of the Mavi Körfez region (v0.16): open sea between the mountains south of the coast. */
+export const BAY = { x: 186, z: -2, rx: 36, rz: 42 };
+const BAY_FLOOR = -2.6;
+export function bayEdge(x: number, z: number): number {
+  const e = Math.hypot((x - BAY.x) / BAY.rx, (z - BAY.z) / BAY.rz);
+  return e - 1 + (vnoise(x * 0.07 - 12, z * 0.07) - 0.5) * 0.14;
+}
+
+/** The pool under the waterfall of the Şelale Vadisi (v0.16). */
+export const FALLS_POOL = { x: -87, z: 81, r: 7 };
+/** Distance across the Şelale Vadisi corner, from its inner corner (the cliff stands at 46..50). */
+export const fallsU = (x: number, z: number) => ((-60 - x) + (z - 54)) * 0.7071;
+/** The marble quarry pit of the Mermer Ocağı (v0.16). */
+export const QUARRY_PIT = { x: -160, z: -28, r: 20 };
+/** The snow peak of the Karlı Zirve (v0.16). */
+export const PEAK = { x: -106, z: -104 };
+
+const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'quarry', 'paddy', 'springs'];
 const BLEND = 11;
 const smooth = THREE.MathUtils.smoothstep;
 
@@ -50,7 +67,7 @@ const smooth = THREE.MathUtils.smoothstep;
  * borders instead of stepping.
  */
 export function landWeights(x: number, z: number): Record<RegionScenery | 'wild', number> {
-  const w = { home: 0, plains: 0, forest: 0, lake: 0, highland: 0, wild: 0 };
+  const w = Object.fromEntries([...SCENERIES, 'wild'].map((k) => [k, 0])) as Record<RegionScenery | 'wild', number>;
   let sum = 0;
   for (const r of REGIONS) {
     const [x0, z0, x1, z1] = r.rect;
@@ -63,6 +80,12 @@ export function landWeights(x: number, z: number): Record<RegionScenery | 'wild'
   const t = sum + w.wild;
   for (const k of [...SCENERIES, 'wild'] as const) w[k] /= t;
   return w;
+}
+
+/** Stepped terrain: flat treads of `step` metres with a short riser (`sharp` 0..1 of the step). */
+function terrace(h: number, step: number, sharp: number): number {
+  const k = h / step, f = k - Math.floor(k);
+  return (Math.floor(k) + smooth(f, 1 - sharp, 1)) * step;
 }
 
 function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number {
@@ -80,6 +103,33 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
       return 4.5 + vnoise(x * 0.04, z * 0.04 - 7) * 5 + ridge * 4;
     }
     case 'wild': return 13 + vnoise(x * 0.028 + 21, z * 0.028) * 20 + vnoise(x * 0.09, z * 0.09) * 3;
+    // sun-facing hills of vines
+    case 'vineyard': return 1.4 + vnoise(x * 0.032 + 4, z * 0.032 - 2) * 6.5 + vnoise(x * 0.1, z * 0.1) * 0.5;
+    case 'canyon': {
+      // a dusty valley floor with stepped mesas rising towards the mountains
+      const n = vnoise(x * 0.028 - 3, z * 0.028 + 8);
+      const rise = smooth(Math.hypot(x - 64, z + 58), 26, 70);
+      return 1.6 + terrace(Math.max(0, n * 1.4 - 0.45) * 22 * rise + rise * 3, 3.2, 0.25);
+    }
+    case 'falls': {
+      // a cliff across the corner: the plateau behind it feeds the waterfall
+      const u = fallsU(x, z);
+      return 1.2 + vnoise(x * 0.06, z * 0.06 + 5) * 2.2 + smooth(u, 46, 50) * (12 + vnoise(x * 0.05 + 2, z * 0.05) * 3);
+    }
+    case 'peak': {
+      const d = Math.hypot(x - PEAK.x, z - PEAK.z);
+      const k = 1 - smooth(d, 0, 46);
+      return 3 + k * k * 30 + vnoise(x * 0.07, z * 0.07) * 3 * (0.4 + k);
+    }
+    case 'coast': return 0.6 + vnoise(x * 0.04 + 6, z * 0.04) * 2.4 - smooth(x, 150, 175) * 0.6;
+    case 'quarry': return 2.5 + vnoise(x * 0.035 - 9, z * 0.035 + 1) * 6;
+    // paddy terraces climbing away from the river
+    case 'paddy': return terrace(0.4 + vnoise(x * 0.03 + 11, z * 0.03) * 5 + smooth(Math.abs(x - 31), 10, 70) * 4, 1.1, 0.18);
+    case 'springs': {
+      // white travertine steps on the hillside west of the river
+      const slope = smooth(-122 - z, 0, 64) * 13 + vnoise(x * 0.04, z * 0.04 + 3) * 3;
+      return 1.2 + terrace(slope * smooth(20 - x, 0, 18) + 0.5, 1.3, 0.12) + (1 - smooth(20 - x, 0, 18)) * slope * 0.35;
+    }
   }
 }
 
@@ -105,6 +155,18 @@ export function terrainHeight(x: number, z: number): number {
   // the lake basin, with a sandy shelf
   const le = lakeEdge(x, z);
   if (le < 0.35) h = THREE.MathUtils.lerp(h, LAKE_FLOOR, 1 - smooth(le, -0.12, 0.35));
+  // the bay: a beach shelf, then open water between the mountains
+  const be = bayEdge(x, z);
+  if (be < 0.3) h = THREE.MathUtils.lerp(h, BAY_FLOOR, 1 - smooth(be, -0.1, 0.3));
+  // the pool under the waterfall
+  const fp = Math.hypot(x - FALLS_POOL.x, z - FALLS_POOL.z) / FALLS_POOL.r;
+  if (fp < 1.5) h = THREE.MathUtils.lerp(h, LAKE_FLOOR, 1 - smooth(fp, 0.85, 1.5));
+  // the stepped quarry pit
+  const qp = Math.hypot(x - QUARRY_PIT.x, z - QUARRY_PIT.z);
+  if (qp < QUARRY_PIT.r + 4) {
+    const depth = terrace(Math.max(0, QUARRY_PIT.r - qp) * 0.55, 2, 0.3);
+    h = Math.min(h, THREE.MathUtils.lerp(h, 2.5 - depth, 1 - smooth(qp, QUARRY_PIT.r, QUARRY_PIT.r + 4)));
+  }
   // river valley: wider where it cuts through high ground
   const dr = Math.abs(x - riverX(z));
   const bank = RIVER_HALF + 2.5 + Math.max(0, h) * 1.4;

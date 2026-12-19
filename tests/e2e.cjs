@@ -154,8 +154,12 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('port panel:', await page.locator('.sheet.open h2').textContent());
   await tap('.sheet [data-act="inventory"]');
   await page.waitForTimeout(500);
-  await tap('[data-act="sell"][data-arg="canned:export"]');
-  await page.waitForTimeout(300);
+  // the list re-renders every tick; a re-render between mousedown and mouseup swallows the click, so retry
+  for (let i = 0; i < 4; i++) {
+    await tap('[data-act="sell"][data-arg="canned:export"]');
+    const ok = await page.waitForFunction(() => window.__game.state.sell.canned === 'export', null, { timeout: 2500 }).then(() => true).catch(() => false);
+    if (ok) break;
+  }
   const mode = await page.evaluate(() => window.__game.state.sell.canned);
   await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
@@ -269,6 +273,20 @@ require('fs').mkdirSync(out, { recursive: true });
   if (!after.owned.includes('plains')) errors.push('buying a region from the map screen failed');
   if (after.veil) errors.push('region veil did not lift after buying');
   if (!(after.maxX > before.maxX)) errors.push('camera bounds did not widen after buying a region');
+  // 9b) Stage 6 lands (v0.16): a corner waits for both neighbours; with them it is bought from the map
+  await page.evaluate(() => { const g = window.__game, s = g.state; s.stage = 6; s.gold = 1e21; s.regions = ['plains', 'lake']; g.bus.emit('reset', {}); });
+  if (await page.locator('.backdrop.open').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+  await page.keyboard.press('m');
+  await page.waitForTimeout(600);
+  const canyonLock = await page.evaluate(() => document.querySelector('.region-card[data-region="canyon"] .lock-tag')?.textContent ?? '');
+  await tap('.modal [data-act="rbuy"][data-arg="vineyard"]');
+  await page.waitForFunction(() => !window.__scene.world.regions.views.find((v) => v.id === 'vineyard').veil.group.visible, null, { timeout: 20000 }).catch(() => {});
+  await page.screenshot({ path: out + 'region-vineyard.png' });
+  const v16 = await page.evaluate(() => ({ owned: window.__game.state.regions.slice(), maxZ: window.__scene.controller.bounds.maxZ }));
+  console.log('stage 6 lands:', JSON.stringify({ canyonLock, v16 }));
+  if (!canyonLock.includes('Yayla')) errors.push('corner region does not ask for its missing neighbour');
+  if (!v16.owned.includes('vineyard')) errors.push('buying a corner region from the map screen failed');
+  await page.keyboard.press('Escape');
   // every model at its largest tier fits the footprint declared in the building data
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {

@@ -457,14 +457,17 @@ export class Modals {
           const st = STAGES.find((x) => x.id === this.stageShown);
           if (!st) return '';
           const unlocked = BUILDINGS.filter((b) => b.stageRequired === st.id);
+          const lands = REGIONS.filter((r) => r.stageRequired === st.id);
           return `<div class="stage-hero"><span class="num big">${st.id}</span><h3>${st.name}</h3><p>${st.description}</p></div>
             <div class="kv"><span>Kalıcı kâr çarpanı</span><b>×${st.profitMult}</b></div>
             ${unlocked.length ? `<h3 class="sub">Açılan binalar</h3><div class="contents">${unlocked.map((b) => `<button class="chipp out" data-act="goto" data-arg="${b.id}">${icon('hammer')}${b.name}</button>`).join('')}</div>` : ''}
+            ${lands.length ? `<h3 class="sub">Açılan bölgeler</h3><div class="contents">${lands.map((r) => `<button class="chipp out" data-act="land" data-arg="${r.id}">${icon('map')}${r.name}</button>`).join('')}</div>` : ''}
             <div class="btn-row center"><button class="btn btn-green" data-act="ok">Devam et</button></div>`;
         },
         act: (act, arg) => {
           if (act === 'ok') this.close();
           if (act === 'goto') { this.close(); host.focusBuilding(arg!); }
+          if (act === 'land') this.open('regions', arg);
         },
       },
     };

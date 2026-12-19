@@ -72,6 +72,15 @@ Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Am
 - **Bu sürümde bölgeler manzaralıdır**, üretim binası yoktur. Yeni zincirler `BuildingDef.region` ile bir bölgeye bağlanacak ve bölge alınmadan kurulamayacak.
 - **Prestij:** miras yatırımında bölgeler sıfırlanır; her turda yeniden alınması orta ve geç oyuna altın harcama hedefi ekler.
 
+## Aşama 6 ve dış halka (v0.16)
+Aşama 5'ten sonra oyunun bir hedefi kalmıyordu ve harita dört bölgede bitiyordu. Aşama 6 (Tarım Hanedanı, 1 kentilyon tur kazancı, kâr ×4) üçüncü tur ve sonrası için hedeftir. Haritayı sekiz bölge daha büyütür.
+- **Köşeler** (iki iç bölgeye değer): Bağ Tepeleri (Ova + Göl), Peri Bacaları (Ova + Yayla), Şelale Vadisi (Orman + Göl), Karlı Zirve (Orman + Yayla).
+- **Dış halka** (tek iç bölgenin ötesi): Mavi Körfez (Ova), Çeltik Basamakları (Göl), Mermer Ocağı (Orman), Beyaz Travertenler (Yayla).
+- **Komşu kilidi:** bir bölge yalnızca bitişik olduğu gerekli bölgeler alınmışsa satın alınır. Harita içten dışa doğru açılır, sıra oyuncunun seçimidir. Sis perdesi gerekli komşuların sınırında durur; tabelada ve kartta eksik komşu yazar.
+- **Fiyatlar** 60Kn'dan 80Sk'ya harita sırasıyla artar. Bonuslar +%6'dan +%25'e çıkar (on iki bölge birlikte ≈ ×4). Elmaslar 30–80.
+- Her bölgenin kendine özgü bir manzarası ve hareketli bir öğesi var: bağ evi, sıcak hava balonları, şelale ve sis, zirve bayrağı ve dağ evi bacası, deniz feneri ve tekneler, akbalıkçıllar, mermer vinci, buharı tüten travertenler.
+- Gökyüzünde Aşama 6'nın simgesi olarak şirketin zeplini dolaşır.
+
 ## Binalar
 Her binanın verisi `src/data/buildings/` içindedir (zincir başına bir dosya): maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
 

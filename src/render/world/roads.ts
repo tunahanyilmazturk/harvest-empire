@@ -18,7 +18,7 @@ export const RIVER_HALF = 3.6;
 /** The railway runs north–south (along z) at this x, west of the farm (v0.14). */
 export const RAIL_X = -53;
 /** The city road leaves the map through a tunnel in the western mountains (v0.15). */
-export const ROAD_TUNNEL_X = -134;
+export const ROAD_TUNNEL_X = -198;
 const RAIL_X_ABS = 53;
 
 export interface Road {
@@ -78,7 +78,7 @@ export const ROADS: Road[] = [
   { w: 2.2, pts: [[38.95, -3.9], [37.5, -9], [37, -15], [37.4, -22], [38.4, -28.6]] },
   // 15 city road (v0.14): off the west lane, between the wheat field and the cow barn, past the station,
   // over the level crossing and into the hills towards the city
-  { w: 2.6, pts: [[-13.7, 11.6], [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [ROAD_TUNNEL_X + 0.6, 12.4]] },
+  { w: 2.6, pts: [[-13.7, 11.6], [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
   // 16 station forecourt: city road → station
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
 ];
@@ -87,11 +87,11 @@ export const ROADS: Road[] = [
 export const CROSSING: P = [RAIL_X, 11.9];
 /**
  * City truck path: depot → south street → west lane → city road → over the level crossing,
- * through the Çam Ormanı and into the road tunnel (reversed on the way back).
+ * through the Çam Ormanı and the Mermer Ocağı valley into the road tunnel (reversed on the way back).
  */
 export const CITY_ROUTE: P[] = [
   [13, 15.2], [12.6, 18.4], [13.2, 20.9], [10, 21.35], [6, 21.3], [-2, 20.8], [-9.5, 19.4], [-13.9, 15], [-13.7, 11.6],
-  [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [ROAD_TUNNEL_X + 0.6, 12.4], [ROAD_TUNNEL_X - 7, 12.3],
+  [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6], [ROAD_TUNNEL_X - 7, 12.6],
 ];
 /** Index of the level crossing in CITY_ROUTE. */
 export const CITY_CROSSING = 14;

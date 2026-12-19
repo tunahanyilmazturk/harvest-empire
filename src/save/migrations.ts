@@ -99,4 +99,6 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /** v0.16 added stage 6, eight more regions and four quests at the end of the story: nothing to reshape. */
+  11: (d) => d,
 };

@@ -3,7 +3,7 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, REGIONS, REGION_MAP, STAGES } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, REGIONS, REGION_MAP, STAGES, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
@@ -216,8 +216,41 @@ async function main() {
         assert(inRect(reg.rect, x, z), `${b.id} footprint corner (${x.toFixed(1)}, ${z.toFixed(1)}) inside ${reg.id}`);
       }
     }
-    const stages = REGIONS.filter((r) => r.id !== HOME_REGION).map((r) => r.stageRequired);
-    assert(stages.every((v, i) => i === 0 || v > stages[i - 1]), 'regions open one per stage, in order');
+    const inner = REGIONS.filter((r) => r.id !== HOME_REGION && !r.requires).map((r) => r.stageRequired);
+    assert(inner.length === 4 && inner.every((v, i) => i === 0 || v > inner[i - 1]), 'the four inner regions open one per stage, in order');
+    // v0.16: every later region is reached through neighbours it shares an edge with, and costs more than the last
+    const shares = (a: number[], b: number[]) => {
+      const ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oz = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+      return (Math.abs(ox) < 0.01 && oz > 1) || (Math.abs(oz) < 0.01 && ox > 1);
+    };
+    const later = REGIONS.filter((r) => r.requires);
+    assert(later.length === 8, 'eight regions beyond the first ring');
+    for (const r of later) {
+      assert(r.stageRequired === 6, `${r.id} opens at stage 6`);
+      for (const n of r.requires!) assert(REGION_MAP[n] && shares(r.rect, REGION_MAP[n].rect), `${r.id} borders ${n}`);
+    }
+    assert(later.every((r, i) => i === 0 || r.cost > later[i - 1].cost), 'later regions get dearer in map order');
+    assert(STAGES.length === 6 && STAGES[5].earningsRequired > STAGES[4].earningsRequired * 1e4, 'stage 6 is far beyond stage 5');
+    for (const r of REGIONS) {
+      const [x0, z0, x1, z1] = r.rect;
+      assert(Math.max(Math.abs(x0 - WORLD.centerX), Math.abs(x1 - WORLD.centerX), Math.abs(z0 - WORLD.centerZ), Math.abs(z1 - WORLD.centerZ)) < WORLD.size / 2 - 50, `${r.id} has mountains around it`);
+    }
+  });
+  await test('corner and outer regions need stage 6 and their neighbours', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.stage = 5; s.gold = 1e26;
+    for (const id of ['plains', 'forest', 'lake']) assert(g.buyRegion(id).ok, id);
+    assert(g.regionBlocker('vineyard') === 'Aşama 6 gerekli', 'stage 6 first');
+    s.stage = 6;
+    assert(g.buyRegion('vineyard').ok, 'vineyard via plains and lake');
+    assert(g.regionBlocker('canyon') === 'Önce Yayla alınmalı', `canyon needs the highland (${g.regionBlocker('canyon')})`);
+    assert(g.regionBlocker('springs') === 'Önce Yayla alınmalı', 'outer ring needs its inner neighbour');
+    assert(g.buyRegion('coast').ok && g.buyRegion('paddy').ok && g.buyRegion('quarry').ok, 'outer ring beyond owned regions');
+    assert(g.buyRegion('highland').ok && g.buyRegion('canyon').ok && g.buyRegion('falls').ok && g.buyRegion('peak').ok && g.buyRegion('springs').ok, 'the rest');
+    assert(s.regions.length === 12, 'whole map owned');
+    const b = g.cameraBounds();
+    assert(b.maxX > 170 && b.minX < -170 && b.maxZ > 165 && b.minZ < -170, 'camera reaches the outer ring');
   });
   await test('buying a region: stage and gold gates, gems, profit bonus and wider camera', () => {
     const { g } = makeGame();
@@ -968,6 +1001,29 @@ async function main() {
     assert(st2[5] !== undefined && st2[5] > 1.5 * 3600 && st2[5] < 6 * 3600, 'run 2 reaches stage 5 in 1.5-6 h');
     assert(VALLEY.every((id) => built2[id] !== undefined), 'run 2 builds the whole Kahvaltı Vadisi');
     assert((s.stats.sold_breakfast ?? 0) > 0, 'breakfast baskets get sold');
+    assert(st2[6] === undefined, 'stage 6 is not reached in run 2');
+
+    // ---- run 3 (v0.16): with the second run's sheaves, stage 6 and the bigger map open up
+    const tokens2 = g.prestigeAvailable();
+    assert(g.prestige().ok, 'bot can invest after run 2');
+    for (let guard = 0; guard < 400; guard++) {
+      const cheapest = LEGACY_PERKS.map((p) => ({ id: p.id, c: g.legacyCost(p.id) })).filter((x) => x.c !== undefined && x.c <= g.sheavesAvailable()).sort((a, b) => a.c! - b.c!)[0];
+      if (!cheapest) break;
+      g.buyLegacy(cheapest.id);
+    }
+    let t3 = 0, st6: number | undefined, maxGold6 = 0;
+    for (; t3 < 6 * 3600 && (st6 === undefined || t3 < st6 + 3600); t3 += tapEvery) {
+      advance(tapEvery, 0.5);
+      for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
+      if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (t3 % 5 === 0) botSpend(g);
+      if (s.stage >= 6 && st6 === undefined) st6 = t3;
+      if (st6 !== undefined) maxGold6 = Math.max(maxGold6, s.gold);
+    }
+    console.log(`    run 3 (+${fmt(tokens2)} sheaves): S6 ${st6 !== undefined ? (st6 / 3600).toFixed(2) + 'sa' : '-'} | earned ${fmt(s.run.earned)} | regions ${s.regions.length} | max gold at S6 ${fmt(maxGold6)} income ${fmt(g.incomePerSecond())}/s`);
+    assert(st6 !== undefined && st6 < 5 * 3600, 'run 3 reaches stage 6 within 5 h');
+    assert(s.regions.length > 4, 'run 3 buys land beyond the first ring');
     } finally { Math.random = realRandom; }
   });
 
@@ -1050,6 +1106,11 @@ function botSpend(g: Game) {
     // Like a real player, save up for an unlocked building once it is within reach.
     let reserve = 0;
     for (const d of BUILDINGS) if (!s.buildings[d.id].built && d.buildCost > 0 && isUnlockable(s, d.id).ok && d.buildCost <= s.run.earned * 0.5) reserve = Math.max(reserve, d.buildCost);
+    // late-game land (v0.16): save up for the next region once it costs less than ten minutes of income
+    for (const r of REGIONS) {
+      if (!r.requires || g.regionBlocker(r.id) === null || g.regionBlocker(r.id) !== 'Yeterli altın yok') continue;
+      if (r.cost <= g.incomePerSecond() * 600) reserve = Math.max(reserve, r.cost);
+    }
     // route the most valuable goods to export once the port exists
     if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese', 'breakfast']) if (s.sell[p] === 'all') s.sell[p] = 'export';
     // goods the port does not take ride the freight train once the station exists
@@ -1063,7 +1124,7 @@ function botSpend(g: Game) {
       if (s.stage >= 3 && v.id % 2 === 0 && v.route === 'market') g.setRoute(v.id, 'city');
     }
     // buy the next region once it costs less than a fifth of the bank
-    for (const r of REGIONS) if (r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && r.cost <= s.gold * 0.2) g.buyRegion(r.id);
+    for (const r of REGIONS) if (r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && r.cost <= s.gold * (r.requires ? 1 : 0.2)) g.buyRegion(r.id);
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

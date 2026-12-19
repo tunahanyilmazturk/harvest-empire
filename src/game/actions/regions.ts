@@ -20,6 +20,8 @@ export function regionBlocker(state: GameState, id: string): string | null {
   if (!r || id === HOME_REGION) return 'Bilinmeyen bölge';
   if (state.regions.includes(id)) return 'Zaten senin';
   if (state.stage < r.stageRequired) return `Aşama ${r.stageRequired} gerekli`;
+  const need = r.requires?.find((n) => !regionOwned(state, n));
+  if (need) return `Önce ${REGION_MAP[need].name} alınmalı`;
   if (state.gold < r.cost) return 'Yeterli altın yok';
   return null;
 }

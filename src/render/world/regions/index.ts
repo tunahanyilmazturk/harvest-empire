@@ -1,11 +1,21 @@
 import * as THREE from 'three';
 import { HOME_REGION, REGIONS, REGION_MAP, type RegionScenery } from '../../../data';
+import { BAY } from '../terrain';
+import { buildCanyon } from './canyon';
+import { buildCoast } from './coast';
+import { buildFalls } from './falls';
 import { buildForest } from './forest';
 import { buildHighland } from './highland';
 import { buildLake } from './lake';
+import { buildPaddy } from './paddy';
+import { buildPeak } from './peak';
 import { buildPlains } from './plains';
+import { buildQuarry } from './quarry';
 import type { SceneryBuild, SceneryContext } from './shared';
 import { RegionVeil } from './veil';
+import { buildSprings } from './springs';
+import { buildVineyard } from './vineyard';
+import { WATER_TONES, waterEllipse } from './water';
 import { buildWild } from './wild';
 
 /**
@@ -18,6 +28,14 @@ const BUILDERS: Partial<Record<RegionScenery, (ctx: SceneryContext) => SceneryBu
   forest: buildForest,
   lake: buildLake,
   highland: buildHighland,
+  vineyard: buildVineyard,
+  canyon: buildCanyon,
+  falls: buildFalls,
+  peak: buildPeak,
+  coast: buildCoast,
+  paddy: buildPaddy,
+  quarry: buildQuarry,
+  springs: buildSprings,
 };
 
 interface RegionView { id: string; build: SceneryBuild; veil: RegionVeil }
@@ -32,18 +50,20 @@ export class RegionLayer {
   private tint = new THREE.Color(0xffffff);
 
   constructor(quality: number, roadClearance: (x: number, z: number) => number) {
-    const home = REGION_MAP[HOME_REGION];
     for (const region of REGIONS) {
       const builder = BUILDERS[region.scenery];
       if (!builder) continue;
       const ctx: SceneryContext = { region, quality, roadClearance };
       const build = builder(ctx);
       build.group.name = `region:${region.id}`;
-      const veil = new RegionVeil(region, ctx, home);
+      const gates = (region.requires ?? [HOME_REGION]).map((id) => REGION_MAP[id]);
+      const veil = new RegionVeil(region, ctx, gates);
       this.group.add(build.group, veil.group);
       this.views.push({ id: region.id, build, veil });
     }
     this.group.add(buildWild(quality));
+    // the bay reaches past Mavi Körfez into the wild band, so its sea is always drawn
+    this.group.add(waterEllipse(BAY, -0.45, WATER_TONES.sea, true, 64));
   }
 
   /** Shows owned regions clear and the rest veiled; `animate` dissolves newly owned veils. */

@@ -5,7 +5,7 @@ import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { RAIL_X, ROAD_TUNNEL_X } from '../roads';
 import { RAIL_END } from '../railway';
-import { landWeights, terrainHeight } from '../terrain';
+import { bayEdge, landWeights, terrainHeight } from '../terrain';
 import { addAll, byQuality, instanced, placed, rng } from './shared';
 
 /**
@@ -20,11 +20,12 @@ export function buildWild(quality: number): THREE.Group {
   // bucketed by quadrant so each part can be culled on its own
   const pinesQ: THREE.Matrix4[][] = [[], [], [], []], rocksQ: THREE.Matrix4[][] = [[], [], [], []];
   let count = 0;
-  const target = byQuality(quality, [160, 300, 460]);
+  const target = byQuality(quality, [220, 400, 600]);
   for (let i = 0; i < target * 10 && count < target; i++) {
     const x = WORLD.centerX + (r() * 2 - 1) * half, z = WORLD.centerZ + (r() * 2 - 1) * half;
     const w = landWeights(x, z).wild;
     if (w < 0.6) continue;
+    if (bayEdge(x, z) < 0.35) continue; // the open sea of the bay
     if (Math.abs(x - RAIL_X) < 10 && Math.abs(z) > RAIL_END - 6) continue;
     if (x < ROAD_TUNNEL_X + 6 && Math.abs(z - 12.4) < 9) continue;
     if (REGIONS.some((reg) => x > reg.rect[0] - 2 && x < reg.rect[2] + 2 && z > reg.rect[1] - 2 && z < reg.rect[3] + 2)) continue;

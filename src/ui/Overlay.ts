@@ -232,14 +232,16 @@ export class Overlay {
       const r = REGIONS.find((x) => x.id === id)!;
       if (s.regions.includes(id) || r.stageRequired > s.stage + 1) { if (el.className !== 'bubble ghost region-tag') el.className = 'bubble ghost region-tag'; continue; }
       const p = this.scene.project(this.scene.regionAnchor(id));
-      const ready = s.stage >= r.stageRequired;
+      // v0.16: corner and outer lands also wait for their neighbours
+      const need = r.requires?.find((n) => !s.regions.includes(n));
+      const ready = s.stage >= r.stageRequired && !need;
       const afford = ready && s.gold >= r.cost;
       const cls = p.visible ? `bubble ghost region-tag sign show${ready ? '' : ' locked'}${afford ? ' afford' : ''}` : 'bubble ghost region-tag';
       if (el.className !== cls) el.className = cls;
       if (!p.visible) continue;
       setHTML(el, ready
         ? `${icon('map')}<span>${r.name}</span><em>${icon('coin', 'ic sm')}${fmt(r.cost)}</em>`
-        : `${icon('lock')}<span>${r.name}</span><em>Aşama ${r.stageRequired}</em>`);
+        : `${icon('lock')}<span>${r.name}</span><em>${s.stage < r.stageRequired ? `Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`}</em>`);
       placeAt(el, p.x, p.y);
     }
     // tutorial pointer for the first story quests

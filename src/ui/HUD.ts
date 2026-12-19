@@ -89,7 +89,7 @@ export class HUD {
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);
     this.badge('bOrders', s.orders.list.filter((o) => s.inventory[o.product] >= o.amount).length);
-    this.badge('bMap', REGIONS.filter((r) => r.id !== 'home' && !s.regions.includes(r.id) && s.stage >= r.stageRequired && s.gold >= r.cost).length);
+    this.badge('bMap', REGIONS.filter((r) => r.id !== 'home' && !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n)) && s.gold >= r.cost).length);
     this.badge('bLog', s.deliveries.list.filter((d) => (s.inventory[d.product] ?? 0) >= d.amount).length);
     void CONFIG;
   }

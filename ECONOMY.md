@@ -84,6 +84,7 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 | 3 Üretim Tesisleri | 40Mn | ×1,5 |
 | 4 Endüstriyel Kompleks | 300Mr | ×2 |
 | 5 Tarım İmparatorluğu | 1,5 katrilyon (v0.15'e kadar 1 katrilyon) | ×3 (prestij gerektirir) |
+| 6 Tarım Hanedanı (v0.16) | 1 kentilyon | ×4 (üçüncü tur ve sonrası) |
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
@@ -102,6 +103,23 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - Fiyatlar, aşamaya girildiğinde oyuncunun birkaç–on dakikalık geliri olacak şekilde seçildi; bonus bu bedeli tur içinde rahatça geri öder.
 - Bonuslar ilk turda Aşama 5'e prestijsiz ulaşmayı mümkün kılıyordu (bot 7,75 sa). Bunu korumak için Aşama 5 eşiği 1,5 katrilyona çıkarıldı.
 - Tempo botu bir bölgeyi fiyatı altınının %20'si veya altındaysa alır: Aşama 2 29,0 dk · Aşama 3 56,8 dk · Aşama 4 2,59 sa (önce 2,75) · ilk turda Aşama 5 yok · ikinci turda Aşama 5 1,73 sa (önce 2,04).
+
+## Aşama 6 ve dış halka dengesi (v0.16)
+| Bölge | Gerekli komşular | Fiyat | Kâr | Elmas |
+| --- | --- | --- | --- | --- |
+| Bağ Tepeleri | Ova, Göl | 60Kn | ×1,06 | 30 |
+| Peri Bacaları | Ova, Yayla | 200Kn | ×1,08 | 35 |
+| Şelale Vadisi | Orman, Göl | 600Kn | ×1,10 | 40 |
+| Karlı Zirve | Orman, Yayla | 1,5Sk | ×1,12 | 45 |
+| Mavi Körfez | Ova | 4Sk | ×1,15 | 50 |
+| Çeltik Basamakları | Göl | 10Sk | ×1,18 | 60 |
+| Mermer Ocağı | Orman | 30Sk | ×1,20 | 70 |
+| Beyaz Travertenler | Yayla | 80Sk | ×1,25 | 80 |
+- Hepsi Aşama 6'da açılır. Sekizi birlikte ≈ ×2,9, iç halkayla birlikte ≈ ×4.
+- Eşik seçimi (8 saatlik bot deneyi, tur başına): 1. tur 1,1Kd, 2. tur 3e19, 3. tur 5e22 (ilk saatte 3e21), 4. tur 4e24. 1 kentilyonluk eşik ikinci turda ulaşılamaz, üçüncü turda yaklaşık 2 saatte gelir.
+- Fiyatlar Aşama 6'ya girildiğinde birkaç dakikalık gelirle başlıyor; dış halka sonraki turların harcama hedefi.
+- Açgözlü bot her şeyi harcadığı için geç bölgeye hiç para biriktiremiyordu. Bot artık fiyatı 10 dakikalık gelirden azsa geç bölge için birikim yapıyor ve parası yetince alıyor; iç bölgelerde %20 kuralı aynı.
+- Sonuç (sabit tohum): ilk iki tur değişmedi (Aşama 4 2,59 sa; ikinci turda Aşama 5 1,73 sa, Aşama 6 yok). Üçüncü turda Aşama 6 2,12 sa, bir saat sonra 5 bölge. Test, Aşama 6'nın 5 saat içinde gelmesini ve dörtten fazla bölge alınmasını zorunlu tutar.
 
 ## Nakliye dengesi (v0.14)
 - **Filo:** kamyon kapasitesi = Nakliye kapasitesi × sınıf çarpanı; sefer = Nakliye sefer süresi ÷ sınıf hızı × rota (teslimatta ×1,2). Fiyat = pazar fiyatı × rota çarpanı × (soğuk ürün ve soğutmalı tır ise ×1,3). Değerler `src/data/logistics.ts` ve `CONFIG.logistics` içinde.

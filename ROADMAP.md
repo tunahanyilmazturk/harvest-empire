@@ -6,9 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.15 (bu sürüm) ✅
+## v0.16 (bu sürüm) ✅
+Harita 1,5 kat büyüdü: Aşama 6 (Tarım Hanedanı) ve iç halkanın köşelerinde ve dışında sekiz yeni bölge (bağlar, peri bacaları, şelale, karlı zirve, körfez, çeltik basamakları, mermer ocağı, travertenler). Yeni bölgeler komşularını ister. Şirket zeplini, uzayan raylar, yol ve nehir, yeni tüneller.
+Sıradaki: bölgelere özgü zincirler (bağda şarap yerine üzüm suyu ve pekmez, körfezde balık çiftliği, ocakta mermer atölyesi, çeltikte pirinç).
+
+## v0.15 ✅
 Büyük harita: Ana Vadi çevresinde satın alınan dört bölge (Ova, Çam Ormanı, Göl Kıyısı, Yayla) ve kalıcı kâr bonusları, sis perdesi ve açılma animasyonu, harita penceresi, dağlar ve tüneller. Modüler dosya yapısı (zincir başına bina verisi, simülasyon sistemleri, eylem modülleri, sahne görünümleri, dünya ve bölge modülleri).
-Sıradaki: yeni zincirleri bölgelere yerleştirmek (ör. ormanda kereste/mobilya, gölde balık çiftliği, yaylada arıcılık ve peynir).
 
 ## v0.14 ✅
 Nakliye: Nakliye Merkezi, beş kamyonluk filo (şoförler, rotalar), araç sınıfları (pikap → kamyonet → tır → soğutmalı tır, soğuk zincir fiyatı), şehir hali rotası ve şehir yolu, kasaba esnafının teslimat istekleri, Tren İstasyonu ve yük treni ("Tren" satış modu), raylar ve hemzemin geçit, lokomotif düdüğü.
@@ -63,7 +66,7 @@ Liman ve ihracat: kargo gemisi, "İhraç" satış modu, 8 ülkeli deterministik 
 - [ ] Ses: ambiyans katmanları (kuş, rüzgâr, makineler) mesafeye göre
 
 ## Orta vade
-- [x] Bölgeler/haritalar (`data/regions.ts`, v0.15)
+- [x] Bölgeler/haritalar (`data/regions.ts`, v0.15; dış halka ve komşu kilidi v0.16)
 - [ ] Bölgeye özgü ürünler ve zincirler (BuildingDef `region` alanı hazır)
 - [ ] Bulut kayıt (hesap ile) – `StorageAdapter` uygulaması
 - [ ] Etkinlikler ve sezonlar (hasat festivali, kış pazarı) – `flags`/`stats` üzerinden

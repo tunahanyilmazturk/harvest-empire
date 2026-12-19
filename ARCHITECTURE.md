@@ -43,8 +43,10 @@ render/
   GameScene.ts      renderer, binalar, seçim; görünümlere delege eder
   world/            World.ts · terrain.ts (yükseklik, gürültü, bölge karışımı) · roads.ts (veri)
                     roadMesh.ts · railway.ts · river.ts
-    regions/        shared.ts (dağıtım/instancing yardımcıları) · plains · forest · lake
-                    highland · wild (dağlar, tüneller) · veil.ts (sis perdesi) · index.ts (RegionLayer)
+    regions/        shared.ts (dağıtım/instancing yardımcıları) · water.ts (elips su shader'ı)
+                    plains · forest · lake · highland (v0.15)
+                    vineyard · canyon · falls · peak · coast · paddy · quarry · springs (v0.16)
+                    wild (dağlar, tüneller) · veil.ts (sis perdesi) · index.ts (RegionLayer)
 ui/                 HUD · BuildingPanel · Modals · Overlay · Toasts · UI
                     ekran içerikleri: logistics.ts · contracts.ts · regions.ts
 ```
@@ -55,6 +57,7 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
 - Durum: `state.regions: string[]` (Ana Vadi hariç sahip olunanlar); `createRunState` sıfırlar. Kayıt v11 (göç adım 10 alanı ekler ve hikâye görev dizinini kaydırır), `normalize` listeyi temizler.
 - Mantık: `game/actions/regions.ts` (`regionBlocker`, `buyRegion`, `cameraBounds`), `economy.regionProfitMult`, `progression` içinde `regions` görev hedefi ve bina bölge kilidi. Olay: `regionBought`.
 - Render: `terrain.ts` yüksekliği bölge dikdörtgenlerinin yumuşak ağırlıklarıyla karıştırır (her manzaranın kendi yükseklik profili, dışarıda dağlar), göl çanağını, rayların ve şehir yolunun yarmalarını ve tünel alınlarını oyar. `World` araziyi 4×4 parça olarak kurar. `RegionLayer` her bölgenin manzarasını ve perdesini tutar; sahip olunmayan bölgenin manzarası gizlidir (draw call tasarrufu). `RegionVeil.reveal(animate)` perdeyi kaldırır. `GameScene` `regionBought`'ta perdeyi açar, kamera sınırlarını genişletir ve `lookAtRegion` ile uçar.
+- v0.16: `RegionDef.requires` bitişik olunması gereken bölgeleri listeler (yoksa Ana Vadi). `regionBlocker` aşamadan sonra eksik komşuyu döndürür ("Önce X alınmalı"); perde her gerekli komşunun sınırına çit ve bulut koyar, tabela ilk sınıra bakar. Körfez suyu manzaranın değil `RegionLayer`'ın parçasıdır (yaban şeridine taşar), `water.ts` göl/deniz/havuz/kaplıca tonlarıyla elips su üretir. `terrain.ts` körfez çanağını, şelale havuzunu ve basamaklı mermer ocağını oyar; `terrace()` basamaklı profiller verir. Kayıt v12 (göç adımı 11 boştur).
 - UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), HUD'da harita düğmesi ve rozet, M kısayolu.
 
 ## Veri akışı
@@ -161,7 +164,7 @@ Tarifler birden fazla girdi alabilir (`recipe.inputs` dizisi). Simülasyon en k�
 Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 
 ### Yeni bölge
-1. `data/regions.ts`: `REGIONS`'a kayıt ekle (`rect` diğerleriyle çakışmamalı, `view`, `sign`, aşama, fiyat, bonus, renk). Gerekirse `WORLD.size`'ı büyüt.
+1. `data/regions.ts`: `REGIONS`'a kayıt ekle (`rect` diğerleriyle çakışmamalı, `view`, `sign`, aşama, fiyat, bonus, renk; iç halkanın dışındaysa `requires` ile kenar paylaştığı bölgeler). Gerekirse `WORLD.size`'ı büyüt, `RAIL_END`/`ROAD_TUNNEL_X` dağ halkasında kalsın.
 2. `render/world/regions/<ad>.ts`: `(ctx: SceneryContext) => SceneryBuild` yaz (yardımcılar `shared.ts`'te: `scatter`, `instanced`, `drapedRect`...), `index.ts` içindeki `BUILDERS`'a kaydet.
 3. `render/world/terrain.ts`: `sceneryHeight` içinde yükseklik profili, `World.buildTerrain` içinde renk.
 4. İsteğe bağlı görev (`goal: { type: 'regions' }`) ve başarım eşiği. Kayıt göçü gerekmez.
@@ -182,5 +185,5 @@ Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 - Bilinen sınırlama: GPU'suz ortamlarda (yazılımsal WebGL) FPS düşüktür; Düşük kalite önerilir.
 
 ## Test
-- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v11), harita bölgeleri (çakışma, satın alma, kilit, sıfırlama), balık zinciri, nehir sandığı, görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
-- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü → nehir sandığına dokunma → harita penceresinden bölge satın alma (perde kalkar, kamera sınırı genişler) → her modelin taban alanına sığması.
+- `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v12), harita bölgeleri (çakışma, satın alma, aşama ve komşu kilidi, sıfırlama), balık zinciri, nehir sandığı, görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
+- `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü → nehir sandığına dokunma → harita penceresinden bölge satın alma (perde kalkar, kamera sınırı genişler) → köşe bölgesinin eksik komşuyu sorması ve satın alınması → her modelin taban alanına sığması.

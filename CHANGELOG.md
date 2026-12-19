@@ -2,6 +2,32 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.16.0] – 2026-12-19
+### Eklendi
+- **Harita yeniden büyüdü:** dünya yaklaşık 1,5 katına çıktı. İç halkanın dört köşesine ve dışına sekiz yeni bölge eklendi; artık Ana Vadi dahil 13 bölge var.
+- **Aşama 6 · Tarım Hanedanı** (tur kazancı 1 kentilyon, kâr ×4): yeni bölgelerin hepsi Aşama 6'da açılıyor. Ayrıca bitişik oldukları iç bölgelerin alınmış olması gerekiyor. Gökyüzünde şirketin zeplini tur atıyor.
+  - **Bağ Tepeleri** (Ova + Göl, 60Kn, kâr +%6, 30 elmas): üzüm salkımlı bağ sıraları, servili yollar, zeytinler, fıçılı ve asma çardaklı bağ evi.
+  - **Peri Bacaları** (Ova + Yayla, 200Kn, +%8, 35): şapkalı peri bacası kümeleri, oyma kapılar, basamaklı kızıl tepeler ve süzülen sıcak hava balonları.
+  - **Şelale Vadisi** (Orman + Göl, 600Kn, +%10, 40): uçurumdan havuza dökülen şelale, sis bulutu, yayla deresi, yosunlu kayalar, eğrelti otları ve seyir terası.
+  - **Karlı Zirve** (Orman + Yayla, 1,5Sk, +%12, 45): karlı tepesinde bayrak dikilmiş dağ, karlı çamlar, donmuş gölet ve bacası tüten dağ evi.
+  - **Mavi Körfez** (Ova, 4Sk, +%15, 50): kumsal ve açık deniz, geceleri ışığı dönen deniz feneri, sallanan balıkçı tekneleri, şemsiyeler, balık lokantası ve martılar.
+  - **Çeltik Basamakları** (Göl, 10Sk, +%18, 60): su dolu çeltik basamakları, pirinç sıraları, sazdan damlı kazıklı kulübeler, bambu ve uçan akbalıkçıllar.
+  - **Mermer Ocağı** (Orman, 30Sk, +%20, 70): basamaklı beyaz ocak, istif mermer bloklar, kolunu çeviren ahşap vinç ve taş atölye. Şehir yolu vadiden geçip yeni tünele giriyor.
+  - **Beyaz Travertenler** (Yayla, 80Sk, +%25, 80): beyaz basamaklarda buharı tüten turkuaz havuzlar, antik sütunlar ve tahta yürüyüş yolu.
+- Kilitli köşe bölgelerinin tabelası, kartı ve harita etiketi eksik komşuyu gösteriyor ("Önce Yayla"). Sis perdesi bölgenin her komşu sınırında duruyor.
+- "Yeni aşama" penceresi o aşamada açılan bölgeleri de listeliyor; birine dokununca harita o bölgeyle açılıyor.
+- Yeni görevler: Aşama 6, ilk köşe bölgesi, dört köşe, tüm harita. Toprak Ağası başarımının eşikleri 1/4/12/30.
+
+### Değişti
+- Raylar, şehir yolu ve nehir yeni kenara kadar uzadı; tüneller dağların yeni halkasında. Arazi 5×5 parçadan kuruluyor, bulut sayısı arttı.
+- Kuşbakışı harita 12 bölgeyi, körfezi ve uzayan nehri/rayı gösteriyor.
+- Kayıt sürümü 12 (yeni alan yok, eski kayıtlar olduğu gibi açılıyor).
+
+### Testler
+- Yeni bölgeler: Aşama 6 kilidi, her gerekli komşuyla kenar paylaşma, komşu kilidi, fiyatların harita sırasıyla artması, bölge çevresinde dağlara yer kalması.
+- Tempo botu geç bölgeler için birikim yapıyor (fiyatı 10 dakikalık gelirden azsa). İlk iki turun hızı aynı kaldı (Aşama 4 2,59 sa; ikinci turda Aşama 5 1,73 sa). Üçüncü turda Aşama 6 2,12 saatte geliyor, bot ilk köşe bölgesini alıyor.
+- Tarayıcı testi: köşe bölgesi eksik komşuyu soruyor; komşularla birlikte harita penceresinden satın alınıyor. Depo listesi her saniye yeniden çizildiği için ihraç modu dokunuşu bazen boşa gidiyordu; test artık dokunuşu tekrarlıyor.
+
 ## [0.15.0] – 2026-12-18
 ### Eklendi
 - **Büyük harita:** dünya yaklaşık iki katına çıktı. Ana Vadi'nin çevresinde satın alınabilen dört bölge var. Kilitli bölgeler sis perdesi, çit ve "SATILIK" tabelasıyla kapalı.
