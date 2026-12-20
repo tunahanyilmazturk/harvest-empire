@@ -48,5 +48,5 @@ export function contractsHtml(s: GameState, now: number): string {
   return `<h3 class="sub">${icon('contract', 'ic sm')}İhracat sözleşmeleri <small>${streakTxt}</small></h3>
     ${a ? card(s, a, now, true) : ''}
     ${offers.map((o) => card(s, o, now, false)).join('')}${empty}
-    <p class="hint">Kabul edince ürün "İhraç" moduna geçer ve gemi önce onu yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; ödül, satış gelirinin üstüne eklenir. Art arda tamamlanan her sözleşme ödülü %${Math.round(C.streakBonus * 100)} artırır (en fazla ×${(1 + C.streakBonus * C.streakMax).toFixed(1)}); süre dolarsa ya da vazgeçersen seri sıfırlanır.${a ? ' Aynı anda tek sözleşme yürütülebilir.' : ''}</p>`;
+    <p class="hint">Kabul edince ürün "İhraç" moduna geçer; kamyonetler önce onu rıhtıma taşır, gemi de önce onu yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; ödül, satış gelirinin üstüne eklenir. Art arda tamamlanan her sözleşme ödülü %${Math.round(C.streakBonus * 100)} artırır (en fazla ×${(1 + C.streakBonus * C.streakMax).toFixed(1)}); süre dolarsa ya da vazgeçersen seri sıfırlanır.${a ? ' Aynı anda tek sözleşme yürütülebilir.' : ''}</p>`;
 }

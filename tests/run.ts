@@ -3,7 +3,7 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
@@ -12,8 +12,9 @@ import {
 } from '../src/game/economy';
 import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
 import { advanceCart } from '../src/game/systems/carts';
+import { shipLoading } from '../src/game/systems/port';
 import { trainLoading } from '../src/game/systems/rail';
-import { feederCapacity, feederCount, feederLeg, platformTotal } from '../src/game/systems/railFeed';
+import { feederCapacity, feederCount, feederLeg, platformTotal, wanted } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
@@ -203,15 +204,15 @@ async function main() {
   await test('yard trucks: count grows with station tier, a truck carries a share of a train', () => {
     const { g } = railGame();
     const s = g.state;
-    assert(feederCount(s) === 2, `two at first (${feederCount(s)})`);
+    assert(feederCount(s, 'rail_station') === 2, `two at first (${feederCount(s, 'rail_station')})`);
     const st = s.buildings.rail_station;
     let l2 = 0, l4 = 0;
     for (let l = 1; l < 400 && !l4; l++) { st.level = l; const t = buildingTier(s, 'rail_station'); if (t >= 2 && !l2) l2 = l; if (t >= 3) l4 = l; }
-    st.level = l2; assert(feederCount(s) === 3, `three at tier 2 (level ${l2})`);
-    st.level = l4; assert(feederCount(s) === 4, `four at tier 3 (level ${l4})`);
+    st.level = l2; assert(feederCount(s, 'rail_station') === 3, `three at tier 2 (level ${l2})`);
+    st.level = l4; assert(feederCount(s, 'rail_station') === 4, `four at tier 3 (level ${l4})`);
     st.level = 1;
-    assert(feederCapacity(s) === Math.ceil(trainCapacity(s) * 0.35), 'a truck carries 35% of a train');
-    assert(feederLeg(s, 'warehouse') > feederLeg(s, 'silo') && feederLeg(s, 'silo') > 1, 'the Depo is farther than the Ambar');
+    assert(feederCapacity(s, 'rail_station') === Math.ceil(trainCapacity(s) * 0.35), 'a truck carries 35% of a train');
+    assert(feederLeg(s, 'rail_station', 'warehouse') > feederLeg(s, 'rail_station', 'silo') && feederLeg(s, 'rail_station', 'silo') > 1, 'the Depo is farther than the Ambar');
   });
   await test('yard trucks: fetch from both storages, never overfill the platform, keep going while the train is away', () => {
     const { g, advance } = railGame();
@@ -223,10 +224,10 @@ async function main() {
     let max = 0;
     for (let i = 0; i < 160; i++) {
       advance(0.5, 0.5);
-      max = Math.max(max, platformTotal(s));
+      max = Math.max(max, platformTotal(s, 'rail_station'));
     }
     assert(max <= cap, `platform holds at most one train (${max} / ${cap})`);
-    assert(platformTotal(s) === cap, `the platform fills up (${platformTotal(s)})`);
+    assert(platformTotal(s, 'rail_station') === cap, `the platform fills up (${platformTotal(s, 'rail_station')})`);
     assert(s.train.platform.cheese === cap, 'the better-paid cheese comes first');
     assert(g.dispatchTrain().ok, 'train loads');
     advance(trainLoading(s) + 0.5, 0.5);
@@ -620,7 +621,7 @@ async function main() {
   await test('villager chatter: tapped villagers give tips, others small talk', async () => {
     const { villagerLine, farmTips } = await import('../src/game/chatter');
     const { wrapLines } = await import('../src/ui/dom');
-    let seed = 1;
+    let seed = 20261218;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const { g } = makeGame();
     const st = g.state;
@@ -1064,21 +1065,55 @@ async function main() {
     s.sell.flour = 'none'; // keep the truck out of the gold comparison
     s.gold = 0; // avoid float rounding at 1e15
     assert(!g.dispatchTruck().ok, 'truck must not take export goods');
+    const r0 = g.dispatchShip();
+    assert(!r0.ok && /kamyonet/.test((r0 as { reason: string }).reason), 'v0.28: the quay is empty at first');
+    advance(30, 0.5); // the port's yard trucks bring the bread to the quay
+    assert(platformTotal(s, 'port') === Math.min(300, shipCapacity(s)), `quay ${platformTotal(s, 'port')}`);
     const now = time();
     const expected = Math.min(300, shipCapacity(s)) * exportPrice(s, 'bread', now);
     assert(exportPrice(s, 'bread', now) > sellPrice(s, 'bread', now), 'export beats the market');
-    assert(g.dispatchShip().ok);
-    assert(s.ship.phase === 'out' && Math.abs(s.ship.cargoValue - expected) < expected * 1e-9, 'value locked at departure');
+    assert(g.dispatchShip().ok && s.ship.phase === 'loading', 'the crane loads the ship');
+    advance(shipLoading(s) + 0.2, 0.1);
+    assert((s.ship.phase as string) === 'out' && Math.abs(s.ship.cargoValue - expected) < expected * 1e-9, 'value locked as it boards');
     const gold = s.gold;
     advance(BUILDING_MAP.port.port!.tripTime + 1, 0.5);
     assert((s.ship.phase as string) === 'idle' && s.stats.voyages === 1, 'voyage finished');
     assert(Math.abs(s.gold - gold - expected) < expected * 1e-6, `paid ${s.gold - gold} vs ${expected}`);
     assert(s.stats.sold_bread === Math.min(300, shipCapacity(s)), 'counts toward sell quests');
   });
+  await test('v0.28 quay: yard trucks bring the contract product first and never overfill the quay', () => {
+    const { g, advance } = portGame();
+    const s = g.state;
+    assert(feederCount(s, 'port') === 2 && s.ship.feeders.length === 0, 'two yard trucks once the port runs');
+    const cap = shipCapacity(s);
+    s.inventory.cheese = 5 * cap; s.sell.cheese = 'export';
+    s.inventory.bread = 5 * cap;
+    // a contract for bread: bread comes first although cheese pays more abroad
+    s.contracts.active = { id: 'cq', country: COUNTRIES[0].id, product: 'bread', amount: cap * 2, progress: 0, gold: 1, gems: 0, duration: 999, expiresAt: g.now() + 999_000 };
+    assert(wanted(s, 'port', g.now())[0] === 'bread', 'contract product first');
+    let max = 0;
+    for (let i = 0; i < 80; i++) { advance(0.5, 0.5); max = Math.max(max, platformTotal(s, 'port')); }
+    assert(max <= cap && platformTotal(s, 'port') === cap, `quay holds one ship (${max} / ${cap})`);
+    assert(s.ship.platform.bread === cap, 'all bread for the contract');
+    assert(g.dispatchShip().ok && s.ship.contract && s.contracts.active!.progress === cap, 'boarding counts for the contract');
+    assert(s.ship.country === COUNTRIES[0].id, 'sails to the contract country');
+    advance(shipLoading(s) + 0.2, 0.1);
+    assert((s.ship.phase as string) === 'out');
+  });
+  await test('migration v18 -> v19: empty quay, no port yard trucks', () => {
+    const old: any = createNewState(1_700_000_000_000);
+    old.version = 18;
+    delete old.ship.platform; delete old.ship.feeders;
+    old.ship.phase = 'loading'; old.ship.t = -1;
+    const s = normalize(migrate(old, 18));
+    assert(s.ship.platform && Object.keys(s.ship.platform).length === 0 && Array.isArray(s.ship.feeders) && s.ship.feeders.length === 0);
+    assert(s.ship.phase === 'idle', 'a bad loading state falls back to idle');
+  });
   await test('export keeps the processing reserve and needs a built port', () => {
-    const { g } = portGame();
+    const { g, advance } = portGame();
     const s = g.state;
     s.inventory.flour = 500; s.sell.flour = 'export'; s.sell.bread = 'none';
+    advance(30, 0.5);
     assert(g.dispatchShip().ok);
     assert(s.inventory.flour > 0, 'bakery reserve left behind');
     const fresh = makeGame().g;
@@ -1303,7 +1338,8 @@ async function main() {
     const reward = contractPayout(s, c.gold);
     let voyages = 0;
     while (s.contracts.active && voyages < 50) {
-      if (s.ship.phase === 'idle') { s.inventory.bread = Math.max(s.inventory.bread, c.amount); assert(g.dispatchShip().ok); voyages++; assert(s.ship.contract, 'flagged as contract cargo'); }
+      if (s.ship.phase === 'idle') s.inventory.bread = Math.max(s.inventory.bread, c.amount);
+      if (s.ship.phase === 'idle' && platformTotal(s, 'port') > 0) { assert(g.dispatchShip().ok); voyages++; assert(s.ship.contract, 'flagged as contract cargo'); }
       advance(5, 0.5);
     }
     assert(!s.contracts.active, 'contract finished');
@@ -1582,9 +1618,9 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
-      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s) >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s, 'rail_station') >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
       for (const d of s.deliveries.list) g.sendDelivery(d.id);
-      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker && (platformTotal(s, 'port') >= shipCapacity(s) * 0.6 || s.ship.feeders.every((f) => f.phase === 'idle'))) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t % 5 === 0) botSpend(g);
       if (!stageTimes[s.stage]) stageTimes[s.stage] = t;
@@ -1603,6 +1639,7 @@ async function main() {
     assert(stageTimes[5] === undefined, 'stage 5 still needs a prestige run');
     assert(s.buildings.port.built && (s.stats.voyages ?? 0) > 0, 'port gets built and ships sail');
     console.log('    built at: ' + Object.entries(builtAt).map(([k, v]) => `${k} ${(v / 3600).toFixed(1)}sa`).join(', '));
+    console.log(`    DBG export ${fmt(s.stats.exportEarned ?? 0)} voyages ${s.stats.voyages ?? 0} rail ${fmt(s.stats.railEarned ?? 0)} trips ${s.stats.trainTrips ?? 0} exported ${fmt(s.stats.exported_total ?? 0)} portLv ${s.buildings.port.level} cap ${fmt(shipCapacity(s))}`);
     console.log(`    contracts fulfilled ${s.stats.contracts ?? 0}, streak ${s.contracts.streak}, contract gold ${fmt(s.stats.contractEarned ?? 0)}`);
     assert((s.stats.contracts ?? 0) > 0, 'bot fulfils export contracts');
 
@@ -1623,9 +1660,9 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
-      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s) >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s, 'rail_station') >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
       for (const d of s.deliveries.list) g.sendDelivery(d.id);
-      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker && (platformTotal(s, 'port') >= shipCapacity(s) * 0.6 || s.ship.feeders.every((f) => f.phase === 'idle'))) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t2 % 5 === 0) botSpend(g);
       if (!st2[s.stage]) st2[s.stage] = t2;
@@ -1656,7 +1693,7 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
-      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
+      if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker && (platformTotal(s, 'port') >= shipCapacity(s) * 0.6 || s.ship.feeders.every((f) => f.phase === 'idle'))) g.dispatchShip();
       if (t3 % 5 === 0) botSpend(g);
       if (s.stage >= 6 && st6 === undefined) st6 = t3;
       if (st6 !== undefined) maxGold6 = Math.max(maxGold6, s.gold);

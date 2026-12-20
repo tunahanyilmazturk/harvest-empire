@@ -3,8 +3,8 @@ import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP, REGIONS, HOME_REGION
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
-import { exportableAmount, sellableAmount, trainCapacity } from '../game/economy';
-import { platformTotal } from '../game/systems/railFeed';
+import { sellableAmount, shipCapacity, trainCapacity } from '../game/economy';
+import { platformTotal } from '../game/systems/yard';
 import { fmt } from '../core/format';
 import { h, setHTML, toggle, placeAt, escapeHtml, wrapLines } from './dom';
 import { paintLabel, type LabelBitmap } from './labelPaint';
@@ -168,11 +168,11 @@ export class Overlay {
       if (n > 0) return { kind: 'ship', html: `${icon('truck')}<b>Gönder</b>`, cls: 'collect ship' };
     }
     if (def.kind === 'port' && !b.worker && s.ship.phase === 'idle') {
-      const n = Object.keys(s.inventory).reduce((a, p) => a + exportableAmount(s, p), 0);
-      if (n > 0) return { kind: 'export', html: `${icon('ship')}<b>Gönder</b>`, cls: 'collect ship' };
+      const n = platformTotal(s, 'port');
+      if (n >= 1) return { kind: 'export', html: `${icon('ship')}<b>Gönder %${Math.round(Math.min(1, n / Math.max(1, shipCapacity(s))) * 100)}</b>`, cls: 'collect ship' };
     }
     if (def.kind === 'station' && !b.worker && s.train.phase === 'idle') {
-      const n = platformTotal(s);
+      const n = platformTotal(s, 'rail_station');
       if (n >= 1) return { kind: 'train', html: `${icon('train')}<b>Kaldır %${Math.round(Math.min(1, n / Math.max(1, trainCapacity(s))) * 100)}</b>`, cls: 'collect ship' };
     }
     if (def.kind === 'port' && !s.contracts.active && s.contracts.offers.length > 0) {

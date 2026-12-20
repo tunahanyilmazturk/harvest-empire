@@ -5,7 +5,7 @@ import { fmt, fmtTime } from '../core/format';
 import type { GameEvents } from './events';
 import { createRunState, type BuyMode, type GameState } from './state';
 import {
-  legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost,
+  legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost, exportableAmount,
 } from './economy';
 import { addStat, collectPending, dispatchShip, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
@@ -207,8 +207,12 @@ export class Game {
   dispatchShip(): ActionResult {
     const s = this.state;
     if (!s.buildings.port?.built) return fail('Liman inşa edilmemiş');
+    if (s.ship.phase === 'loading') return fail('Vinç gemiyi yüklüyor');
     if (s.ship.phase !== 'idle') return fail('Gemi seferde');
-    if (!dispatchShip(this.ctx())) return fail('İhraç edilecek ürün yok. Depo menüsünden ürünleri "İhraç" olarak işaretle.');
+    if (!dispatchShip(this.ctx())) {
+      const coming = s.ship.feeders.some((f) => f.phase !== 'idle') || Object.keys(s.inventory).some((p) => exportableAmount(s, p) >= 1);
+      return fail(coming ? "Rıhtım boş: kamyonetler malı Ambar ve Depo'dan rıhtıma taşıyor." : 'İhraç edilecek ürün yok. Depo menüsünden ürünleri "İhraç" olarak işaretle.');
+    }
     return OK;
   }
 

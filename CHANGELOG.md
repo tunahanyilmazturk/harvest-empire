@@ -2,6 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.28.0] – 2026-12-20
+### Eklendi
+- **Gemi yükleme turu:** gemi de artık malı depodan doğrudan almıyor.
+  - **Liman kamyonetleri:** limanın kendi kamyonetleri var (2 tane; liman 25. seviyede 3, 50. seviyede 4). Ambar'a ya da Depo'ya gidip "İhraç" ürünlerini yüklüyorlar ve rıhtıma boşaltıyorlar. Aktif bir ihracat sözleşmesi varsa önce onun ürününü, sonra yurt dışında en iyi fiyatı vereni alıyorlar. Her biri bir gemi yükünün %35'ini taşıyor.
+  - **Rıhtım:** en fazla bir gemi yükü alıyor. Gemi yalnızca rıhtımdaki malı götürüyor. Kasalar rıhtımın kenarında, babaların önünde üst üste diziliyor.
+  - **Vinç yüklemesi:** gemi kalkmadan önce 3–7 sn iskelede yükleniyor. Vinç konteyner taşıyor, gemideki konteynerler gözle görülür şekilde doluyor, rıhtımdaki kasalar azalıyor. Yükleme sürerken gelen mal da gemiye biniyor. Sözleşme malı gemiye binerken sözleşmeye sayılıyor; gemi sözleşme ülkesine gidiyor.
+  - Kamyonetler boşken limanın beton sahasında ve hemen kuzeyinde park ediyor. Vinç boştayken arabası suyun üstünde bekliyor, park eden kamyonetlerin üstüne gelmiyor.
+- **Liman paneli:** rıhtım doluluğu ve kamyonet durumları ("Depo'ya gidiyor", "Rıhtıma dönüyor · 52 ürün"). "Gemiyi yola çıkar" yalnızca rıhtımda mal varken çıkıyor. Haritadaki balon doluluğu yüzde olarak gösteriyor ("Gönder %62").
+### Değişti
+- Tren ve liman kamyonetleri artık aynı kodu kullanıyor: `game/systems/yard.ts` (`railFeed.ts` kaldırıldı).
+- Kayıt sürümü 19: eski kayıtlarda rıhtım boş başlıyor.
+- Tempo: Aşama 1–4 aynı. Sonraki kazanç büyük ölçüde rastgele sözleşmelere bağlı. Üç tohumla ortalama 8 saatlik kazanç ≈ 810 Tn, eski kodda ≈ 745 Tn (botun aynı gönderme kuralıyla). Varsayılan tohumda 1,1 Kd çıkıyor, çünkü bu tohumda pahalı ürünler için sözleşme geliyor.
+- Testler: liman kamyonetleri, sözleşme ürününün önce gelmesi, rıhtımın taşmaması, sözleşme ülkesi, kayıt göçü (111 test).
+
 ## [0.27.0] – 2026-12-20
 ### Eklendi
 - **Tren yükleme turu:** tren artık malı depodan sihirle almıyor.

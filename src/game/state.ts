@@ -45,6 +45,12 @@ export interface FeederState {
   cargo: Record<ProductId, number>;
 }
 
+/** Goods waiting at a terminal (platform or quay) and the trucks that bring them (v0.27, port v0.28). */
+export interface YardState {
+  platform: Record<ProductId, number>;
+  feeders: FeederState[];
+}
+
 export interface TrainState {
   phase: TrainPhase;
   t: number;
@@ -123,8 +129,9 @@ export interface DeliveryState {
 }
 
 /** Export cargo ship. `country` is the destination of the current voyage. */
-export interface ShipState {
-  phase: TruckPhase;
+export interface ShipState extends YardState {
+  /** v0.28: 'loading' while the crane loads the quay goods aboard. */
+  phase: TrainPhase;
   t: number;
   waited: number;
   cargo: Record<ProductId, number>;
@@ -290,7 +297,7 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.train = createTrain();
   state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
   state.regions = [];
-  state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };
+  state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false, platform: {}, feeders: [] };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
   state.contracts = {
     offers: [], active: null, nextOfferAt: now + CONFIG.contracts.firstOfferDelaySeconds * 1000,

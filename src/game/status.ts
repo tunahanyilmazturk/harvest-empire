@@ -1,4 +1,5 @@
 import { trainLoading } from './systems/rail';
+import { shipLoading } from './systems/port';
 import { BUILDING_MAP } from '../data';
 import type { GameState } from './state';
 import { categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime } from './economy';
@@ -36,7 +37,7 @@ export function buildingProgress(state: GameState, id: string): number {
     return v ? tripStatus(state, v).progress : 0;
   }
   if (def.kind === 'station') return state.train.phase === 'idle' ? 0 : state.train.phase === 'loading' ? Math.min(1, state.train.t / trainLoading(state)) : Math.min(1, state.train.t / trainTripTime(state));
-  if (def.kind === 'port') return state.ship.phase === 'idle' ? 0 : Math.min(1, state.ship.t / shipTripTime(state));
+  if (def.kind === 'port') return state.ship.phase === 'idle' ? 0 : state.ship.phase === 'loading' ? Math.min(1, state.ship.t / shipLoading(state)) : Math.min(1, state.ship.t / shipTripTime(state));
   return 0;
 }
 

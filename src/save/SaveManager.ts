@@ -129,14 +129,15 @@ export function normalize(data: any): GameState {
   });
   for (const k of Object.keys(data.keep ?? {})) if (!PRODUCT_MAP[k] || !(data.keep[k] > 0 && data.keep[k] <= 0.5)) delete data.keep[k];
   if (!Array.isArray(data.deliveries.list)) data.deliveries.list = [];
-  // v0.27 rail yard
-  const tr = data.train;
-  if (!['idle', 'loading', 'out', 'back'].includes(tr.phase) || !(tr.t >= 0)) { tr.phase = 'idle'; tr.t = 0; }
-  if (!tr.platform || typeof tr.platform !== 'object' || Array.isArray(tr.platform)) tr.platform = {};
-  for (const k of Object.keys(tr.platform)) if (!PRODUCT_MAP[k] || !(tr.platform[k] > 0 && isFinite(tr.platform[k]))) delete tr.platform[k];
-  if (!Array.isArray(tr.feeders)) tr.feeders = [];
-  tr.feeders = tr.feeders.filter((f: any) => f && ['idle', 'out', 'load', 'back', 'unload'].includes(f.phase) && f.t >= 0 && (f.phase === 'idle' || f.src === 'silo' || f.src === 'warehouse'))
-    .map((f: any) => ({ phase: f.phase, t: f.t, src: f.phase === 'idle' ? null : f.src, cargo: f.cargo && typeof f.cargo === 'object' ? Object.fromEntries(Object.entries(f.cargo).filter(([k, v]) => PRODUCT_MAP[k] && (v as number) > 0)) : {} }));
+  // v0.27 rail yard, v0.28 port quay: phase, the goods waiting and the yard trucks
+  for (const tr of [data.train, data.ship]) {
+    if (!['idle', 'loading', 'out', 'back'].includes(tr.phase) || !(tr.t >= 0)) { tr.phase = 'idle'; tr.t = 0; }
+    if (!tr.platform || typeof tr.platform !== 'object' || Array.isArray(tr.platform)) tr.platform = {};
+    for (const k of Object.keys(tr.platform)) if (!PRODUCT_MAP[k] || !(tr.platform[k] > 0 && isFinite(tr.platform[k]))) delete tr.platform[k];
+    if (!Array.isArray(tr.feeders)) tr.feeders = [];
+    tr.feeders = tr.feeders.filter((f: any) => f && ['idle', 'out', 'load', 'back', 'unload'].includes(f.phase) && f.t >= 0 && (f.phase === 'idle' || f.src === 'silo' || f.src === 'warehouse'))
+      .map((f: any) => ({ phase: f.phase, t: f.t, src: f.phase === 'idle' ? null : f.src, cargo: f.cargo && typeof f.cargo === 'object' ? Object.fromEntries(Object.entries(f.cargo).filter(([k, v]) => PRODUCT_MAP[k] && (v as number) > 0)) : {} }));
+  }
   data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const b of BUILDINGS) {

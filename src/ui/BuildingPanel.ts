@@ -14,7 +14,7 @@ import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { cartCapacity, cartRound, cartSupply, inputLimit, nextCartUpgrade } from '../game/systems/carts';
-import { feederLabel, platformTotal } from '../game/systems/railFeed';
+import { feederLabel, platformTotal } from '../game/systems/yard';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -413,7 +413,7 @@ export class BuildingPanel {
       setText(barText, tr.phase === 'idle' ? 'Peronda bekliyor' : tr.phase === 'loading' ? 'Vagonlar yükleniyor' : tr.phase === 'out' ? 'Şehre gidiyor' : 'Dönüyor');
       const now = g.now();
       const cap = trainCapacity(s);
-      const onPlatform = platformTotal(s);
+      const onPlatform = platformTotal(s, 'rail_station');
       const prods = Object.keys(PRODUCT_MAP).filter((pid) => s.sell[pid] === 'rail');
       const yard = s.train.feeders.map((f, i) => `<div class="kv"><span>${icon('truck', 'ic sm')} Kamyonet ${i + 1}</span><b>${feederLabel(f)}</b></div>`).join('');
       info = `<div class="kv"><span>Vagon kapasitesi</span><b>${fmt(cap)} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${trainTripTime(s).toFixed(0)}sn</b></div>
@@ -430,7 +430,10 @@ export class BuildingPanel {
       bar.style.width = `${(p * 100).toFixed(1)}%`;
       const now = g.now();
       const dest = COUNTRY_MAP[s.ship.country];
-      setText(barText, s.ship.phase === 'idle' ? 'Limanda yükleniyor' : s.ship.phase === 'out' ? `${dest?.name ?? 'Yurt dışı'} yolunda` : 'Dönüyor');
+      setText(barText, s.ship.phase === 'idle' ? 'Rıhtımda bekliyor' : s.ship.phase === 'loading' ? 'Vinç yüklüyor' : s.ship.phase === 'out' ? `${dest?.name ?? 'Yurt dışı'} yolunda` : 'Dönüyor');
+      const qcap = shipCapacity(s);
+      const onQuay = platformTotal(s, 'port');
+      const yard = s.ship.feeders.map((f, i) => `<div class="kv"><span>${icon('truck', 'ic sm')} Kamyonet ${i + 1}</span><b>${feederLabel(f, 'port')}</b></div>`).join('');
       const prods = Object.keys(PRODUCT_MAP).filter((pid) => (s.stats[`produced_${pid}`] ?? 0) > 0 || s.sell[pid] === 'export');
       prods.sort((a, b2) => exportPrice(s, b2, now) - exportPrice(s, a, now));
       const left = exportWindowRemaining(now);
@@ -444,13 +447,16 @@ export class BuildingPanel {
       }).join('');
       info = `<div class="kv"><span>Gemi kapasitesi</span><b>${fmt(shipCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${shipTripTime(s).toFixed(0)}sn</b></div>
         <div class="kv"><span>İhracat fiyat bonusu</span><b>×${portPriceMult(s).toFixed(2)}</b></div>
-        ${s.ship.phase === 'out' ? `<div class="kv"><span>Yük değeri (sabitlendi)</span><b>${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}</b></div>` : ''}
+        <div class="kv"><span>${icon('crate', 'ic sm')} Rıhtım</span><b>${fmt(onQuay)} / ${fmt(qcap)}</b></div>
+        <div class="bar thin"><i style="width:${Math.min(100, onQuay / Math.max(1, qcap) * 100).toFixed(1)}%"></i></div>
+        ${s.ship.phase !== 'idle' && s.ship.cargoValue > 0 ? `<div class="kv"><span>Yük değeri (sabitlendi)</span><b>${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}</b></div>` : ''}
+        <h3 class="sub">Kamyonetler</h3>${yard || '<p class="hint">Kamyonetler limanda.</p>'}
         ${contractsHtml(s, now)}
         <h3 class="sub">${icon('globe', 'ic sm')}İhracat panosu <small>· ${left > 0 ? `talepler ${fmtTime(Math.ceil(left))} sonra değişmeye başlar` : 'talepler şu an değişiyor'}</small></h3>
         <div class="export-board">${rows || '<small class="hint">Henüz ürün yok.</small>'}</div>
-        <p class="hint">Fiyat, yükleme anında sabitlenir. Gemi önce en yüksek ihracat fiyatlı ürünleri yükler; işleyen binaların ihtiyacı kadar yedek bırakılır.</p>`;
+        <p class="hint">Kamyonetler "İhraç" ürünlerini Ambar ve Depo'dan rıhtıma taşır: önce sözleşme ürünü, sonra en yüksek ihracat fiyatlısı. Fiyat, ürün gemiye binerken sabitlenir. İşleyen binaların ihtiyacı kadar yedek bırakılır.</p>`;
       const sb = ref('ship')!;
-      toggle(sb, 'hidden', b.worker || s.ship.phase !== 'idle');
+      toggle(sb, 'hidden', b.worker || s.ship.phase !== 'idle' || onQuay < 1);
     } else if (def.kind === 'market') {
       bar.style.width = '100%';
       setText(barText, `Fiyat ×${marketMult(s).toFixed(2)}`);

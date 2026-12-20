@@ -184,6 +184,14 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  // v0.28: the ship loads from the quay; the port's yard trucks start at the port
+  18: (d) => {
+    if (d.ship && typeof d.ship === 'object') {
+      d.ship.platform = {};
+      d.ship.feeders = [];
+    }
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */

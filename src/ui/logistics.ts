@@ -9,7 +9,7 @@ import { DOCK_LABEL, tripStatus } from '../game/trip';
 import { buildingProducing, questReached } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { icon } from './icons';
-import { platformTotal } from '../game/systems/railFeed';
+import { platformTotal } from '../game/systems/yard';
 
 /**
  * Nakliye Merkezi (v0.14): the truck fleet, customers' delivery requests and the
@@ -147,7 +147,7 @@ export function railHtml(g: Game): string {
   let u = 0;
   if (tr.phase === 'out') u = Math.min(1, tr.t / (trip / 2));
   else if (tr.phase === 'back') u = Math.max(0, 1 - (tr.t - trip / 2) / (trip / 2));
-  const ready = platformTotal(s);
+  const ready = platformTotal(s, 'rail_station');
   const busy = tr.feeders.filter((f) => f.phase !== 'idle').length;
   const cap = trainCapacity(s);
   const prods = PRODUCTS.filter((p) => (s.stats[`produced_${p.id}`] ?? 0) > 0 || s.inventory[p.id] > 0);

@@ -1,6 +1,6 @@
 import { CONFIG, PRODUCT_MAP } from '../../data';
 import { trainCapacity, trainPrice, trainTripTime } from '../economy';
-import { advanceFeeders, platformTotal, trainLoadTime } from './railFeed';
+import { advanceFeeders, boardPlatform, platformTotal, trainLoadTime } from './yard';
 import type { SimContext } from './context';
 import { addStat, earnGold, addXp } from './context';
 
@@ -19,29 +19,15 @@ export function dispatchTrain(ctx: SimContext): boolean {
   tr.phase = 'loading';
   tr.t = 0;
   tr.waited = 0;
-  boardPlatform(ctx);
+  boardTrain(ctx);
   return true;
 }
 
-/** Moves platform goods into the wagons while the train loads (best price first, up to capacity). */
-function boardPlatform(ctx: SimContext): void {
-  const s = ctx.state;
-  const tr = s.train;
-  let cap = trainCapacity(s) - Object.values(tr.cargo).reduce((a, b) => a + b, 0);
-  if (cap <= 0) return;
-  const candidates = Object.keys(tr.platform)
-    .filter((p) => tr.platform[p] >= 1)
-    .sort((a, b) => trainPrice(s, b, ctx.now) - trainPrice(s, a, ctx.now));
-  for (const p of candidates) {
-    if (cap <= 0) break;
-    const take = Math.min(Math.floor(tr.platform[p]), cap);
-    if (take <= 0) continue;
-    tr.platform[p] -= take;
-    if (tr.platform[p] <= 0) delete tr.platform[p];
-    tr.cargo[p] = (tr.cargo[p] ?? 0) + take;
-    cap -= take;
-    tr.cargoValue += take * trainPrice(s, p, ctx.now);
-  }
+/** Moves platform goods into the wagons while the train loads; their value is locked as they board. */
+function boardTrain(ctx: SimContext): void {
+  const tr = ctx.state.train;
+  const boarded = boardPlatform(ctx, 'rail_station', tr.cargo);
+  for (const p in boarded) tr.cargoValue += boarded[p] * trainPrice(ctx.state, p, ctx.now);
 }
 
 /** Seconds the train needs to load its current cargo. */
@@ -75,12 +61,12 @@ export function advanceTrain(ctx: SimContext, dt: number): void {
   const tr = s.train;
   const st = s.buildings.rail_station;
   if (!st?.built) return;
-  advanceFeeders(ctx, dt);
+  advanceFeeders(ctx, 'rail_station', dt);
   let time = dt;
   for (let guard = 0; guard < 10_000 && time > 0; guard++) {
     if (tr.phase === 'idle') {
       if (!st.worker) return;
-      const ready = platformTotal(s);
+      const ready = platformTotal(s, 'rail_station');
       if (ready <= 0) { tr.waited = 0; return; }
       const { trainAutoWaitSeconds, trainAutoMinFill } = CONFIG.logistics;
       if (ready < trainCapacity(s) * trainAutoMinFill && tr.waited < trainAutoWaitSeconds) {
@@ -92,7 +78,7 @@ export function advanceTrain(ctx: SimContext, dt: number): void {
       if (!dispatchTrain(ctx)) return;
     }
     if (tr.phase === 'loading') {
-      boardPlatform(ctx); // yard trucks that arrive while the train loads still make it aboard
+      boardTrain(ctx); // yard trucks that arrive while the train loads still make it aboard
       const need = trainLoading(s) - tr.t;
       if (time < need) { tr.t += time; return; }
       time -= need;

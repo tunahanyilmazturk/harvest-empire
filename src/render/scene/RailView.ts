@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILDING_MAP } from '../../data';
 import { trainCapacity, trainTripTime } from '../../game/economy';
 import { trainLoading } from '../../game/systems/rail';
-import { platformTotal } from '../../game/systems/railFeed';
+import { platformTotal } from '../../game/systems/yard';
 import { box } from '../geom';
 import { PAL } from '../materials';
 import { buildingTier } from '../../game/status';
@@ -133,7 +133,7 @@ export class RailView {
     this.platform.visible = true;
     const tr = s.train;
     const cap = Math.max(1, trainCapacity(s));
-    let fill = platformTotal(s) / cap;
+    let fill = platformTotal(s, 'rail_station') / cap;
     // what is being loaded still stands on the platform until the forklifts take it
     if (tr.phase === 'loading') fill += Object.values(tr.cargo).reduce((a, n) => a + n, 0) / cap * (1 - Math.min(1, tr.t / Math.max(0.1, trainLoading(s))));
     const n = Math.ceil(Math.min(1, fill) * this.crates.length - 0.01);

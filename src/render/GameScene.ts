@@ -19,6 +19,7 @@ import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { CartView } from './scene/CartView';
 import { FeederView } from './scene/FeederView';
+import { QuayView } from './scene/QuayView';
 import { JunctionControl } from './scene/junctionControl';
 import { PeopleView } from './scene/PeopleView';
 import { RailView } from './scene/RailView';
@@ -58,6 +59,8 @@ export class GameScene {
   private fleet: FleetView;
   private carts: CartView;
   private feeders: FeederView;
+  private quayTrucks: FeederView;
+  private quay: QuayView;
   /** Right of way at road junctions, shared by trucks and carts (v0.23). */
   readonly junctions = new JunctionControl();
   /** Villagers walking between the buildings (v0.25). */
@@ -118,7 +121,9 @@ export class GameScene {
     const ctx: SceneContext = { scene: this.scene, game: this.game, effects: this.effects, dustRate: this.dustRate };
     this.fleet = new FleetView(ctx, this.junctions);
     this.carts = new CartView(ctx, this.junctions);
-    this.feeders = new FeederView(ctx, this.junctions);
+    this.feeders = new FeederView(ctx, this.junctions, 'rail_station');
+    this.quayTrucks = new FeederView(ctx, this.junctions, 'port');
+    this.quay = new QuayView(ctx);
     this.people = new PeopleView(ctx, this.junctions);
     this.rail = new RailView(ctx);
     this.river = new RiverTraffic(ctx);
@@ -238,7 +243,7 @@ export class GameScene {
     });
     bus.on('reset', () => {
       this.world.regions.setOwned(this.game.state.regions, false);
-      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.feeders.clear(); this.people.clear(); this.junctions.clear(); this.rail.reset(); this.river.reset(); });
+      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.feeders.clear(); this.quayTrucks.clear(); this.people.clear(); this.junctions.clear(); this.rail.reset(); this.river.reset(); });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -299,7 +304,7 @@ export class GameScene {
   crateWorldPos(): THREE.Vector3 | null { return this.river.crateWorldPos(); }
   truckWorldPos(id: number): THREE.Vector3 | null { return this.fleet.worldPos(id); }
   cartWorldPos(id: string): THREE.Vector3 | null { return this.carts.worldPos(id); }
-  feederWorldPos(i: number): THREE.Vector3 | null { return this.feeders.worldPos(i); }
+  feederWorldPos(i: number, port = false): THREE.Vector3 | null { return (port ? this.quayTrucks : this.feeders).worldPos(i); }
   trainWorldPos(): THREE.Vector3 | null { return this.rail.worldPos(); }
   /** 0..1 barrier state of the level crossing (read by the browser tests). */
   get crossingClosed(): number { return this.rail.closed; }
@@ -367,6 +372,7 @@ export class GameScene {
           status: buildingStatus(s, id), progress: buildingProgress(s, id), level: b.level, tier: buildingTier(s, id),
           worker: b.worker, manager: b.manager, stage: s.stage, fill: storageFill(s, id),
           storage: id === 'silo' || id === 'warehouse' ? { ...this.fleet.dockActivity(id), mods: s.storage[id] } : undefined,
+          loading: id === 'port' ? s.ship.phase === 'loading' : id === 'rail_station' ? s.train.phase === 'loading' : false,
         };
         v.model.update(this.time, dt, info);
       }
@@ -393,6 +399,8 @@ export class GameScene {
     this.fleet.update(frame, this.rail.closed);
     this.carts.update(frame);
     this.feeders.update(frame);
+    this.quayTrucks.update(frame);
+    this.quay.update();
     this.people.update(frame, this.atmosphere.night, this.camera.position);
     this.updateDusters(dt);
     this.river.update(frame);

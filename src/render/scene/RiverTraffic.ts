@@ -5,6 +5,7 @@ import { buildingTier } from '../../game/status';
 import { box, roundSphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeShip } from '../models';
+import { shipLoading } from '../../game/systems/port';
 import { BRIDGE_Z } from '../world/river';
 import { riverX } from '../world/roads';
 import type { FrameInfo, SceneContext } from './context';
@@ -103,15 +104,14 @@ export class RiverTraffic {
     if (dir.lengthSq() > 1e-8) ship.group.rotation.y = Math.atan2(dir.x, dir.z);
     else ship.group.rotation.y = 0;
     ship.group.rotation.z = Math.sin(time * 0.9) * 0.02;
-    // containers show the cargo while sailing out; at the pier they show what is waiting
+    // containers fill while the crane loads (v0.28), sail out full and come back empty
     const cap = shipCapacity(s);
-    let load = 0;
-    if (sh.phase === 'out') load = Math.min(1, Object.values(sh.cargo).reduce((a, n) => a + n, 0) / cap);
-    else if (sh.phase === 'idle') load = Math.min(1, Object.keys(s.inventory).reduce((a, k) => a + (s.sell[k] === 'export' ? s.inventory[k] : 0), 0) / cap);
+    const aboard = Math.min(1, Object.values(sh.cargo).reduce((a, n) => a + n, 0) / Math.max(1, cap));
+    const load = sh.phase === 'out' ? aboard : sh.phase === 'loading' ? aboard * Math.min(1, sh.t / Math.max(0.1, shipLoading(s))) : 0;
     ship.setLoad(load);
     const flagKey = sh.country || 'tr';
     if (flagKey !== this.shipFlag) { ship.setFlag(COUNTRY_MAP[flagKey]?.colors ?? ['#E30A17', '#FFFFFF', '#E30A17']); this.shipFlag = flagKey; }
-    ship.update(time, sh.phase !== 'idle');
+    ship.update(time, sh.phase === 'out' || sh.phase === 'back');
   }
 
   /** Path of a crate drifting downstream: enters south of the farm, leaves past the port. */

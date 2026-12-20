@@ -86,10 +86,12 @@ export const port: ModelFactory = (tier) => {
   return {
     group: g, anchorY: 7.5,
     update(t, dt, info) {
-      const loading = info.status === 'idle';
+      // v0.28: the crane works while the ship loads from the quay
+      const loading = !!info.loading;
       if (trolley && hook) {
         // shuttle containers between quay and ship while the ship is moored
-        const k = loading ? (Math.sin(t * 0.6) + 1) / 2 : 0.15;
+        // between loads the trolley waits out over the water, clear of the trucks parked on the quay
+        const k = loading ? (Math.sin(t * 0.6) + 1) / 2 : 1;
         trolley.position.x += (3.4 + k * 4.8 - trolley.position.x) * Math.min(1, dt * 3);
         const lift = loading ? Math.abs(Math.sin(t * 1.2)) : 0;
         trolley.children[2].position.y = -3.1 + lift * 1.6;

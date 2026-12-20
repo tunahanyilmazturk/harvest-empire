@@ -202,6 +202,9 @@ require('fs').mkdirSync(out, { recursive: true });
   const mode = await page.evaluate(() => window.__game.state.sell.canned);
   await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
+  // v0.28: the port's yard trucks first bring the canned goods to the quay
+  const quay = await page.waitForFunction(() => Object.keys(window.__game.state.ship.platform).length > 0, null, { timeout: 45000 }).then(() => true).catch(() => false);
+  if (!quay) errors.push('yard trucks did not fill the quay');
   // the camera framed the port beside the panel, so project it again
   const pp2 = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
   await page.mouse.click(pp2.x, pp2.y);
@@ -209,8 +212,10 @@ require('fs').mkdirSync(out, { recursive: true });
   for (let i = 0; i < 4; i++) {
     await page.waitForTimeout(500);
     await tap('.sheet.open [data-act="export"]');
-    if (await page.waitForFunction(() => window.__game.state.ship.phase === 'out', null, { timeout: 2500 }).then(() => true).catch(() => false)) break;
+    if (await page.waitForFunction(() => window.__game.state.ship.phase !== 'idle', null, { timeout: 2500 }).then(() => true).catch(() => false)) break;
   }
+  // the crane loads for a few seconds, then the ship sails
+  await page.waitForFunction(() => window.__game.state.ship.phase === 'out', null, { timeout: 20000 }).catch(() => {});
   const ship = await page.evaluate(() => { const s = window.__game.state.ship; return { phase: s.phase, cargo: s.cargo, value: s.cargoValue, country: s.country }; });
   console.log('export mode:', mode, 'ship:', JSON.stringify(ship));
   if (mode !== 'export' || ship.phase !== 'out' || !(ship.value > 0)) errors.push('port export flow failed');

@@ -20,6 +20,8 @@ export interface ViewInfo {
    * 0..1 share loaded) and the storage module tiers.
    */
   storage?: { docks: number; bays: number[]; mods: Record<string, number> };
+  /** Port / station (v0.28): the ship or train is being loaded right now. */
+  loading?: boolean;
 }
 
 export interface BuildingModel {
