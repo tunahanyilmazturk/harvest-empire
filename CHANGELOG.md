@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.24.0] – 2026-12-20
+### Eklendi
+- **Trafik lambaları:** Aşama 4'te yollar asfalt olunca 18 kavşağın hepsine trafik lambası gelir. Her girişte, yolun sağında üç gözlü bir lamba direği (toplam 56) ve şeridin üstünde beyaz dur çizgisi var. "Yol ver" levhaları o zaman kalkar.
+  - Aynı eksendeki girişler birlikte yeşil yanar: ana yolun iki yönü bir faz, yan yol ayrı faz.
+  - Lambalar trafiğe göre çalışır. Başka bir girişte bekleyen yoksa yeşil yanmaya devam eder; böylece boş kavşakta kimse boşuna beklemez.
+  - Biri kırmızıda bekleyince yeşil en az 4 sn sürer. Yeşil yöndeki araçlar gelmeye devam ediyorsa en fazla 10 sn'ye uzar. Sonra 1,2 sn sarı ve 0,8 sn her yön kırmızı yanar, ardından bekleyen yön yeşile geçer.
+  - Araçlar kırmızıda ve sarıda dur çizgisinde bekler, yeşilde geçer. Kavşağın içinde başka yönden geçen bir araç varsa onu da bekler.
+  - Bekleyen araç sonra turuna yetişir. Ekonomi değişmez.
+### Değişti
+- Araçlar artık burunları kavşak girişinde olacak şekilde, kavşağın 1,5 birim önünde durur (önce 0,6; araç burnu kavşağa giriyordu).
+- Testler: kavşak kolları ve fazlar, lambanın bekleyen yoksa yeşil kalması, sarı ve kırmızı geçişi, yoğun trafikte yan yolun en geç sırasını alması (101 test).
+
 ## [0.23.0] – 2026-12-20
 ### Eklendi
 - **Kavşakta yol verme:** kamyonlar ve bina arabaları kavşaklarda artık birbirinin içinden geçmiyor.

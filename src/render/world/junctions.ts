@@ -23,6 +23,39 @@ export interface Junction {
   through: number[];
   /** Indices of roads that end at the junction. */
   stems: number[];
+  /** Ways into the junction (a through road has two, a stem one), through roads first. */
+  arms: Arm[];
+  /** Number of signal phases: arms on the same axis share a phase. */
+  phases: number;
+}
+
+/** A way into a junction: a point on the road just outside the box and the heading towards the centre. */
+export interface Arm { road: number; x: number; z: number; dx: number; dz: number; phase: number }
+
+/**
+ * Points on a road `want` away from the junction centre, walking out from
+ * where the road comes closest to it, with the heading back towards it.
+ */
+export function walkOut(pts: P[], cx: number, cz: number, want: number): { x: number; z: number; dx: number; dz: number }[] {
+  const d: P[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) d.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  let i0 = 0, best = Infinity;
+  d.forEach((q, i) => { const e = Math.hypot(q[0] - cx, q[1] - cz); if (e < best) { best = e; i0 = i; } });
+  const out: { x: number; z: number; dx: number; dz: number }[] = [];
+  for (const step of [1, -1]) {
+    for (let i = i0 + step; i >= 0 && i < d.length; i += step) {
+      if (Math.hypot(d[i][0] - cx, d[i][1] - cz) < want) continue;
+      const back = d[Math.max(0, Math.min(d.length - 1, i - step * 5))];
+      const l = Math.hypot(back[0] - d[i][0], back[1] - d[i][1]) || 1;
+      out.push({ x: d[i][0], z: d[i][1], dx: (back[0] - d[i][0]) / l, dz: (back[1] - d[i][1]) / l });
+      break;
+    }
+  }
+  return out;
 }
 
 function segDist(px: number, pz: number, a: P, b: P): number {
@@ -71,9 +104,26 @@ export function junctions(): Junction[] {
       const end = Math.min(Math.hypot(a[0] - x, a[1] - z), Math.hypot(b[0] - x, b[1] - z));
       (end <= r ? stems : through).push(k);
     }
-    return { x, z, r, through: through.sort((a, b) => a - b), stems: stems.sort((a, b) => a - b) };
+    through.sort((a, b) => a - b); stems.sort((a, b) => a - b);
+    const arms: Arm[] = [];
+    for (const k of [...through, ...stems]) for (const w of walkOut(roads[k].pts, x, z, r + 0.6)) arms.push({ road: k, ...w, phase: -1 });
+    // arms on the same axis (straight on, or facing each other) share a phase
+    let phases = 0;
+    for (const a of arms) {
+      if (a.phase >= 0) continue;
+      a.phase = phases++;
+      for (const b of arms) if (b.phase < 0 && ((b.road === a.road && through.includes(a.road)) || Math.abs(a.dx * b.dx + a.dz * b.dz) > 0.7)) b.phase = a.phase;
+    }
+    return { x, z, r, through, stems, arms, phases };
   });
   return cache;
+}
+
+/** Index of the arm a vehicle at (x, z) comes in on (nearest arm point). */
+export function armAt(j: Junction, x: number, z: number): number {
+  let best = -1, bd = Infinity;
+  j.arms.forEach((a, i) => { const d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = i; } });
+  return best;
 }
 
 /** The junction road a vehicle at (x, z) is on (nearest of the junction's roads). */
@@ -109,25 +159,9 @@ export function yieldSigns(): YieldSign[] {
   for (const j of junctions()) {
     if (!j.through.length) continue;
     for (const k of j.stems) {
-      const pts = roads[k].pts;
-      const a = pts[0], b = pts[pts.length - 1];
-      const line = Math.hypot(a[0] - j.x, a[1] - j.z) <= Math.hypot(b[0] - j.x, b[1] - j.z) ? pts : pts.slice().reverse();
-      // walk back from the junction end until we are this far from the centre
-      const want = j.r + 1.2;
-      let p: P | null = null, dir: P = [0, 0];
-      for (let i = 1; i < line.length && !p; i++) {
-        const q0 = line[i - 1], q1 = line[i];
-        const n = Math.max(1, Math.ceil(Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / 0.2));
-        for (let s = 1; s <= n; s++) {
-          const x = q0[0] + ((q1[0] - q0[0]) * s) / n, z = q0[1] + ((q1[1] - q0[1]) * s) / n;
-          if (Math.hypot(x - j.x, z - j.z) >= want) {
-            const l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1;
-            p = [x, z]; dir = [(q0[0] - q1[0]) / l, (q0[1] - q1[1]) / l]; // towards the junction
-            break;
-          }
-        }
-      }
-      if (!p) continue; // stem shorter than the junction box
+      const w = walkOut(roads[k].pts, j.x, j.z, j.r + 1.2)[0];
+      if (!w) continue; // stem shorter than the junction box
+      const p: P = [w.x, w.z], dir: P = [w.dx, w.dz];
       const side = roads[k].w / 2 + 0.45;
       // right of a vehicle heading along dir: (-dir.z, dir.x)
       out.push({ x: p[0] - dir[1] * side, z: p[1] + dir[0] * side, yaw: Math.atan2(-dir[0], -dir[1]), road: k });

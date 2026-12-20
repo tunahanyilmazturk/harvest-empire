@@ -13,7 +13,7 @@ import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
-import { World, terrainHeight } from './world/World';
+import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
 import { padHeight } from './world/terrain';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
@@ -360,7 +360,9 @@ export class GameScene {
 
     const frame: FrameInfo = { time: this.time, dt, stage: s.stage, rain: this.atmosphere.rain };
     this.rail.update(frame);
+    this.junctions.signals = frame.stage >= SIGNAL_STAGE;
     this.junctions.begin(frame.dt);
+    this.world.updateSignals((j, a) => this.junctions.light(j, a));
     this.fleet.update(frame, this.rail.closed);
     this.carts.update(frame);
     this.updateDusters(dt);

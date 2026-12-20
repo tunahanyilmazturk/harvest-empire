@@ -7,7 +7,8 @@ import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
 import { grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
-import { yieldSigns } from './junctions';
+import { junctions, walkOut, yieldSigns } from './junctions';
+import { resolveRoads } from './roads';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
 import { RegionLayer } from './regions';
@@ -46,6 +47,9 @@ function lightPoolTexture(): THREE.CanvasTexture {
 export class World {
   readonly group = new THREE.Group();
   private roads!: RoadNetwork;
+  private yieldGroup!: THREE.Group;
+  private signalGroup!: THREE.Group;
+  private lamps: Lamp[] = [];
   river!: River;
   /** Regions beyond the valley with their fog veils, and the mountains (v0.15). */
   regions!: RegionLayer;
@@ -181,7 +185,25 @@ export class World {
     this.roads = buildRoadNetwork(terrainHeight);
     this.group.add(this.roads.group);
     this.group.add(buildRailway(terrainHeight, this.quality));
-    this.group.add(buildYieldSigns());
+    this.yieldGroup = buildYieldSigns();
+    this.group.add(this.yieldGroup);
+    const sig = buildSignals();
+    this.signalGroup = sig.group;
+    this.lamps = sig.lamps;
+    this.group.add(this.signalGroup);
+  }
+
+  /** Switch the traffic lights to what `light` says (called every frame while they are shown). */
+  updateSignals(light: (junction: number, arm: number) => 'green' | 'yellow' | 'red'): void {
+    if (!this.signalGroup.visible) return;
+    for (const l of this.lamps) {
+      const on = light(l.j, l.arm);
+      if (on === l.on) continue;
+      l.on = on;
+      l.red.material = on === 'red' ? LAMP_ON.red : LAMP_OFF;
+      l.yellow.material = on === 'yellow' ? LAMP_ON.yellow : LAMP_OFF;
+      l.green.material = on === 'green' ? LAMP_ON.green : LAMP_OFF;
+    }
   }
 
   private buildTown() {
@@ -465,6 +487,9 @@ export class World {
 
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
+    // traffic lights come with the asphalt; before that, give-way signs
+    this.signalGroup.visible = stage >= SIGNAL_STAGE;
+    this.yieldGroup.visible = stage < SIGNAL_STAGE;
     this.roads.setStage(stage);
     this.river.setStage(stage);
   }
@@ -546,4 +571,67 @@ function buildYieldSigns(): THREE.Group {
     g.add(sign);
   }
   return g;
+}
+
+/** Stage from which junctions have traffic lights (the roads are asphalt). */
+export const SIGNAL_STAGE = 4;
+
+interface Lamp { j: number; arm: number; red: THREE.Mesh; yellow: THREE.Mesh; green: THREE.Mesh; on: string }
+
+const LAMP_OFF = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
+const LAMP_ON = {
+  red: new THREE.MeshBasicMaterial({ color: 0xff3b2f }),
+  yellow: new THREE.MeshBasicMaterial({ color: 0xffc233 }),
+  green: new THREE.MeshBasicMaterial({ color: 0x3dff7a }),
+};
+const STOP_LINE = new THREE.MeshLambertMaterial({ color: 0xf4f1e8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+
+/**
+ * Traffic lights (v0.24): a post with a three-lamp head on the right of every
+ * way into a junction, facing the traffic, and a white stop line across the
+ * incoming lane where the vehicles wait.
+ */
+function buildSignals(): { group: THREE.Group; lamps: Lamp[] } {
+  const g = new THREE.Group();
+  g.name = 'traffic-lights';
+  g.visible = false;
+  const lamps: Lamp[] = [];
+  const roads = resolveRoads();
+  junctions().forEach((j, ji) => {
+    if (j.phases < 2) return;
+    j.arms.forEach((a, ai) => {
+      const w = roads[a.road].w;
+      const side = w / 2 + 0.45;
+      const px = a.x - a.dz * side, pz = a.z + a.dx * side;
+      const yaw = Math.atan2(-a.dx, -a.dz);
+      const post = cyl(0.06, 0.07, 2.5, 0x5d646c, 0, 1.25, 0, 6);
+      const head = box(0.34, 0.95, 0.24, 0x24272b, 0, 2.55, 0.02);
+      const visor = box(0.4, 0.04, 0.16, 0x24272b, 0, 3.05, 0.14);
+      const lamp = (y: number) => {
+        const m = cyl(0.1, 0.1, 0.05, LAMP_OFF, 0, 0, 0, 10);
+        m.rotation.x = Math.PI / 2;
+        m.position.set(0, y, 0.15);
+        m.castShadow = false;
+        return m;
+      };
+      const red = lamp(2.84), yellow = lamp(2.55), green = lamp(2.26);
+      const pole = group(post, head, visor, red, yellow, green);
+      pole.position.set(px, Math.max(0, terrainHeight(px, pz)), pz);
+      pole.rotation.y = yaw;
+      g.add(pole);
+      lamps.push({ j: ji, arm: ai, red, yellow, green, on: '' });
+      // stop line across the incoming (right-hand) half of the road, just short of the box
+      const sl = walkOut(roads[a.road].pts, j.x, j.z, j.r + 0.25).find((q) => Math.hypot(q.x - a.x, q.z - a.z) < 1.2);
+      if (sl) {
+        const half = w / 2 - 0.15;
+        const line = new THREE.Mesh(new THREE.BoxGeometry(half, 0.02, 0.22), STOP_LINE);
+        line.rotation.y = yaw;
+        const cx = sl.x - sl.dz * (half / 2 + 0.05), cz = sl.z + sl.dx * (half / 2 + 0.05);
+        line.position.set(cx, Math.max(0, terrainHeight(cx, cz)) + 0.21, cz);
+        line.receiveShadow = true;
+        g.add(line);
+      }
+    });
+  });
+  return { group: g, lamps };
 }

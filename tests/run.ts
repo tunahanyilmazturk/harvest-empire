@@ -14,7 +14,7 @@ import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, 
 import { advanceCart } from '../src/game/systems/carts';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
-import { JunctionControl, MAX_WAIT } from '../src/render/scene/junctionControl';
+import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
@@ -371,7 +371,7 @@ async function main() {
     const j = depotJ();
     const jc = new JunctionControl();
     const dt = 1 / 30;
-    const a = { x: 4, z: 21.4, yaw: Math.PI / 2 }; // truck heading east along the street
+    const a = { x: 6, z: 21.4, yaw: Math.PI / 2 }; // truck heading east along the street
     const dl = Math.hypot(13.4 - 12.4, 21.35 - 16.6);
     const dir = [(13.4 - 12.4) / dl, (21.35 - 16.6) / dl];
     const b = { x: 12.4, z: 16.6, yaw: Math.atan2(dir[0], dir[1]) }; // cart coming down the depot drive
@@ -397,9 +397,10 @@ async function main() {
     const j = depotJ();
     const dt = 1 / 30;
     const dir = [0.2, 0.98];
-    const start = { x: j.x - dir[0] * (j.r + 0.7), z: j.z - dir[1] * (j.r + 0.7) };
+    const start = { x: j.x - dir[0] * (j.r + STOP + 0.05), z: j.z - dir[1] * (j.r + STOP + 0.05) };
     // a truck creeping towards the junction for ever: the cart goes after MAX_WAIT
     let jc = new JunctionControl();
+    jc.begin(dt); jc.report('A', j.x - 5, j.z, Math.PI / 2, true); // the truck is already there
     let held = 0, b = { ...start };
     for (let f = 0; f < 200 && Math.hypot(b.x - j.x, b.z - j.z) > j.r; f++) {
       jc.begin(dt);
@@ -432,6 +433,65 @@ async function main() {
       jc.report('W', w.x, w.z, -Math.PI / 2, true);
     }
     assert(held === 0, 'opposite lanes never block each other');
+  });
+  await test('traffic lights: arms and phases', () => {
+    const j = depotJ();
+    assert(j.arms.length === 3 && j.phases === 2, `three arms, two phases (${j.arms.length}/${j.phases})`);
+    const street = j.arms.filter((a) => a.road === 2), drive = j.arms.find((a) => a.road === 12)!;
+    assert(street.length === 2 && street.every((a) => a.phase === 0) && drive.phase === 1, 'street both ways together, the drive on its own');
+    for (const a of j.arms) {
+      const d = Math.hypot(a.x - j.x, a.z - j.z);
+      assert(Math.abs(d - j.r - 0.6) < 0.25, `arm just outside the box (${d.toFixed(2)})`);
+      assert(a.dx * (j.x - a.x) + a.dz * (j.z - a.z) > 0, 'arm heads into the junction');
+    }
+    for (const jn of roadJunctions()) assert(jn.phases >= 2 && jn.arms.length >= 3, `every junction can be signalled (${jn.arms.length} arms)`);
+  });
+  await test('traffic lights: green stays until someone waits, then the side road gets its turn', () => {
+    const js = roadJunctions(), j = depotJ(), ji = js.indexOf(j);
+    const jc = new JunctionControl();
+    jc.signals = true;
+    const dt = 1 / 30;
+    const streetArm = j.arms.findIndex((a) => a.road === 2), driveArm = j.arms.findIndex((a) => a.road === 12);
+    // nobody on the side road: the street keeps green
+    for (let f = 0; f < 600; f++) jc.begin(dt);
+    assert(jc.light(ji, streetArm) === 'green' && jc.light(ji, driveArm) === 'red', 'street green, drive red while idle');
+    // a cart arrives on the drive: held on red, goes after yellow and all-red
+    const dir = [0.2, 0.98];
+    const b = { x: j.x - dir[0] * (j.r + STOP + 0.5), z: j.z - dir[1] * (j.r + STOP + 0.5) };
+    let held = 0, sawYellow = false, enteredOn = '';
+    for (let f = 0; f < 600; f++) {
+      jc.begin(dt);
+      if (jc.light(ji, streetArm) === 'yellow') sawYellow = true;
+      const nx = b.x + dir[0] * 0.1, nz = b.z + dir[1] * 0.1;
+      const wasOut = Math.hypot(b.x - j.x, b.z - j.z) > j.r + STOP;
+      if (jc.allow('B', b.x, b.z, nx, nz, Math.atan2(dir[0], dir[1]))) {
+        if (wasOut && Math.hypot(nx - j.x, nz - j.z) <= j.r + STOP) enteredOn = jc.light(ji, driveArm);
+        b.x = nx; b.z = nz;
+      } else held++;
+      jc.report('B', b.x, b.z, Math.atan2(dir[0], dir[1]), true);
+      if (Math.hypot(b.x - j.x, b.z - j.z) < 0.5) break;
+    }
+    const wait = held * dt;
+    assert(sawYellow && enteredOn === 'green', `street went yellow, cart entered on green (${enteredOn})`);
+    assert(wait > SIGNAL.yellow + SIGNAL.allRed - 0.1 && wait < SIGNAL.yellow + SIGNAL.allRed + 0.5, `waited for the change only (${wait.toFixed(2)} s; green had run long enough)`);
+    // with steady street traffic the side road still gets green within the maximum
+    const jc2 = new JunctionControl();
+    jc2.signals = true;
+    const c = { x: b.x, z: b.z };
+    c.x = j.x - dir[0] * (j.r + STOP + 0.05); c.z = j.z - dir[1] * (j.r + STOP + 0.05);
+    let t = 0, cars = 0, gotGreen = -1;
+    const street: { k: string; x: number }[] = [];
+    for (let f = 0; f < 900 && gotGreen < 0; f++) {
+      jc2.begin(dt); t += dt;
+      if (f % 25 === 0) street.push({ k: `S${cars++}`, x: j.x - 9 });
+      for (const v of street) {
+        if (jc2.allow(v.k, v.x, j.z, v.x + 0.25, j.z, Math.PI / 2)) v.x += 0.25;
+        jc2.report(v.k, v.x, j.z, Math.PI / 2, true);
+      }
+      if (jc2.allow('C', c.x, c.z, c.x + dir[0] * 0.1, c.z + dir[1] * 0.1, Math.atan2(dir[0], dir[1]))) gotGreen = t;
+      jc2.report('C', c.x, c.z, Math.atan2(dir[0], dir[1]), true);
+    }
+    assert(gotGreen > SIGNAL.minGreen && gotGreen <= SIGNAL.maxGreen + SIGNAL.yellow + SIGNAL.allRed + 0.2, `side road green after ${gotGreen.toFixed(1)} s of steady traffic`);
   });
   console.log('Building carts (v0.21)');
   await test('road graph links every processing building to its input producers', () => {
