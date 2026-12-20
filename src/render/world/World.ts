@@ -13,6 +13,9 @@ import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
 import { RegionLayer } from './regions';
 
+/** Village street furniture paint: a deep green instead of black reads softer from the isometric camera. */
+const POST_GREEN = 0x4a7a5a;
+
 export { terrainHeight };
 type P = [number, number];
 
@@ -365,7 +368,7 @@ export class World {
     const pools: [number, number, number][] = [];
     for (const road of [ROADS[0], ROADS[2]]) {
       for (const p of this.roadside(road.pts, 10, road.w / 2 + 0.9)) {
-        const lamp = group(cyl(0.08, 0.1, 3, PAL.black, 0, 0, 0, 6), box(0.55, 0.12, 0.12, PAL.black, 0.22, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8));
+        const lamp = group(cyl(0.08, 0.1, 3, POST_GREEN, 0, 0, 0, 6), box(0.55, 0.12, 0.12, POST_GREEN, 0.22, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8));
         (lamp.children[2] as THREE.Mesh).material = lampHead;
         lamp.position.set(p.x, terrainHeight(p.x, p.z), p.z);
         lamp.rotation.y = Math.atan2(-p.nz, p.nx); // local +x (the arm) points at the road
@@ -578,7 +581,7 @@ export const SIGNAL_STAGE = 4;
 
 interface Lamp { j: number; arm: number; red: THREE.Mesh; yellow: THREE.Mesh; green: THREE.Mesh; on: string }
 
-const LAMP_OFF = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
+const LAMP_OFF = new THREE.MeshLambertMaterial({ color: 0x1e2a23 });
 const LAMP_ON = {
   red: new THREE.MeshBasicMaterial({ color: 0xff3b2f }),
   yellow: new THREE.MeshBasicMaterial({ color: 0xffc233 }),
@@ -604,9 +607,9 @@ function buildSignals(): { group: THREE.Group; lamps: Lamp[] } {
       const side = w / 2 + 0.45;
       const px = a.x - a.dz * side, pz = a.z + a.dx * side;
       const yaw = Math.atan2(-a.dx, -a.dz);
-      const post = cyl(0.06, 0.07, 2.5, 0x5d646c, 0, 1.25, 0, 6);
-      const head = box(0.34, 0.95, 0.24, 0x24272b, 0, 2.55, 0.02);
-      const visor = box(0.4, 0.04, 0.16, 0x24272b, 0, 3.05, 0.14);
+      const post = cyl(0.06, 0.07, 2.5, 0x8d969e, 0, 1.25, 0, 6);
+      const head = box(0.34, 0.95, 0.24, POST_GREEN, 0, 2.55, 0.02);
+      const visor = box(0.4, 0.04, 0.16, POST_GREEN, 0, 3.05, 0.14);
       const lamp = (y: number) => {
         const m = cyl(0.1, 0.1, 0.05, LAMP_OFF, 0, 0, 0, 10);
         m.rotation.x = Math.PI / 2;

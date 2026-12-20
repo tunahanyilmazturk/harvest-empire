@@ -10,6 +10,7 @@ import { buildingProducing, questReached } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { icon } from './icons';
 import { platformTotal } from '../game/systems/yard';
+import { howto } from './dom';
 
 /**
  * Nakliye Merkezi (v0.14): the truck fleet, customers' delivery requests and the
@@ -92,7 +93,7 @@ export function fleetHtml(g: Game): string {
       <div><b>${fmt(total)}</b><small>toplam kapasite</small></div>
       <div><b>${fmt(s.stats.deliveries ?? 0)}</b><small>teslimat</small></div>
     </div>
-    <p class="hint">${auto} Kamyon garajdan çıkar, Ambar ve Depo rampasında yüklenir, pazara ya da şehre gidip satar. Şehrin fiyatı daha iyi ama yolu uzun. Rampa ve forklift eklemek için Ambar ya da Depo'ya dokun.</p>
+    ${howto('fleet', auto, "Kamyon garajdan çıkar, Ambar ve Depo rampasında yüklenir, pazara ya da şehre gidip satar. Şehrin fiyatı daha iyi ama yolu uzun. Rampa ve forklift eklemek için Ambar ya da Depo'ya dokun.")}
     ${s.fleet.map((v, i) => vehicleCard(g, v, i)).join('')}${buy}`;
 }
 
@@ -127,7 +128,7 @@ export function deliveriesHtml(g: Game): string {
   const empty = L.deliverySlots - s.deliveries.list.length;
   const wait = Math.max(0, (s.deliveries.nextAt - now) / 1000);
   const mgr = s.buildings.truck_depot.manager ? 'Lojistik müdürü Selin uygun istekleri boştaki kamyonlarla kendisi gönderir.' : 'Lojistik müdürü işe alınınca istekleri kendisi gönderir.';
-  return `<p class="hint">Kasaba esnafı ürünlerini kapına kadar istiyor: pazar fiyatının ${L.deliveryReward[0]}–${L.deliveryReward[1]} katı öderler. Yükü uygun boştaki en küçük kamyon taşır; ödeme varışta. ${mgr}</p>
+  return `${howto('deliveries', `Esnaf pazar fiyatının ${L.deliveryReward[0]}–${L.deliveryReward[1]} katını öder.`, `Kasaba esnafı ürünlerini kapına kadar istiyor. Yükü uygun boştaki en küçük kamyon taşır; ödeme varışta. ${mgr}`)}
     ${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni istek ${fmtTime(wait)} içinde</span></div>` : ''}
     ${onRoad ? `<h3 class="sub">Yoldaki teslimatlar</h3>${onRoad}` : ''}`;
 }

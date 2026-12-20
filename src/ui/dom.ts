@@ -17,6 +17,19 @@ export function setText(el: Element, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
 
+/** Keys of the "Nasıl çalışır?" explanations the player has opened (kept across re-renders). */
+const helpOpen = new Set<string>();
+export function toggleHowto(key: string): void { if (!helpOpen.delete(key)) helpOpen.add(key); }
+/**
+ * A one-line hint with the longer explanation behind a "Nasıl çalışır?" link,
+ * so windows open on their content instead of a paragraph. Toggled with the
+ * `howto` tap action (handled by the window).
+ */
+export function howto(key: string, lead: string, more: string): string {
+  const open = helpOpen.has(key);
+  return `<div class="howto${open ? ' open' : ''}"><p class="hint">${lead} <button class="link howto-btn" data-act="howto" data-arg="${key}" aria-expanded="${open}">${open ? 'Gizle' : 'Nasıl çalışır?'}</button></p>${open ? `<p class="hint howto-more">${more}</p>` : ''}</div>`;
+}
+
 export function setHTML(el: Element, html: string) {
   if ((el as any)._html !== html) {
     el.innerHTML = html;

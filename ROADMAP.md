@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.29 (bu sürüm) ✅
+## v0.30 (bu sürüm) ✅
+Tasarım cilası: "Nasıl çalışır?" ile sade pencereler, gruplu İstatistikler, telefonda bildirim ve görev kartı düzeni, yeşil sokak donatıları.
+
+## v0.29 ✅
 Kamyonet geliştirmeleri: istasyon ve liman kamyonetleri için Motor (hız) ve Kasa (yük) kademeleri, tedarik çubuğu, kasaya göre büyüyen kamyonet modeli. Temel yük %10'a indi; tedarik yatırımla %100'e çıkıyor.
 Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri, köylülerden küçük istekler (teslim edince bahşiş).
 

@@ -8,7 +8,7 @@ import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
 import { regionsHtml } from './regions';
-import { escapeHtml, h, onTapAction, setHTML } from './dom';
+import { escapeHtml, h, howto, onTapAction, setHTML, toggleHowto } from './dom';
 import { icon } from './icons';
 
 /** "Now → next" summary of a Legacy perk's effect. */
@@ -143,6 +143,7 @@ export class Modals {
 
   private handle(act: string, arg: string | undefined, el: HTMLElement) {
     if (act === 'close') { this.close(); return; }
+    if (act === 'howto') { toggleHowto(arg!); this.host.sfx('click'); this.update(true); return; }
     if (act === 'tab') { this.tab = arg!; this.host.sfx('click'); this.renderFrame(); return; }
     const res = this.screens[this.current!]?.act?.(act, arg, el);
     if (res !== 'keep' && this.current) this.update(true);
@@ -315,7 +316,7 @@ export class Modals {
                 </div>`;
               }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
           };
-          return `<p class="hint">Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${rail ? ' "Tren" işaretli ürünleri yalnızca yük treni şehre taşır (yedek bırakarak) ve pazardan pahalıya satar.' : ''}${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''}</p>${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
+          return `${howto('inventory', 'Her ürünün nasıl satılacağını seç.', `Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${rail ? ' "Tren" işaretli ürünleri yalnızca yük treni şehre taşır (yedek bırakarak) ve pazardan pahalıya satar.' : ''}${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''} "Tut" işaretli ürünler satılmaz.`)}${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
         },
         act: (act, arg) => {
           if (act === 'sell') { const [p, m] = arg!.split(':'); G().setSell(p, m as SellMode); host.sfx('click'); }
@@ -346,27 +347,38 @@ export class Modals {
         body: () => {
           const s = S(), st = s.stats;
           const row = (k: string, v: string) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
-          const produced = PRODUCTS.filter((p) => (st[`produced_${p.id}`] ?? 0) > 0).map((p) => row(`${p.name} üretimi`, fmt(st[`produced_${p.id}`]))).join('');
-          return `<div class="stat-grid">
-            ${row('Oyuncu seviyesi', String(s.level))}
-            ${row('Gelir (anlık)', `${fmt(G().incomePerSecond())}/sn`)}
-            ${row('Bu turda kazanılan', fmt(s.run.earned))}
-            ${row('Toplam kazanç', fmt(st.totalEarned ?? 0))}
-            ${row('Çiftlik aşaması', `${s.stage} · ${STAGES.find((x) => x.id === s.stage)!.name}`)}
-            ${row('Kamyon seferi', fmt(st.trips ?? 0))}
-            ${row('Müşteri teslimatı', fmt(st.deliveries ?? 0))}
-            ${row('Tren seferi', fmt(st.trainTrips ?? 0))}
-            ${row('Bölgeler', `${s.regions.length}/${REGIONS.length - 1}`)}
-            ${row('Elle toplama', fmt(st.taps ?? 0))}
-            ${row('Geliştirme', fmt(st.upgrades ?? 0))}
-            ${row('Teslim edilen sipariş', fmt(st.orders ?? 0))}
-            ${row('İşe alınan personel', fmt(st.hires ?? 0))}
-            ${row('Miras yatırımı', fmt(s.prestige.count))}
-            ${row('Altın Başak (toplam / harcanabilir)', `${fmt(s.prestige.tokens)} / ${fmt(G().sheavesAvailable())}`)}
-            ${row('Oyun süresi', fmtTime(st.playSeconds ?? 0))}
-            ${row('Binalar', `${BUILDINGS.filter((b) => s.buildings[b.id].built).length}/${BUILDINGS.length}`)}
-            ${produced}
-          </div>`;
+          const n = (k: string) => fmt(st[k] ?? 0);
+          const group = (title: string, ic: string, rows: string) => `<h3 class="sub">${icon(ic, 'ic sm')}${title}</h3><div class="stat-grid">${rows}</div>`;
+          const produced = PRODUCTS.filter((p) => (st[`produced_${p.id}`] ?? 0) > 0)
+            .sort((a, b) => (st[`produced_${b.id}`] ?? 0) - (st[`produced_${a.id}`] ?? 0))
+            .map((p) => `<div class="kv"><span>${icon(p.icon, 'ic xs')}${p.name}</span><b>${fmt(st[`produced_${p.id}`])}</b></div>`).join('');
+          const built = BUILDINGS.filter((b) => s.buildings[b.id].built).length;
+          return `<div class="fleet-sum">
+              <div><b>${fmt(G().incomePerSecond())}</b><small>gelir / sn</small></div>
+              <div><b>${s.level}</b><small>oyuncu seviyesi</small></div>
+              <div><b>${built}/${BUILDINGS.length}</b><small>bina</small></div>
+              <div><b>${fmtTime(st.playSeconds ?? 0)}</b><small>oyun süresi</small></div>
+            </div>
+            ${group('Çiftlik', 'home', `
+              ${row('Çiftlik aşaması', `${s.stage} · ${STAGES.find((x) => x.id === s.stage)!.name}`)}
+              ${row('Bölgeler', `${s.regions.length}/${REGIONS.length - 1}`)}
+              ${row('Geliştirme', n('upgrades'))}
+              ${row('İşe alınan personel', n('hires'))}
+              ${row('Elle toplama', n('taps'))}`)}
+            ${group('Kazanç', 'coin', `
+              ${row('Bu turda kazanılan', fmt(s.run.earned))}
+              ${row('Toplam kazanç', n('totalEarned'))}
+              ${row('Teslim edilen sipariş', n('orders'))}
+              ${(st.contracts ?? 0) > 0 ? row('Tamamlanan sözleşme', n('contracts')) : ''}
+              ${row('Miras yatırımı', fmt(s.prestige.count))}
+              ${row('Altın Başak (toplam / harcanabilir)', `${fmt(s.prestige.tokens)} / ${fmt(G().sheavesAvailable())}`)}`)}
+            ${group('Nakliye', 'truck', `
+              ${row('Kamyon seferi', n('trips'))}
+              ${row('Müşteri teslimatı', n('deliveries'))}
+              ${row('Tren seferi', n('trainTrips'))}
+              ${(st.voyages ?? 0) > 0 ? row('Gemi seferi', n('voyages')) : ''}
+              ${(st.cartTrips ?? 0) > 0 ? row('Araba turu', n('cartTrips')) : ''}`)}
+            ${produced ? group('Üretim', 'crate', produced) : ''}`;
         },
       },
 
@@ -394,7 +406,7 @@ export class Modals {
             <p class="hint">Açılış hikâyesini ve Bekir Amca'nın rehberliğini baştan izle. İlerlemen değişmez.</p>
             <div class="btn-row"><button class="btn btn-blue sm" data-act="tutorial">Eğitimi yeniden başlat</button></div>
             <h3 class="sub">Kontroller</h3>
-            <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: imlecin olduğu yere yakınlaştır · Çift dokun: o noktaya yakınlaş · Sağ tık veya iki parmakla çevir: döndür · Sağdaki düğmeler: yakınlaştır, döndür, tüm çiftlik · Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat · Geliştir düğmesini basılı tutarak art arda geliştir</p>
+            ${howto('controls', 'Fare, dokunmatik ve klavye kontrolleri.', `Sürükle: haritada gez · Tekerlek / iki parmak: imlecin olduğu yere yakınlaştır · Çift dokun: o noktaya yakınlaş · Sağ tık veya iki parmakla çevir: döndür · Sağdaki düğmeler: yakınlaştır, döndür, tüm çiftlik · Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat · Geliştir düğmesini basılı tutarak art arda geliştir`)}
             <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
         },
         act: (act, arg, el) => {

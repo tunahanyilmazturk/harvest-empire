@@ -3,6 +3,7 @@ import { fmt, fmtTime } from '../core/format';
 import { contractPayout, contractStreakMult, exportableAmount } from '../game/economy';
 import type { ContractState, GameState } from '../game/state';
 import { flagHtml, icon } from './icons';
+import { howto } from './dom';
 
 /**
  * Export contract cards, shared by the port panel and the orders screen.
@@ -48,5 +49,5 @@ export function contractsHtml(s: GameState, now: number): string {
   return `<h3 class="sub">${icon('contract', 'ic sm')}İhracat sözleşmeleri <small>${streakTxt}</small></h3>
     ${a ? card(s, a, now, true) : ''}
     ${offers.map((o) => card(s, o, now, false)).join('')}${empty}
-    <p class="hint">Kabul edince ürün "İhraç" moduna geçer; kamyonetler önce onu rıhtıma taşır, gemi de önce onu yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; ödül, satış gelirinin üstüne eklenir. Art arda tamamlanan her sözleşme ödülü %${Math.round(C.streakBonus * 100)} artırır (en fazla ×${(1 + C.streakBonus * C.streakMax).toFixed(1)}); süre dolarsa ya da vazgeçersen seri sıfırlanır.${a ? ' Aynı anda tek sözleşme yürütülebilir.' : ''}</p>`;
+    ${howto('contracts', 'Sözleşme malını süre bitmeden gemiye yükle.', `Kabul edince ürün "İhraç" moduna geçer; kamyonetler önce onu rıhtıma taşır, gemi de önce onu yükler. Tüm miktar süre bitmeden gemiye yüklenmelidir; ödül, satış gelirinin üstüne eklenir. Art arda tamamlanan her sözleşme ödülü %${Math.round(C.streakBonus * 100)} artırır (en fazla ×${(1 + C.streakBonus * C.streakMax).toFixed(1)}); süre dolarsa ya da vazgeçersen seri sıfırlanır.${a ? ' Aynı anda tek sözleşme yürütülebilir.' : ''}`)}`;
 }

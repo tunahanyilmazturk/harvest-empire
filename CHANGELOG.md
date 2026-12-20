@@ -2,6 +2,13 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.30.0] – 2026-12-20
+### Değişti
+- **Sade pencereler:** Depo, Nakliye Merkezi (Filo, Teslimat), ihracat sözleşmeleri ve Ayarlar'daki kontroller artık tek satırlık bir ipucuyla açılıyor. Uzun açıklama "Nasıl çalışır?" bağlantısının arkasında; açtığın açıklama pencere yenilense de açık kalıyor.
+- **İstatistikler yeniden düzenlendi:** üstte dört özet kutusu (gelir/sn, oyuncu seviyesi, binalar, oyun süresi), altında Çiftlik, Kazanç, Nakliye ve Üretim grupları. Üretim listesi en çok üretilenden başlıyor ve ürün simgeleriyle gösteriliyor. Gemi seferi, araba turu ve tamamlanan sözleşme sayıları da eklendi.
+- **Telefon düzeni:** dikey ekranda bildirimler sağdaki kamera düğmelerinin üstüne binmiyor, solunda duruyor. Görev kartı daha ince (küçük simge, 2 satırlık ipucu), çiftlik daha çok görünüyor.
+- **Sokak donatıları:** sokak lambaları ve trafik lambası gövdeleri siyah yerine koyu köy yeşili, direkler açık gri; yakından daha yumuşak ve oyunun renkleriyle uyumlu.
+
 ## [0.29.0] – 2026-12-20
 ### Eklendi
 - **Kamyonet geliştirmeleri:** istasyon ve liman kamyonetleri artık altınla geliştiriliyor. Her terminalin kendi geliştirmeleri var; istasyon ve liman panelinde "Kamyonetler" başlığının altında.

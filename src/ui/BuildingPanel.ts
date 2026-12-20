@@ -12,7 +12,7 @@ import { cartStatus, tripStatus } from '../game/trip';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
-import { h, onTapAction, setHTML, setText, toggle } from './dom';
+import { h, onTapAction, setHTML, setText, toggle, toggleHowto } from './dom';
 import { cartCapacity, cartRound, cartSupply, inputLimit, nextCartUpgrade } from '../game/systems/carts';
 import { feederCapacity, feederCount, feederLabel, nextYardUpgrade, platformTotal, yardSupply, yardTier, type TerminalId } from '../game/systems/yard';
 import { flagHtml, icon } from './icons';
@@ -146,6 +146,7 @@ export class BuildingPanel {
     switch (action) {
       case 'close': this.close(); return;
       case 'nav': this.onNavigate?.(Number(arg)); return;
+      case 'howto': toggleHowto(arg ?? ''); this.onSfx?.('click'); break;
       case 'mode': g.state.settings.buyMode = arg === 'max' ? 'max' : Number(arg); this.onSfx?.('click'); break;
       case 'upgrade': r = g.upgrade(id); if (r.ok) this.onSfx?.('upgrade'); break;
       case 'build': r = g.build(id); if (r.ok) this.onSfx?.('build'); break;

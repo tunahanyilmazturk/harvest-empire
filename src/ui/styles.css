@@ -703,3 +703,26 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .sup-row.low .bar i { background: #e8a33d; }
 .sup-row.low b { color: #b5651d; }
 .mod-max { display: grid; place-items: center; width: 34px; height: 34px; }
+
+/* ------------------------------------------------------- v0.30 polish -- */
+/* one-line hints with the long explanation behind "Nasıl çalışır?" */
+.howto > .hint:first-child { margin: 0 0 10px; }
+.howto.open > .hint:first-child { margin-bottom: 4px; }
+.howto-btn { font-size: 12.5px; padding: 0 2px; white-space: nowrap; }
+.howto-more { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--paper-2); border: 2px dashed #e3d4b7; }
+.sub .ic { vertical-align: -4px; margin-right: 6px; }
+.stat-grid .kv span .ic { vertical-align: -3px; margin-right: 6px; }
+/* portrait phones: toasts sit left of the camera buttons instead of over them */
+@media (max-width: 899px) and (orientation: portrait) {
+  .toasts { left: calc(10px + var(--safe-l)); transform: none; width: calc(100vw - 84px - var(--safe-l) - var(--safe-r)); align-items: flex-start; }
+  #ui:has(.backdrop.open) .toasts, #ui:has(.sheet.open) .toasts { left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); align-items: center; }
+}
+/* small phones: a slimmer quest tracker so the farm stays in view */
+@media (max-width: 520px) {
+  .tracker { padding: 6px 10px 6px 6px; gap: 8px; }
+  .tracker-ic { width: 32px; height: 32px; }
+  .tracker-ic .ic { width: 22px; height: 22px; }
+  .tracker-title { font-size: 13px; }
+  .tracker.guiding .tracker-hint { -webkit-line-clamp: 2; line-clamp: 2; font-size: 12px; }
+  .tracker-go { padding: 4px 6px; }
+}
