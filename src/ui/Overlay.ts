@@ -5,11 +5,12 @@ import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
 import { exportableAmount, railableAmount, sellableAmount } from '../game/economy';
 import { fmt } from '../core/format';
-import { h, setHTML, toggle, placeAt } from './dom';
+import { h, setHTML, toggle, placeAt, escapeHtml, wrapLines } from './dom';
 import { paintLabel, type LabelBitmap } from './labelPaint';
 import { flagHtml, icon } from './icons';
 
 interface Bubble { id: string; el: HTMLElement; kind: string }
+
 
 /**
  * World-anchored labels: collect bubbles, build signs, warnings, the truck and
@@ -33,6 +34,8 @@ export class Overlay {
   private trainTag = h('div', 'truck-tag train-cargo ghost');
   private shipTag = h('div', 'truck-tag ship-cargo');
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
+  /** Villager speech bubbles (v0.26). */
+  private chatTags = Array.from({ length: 4 }, () => h('button', 'chat-tag ghost') as HTMLButtonElement);
   /** "For sale" signs over the locked map regions. */
   private regionTags = new Map<string, HTMLButtonElement>();
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
@@ -58,6 +61,16 @@ export class Overlay {
     this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.crateTag.addEventListener('click', (e) => { e.stopPropagation(); this.onCrate?.(); });
     this.layer.appendChild(this.crateTag);
+    for (const el of this.chatTags) {
+      el.type = 'button';
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const f = el.dataset.focus;
+        if (f) this.onSelect?.(f);
+      });
+      this.layer.appendChild(el);
+    }
     for (const r of REGIONS) {
       if (r.id === HOME_REGION) continue;
       const el = h('button', 'bubble ghost region-tag') as HTMLButtonElement;
@@ -243,6 +256,18 @@ export class Overlay {
         : `${icon('lock')}<span>${r.name}</span><em>${s.stage < r.stageRequired ? `Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`}</em>`);
       placeAt(el, p.x, p.y);
     }
+    // villager speech bubbles: one per speaking villager, a tip opens its building
+    const talk = this.scene.villagerSpeech();
+    this.chatTags.forEach((el, i) => {
+      const sp = talk[i];
+      const p = sp ? this.scene.project(sp.pos) : null;
+      if (!sp || !p || !p.visible) { if (el.className !== 'chat-tag ghost') el.className = 'chat-tag ghost'; return; }
+      const cls = `chat-tag ghost show${sp.focus ? ' tip' : ''}`;
+      if (el.className !== cls) el.className = cls;
+      if (sp.focus) el.dataset.focus = sp.focus; else delete el.dataset.focus;
+      setHTML(el, `${wrapLines(sp.text, 26).map((l) => `<span>${escapeHtml(l)}</span>`).join('')}${sp.focus ? `<em>Göster</em>` : ''}`);
+      placeAt(el, p.x, p.y);
+    });
     // guide arrow over the building the current quest needs (set by the Guide)
     if (this.guideTarget) {
       const a = this.scene.anchor(this.guideTarget);
@@ -305,7 +330,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values()];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values(), ...this.chatTags];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

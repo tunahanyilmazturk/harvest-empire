@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS } from '../../data';
+import { villagerLine, type ChatLine } from '../../game/chatter';
 import { makeVillager, poseIdle, poseWalk, type VillagerStyle } from '../models';
 import { routeBetween } from '../world/roadGraph';
 import { onCarriageway, sidewalkOffset } from '../world/sidewalk';
@@ -38,7 +39,18 @@ interface Walker {
   side: number;
   /** Where beside the door this villager stands (-1..1), so a crowd does not stack. */
   spot: number;
+  /** Speech bubble shown now (v0.26) and how long it stays. */
+  say: (ChatLine & { t: number }) | null;
 }
+
+/** A speech bubble for the overlay. */
+export interface Speech { key: string; pos: THREE.Vector3; text: string; focus?: string }
+
+/** Seconds a bubble stays up: by length, longer when tapped. */
+const sayTime = (text: string, tap: boolean) => Math.min(7, 2.5 + text.length * 0.045) + (tap ? 1.5 : 0);
+/** Unprompted bubbles at once, and how close the camera has to be to hear them. */
+const MAX_CHATTER = 2;
+const HEAR = 60;
 
 /** Simple deterministic random so a reload looks the same. */
 function rng(seed: number) {
@@ -60,8 +72,60 @@ export class PeopleView {
   private tmpV = new THREE.Vector3();
   private tmpT = new THREE.Vector3();
   private cam: THREE.Vector3 | null = null;
+  /** The villager the player tapped last (stands still while talking). */
+  private listening = '';
+  private chatT = 4;
+  private rain = 0;
+  private night = 0;
+  /** A building finished a moment ago, for "congratulations" lines. */
+  private recent: { id: string; t: number } | null = null;
 
-  constructor(private ctx: SceneContext, private junctions: JunctionControl) {}
+  constructor(private ctx: SceneContext, private junctions: JunctionControl) {
+    ctx.game.bus.on('built', ({ building }) => { this.recent = { id: building, t: 90 }; });
+  }
+
+  /** Villagers speaking now, with the point above their heads. */
+  speeches(): Speech[] {
+    const out: Speech[] = [];
+    for (const w of this.walkers) {
+      if (!w.say || !w.model.visible) continue;
+      out.push({ key: w.key, pos: w.model.position.clone().setY(w.model.position.y + 1.75 * w.model.scale.y), text: w.say.text, focus: w.say.focus });
+    }
+    return out;
+  }
+
+  /** Visible villagers' heads (for tap picking). */
+  heads(): { index: number; pos: THREE.Vector3 }[] {
+    return this.walkers.map((w, index) => ({ index, w })).filter(({ w }) => w.model.visible)
+      .map(({ index, w }) => ({ index, pos: w.model.position.clone().setY(w.model.position.y + 0.9 * w.model.scale.y) }));
+  }
+
+  /** Make villager `i` speak: a tip when tapped, small talk otherwise. */
+  say(i: number, tap: boolean): ChatLine | null {
+    const w = this.walkers[i];
+    if (!w) return null;
+    const line = villagerLine(this.ctx.game.state, {
+      style: w.model.userData.style, at: w.path ? w.to : w.at, rain: this.rain, night: this.night, tap,
+      recent: this.recent?.id ?? null, rand: this.rand,
+    });
+    // a tapped villager stops a moment to talk
+    w.say = { ...line, t: sayTime(line.text, tap) };
+    if (tap) this.listening = w.key;
+    return line;
+  }
+
+  /** Every few seconds a villager near the camera says something. */
+  private chatter(dt: number): void {
+    for (const w of this.walkers) if (w.say && (w.say.t -= dt) <= 0) { w.say = null; if (this.listening === w.key) this.listening = ''; }
+    if (this.recent && (this.recent.t -= dt) <= 0) this.recent = null;
+    if ((this.chatT -= dt) > 0) return;
+    this.chatT = 5 + this.rand() * 7;
+    if (this.walkers.filter((w) => w.say).length >= MAX_CHATTER || !this.cam) return;
+    const cam = this.cam;
+    const near = this.walkers.map((w, i) => ({ w, i })).filter(({ w }) => w.model.visible && !w.say && Math.hypot(w.model.position.x - cam.x, w.model.position.z - cam.z, cam.y) < HEAR);
+    if (!near.length) return;
+    this.say(near[Math.floor(this.rand() * near.length)].i, false);
+  }
 
   clear(): void {
     for (const w of this.walkers) this.ctx.scene.remove(w.model);
@@ -107,9 +171,11 @@ export class PeopleView {
       model.visible = false;
       this.ctx.scene.add(model);
       const at = places[Math.floor(this.rand() * places.length)];
-      this.walkers.push({ key: `v${i}`, model, at, path: null, to: at, s: 0, speed: (STYLES[i % STYLES.length] === 'elder' ? 0.9 : 1.25) + this.rand() * 0.35, wait: this.rand() * 4, kerb: 0, phase: 0, yaw: 0, side: 0, spot: this.rand() * 2 - 1 });
+      this.walkers.push({ key: `v${i}`, model, at, path: null, to: at, s: 0, speed: (STYLES[i % STYLES.length] === 'elder' ? 0.9 : 1.25) + this.rand() * 0.35, wait: this.rand() * 4, kerb: 0, phase: 0, yaw: 0, side: 0, spot: this.rand() * 2 - 1, say: null });
     }
+    this.rain = f.rain; this.night = night;
     this.walkers.forEach((w, i) => this.step(w, i < want, places, f));
+    this.chatter(f.dt);
   }
 
   private step(w: Walker, active: boolean, places: string[], f: FrameInfo): void {
@@ -126,6 +192,8 @@ export class PeopleView {
       if (!w.path) return;
     }
     const path = w.path;
+    // a villager answering a tap stands still while the bubble is up
+    if (w.say && this.listening === w.key) { poseIdle(m, f.time); return; }
     // where the next step would land, on the sidewalk
     const sNext = Math.min(path.L, w.s + w.speed * f.dt * (w.kerb < 0 ? 1.35 : 1));
     const cur = this.place(path, w.s, w.side, w.spot);

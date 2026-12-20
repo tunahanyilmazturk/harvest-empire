@@ -125,6 +125,13 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .bubble.sign.locked em { color: var(--ink-soft); }
 .truck-tag { position: absolute; left: 0; top: 0; will-change: transform; backface-visibility: hidden; display: none; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 10px; background: rgba(59, 42, 30, 0.85); color: #ffe39a; font-weight: 600; font-size: 13px; }
 .truck-tag.show { display: flex; }
+/* villager speech bubble (v0.26): white bubble with a tail; tips carry a "Göster" chip */
+.chat-tag { position: absolute; left: 0; top: 0; display: none; flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 10px 7px; border: 0; border-radius: 12px; background: #fffaf0; color: #3b2a1e; font-family: inherit; font-weight: 500; font-size: 13px; line-height: 1.25; text-align: left; box-shadow: 0 2px 0 rgba(59, 42, 30, 0.25); cursor: default; }
+.chat-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 11px; height: 11px; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
+.chat-tag.show { display: flex; }
+.chat-tag span { display: block; white-space: nowrap; }
+.chat-tag.tip { cursor: pointer; pointer-events: auto; }
+.chat-tag em { margin-top: 4px; font-style: normal; font-weight: 600; font-size: 12px; color: #fff; background: #5a8f3c; border-radius: 8px; padding: 1px 8px; }
 .floater { position: absolute; left: 0; top: 0; translate: -50% -50%; display: none; align-items: center; gap: 4px; font-weight: 700; font-size: 18px; color: #fff; paint-order: stroke; -webkit-text-stroke: 4px var(--ink); text-shadow: 0 3px 0 rgba(59, 42, 30, 0.5); pointer-events: none; }
 .floater b { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .floater .ic { width: 26px; height: 26px; }

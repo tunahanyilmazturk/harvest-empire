@@ -2,6 +2,14 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.26.0] – 2026-12-20
+### Eklendi
+- **Köylü sohbet balonları:** köylüler artık konuşuyor.
+  - **Dokununca ipucu:** bir köylüye dokunursan çiftlik hakkında işine yarayacak bir şey söyler ve balonda bir "Göster" düğmesi çıkar; balona dokununca o binanın paneli açılır. Öncelik sırası: dolup taşan bina ("depoda yer kalmamış"), ürünü kapıda bekleyen işçisiz bina, yetişemeyen araba ("motor ya da römork alsan açılır"), girdisi biten bina ("Değirmen boş duruyor, buğday bekliyor"), parası yeten yeni bina. Çoğunlukla en önemli ipucunu, bazen ikincisini söyler. Söylenecek ipucu yoksa sohbet eder. Konuşurken durur.
+  - **Kendiliğinden sohbet:** kamera yakındayken birkaç saniyede bir bir köylü laf eder; aynı anda en fazla iki balon görünür. Gittiği bina ("Taze un almaya geldim."), yağmur, gece, yeni kurulan bina ("Yeni Değirmen hayırlı olsun!"), kasabanın büyümesi ve trafik lambaları hakkında konuşur. Her tipin kendi lafları var: yaşlı eski günleri anlatır, çocuk kamyon şoförü olmak ister.
+  - Balonlar beyaz, kuyruklu; uzun lafları satırlara bölünüyor.
+- Testler: ipucu sırası, satırların temizliği ve çeşitliliği, satır bölme (105 test).
+
 ## [0.25.0] – 2026-12-20
 ### Eklendi
 - **Yürüyen köylüler:** kasabada köylüler Ana Vadi'nin binaları arasında iş için yürüyor. Pazara, fırına, değirmene, ahıra gidiyorlar; kapıda 2–8 sn durup başka bir yere geçiyorlar.

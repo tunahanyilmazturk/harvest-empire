@@ -6,9 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.25 (bu sürüm) ✅
+## v0.26 (bu sürüm) ✅
+Köylü sohbet balonları: dokununca çiftlik ipucu ve "Göster", kendiliğinden yerine, havaya, geceye ve yeni binalara göre sohbet.
+Sıradaki: tren ve gemi için yükleme turu, Miras Mağazası'na araba perki, yaya geçitleri, köylülerden küçük istekler (teslim edince bahşiş).
+
+## v0.25 ✅
 Yürüyen köylüler: binalar arasında iş için yürüyen dört tip köylü, kaldırımlar, yaya ile araç etkileşimi, gece ve yağmur davranışı.
-Sıradaki: tren ve gemi için yükleme turu, Miras Mağazası'na araba perki, yaya geçitleri, köylülere dokununca kısa sohbet balonları.
 
 ## v0.24 ✅
 Trafik lambaları: Aşama 4 asfaltıyla 18 kavşakta 56 lamba ve dur çizgisi; trafiğe göre çalışan fazlar (en az 4, en fazla 10 sn yeşil, sarı, her yön kırmızı).

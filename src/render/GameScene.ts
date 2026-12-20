@@ -240,6 +240,25 @@ export class GameScene {
 
   // ------------------------------------------------------------- picking ---
 
+  /** Villager under a tap (nearest head within reach on screen), or -1. */
+  pickVillager(clientX: number, clientY: number): number {
+    const rect = this.canvas.getBoundingClientRect();
+    let best = -1, bd = 22;
+    for (const h of this.people.heads()) {
+      const p = this.project(h.pos);
+      if (!p.visible) continue;
+      const d = Math.hypot(p.x + rect.left - clientX, p.y + rect.top - clientY);
+      if (d < bd) { bd = d; best = h.index; }
+    }
+    return best;
+  }
+
+  /** A tapped villager answers (a farm tip when there is one). */
+  villagerSay(i: number) { return this.people.say(i, true); }
+
+  /** Speech bubbles to draw. */
+  villagerSpeech() { return this.people.speeches(); }
+
   pick(clientX: number, clientY: number): string | null {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);

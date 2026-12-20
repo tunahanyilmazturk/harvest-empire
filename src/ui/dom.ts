@@ -76,3 +76,14 @@ export function onTapAction(root: HTMLElement, handler: (act: string, arg: strin
     handler(btn.dataset.act!, btn.dataset.arg, btn);
   });
 }
+
+/** Breaks a line of speech into lines of at most `max` characters (the label painter draws one line per text). */
+export function wrapLines(text: string, max: number): string[] {
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of text.split(/\s+/)) {
+    if (cur && cur.length + 1 + w.length > max) { lines.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}

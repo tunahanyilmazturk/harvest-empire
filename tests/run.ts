@@ -543,6 +543,37 @@ async function main() {
     assert(jc.vehicleComing(11, 21.4, 9), 'villager sees the truck coming');
     assert(!jc.vehicleComing(2, 21.4, 9), 'a truck driving away is no reason to wait');
   });
+  await test('villager chatter: tapped villagers give tips, others small talk', async () => {
+    const { villagerLine, farmTips } = await import('../src/game/chatter');
+    const { wrapLines } = await import('../src/ui/dom');
+    let seed = 1;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const { g } = makeGame();
+    const st = g.state;
+    st.gold = 1e9; st.stage = 2;
+    g.build('mill');
+    st.inventory.wheat = 0;
+    st.buildings.wheat_field.pending = {} as any;
+    const tips = farmTips(st);
+    assert(tips.length > 0 && tips.every((t) => !!t.focus && !/undefined|NaN/.test(t.text)), `tips with a building (${tips.length})`);
+    const line = villagerLine(st, { style: 'farmer', at: null, rain: 0, night: 0, tap: true, rand });
+    assert(!!line.focus && tips.slice(0, 2).some((t) => t.text === line.text), `a tapped villager gives a top tip: ${line.text}`);
+    const all = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      for (const style of ['farmer', 'scarf', 'elder', 'kid'] as const) {
+        const l = villagerLine(st, { style, at: 'market', rain: i % 3 === 0 ? 0.8 : 0, night: i % 5 === 0 ? 0.9 : 0, tap: false, rand, recent: i % 7 === 0 ? 'mill' : null });
+        assert(l.text.length > 5 && !/undefined|NaN|\{|\}/.test(l.text), `clean line: ${l.text}`);
+        all.add(l.text);
+      }
+    }
+    assert(all.size >= 20, `plenty of variety (${all.size} lines)`);
+    assert([...all].some((t) => /yağmur|şemsiye|Islandım/i.test(t)), 'rain lines');
+    assert([...all].some((t) => /Değirmen açılmış|Değirmen hayırlı/.test(t)), 'congratulations on a new building');
+    {
+      const w = wrapLines('Pastane arabası yetişemiyor, işin yarısı yolda geçiyor. Motor ya da römork alsan açılır.', 26);
+      assert(w.length >= 3 && w.every((l: string) => l.length <= 26 || !l.includes(' ')), `bubble text wrapped (${w.length} lines)`);
+    }
+  });
   console.log('Building carts (v0.21)');
   await test('road graph links every processing building to its input producers', () => {
     const prodOf: Record<string, string[]> = {};

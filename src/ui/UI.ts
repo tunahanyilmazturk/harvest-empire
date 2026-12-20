@@ -45,6 +45,9 @@ export class UI {
 
     scene.controller.onTap = (x, y) => {
       if (this.modals.isOpen) return;
+      // a villager answers when tapped (v0.26)
+      const vi = scene.pickVillager(x, y);
+      if (vi >= 0) { scene.villagerSay(vi); this.sfx('click'); return; }
       const id = scene.pick(x, y);
       if (id) this.select(id);
       else this.deselect();
