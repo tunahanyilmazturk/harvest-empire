@@ -28,7 +28,7 @@ export const BEATS_PER_BAR = 4;
 export const PHRASE_BARS = 8;
 /** Key: F major. Scale degrees as semitones above the tonic. */
 export const TONIC = 65; // F4
-export const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const PENTA = [0, 2, 4, 7, 9];
 
 /** Progressions as scale degrees (0 = I). Night favours the relative minor. */
@@ -43,7 +43,7 @@ export function tempo(mood: Mood): number {
 }
 
 /** Small deterministic PRNG (mulberry32). */
-export function rng(seed: number) {
+function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -70,7 +70,7 @@ export function inKey(midi: number): boolean {
   return MAJOR.includes((((midi - TONIC) % 12) + 12) % 12);
 }
 
-export function phraseOf(bar: number) {
+function phraseOf(bar: number) {
   return Math.floor(bar / PHRASE_BARS);
 }
 

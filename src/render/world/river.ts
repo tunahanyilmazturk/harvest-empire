@@ -21,7 +21,7 @@ type P = [number, number];
 
 export const BRIDGE_Z = 20.5;
 export const BRIDGE_X = riverX(BRIDGE_Z);
-export const BRIDGE_ROT = Math.atan2(0.1, 10);
+const BRIDGE_ROT = Math.atan2(0.1, 10);
 /** Half length of the deck, where it meets the road surface. */
 const DECK_HALF = 5.4;
 /** Water surface height (the ribbon's y). */
@@ -29,7 +29,7 @@ export const WATER_Y = -0.45;
 const WATER_W = RIVER_HALF * 2 + 2.6;
 
 /** Top of the bridge deck at `s` metres from its middle (along the road). */
-export function deckTop(s: number): number {
+function deckTop(s: number): number {
   const a = Math.min(1, Math.abs(s) / DECK_HALF);
   return 0.24 + 0.6 * Math.cos((a * Math.PI) / 2);
 }

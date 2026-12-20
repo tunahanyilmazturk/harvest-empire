@@ -1,4 +1,4 @@
-import { HOME_REGION, REGIONS, REGION_MAP, type RegionDef } from '../../data';
+import { HOME_REGION, REGIONS, REGION_MAP } from '../../data';
 import { addStat } from '../simulation';
 import type { GameState } from '../state';
 import { OK, fail, type ActionResult, type GameHost } from './host';
@@ -7,11 +7,6 @@ import { OK, fail, type ActionResult, type GameHost } from './host';
 
 export function regionOwned(state: GameState, id: string): boolean {
   return id === HOME_REGION || state.regions.includes(id);
-}
-
-/** Regions that can be bought (not home), in map order. */
-export function purchasableRegions(): RegionDef[] {
-  return REGIONS.filter((r) => r.id !== HOME_REGION);
 }
 
 /** Why a region cannot be bought right now, or null when it can. */

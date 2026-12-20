@@ -45,12 +45,6 @@ export function blockedLand(ctx: SceneryContext, x: number, z: number, roadMargi
   return false;
 }
 
-/** Inside the region's land, `margin` metres from its edges. */
-export function inRegion(r: RegionDef, x: number, z: number, margin = 0): boolean {
-  const [x0, z0, x1, z1] = r.rect;
-  return x > x0 + margin && x < x1 - margin && z > z0 + margin && z < z1 - margin;
-}
-
 /** Random points in the region that pass `accept`, at least `spacing` apart (grid-hashed). */
 export function scatter(ctx: SceneryContext, count: number, seed: number, opts: { margin?: number; spacing?: number; accept?: (x: number, z: number, y: number) => boolean; roadMargin?: number } = {}): [number, number, number][] {
   const r = rng(seed);

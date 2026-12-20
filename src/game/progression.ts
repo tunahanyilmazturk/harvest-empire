@@ -5,12 +5,12 @@ import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderSta
 import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
 /** Buildings of the stage 6 regions (one signature product each). */
-export const SIGNATURE_IDS = BUILDINGS.filter((b) => b.chain === 'signature').map((b) => b.id);
+const SIGNATURE_IDS = BUILDINGS.filter((b) => b.chain === 'signature').map((b) => b.id);
 
 /** Quest, daily task, achievement and order bookkeeping. */
 
 /** Stat key that counter-style goals measure. Undefined for state-based goals. */
-export function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
+function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
   switch (goal.type) {
     case 'taps': return 'taps';
     case 'trips': return 'trips';
@@ -30,7 +30,7 @@ export function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undef
   }
 }
 
-export function goalProgress(state: GameState, goal: Goal, baseline: number): number {
+function goalProgress(state: GameState, goal: Goal, baseline: number): number {
   const stat = counterStat(goal);
   if (stat) return (state.stats[stat] ?? 0) - baseline;
   const b = goal.target ? state.buildings[goal.target] : undefined;
@@ -63,7 +63,7 @@ export function mainQuestProgress(state: GameState): { value: number; target: nu
 }
 
 /** Rough "economy size" in gold per second from automated buildings, used to scale tasks. */
-export function economyScale(state: GameState, now: number): number {
+function economyScale(state: GameState, now: number): number {
   let best = 0;
   for (const def of BUILDINGS) {
     const b = state.buildings[def.id];

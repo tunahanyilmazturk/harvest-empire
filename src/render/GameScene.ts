@@ -1,3 +1,4 @@
+import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION } from '../data';
 import type { BuildingDef } from '../data';
@@ -36,6 +37,9 @@ export interface ScreenPoint { x: number; y: number; visible: boolean }
  * mirrors game state. Reads state each frame and reacts to game events; it
  * never mutates game state itself.
  */
+/** Static parts of each building are merged into one mesh per material (`?merge=0` turns it off for debugging). */
+const MERGE_MODELS = typeof location === 'undefined' || new URLSearchParams(location.search).get('merge') !== '0';
+
 export class GameScene {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -153,6 +157,8 @@ export class GameScene {
     if (b.built) {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
       const blobs = contactShadows(v.model.group);
+      // after the contact shadows, which measure the individual parts
+      if (MERGE_MODELS) mergeStatic(v.model, tier, s.stage);
       if (blobs) v.model.group.add(blobs);
       v.root.add(v.model.group);
     } else if (!unbought) {

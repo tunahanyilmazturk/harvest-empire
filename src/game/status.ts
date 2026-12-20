@@ -1,6 +1,6 @@
-import { BUILDING_MAP, PRODUCT_MAP } from '../data';
+import { BUILDING_MAP } from '../data';
 import type { GameState } from './state';
-import { categoryCapacity, categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime, vehicleTripTime } from './economy';
+import { categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime, vehicleTripTime } from './economy';
 import { hasPending } from './simulation';
 import { isUnlockable } from './progression';
 
@@ -51,11 +51,3 @@ export function storageFill(state: GameState, id: string): number {
   return cap > 0 ? Math.min(1, categoryUsed(state, cat) / cap) : 0;
 }
 
-/** True when the storage for this building's output is full (bottleneck hint). */
-export function outputBlocked(state: GameState, id: string): boolean {
-  const def = BUILDING_MAP[id];
-  const out = def.recipe?.outputs[0];
-  if (!out) return false;
-  const cat = PRODUCT_MAP[out.product].category;
-  return categoryUsed(state, cat) >= categoryCapacity(state, cat);
-}

@@ -92,7 +92,6 @@ export const farmhouse: ModelFactory = (_tier, stage) => {
 // ------------------------------------------------------------- wheat field --
 
 const PLOT_W = 7.6, PLOT_D = 4.6, GAP = 0.9;
-export const FIELD_LAYOUT = { cols: 2, rows: 3, w: PLOT_W, d: PLOT_D, gap: GAP };
 
 function plotCenter(i: number): [number, number] {
   const col = i % 2, row = Math.floor(i / 2);

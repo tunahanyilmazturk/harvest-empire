@@ -33,13 +33,13 @@ export interface AmbienceMix {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** 1 when close, 0 beyond `far`, smooth in between. */
-export function falloff(d: number, near: number, far: number): number {
+function falloff(d: number, near: number, far: number): number {
   const t = clamp01((d - near) / (far - near));
   return 1 - t * t * (3 - 2 * t);
 }
 
 /** How close the view is: 1 fully zoomed in, 0 fully zoomed out. */
-export function closeness(distance: number): number {
+function closeness(distance: number): number {
   return clamp01((115 - distance) / (115 - 14));
 }
 

@@ -13,6 +13,7 @@ import { buildPlains } from './plains';
 import { buildQuarry } from './quarry';
 import type { SceneryBuild, SceneryContext } from './shared';
 import { RegionVeil } from './veil';
+import { mergeParts, probeDynamic } from '../../models/mergeStatic';
 import { buildSprings } from './springs';
 import { buildVineyard } from './vineyard';
 import { WATER_TONES, waterEllipse } from './water';
@@ -56,6 +57,9 @@ export class RegionLayer {
       const ctx: SceneryContext = { region, quality, roadClearance };
       const build = builder(ctx);
       build.group.name = `region:${region.id}`;
+      // fold the static props into one mesh per material; whatever update() animates stays separate
+      const update = build.update?.bind(build);
+      mergeParts(build.group, probeDynamic(build.group, update ? Array.from({ length: 12 }, (_, i) => () => update(i * 2.3, 0.4)) : []));
       const gates = (region.requires ?? [HOME_REGION]).map((id) => REGION_MAP[id]);
       const veil = new RegionVeil(region, ctx, gates);
       this.group.add(build.group, veil.group);

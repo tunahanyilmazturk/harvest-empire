@@ -5,7 +5,7 @@
 const O = '#3B2A1E';
 const s = (body: string) => `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
 
-export const ICONS: Record<string, string> = {
+const ICONS: Record<string, string> = {
   coin: s(`<circle cx="16" cy="16" r="12.5" fill="#F5B82E" stroke="${O}" stroke-width="2.2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#C98A12" stroke-width="2"/><path d="M13 11.5h5.2a2.6 2.6 0 0 1 0 5.2H13v4.8M13 16.7h5.6" fill="none" stroke="#8A5A0A" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="11.5" cy="10" rx="2.4" ry="1.4" fill="#FFE9A8" transform="rotate(-35 11.5 10)"/>`),
   gem: s(`<path d="M9 5h14l6 7-13 16L3 12z" fill="#55C7E8" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/><path d="M3 12h26M9 5l4 7 3 16M23 5l-4 7-3 16M13 12l3-7 3 7" fill="none" stroke="#2A8DB0" stroke-width="1.5"/><path d="M8 8.5l2 3" stroke="#E6FBFF" stroke-width="2" stroke-linecap="round"/>`),
   wheat: s(`<path d="M16 29V11" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/>${[0, 1, 2, 3].map((i) => `<ellipse cx="12.5" cy="${20 - i * 4.2}" rx="2.4" ry="3.6" transform="rotate(-35 12.5 ${20 - i * 4.2})" fill="#F2C14E" stroke="${O}" stroke-width="1.6"/><ellipse cx="19.5" cy="${20 - i * 4.2}" rx="2.4" ry="3.6" transform="rotate(35 19.5 ${20 - i * 4.2})" fill="#F2C14E" stroke="${O}" stroke-width="1.6"/>`).join('')}<ellipse cx="16" cy="5" rx="2.2" ry="3.4" fill="#F2C14E" stroke="${O}" stroke-width="1.6"/>`),

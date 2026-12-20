@@ -40,10 +40,6 @@ export function fmtRate(perSecond: number): string {
   return `${fmt(perSecond)}/sn`;
 }
 
-export function clamp(v: number, a: number, b: number): number {
-  return v < a ? a : v > b ? b : v;
-}
-
 export function localDayKey(ms: number = Date.now()): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

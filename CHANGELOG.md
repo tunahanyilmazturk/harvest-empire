@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.18.0] – 2026-12-20
+### Performans
+- **Draw call'lar yarıya indi:** her bina modelinde ve bölge manzarasında hiç hareket etmeyen parçalar (duvarlar, çatılar, çitler, kasalar) açılışta aynı malzemeye göre tek bir ağda birleştiriliyor. Oyunun sonunda (12 bölge, Aşama 6) ana görünümde draw call 4196'dan 2036'ya, uzak görünümde 6252'den 3020'ye, ağ sayısı 5965'ten 3253'e düştü. Dönen, sallanan, büyüyen ya da kademe ile görünen her parça hareketli kalıyor. Bunu belirlemek için modelin animasyonu birçok durumda (çalışıyor, dolu, girdi yok, işçili/işçisiz, ilerleme) önceden oynatılıp hangi parçaların değiştiği ölçülüyor.
+- `?renderScale=0.5` gibi bir adres parametresi çizim çözünürlüğünü düşürür (0,25–1); `?merge=0` birleştirmeyi kapatır (karşılaştırma için).
+### Değişti
+- TypeScript 7.1.2'ye yükseltildi. Diğer bağımlılıklar zaten en güncel sürümdeydi (Three.js 0.187, Vite 8.4.4, tsx 4.23, Fredoka 5.3.1).
+- Telefonda bildirimler artık görev kartının altında beliriyor (önceden kartın alt kenarının altına giriyordu); yatay telefonda üstte. Görev kartının metni en fazla iki satır.
+### Kod kalitesi
+- Hiç kullanılmayan yedi fonksiyon ve sabit silindi; yalnızca kendi dosyasında kullanılan 30'a yakın sembolün dışa aktarımı kaldırıldı, gereksiz yeniden dışa aktarımlar temizlendi.
+- Daha sıkı TypeScript denetimleri açık: `noImplicitReturns`, `noImplicitOverride`.
+- `npm run test:browser` açık bir `vite preview` sunucusu varken de çalışıyor (`--bypass-lock`).
+
 ## [0.17.2] – 2026-12-20
 ### Düzeltildi
 - **Kamyonlar köprüde hızlanmıyor:** araçlar yol eğrisinde kontrol noktası sırasına göre ilerliyordu; köprü 10 m'lik tek bir aralık olduğundan kamyon orada 2–3 kat hızlı geçiyordu. Artık eğri gerçek mesafeye göre izleniyor, kamyon tüm rotada aynı hızla gidiyor (şehir yolundaki kamyonlar da).

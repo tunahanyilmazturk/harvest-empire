@@ -24,7 +24,7 @@ export const MODEL_FACTORIES: Record<string, ModelFactory> = {
 };
 
 export { constructionSite } from './farmExpansion';
-export { makeTruck, makeWorker, makeCow } from './characters';
+export { makeTruck } from './characters';
 export { makeShip } from './port';
-export { makeTrain, makeCrossing, LOCO_LEN, RAIL_TOP, type TrainModel, type CrossingModel } from './rail';
-export type { BuildingModel, BuildingStatus, ViewInfo, ModelFactory } from './types';
+export { makeTrain, makeCrossing, LOCO_LEN, type TrainModel, type CrossingModel } from './rail';
+export type { BuildingModel, ViewInfo, ModelFactory } from './types';

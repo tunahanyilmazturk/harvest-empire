@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { BUILDINGS, HOME_REGION, REGION_MAP, WORLD } from '../../data';
-import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
+import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
-import { ROADS, BRIDGE_ROAD, TRUCK_ROUTE, riverX, RIVER_HALF, RAIL_X } from './roads';
+import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
-import { distToPolyline, grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
+import { grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
 import { RegionLayer } from './regions';
 
-export { riverX, RIVER_HALF, TRUCK_ROUTE, terrainHeight, distToPolyline };
+export { terrainHeight };
 type P = [number, number];
 
 const TOWN_HOUSES: [number, number, number, number][] = [
@@ -526,4 +526,3 @@ function inHome(x: number, z: number, margin: number): boolean {
 const _seg = new THREE.Line3();
 const _tmp = new THREE.Vector3();
 
-export { cone };

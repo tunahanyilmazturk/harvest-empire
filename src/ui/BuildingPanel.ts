@@ -11,7 +11,7 @@ import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
-import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
+import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -434,4 +434,4 @@ export class BuildingPanel {
   }
 }
 
-export { q };
+

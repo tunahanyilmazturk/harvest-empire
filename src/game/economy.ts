@@ -52,22 +52,22 @@ export function legacyAutoWorkers(state: GameState): boolean {
   return (perkOf(state, 'autoWorkers')?.level ?? 0) > 0;
 }
 
-export function legacyStorageMult(state: GameState): number {
+function legacyStorageMult(state: GameState): number {
   const p = perkOf(state, 'storageMult');
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
-export function legacyTruckMult(state: GameState): number {
+function legacyTruckMult(state: GameState): number {
   const p = perkOf(state, 'truckCapacity');
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
-export function legacySpeedMult(state: GameState): number {
+function legacySpeedMult(state: GameState): number {
   const p = perkOf(state, 'productionSpeed');
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
-export function legacyExportMult(state: GameState): number {
+function legacyExportMult(state: GameState): number {
   const p = perkOf(state, 'exportPrice');
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
@@ -157,7 +157,7 @@ export function storageCapacityOf(state: GameState, id: string, level?: number):
   return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state));
 }
 
-export function storageFor(category: ProductCategory): BuildingDef | undefined {
+function storageFor(category: ProductCategory): BuildingDef | undefined {
   for (const id in BUILDING_MAP) {
     const d = BUILDING_MAP[id];
     if (d.storage?.categories.includes(category)) return d;
@@ -190,7 +190,7 @@ export function truckCapacity(state: GameState, level?: number): number {
   return Math.floor((L.baseCapacity + L.perLevel * (lv - 1)) * milestoneMults(def, lv).output * legacyTruckMult(state));
 }
 
-export function truckTripTime(state: GameState, level?: number): number {
+function truckTripTime(state: GameState, level?: number): number {
   const def = BUILDING_MAP.truck_depot;
   const lv = level ?? state.buildings.truck_depot.level;
   return def.logistics!.tripTime / (milestoneMults(def, lv).speed * managerMult(def, state.buildings.truck_depot.manager, 'speed'));
@@ -220,11 +220,6 @@ export function vehiclePrice(state: GameState, v: Pick<VehicleState, 'cls' | 'ro
 /** The next fleet slot (undefined when all five trucks are bought). */
 export function nextFleetSlot(state: GameState): { depotLevel: number; cost: number } | undefined {
   return FLEET_SLOTS[state.fleet.length];
-}
-
-/** Total units the whole fleet moves per second on the market route (for previews and tests). */
-export function fleetThroughput(state: GameState): number {
-  return state.fleet.reduce((a, v) => a + vehicleCapacity(state, v) / vehicleTripTime(state, { ...v, job: null }), 0);
 }
 
 // ---- Freight train (v0.14) ---------------------------------------------------
@@ -409,7 +404,7 @@ export function offlineCapSeconds(state: GameState): number {
 }
 
 /** Cycle time at an arbitrary level (for "next level" previews). */
-export function cycleTimeAt(state: GameState, id: string, level: number): number {
+function cycleTimeAt(state: GameState, id: string, level: number): number {
   const def = BUILDING_MAP[id];
   if (!def.recipe) return Infinity;
   const m = milestoneMults(def, level);

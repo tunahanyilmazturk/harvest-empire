@@ -42,7 +42,7 @@ export function addXp(ctx: SimContext, amount: number): void {
   }
 }
 
-export function checkStage(ctx: SimContext): void {
+function checkStage(ctx: SimContext): void {
   const s = ctx.state;
   for (;;) {
     const next = STAGES.find((st) => st.id === s.stage + 1);

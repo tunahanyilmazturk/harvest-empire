@@ -380,9 +380,10 @@ export class Modals {
           }
           if (act === 'reset') {
             if (!this.confirmReset) { this.confirmReset = true; }
-            else { host.resetGame(); this.close(); return; }
+            else { host.resetGame(); this.close(); return undefined; }
           }
           host.sfx('click');
+          return undefined;
         },
       },
 

@@ -107,8 +107,6 @@ export const CITY_ROUTE: P[] = [
   [13, 15.2], [12.6, 18.4], [13.2, 20.9], [10, 21.35], [6, 21.3], [-2, 20.8], [-9.5, 19.4], [-13.9, 15], [-13.7, 11.6],
   [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6], [ROAD_TUNNEL_X - 7, 12.6],
 ];
-/** Index of the level crossing in CITY_ROUTE. */
-export const CITY_CROSSING = 14;
 
 /** The road the delivery truck crosses the river on (for the bridge and its power line). */
 export const BRIDGE_ROAD = ROADS[11];
@@ -148,7 +146,7 @@ export function nearestFootprint(x: number, z: number): { f: Footprint; d: numbe
 // --------------------------------------------------------- auto-connect --
 
 /** How far a road end may be from a building to be connected to it. */
-export const CONNECT_REACH = 5.5;
+const CONNECT_REACH = 5.5;
 /** How deep a road end tucks under a building's edge before it is cut. */
 export const TUCK = 0.6;
 
@@ -164,7 +162,7 @@ function distToPolyline(x: number, z: number, pts: P[]) {
 }
 
 /** Does this end point lie on another road (a junction)? */
-export function isJunction(p: P, self: Road, roads: Road[] = ROADS) {
+function isJunction(p: P, self: Road, roads: Road[] = ROADS) {
   return roads.some((r) => r !== self && distToPolyline(p[0], p[1], r.pts) < 1.2);
 }
 

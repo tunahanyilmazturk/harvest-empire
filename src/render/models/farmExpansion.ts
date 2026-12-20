@@ -220,4 +220,4 @@ export function constructionSite(radius: number, locked: boolean) {
   return g;
 }
 
-export { panel };
+

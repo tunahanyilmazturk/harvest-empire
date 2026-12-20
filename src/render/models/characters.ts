@@ -31,7 +31,7 @@ export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 's
 }
 
 /** Walk-cycle pose. `phase` advances with distance travelled. */
-export function poseWalk(w: THREE.Group, phase: number, amount = 1): void {
+function poseWalk(w: THREE.Group, phase: number, amount = 1): void {
   const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
   const s = Math.sin(phase) * 0.7 * amount;
   legs[0].rotation.x = s; legs[1].rotation.x = -s;

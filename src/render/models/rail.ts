@@ -21,7 +21,7 @@ const WAGONS = [0xb0473a, 0x4f7fb8, 0xd9a03a, 0xb0473a, 0x5d9b50, 0x4f7fb8];
 export const RAIL_TOP = 0.32;
 /** Length of the locomotive and of one wagon, metres. */
 export const LOCO_LEN = 6.4;
-export const WAGON_LEN = 5.4;
+const WAGON_LEN = 5.4;
 
 // ----------------------------------------------------------------- station --
 
