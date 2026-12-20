@@ -125,6 +125,7 @@ export class UI {
       const sup = cartSupply(this.game.state, building);
       if (sup < 0.8) this.toasts.show(`${BUILDING_MAP[building].name}'in arabası uzağa gidiyor ve ihtiyacın %${Math.round(sup * 100)}'ini getirebiliyor. Panelden motor ya da römork geliştir.`, 'info', 'truck');
     });
+    bus.on('yardUpgraded', ({ building, name }) => this.toasts.show(`${BUILDING_MAP[building].name} kamyonetleri · ${name}`, 'good', 'truck'));
     bus.on('cartUpgraded', ({ building, name }) => this.toasts.show(`${BUILDING_MAP[building].name} arabası · ${name}`, 'good', 'truck'));
     bus.on('hired', ({ building, role }) => {
       const def = BUILDING_MAP[building];

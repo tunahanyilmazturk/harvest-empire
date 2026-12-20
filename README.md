@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, kavşakta yol verme, trafik lambaları, yürüyen köylüler ve sohbet balonları, tren ve gemi yükleme turları, besteci ve doğa sesi testleri (111 test, ~20 sn) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, kavşakta yol verme, trafik lambaları, yürüyen köylüler ve sohbet balonları, tren ve gemi yükleme turları, kamyonet geliştirmeleri, besteci ve doğa sesi testleri (112 test, ~20 sn) |
 | `npm run test:quick` | Uzun ekonomi simülasyonu olmadan oyun mantığı testleri (~2 sn) |
 | `npm run test:browser` | Tarayıcı testi tek komutla: derler, sunucuyu açar, Playwright testini çalıştırır, kapatır (~2,5 dk) |
 | `npm run test:e2e` | Yalnızca Playwright testi (sunucu açıkken; `npm run preview`) |

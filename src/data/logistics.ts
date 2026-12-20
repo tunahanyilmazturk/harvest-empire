@@ -117,9 +117,30 @@ export const RAIL_FEED = {
   speed: 8,
   loadSeconds: 1,
   unloadSeconds: 1,
-  /** One yard truck carries this share of a train. */
-  share: 0.35,
+  /** One base yard truck carries this share of a train (v0.29: 0.1, so two base trucks keep up with ~64%; the bed upgrade multiplies it). */
+  share: 0.1,
   /** The train's own loading at the platform: a fixed part plus a part for a full train. */
   trainLoadSeconds: 3,
   trainLoadPerFill: 4,
 } as const;
+
+/**
+ * Yard truck upgrades (v0.29), bought per terminal (station, port) like the
+ * building carts' engine and wagon: a faster engine and a bigger bed for all
+ * of that terminal's yard trucks. Tier k+1 costs the terminal's next level
+ * price × cost[k].
+ */
+export const YARD_UPGRADES: Record<'speed' | 'cap', { name: string; icon: string; mult: number[]; cost: number[]; tiers: string[] }> = {
+  speed: {
+    name: 'Motor', icon: 'speed',
+    mult: [1, 1.3, 1.65, 2.1, 2.6, 3.2],
+    cost: [2, 5, 12, 30, 75],
+    tiers: ['Eski kamyonet', 'Ayarlı motor', 'Turbo', 'Yeni kamyonet', 'Dizel motor', 'Yarış motoru'],
+  },
+  cap: {
+    name: 'Kasa', icon: 'capacity',
+    mult: [1, 1.4, 1.9, 2.5, 3.2, 4],
+    cost: [1.5, 4, 10, 25, 60],
+    tiers: ['Açık kasa', 'Yüksek kenar', 'Uzun kasa', 'Kapalı kasa', 'Römorklu', 'Kamyon'],
+  },
+};

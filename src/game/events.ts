@@ -14,6 +14,7 @@ export interface GameEvents extends Record<string, unknown> {
   moduleBought: { dock: string; mod: string; tier: number; name: string };
   cartDepart: { building: string; src: string };
   cartUpgraded: { building: string; kind: string; tier: number; name: string };
+  yardUpgraded: { building: string; kind: string; tier: number; name: string };
   deliveryDone: { id: number; customer: string; product: ProductId; gold: number; gems: number };
   deliveryRequest: { id: string; customer: string; product: ProductId };
   deliveryMissed: { customer: string };

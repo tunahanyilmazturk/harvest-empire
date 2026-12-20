@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RAIL_FEED } from '../../data';
 import type { FeederState } from '../../game/state';
 import { BUILDING_MAP } from '../../data';
-import { feederCapacity, feederLeg, type TerminalId } from '../../game/systems/yard';
+import { feederCapacity, feederLeg, yardTier, type TerminalId } from '../../game/systems/yard';
 import { PAL } from '../materials';
 import { makeTruck } from '../models';
 import { routeBetween } from '../world/roadGraph';
@@ -19,6 +19,8 @@ const PAINT: Record<TerminalId, number[]> = {
 const PORT_BAYS: [number, number][] = [[1.6, -4], [3.6, -4], [1.6, -8.4], [3.6, -8.4]];
 /** Sideways offset of the right-hand lane from the road centre. */
 const LANE = 0.55;
+/** Truck model per Kasa (bed) tier: the pickup grows into a lorry as the bed is upgraded. */
+const BED_MODEL = [0, 0, 1, 1, 2, 2];
 
 interface View {
   truck: ReturnType<typeof makeTruck>;
@@ -41,6 +43,7 @@ export class FeederView {
   private tmpV = new THREE.Vector3();
   private tmpT = new THREE.Vector3();
   private tmpA = new THREE.Vector3();
+  private model = 0;
 
   constructor(private ctx: SceneContext, private junctions: JunctionControl | undefined, private terminal: TerminalId) {}
 
@@ -84,9 +87,22 @@ export class FeederView {
     const s = this.ctx.game.state;
     const id = this.terminal;
     const feeders = s.buildings[id]?.built ? (id === 'port' ? s.ship : s.train).feeders : [];
+    const model = BED_MODEL[Math.min(BED_MODEL.length - 1, yardTier(s, id, 'cap'))];
+    if (model !== this.model) {
+      // bed upgraded: swap every truck for the bigger body, keeping its place on the road
+      this.model = model;
+      this.views.forEach((v, i) => {
+        const truck = makeTruck(model, PAINT[id][i % 4]);
+        truck.position.copy(v.truck.position);
+        truck.rotation.copy(v.truck.rotation);
+        this.ctx.scene.remove(v.truck);
+        this.ctx.scene.add(truck);
+        v.truck = truck;
+      });
+    }
     while (this.views.length > feeders.length) this.ctx.scene.remove(this.views.pop()!.truck);
     while (this.views.length < feeders.length) {
-      const truck = makeTruck(0, PAINT[id][this.views.length % 4]);
+      const truck = makeTruck(model, PAINT[id][this.views.length % 4]);
       this.ctx.scene.add(truck);
       this.views.push({ truck, key: '', path: null, s: 0, yaw: 0, odo: 0 });
     }

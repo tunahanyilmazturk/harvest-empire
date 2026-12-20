@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.29.0] – 2026-12-20
+### Eklendi
+- **Kamyonet geliştirmeleri:** istasyon ve liman kamyonetleri artık altınla geliştiriliyor. Her terminalin kendi geliştirmeleri var; istasyon ve liman panelinde "Kamyonetler" başlığının altında.
+  - **Motor** (5 kademe: Ayarlı motor, Turbo, Yeni kamyonet, Dizel motor, Yarış motoru): kamyonet hızı ×1,3 → ×3,2.
+  - **Kasa** (5 kademe: Yüksek kenar, Uzun kasa, Kapalı kasa, Römorklu, Kamyon): kamyonet yükü ×1,4 → ×4. Kasa büyüdükçe kamyonet de gözle görülür şekilde büyüyor: pikaptan kasalı kamyona.
+  - **Tedarik çubuğu:** kamyonetlerin bir tren ya da gemi turunda perona/rıhtıma getirdiği malın, tren/gemi kapasitesine oranı. %100'ün altındayken panel hangi geliştirmenin işe yarayacağını söylüyor.
+  - Fiyat binanın seviyesine göre ölçekleniyor (bina arabalarındaki gibi: seviye maliyeti × kademe çarpanı).
+### Değişti
+- Kamyonet temel yükü bir tren/gemi yükünün %35'inden %10'una indi. Başta 2 kamyonet ≈ %64, 3 kamyonet ≈ %96, 4 kamyonet ≈ %129 tedarik sağlıyor; aradaki farkı Motor ve Kasa kapatıyor. Böylece istasyon ve limanda da yatırım yapılacak bir şey oluyor.
+- Geliştirmeler binanın mevcut `cartUp` alanında tutuluyor: kayıt sürümü değişmedi (19), göç yok.
+- Tempo botu tedarik %100'ün altındayken en ucuz kamyonet geliştirmesini alıyor. Varsayılan tohumda Aşama 4 194,4 dk, 8 saatte ≈ 779 Tn; ikinci turda Aşama 5 120,8 dk.
+- Testler: Motor ve Kasa tedariki artırıyor, terminal başına ayrı, altınla alınıyor, son kademede duruyor (112 test).
+
 ## [0.28.0] – 2026-12-20
 ### Eklendi
 - **Gemi yükleme turu:** gemi de artık malı depodan doğrudan almıyor.

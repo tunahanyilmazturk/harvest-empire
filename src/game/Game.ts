@@ -202,6 +202,7 @@ export class Game {
   // storage modules and reserve (actions/storage.ts)
   buyModule(dock: string, mod: StorageModuleId) { return storage.buyModule(this, dock, mod); }
   buyCartUpgrade(id: string, kind: CartUpgradeId) { return carts.buyCartUpgrade(this, id, kind); }
+  buyYardUpgrade(id: string, kind: string) { return logistics.buyYardUpgrade(this, id, kind); }
   setKeep(product: string, share: number) { return storage.setKeep(this, product, share); }
 
   dispatchShip(): ActionResult {

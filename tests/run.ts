@@ -14,7 +14,7 @@ import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, 
 import { advanceCart } from '../src/game/systems/carts';
 import { shipLoading } from '../src/game/systems/port';
 import { trainLoading } from '../src/game/systems/rail';
-import { feederCapacity, feederCount, feederLeg, platformTotal, wanted } from '../src/game/systems/yard';
+import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
@@ -183,7 +183,8 @@ async function main() {
     assert(!g.dispatchTruck().ok, 'trucks do not take rail goods');
     const r0 = g.dispatchTrain();
     assert(!r0.ok && /kamyonet/.test((r0 as { reason: string }).reason), `v0.27: nothing on the platform yet (${(r0 as { reason?: string }).reason})`);
-    // the yard trucks bring the cheese from the Depo to the platform
+    // the yard trucks bring the cheese from the Depo to the platform (bed tier 2: 19% of a train per truck)
+    s.buildings.rail_station.cartUp = { speed: 0, cap: 2 };
     advance(25, 0.5);
     assert(s.train.platform.cheese === 100 && s.inventory.cheese === 0, `on the platform (${s.train.platform.cheese})`);
     const expect = 100 * trainPrice(s, 'cheese', g.now());
@@ -211,12 +212,13 @@ async function main() {
     st.level = l2; assert(feederCount(s, 'rail_station') === 3, `three at tier 2 (level ${l2})`);
     st.level = l4; assert(feederCount(s, 'rail_station') === 4, `four at tier 3 (level ${l4})`);
     st.level = 1;
-    assert(feederCapacity(s, 'rail_station') === Math.ceil(trainCapacity(s) * 0.35), 'a truck carries 35% of a train');
+    assert(feederCapacity(s, 'rail_station') === Math.ceil(trainCapacity(s) * 0.1), 'a base truck carries 10% of a train');
     assert(feederLeg(s, 'rail_station', 'warehouse') > feederLeg(s, 'rail_station', 'silo') && feederLeg(s, 'rail_station', 'silo') > 1, 'the Depo is farther than the Ambar');
   });
   await test('yard trucks: fetch from both storages, never overfill the platform, keep going while the train is away', () => {
     const { g, advance } = railGame();
     const s = g.state;
+    s.buildings.rail_station.cartUp = { speed: 2, cap: 5 }; // a well-equipped yard
     const cap = trainCapacity(s);
     s.inventory.wheat = cap; s.sell.wheat = 'rail';
     s.inventory.cheese = cap; s.sell.cheese = 'rail';
@@ -253,6 +255,30 @@ async function main() {
     s2.inventory.cheese = 2000; s2.sell.cheese = 'rail';
     fastForward(s2, g2.now(), 600);
     assert((s2.stats.trainTrips ?? 0) >= 5 && s2.inventory.cheese < 2000, `offline trips ${s2.stats.trainTrips}`);
+  });
+  await test('v0.29 yard upgrades: engine and bed raise supply; bought per terminal with gold', () => {
+    const { g } = railGame();
+    const s = g.state;
+    const base = yardSupply(s, 'rail_station');
+    assert(base > 0.5 && base < 0.8, `two base trucks keep up with ~64% (${base.toFixed(2)})`);
+    const cap0 = feederCapacity(s, 'rail_station'), leg0 = feederLeg(s, 'rail_station', 'silo');
+    s.gold = 0;
+    assert(!g.buyYardUpgrade('rail_station', 'cap').ok, 'needs gold');
+    assert(!g.buyYardUpgrade('mill', 'cap').ok && !g.buyYardUpgrade('rail_station', 'nope').ok, 'only terminals, only known upgrades');
+    s.gold = 1e15;
+    assert(g.buyYardUpgrade('rail_station', 'cap').ok && g.buyYardUpgrade('rail_station', 'speed').ok);
+    assert(feederCapacity(s, 'rail_station') > cap0 * 1.35 && feederLeg(s, 'rail_station', 'silo') < leg0 / 1.25, 'bigger bed, faster engine');
+    assert(yardSupply(s, 'rail_station') > 1, `two upgrades are enough (${yardSupply(s, 'rail_station').toFixed(2)})`);
+    assert(yardSupply(s, 'port') === 0, 'the port is separate (not built here)');
+    for (let i = 0; i < 10; i++) g.buyYardUpgrade('rail_station', 'cap');
+    assert(s.buildings.rail_station.cartUp.cap === 5 && !nextYardUpgrade(s, 'rail_station', 'cap'), 'five tiers');
+    assert(!g.buyYardUpgrade('rail_station', 'cap').ok, 'top tier');
+    // a slow yard still works: the platform fills more slowly, the driver waits for 60% or 10 s
+    const { g: g2, advance } = railGame();
+    g2.hire('rail_station', 'worker');
+    g2.state.inventory.cheese = 5000; g2.state.sell.cheese = 'rail';
+    advance(240, 0.5);
+    assert((g2.state.stats.trainTrips ?? 0) >= 3, `trips with base trucks ${g2.state.stats.trainTrips}`);
   });
   await test('migration v17 -> v18: empty platform and no yard trucks yet', () => {
     const old: any = createNewState(1_700_000_000_000);
@@ -1067,6 +1093,7 @@ async function main() {
     assert(!g.dispatchTruck().ok, 'truck must not take export goods');
     const r0 = g.dispatchShip();
     assert(!r0.ok && /kamyonet/.test((r0 as { reason: string }).reason), 'v0.28: the quay is empty at first');
+    s.buildings.port.cartUp = { speed: 2, cap: 5 };
     advance(30, 0.5); // the port's yard trucks bring the bread to the quay
     assert(platformTotal(s, 'port') === Math.min(300, shipCapacity(s)), `quay ${platformTotal(s, 'port')}`);
     const now = time();
@@ -1085,6 +1112,7 @@ async function main() {
     const { g, advance } = portGame();
     const s = g.state;
     assert(feederCount(s, 'port') === 2 && s.ship.feeders.length === 0, 'two yard trucks once the port runs');
+    s.buildings.port.cartUp = { speed: 2, cap: 5 };
     const cap = shipCapacity(s);
     s.inventory.cheese = 5 * cap; s.sell.cheese = 'export';
     s.inventory.bread = 5 * cap;
@@ -1792,6 +1820,12 @@ function botSpend(g: Game) {
     if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese', 'breakfast']) if (s.sell[p] === 'all') s.sell[p] = 'export';
     // goods the port does not take ride the freight train once the station exists
     if (s.buildings.rail_station?.built) for (const p of ['sweater', 'smoked_fish', 'cake']) if (s.sell[p] === 'all') s.sell[p] = 'rail';
+    // v0.29: the same for the station's and the port's yard trucks
+    for (const id of ['rail_station', 'port'] as const) {
+      if (!s.buildings[id].built || yardSupply(s, id) >= 1) continue;
+      const opts = (['speed', 'cap'] as const).map((k) => ({ k, n: nextYardUpgrade(s, id, k) })).filter((o) => o.n).sort((a, b) => a.n!.cost - b.n!.cost);
+      if (opts[0] && opts[0].n!.cost <= s.gold * 0.3) g.buyYardUpgrade(id, opts[0].k);
+    }
     // v0.22: give carts that cannot keep up a faster engine or a bigger wagon, cheapest first
     for (const d of BUILDINGS) {
       if (!s.buildings[d.id].built || !hasCart(d.id) || cartSupply(s, d.id) >= 1) continue;

@@ -1,4 +1,5 @@
-import { CONFIG, CUSTOMERS, PRODUCT_MAP, ROUTES, VEHICLE_CLASSES } from '../../data';
+import { CONFIG, CUSTOMERS, PRODUCT_MAP, ROUTES, VEHICLE_CLASSES, YARD_UPGRADES } from '../../data';
+import { nextYardUpgrade } from '../systems/yard';
 import type { RouteId } from '../../data';
 import { nextFleetSlot, vehicleCapacity } from '../economy';
 import { makeDelivery, questReached } from '../progression';
@@ -146,5 +147,21 @@ export function dispatchTrain(g: GameHost): ActionResult {
     const coming = s.train.feeders.some((f) => f.phase !== 'idle') || Object.keys(s.inventory).some((p) => railableAmount(s, p) >= 1);
     return fail(coming ? 'Peron boş: kamyonetler malı Ambar ve Depo\'dan perona taşıyor.' : 'Trene yüklenecek ürün yok. Depo menüsünden ürünleri "Tren" olarak işaretle.');
   }
+  return OK;
+}
+
+/** Yard truck upgrades (v0.29): a faster engine or a bigger bed for all yard trucks of the station or the port. */
+export function buyYardUpgrade(g: GameHost, id: string, kind: string): ActionResult {
+  const s = g.state;
+  if (id !== 'rail_station' && id !== 'port') return fail('Bu binanın kamyoneti yok');
+  if (kind !== 'speed' && kind !== 'cap') return fail('Bilinmeyen geliştirme');
+  if (!s.buildings[id].built) return fail('Önce binayı inşa et');
+  const next = nextYardUpgrade(s, id, kind);
+  if (!next) return fail('En üst kademe');
+  if (s.gold < next.cost) return fail('Yeterli altın yok');
+  s.gold -= next.cost;
+  s.buildings[id].cartUp[kind] = next.tier;
+  addStat(s, 'yardUpgrades', 1);
+  g.bus.emit('yardUpgraded', { building: id, kind, tier: next.tier, name: YARD_UPGRADES[kind].tiers[next.tier] });
   return OK;
 }

@@ -6,10 +6,10 @@
  * unload them onto the platform / quay. The platform holds one load of the
  * train or ship, which only takes what waits there.
  */
-import { BUILDING_MAP, RAIL_FEED } from '../../data';
+import { BUILDING_MAP, RAIL_FEED, YARD_UPGRADES } from '../../data';
 import type { DockId } from '../../data';
 import {
-  dockOf, exportPrice, exportableAmount, railableAmount, shipCapacity, shipTripTime, trainCapacity, trainPrice, trainTripTime,
+  dockOf, exportPrice, exportableAmount, railableAmount, shipCapacity, shipTripTime, trainCapacity, trainPrice, trainTripTime, upgradeCost,
 } from '../economy';
 import { buildingTier } from '../status';
 import type { FeederState, GameState, YardState } from '../state';
@@ -62,14 +62,44 @@ export function feederCount(s: GameState, id: TerminalId): number {
   return RAIL_FEED.baseTrucks + (tier >= 2 ? 1 : 0) + (tier >= 3 ? 1 : 0);
 }
 
-/** Units one yard truck carries: a share of a train / ship load. */
-export function feederCapacity(s: GameState, id: TerminalId): number {
-  return Math.max(1, Math.ceil(TERMINALS[id].capacity(s) * RAIL_FEED.share));
+export type YardUpgradeId = 'speed' | 'cap';
+
+/** Tier of a terminal's yard truck upgrade (v0.29; kept in the building's `cartUp`, which terminals have no other use for). */
+export function yardTier(s: GameState, id: TerminalId, kind: YardUpgradeId): number {
+  return s.buildings[id]?.cartUp?.[kind] ?? 0;
 }
 
-/** Seconds for one way between a storage and the terminal (faster with the terminal's speed). */
+/** Units one yard truck carries: a share of a train / ship load, times its bed upgrade. */
+export function feederCapacity(s: GameState, id: TerminalId): number {
+  return Math.max(1, Math.ceil(TERMINALS[id].capacity(s) * RAIL_FEED.share * YARD_UPGRADES.cap.mult[yardTier(s, id, 'cap')]));
+}
+
+/** Seconds for one way between a storage and the terminal (faster with the terminal's speed and the engine upgrade). */
 export function feederLeg(s: GameState, id: TerminalId, dock: DockId): number {
-  return routeBetween(dock, id).len / (RAIL_FEED.speed * TERMINALS[id].speedUp(s));
+  return routeBetween(dock, id).len / (RAIL_FEED.speed * TERMINALS[id].speedUp(s) * YARD_UPGRADES.speed.mult[yardTier(s, id, 'speed')]);
+}
+
+/**
+ * Share of the train's / ship's capacity the yard trucks can keep up with
+ * (1 = the platform is full by the time it is back), from one average round
+ * between the two storages against one full trip with loading.
+ */
+export function yardSupply(s: GameState, id: TerminalId): number {
+  const n = feederCount(s, id);
+  if (!n) return 0;
+  const leg = (feederLeg(s, id, 'silo') + feederLeg(s, id, 'warehouse')) / 2;
+  const round = 2 * leg + RAIL_FEED.loadSeconds + RAIL_FEED.unloadSeconds;
+  const cycle = (id === 'port' ? shipTripTime(s) : trainTripTime(s)) + trainLoadTime(1);
+  return (n * feederCapacity(s, id) / round) / (TERMINALS[id].capacity(s) / cycle);
+}
+
+/** The next engine or bed tier of a terminal's yard trucks and its price, or undefined at the top. */
+export function nextYardUpgrade(s: GameState, id: TerminalId, kind: YardUpgradeId): { tier: number; cost: number; mult: number } | undefined {
+  const def = YARD_UPGRADES[kind];
+  const tier = yardTier(s, id, kind);
+  if (tier + 1 >= def.mult.length) return undefined;
+  const lv = Math.max(1, s.buildings[id].level);
+  return { tier: tier + 1, cost: upgradeCost(BUILDING_MAP[id], lv) * def.cost[tier], mult: def.mult[tier + 1] };
 }
 
 /** Goods waiting on the platform / quay. */

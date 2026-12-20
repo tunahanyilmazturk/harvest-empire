@@ -6,9 +6,13 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.28 (bu sürüm) ✅
+## v0.29 (bu sürüm) ✅
+Kamyonet geliştirmeleri: istasyon ve liman kamyonetleri için Motor (hız) ve Kasa (yük) kademeleri, tedarik çubuğu, kasaya göre büyüyen kamyonet modeli. Temel yük %10'a indi; tedarik yatırımla %100'e çıkıyor.
+Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri, köylülerden küçük istekler (teslim edince bahşiş).
+
+## v0.28 ✅
 Gemi yükleme turu: liman kamyonetleri "İhraç" mallarını (önce sözleşme ürününü) rıhtıma taşır, gemi yalnızca rıhtımdakini götürür; vinçle yükleme aşaması, rıhtım kasaları, liman panelinde rıhtım ve kamyonet durumu. Tren ve liman kamyonetleri ortak `yard` modülünde.
-Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri, köylülerden küçük istekler (teslim edince bahşiş), kamyonetler için geliştirmeler.
+Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri, köylülerden küçük istekler (teslim edince bahşiş).
 
 ## v0.27 ✅
 Tren yükleme turu: istasyon kamyonetleri Ambar ve Depo'dan malı perona taşır, tren yalnızca perondakini götürür; forkliftli yükleme aşaması, yük rampası, istasyon panelinde peron ve kamyonet durumu.

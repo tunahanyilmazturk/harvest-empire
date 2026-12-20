@@ -1,4 +1,4 @@
-import { BUILDING_MAP, CART_UPGRADES, CONFIG, COUNTRY_MAP, DRIVERS, KEEP_STEPS, PRODUCT_MAP, STAGES, STORAGE_MODULES, VEHICLE_CLASSES } from '../data';
+import { BUILDING_MAP, CART_UPGRADES, CONFIG, YARD_UPGRADES, COUNTRY_MAP, DRIVERS, KEEP_STEPS, PRODUCT_MAP, STAGES, STORAGE_MODULES, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CartUpgradeId, DockId, StorageModuleId } from '../data';
 import type { Game } from '../game/Game';
 import {
@@ -14,7 +14,7 @@ import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { cartCapacity, cartRound, cartSupply, inputLimit, nextCartUpgrade } from '../game/systems/carts';
-import { feederLabel, platformTotal } from '../game/systems/yard';
+import { feederCapacity, feederCount, feederLabel, nextYardUpgrade, platformTotal, yardSupply, yardTier, type TerminalId } from '../game/systems/yard';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -162,6 +162,7 @@ export class BuildingPanel {
       case 'prestige': this.onOpenPrestige?.(); return;
       case 'mod': r = g.buyModule(id, arg as StorageModuleId); if (r.ok) this.onSfx?.('upgrade'); break;
       case 'cartup': r = g.buyCartUpgrade(id, arg as CartUpgradeId); if (r.ok) this.onSfx?.('upgrade'); break;
+      case 'yardup': r = g.buyYardUpgrade(id, arg ?? ''); if (r.ok) this.onSfx?.('upgrade'); break;
       case 'keep': { const [p, k] = arg!.split(':'); r = g.setKeep(p, Number(k)); if (r.ok) this.onSfx?.('click'); break; }
     }
     if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
@@ -224,6 +225,33 @@ export class BuildingPanel {
   }
 
   /** Ramps, modules and the per-product reserve of the Ambar / Depo (v0.20). */
+  /** Yard trucks of the station or the port (v0.29): how well they keep up, engine and bed upgrades. */
+  private yardHtml(id: TerminalId): string {
+    const s = this.game.state;
+    const pct = Math.round(Math.min(1, yardSupply(s, id)) * 100);
+    const where = id === 'port' ? 'rıhtıma' : 'perona';
+    const vehicle = id === 'port' ? 'gemi' : 'tren';
+    const rows = (['speed', 'cap'] as const).map((k) => {
+      const d = YARD_UPGRADES[k];
+      const t = yardTier(s, id, k);
+      const next = nextYardUpgrade(s, id, k);
+      const dots = d.cost.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('');
+      const eff = (tier: number) => k === 'speed' ? `hız ×${d.mult[tier]}` : `yük ×${d.mult[tier]}`;
+      const btn = next
+        ? `<button class="btn btn-green sm ${s.gold < next.cost ? 'poor' : ''}" data-act="yardup" data-arg="${k}">${icon('coin', 'ic xs')}${fmt(next.cost)}</button>`
+        : `<span class="mod-max">${icon('check', 'ic sm')}</span>`;
+      return `<div class="mod ${t > 0 ? 'has' : ''}">
+        <div class="mod-ic">${icon(d.icon, 'ic')}</div>
+        <div class="mod-main"><b>${d.name} · ${d.tiers[t]}</b><span class="dots">${dots}</span><small>${t > 0 ? eff(t) : 'Temel'}${next ? ` → ${eff(next.tier)}` : ''}</small></div>
+        <div class="mod-side">${btn}</div>
+      </div>`;
+    }).join('');
+    return `<div class="kv"><span>${icon('truck', 'ic sm')} Kamyonet · yük</span><b>${feederCount(s, id)} × ${fmt(feederCapacity(s, id))}</b></div>
+      <div class="sup-row ${pct < 100 ? 'low' : ''}"><span>Tedarik</span><div class="bar"><i style="width:${pct}%"></i></div><b>%${pct}</b></div>
+      ${pct < 100 ? `<p class="hint">Kamyonetler ${vehicle} dönene kadar ${where} bir yükün %${pct}'ini getirebiliyor. Motor ya da Kasa geliştir; ${id === 'port' ? 'liman' : 'istasyon'} 25. ve 50. seviyede birer kamyonet daha alır.</p>` : ''}
+      <div class="mods">${rows}</div>`;
+  }
+
   /** Cart section of a processing building (v0.22): what it does, how well it keeps up, upgrades. */
   private updateCart(id: string) {
     const g = this.game, s = g.state, b = s.buildings[id];
@@ -421,7 +449,7 @@ export class BuildingPanel {
         <div class="kv"><span>${icon('crate', 'ic sm')} Peron</span><b>${fmt(onPlatform)} / ${fmt(cap)}</b></div>
         <div class="bar thin"><i style="width:${Math.min(100, onPlatform / Math.max(1, cap) * 100).toFixed(1)}%"></i></div>
         ${tr.phase !== 'idle' && tr.cargoValue > 0 ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(tr.cargoValue)}</b></div>` : ''}
-        <h3 class="sub">Kamyonetler</h3>${yard || '<p class="hint">Kamyonetler istasyonda.</p>'}
+        <h3 class="sub">Kamyonetler</h3>${this.yardHtml('rail_station')}${yard}
         ${prods.length ? `<div class="contents">${prods.map((pid) => `<span class="chipp">${icon(PRODUCT_MAP[pid].icon)}${fmt(trainPrice(s, pid, now))}</span>`).join('')}</div>` : '<p class="hint">Depo menüsünden ürünleri "Tren" olarak işaretle: kamyonetler onları Ambar ve Depo\'dan perona taşır, tren şehre götürür.</p>'}`;
       const sb = ref('ship')!;
       toggle(sb, 'hidden', b.worker || tr.phase !== 'idle' || onPlatform < 1);
@@ -450,7 +478,7 @@ export class BuildingPanel {
         <div class="kv"><span>${icon('crate', 'ic sm')} Rıhtım</span><b>${fmt(onQuay)} / ${fmt(qcap)}</b></div>
         <div class="bar thin"><i style="width:${Math.min(100, onQuay / Math.max(1, qcap) * 100).toFixed(1)}%"></i></div>
         ${s.ship.phase !== 'idle' && s.ship.cargoValue > 0 ? `<div class="kv"><span>Yük değeri (sabitlendi)</span><b>${icon('coin', 'ic sm')}${fmt(s.ship.cargoValue)}</b></div>` : ''}
-        <h3 class="sub">Kamyonetler</h3>${yard || '<p class="hint">Kamyonetler limanda.</p>'}
+        <h3 class="sub">Kamyonetler</h3>${this.yardHtml('port')}${yard}
         ${contractsHtml(s, now)}
         <h3 class="sub">${icon('globe', 'ic sm')}İhracat panosu <small>· ${left > 0 ? `talepler ${fmtTime(Math.ceil(left))} sonra değişmeye başlar` : 'talepler şu an değişiyor'}</small></h3>
         <div class="export-board">${rows || '<small class="hint">Henüz ürün yok.</small>'}</div>

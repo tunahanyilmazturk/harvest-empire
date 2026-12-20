@@ -1,6 +1,6 @@
 {
   "name": "harvest-empire",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Harvest Empire - 3D idle farming tycoon (browser first)",
   "scripts": {
     "dev": "vite",
