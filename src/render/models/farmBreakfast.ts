@@ -214,10 +214,14 @@ export const apiary: ModelFactory = (tier, _stage, quality) => {
  * with a long pole. Tiers add trees, crates, a stone hut and a tractor.
  */
 export const oliveGrove: ModelFactory = (tier) => {
+  // the walled grove sits a little back so the crates and the trailer fit in front of the gate
+  const root = new THREE.Group();
   const g = new THREE.Group();
-  const cols = [3, 3, 4, 4][tier], rows = [2, 3, 3, 4][tier];
-  const sp = 3.8;
-  const hw = (cols * sp) / 2 + 1, hd = (rows * sp) / 2 + 1;
+  g.position.z = -0.6;
+  root.add(g);
+  const cols = [3, 3, 4, 4][tier], rows = [2, 3, 3, 3][tier];
+  const sp = Math.min(3.8, 12 / cols), spz = Math.min(3.8, 7.4 / rows);
+  const hw = (cols * sp) / 2 + 1, hd = (rows * spz) / 2 + 1;
   const earth = box(hw * 2, 0.12, hd * 2, DRY_EARTH, 0, 0, 0);
   earth.castShadow = false;
   g.add(earth);
@@ -268,7 +272,7 @@ export const oliveGrove: ModelFactory = (tier) => {
   const treeSpots: THREE.Vector3[] = [];
   for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
     const x = (c - (cols - 1) / 2) * sp + (Math.random() - 0.5) * 0.4;
-    const z = (r - (rows - 1) / 2) * sp + (Math.random() - 0.5) * 0.4;
+    const z = (r - (rows - 1) / 2) * spz + (Math.random() - 0.5) * 0.4;
     treeSpots.push(new THREE.Vector3(x, 0, z));
     const lean = (Math.random() - 0.5) * 0.4;
     // two crossing trunk pieces give the gnarled look
@@ -296,7 +300,7 @@ export const oliveGrove: ModelFactory = (tier) => {
   // crates of olives by the gate
   const crateCount = [2, 4, 6, 8][tier];
   for (let i = 0; i < crateCount; i++) {
-    const cx = 2.2 + (i % 2) * 0.75, cz = hd + 0.9 + Math.floor(i / 2) % 2 * 0.65, cy = Math.floor(i / 4) * 0.42;
+    const cx = 2.2 + (i % 2) * 0.75, cz = hd + 0.6 + Math.floor(i / 2) % 2 * 0.65, cy = Math.floor(i / 4) * 0.42;
     g.add(box(0.65, 0.4, 0.55, i % 3 ? 0x3f8f39 : PAL.red, cx, cy, cz), box(0.56, 0.06, 0.46, OLIVE_DARK, cx, cy + 0.36, cz));
   }
   if (tier >= 2) {
@@ -308,7 +312,8 @@ export const oliveGrove: ModelFactory = (tier) => {
     const trailer = group(box(1.6, 0.6, 2.2, 0x3f8f39, 0, 0.45, 0));
     for (let k = 0; k < 4; k++) trailer.add(box(0.6, 0.35, 0.5, OLIVE_DARK, -0.4 + (k % 2) * 0.8, 1.05, -0.5 + Math.floor(k / 2) * 1));
     for (const x of [-0.85, 0.85]) { const wh = cyl(0.35, 0.35, 0.2, PAL.black, x, 0.35, 0, 10); wh.rotation.z = Math.PI / 2; trailer.add(wh); }
-    trailer.position.set(hw + 1.6, 0, 0);
+    trailer.position.set(-4.4, 0, hd + 1.1);
+    trailer.rotation.y = Math.PI / 2;
     g.add(trailer);
   }
 
@@ -322,7 +327,7 @@ export const oliveGrove: ModelFactory = (tier) => {
   const walk = patrol(picker, stops, 1.0, 2.6);
 
   return {
-    group: g, anchorY: 4.4,
+    group: root, anchorY: 4.4,
     update(t, dt, info) {
       const target = growthTarget(info);
       easeGrowth(oliveMat.userData.uGrowth, target, dt);
@@ -345,7 +350,7 @@ export const oliveGrove: ModelFactory = (tier) => {
 export const oilPress: ModelFactory = (tier) => {
   const g = new THREE.Group();
   const w = [5, 5.6, 6.2, 6.8][tier], d = 4.2, H = 3;
-  g.add(box(w + 6, 0.15, d + 5, PAL.stone, 1.2, 0, 0.8));
+  g.add(box(Math.min(w + 6, 11.6), 0.15, d + 5, PAL.stone, 0.85, 0, 0.8));
   g.add(box(w, H, d, 0xe9dcc0, 0, 0.15, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.35, H, 0.35, PAL.stoneDark, sx * (w / 2 - 0.1), 0.15, sz * (d / 2 - 0.1)));
   g.add(gableRoof(w, 1.5, d, TERRACOTTA, 0, 0.15 + H, 0, 0.35));
@@ -363,7 +368,7 @@ export const oilPress: ModelFactory = (tier) => {
   for (let k = 0; k < 3; k++) g.add(sphere(0.12, OLIVE_DARK, -0.4 + k * 0.4, 0.15 + H - 0.45, d / 2 + 0.12, 0));
 
   // open shed with the stone mill (side facing the camera)
-  const shx = w / 2 + 2.1, shz = 0.6;
+  const shx = Math.min(w / 2 + 2.1, 5.2), shz = 0.6;
   for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) g.add(box(0.18, 2.6, 0.18, PAL.woodDark, shx + x, 0.15, shz + z));
   const shedRoof = box(3.8, 0.15, 3.8, TERRACOTTA, shx, 2.8, shz);
   shedRoof.rotation.z = -0.12;
@@ -435,7 +440,8 @@ export const oilPress: ModelFactory = (tier) => {
         const k = (t * 0.05) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
-        truck.position.set(shx + 3.6, 0.15, shz - 1 + e2 * 7);
+        // loads at the front door, then drives off down the lane
+        truck.position.set(-w / 2 + 1.2, 0.15, 3.85 + e2 * 6);
         truck.rotation.y = k < 0.5 ? 0 : Math.PI;
       }
       miller.visible = info.worker;
@@ -458,7 +464,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
   const w = [6, 6.6, 7.2, 7.8][tier], d = 4.6;
   const G = 2.6, U = 2.6;
-  g.add(box(w + 5, 0.15, d + 6, 0xd9cdb3, 0.5, 0, 1.2));
+  g.add(box(Math.min(w + 5, 12.2), 0.15, d + 6, 0xd9cdb3, 0, 0, 1.2));
   // ground floor: stone
   g.add(box(w, G, d, 0xd8c9a8, 0, 0.15, 0));
   for (let k = 0; k < 4; k++) g.add(box(w + 0.04, 0.06, d + 0.04, 0xbfae8a, 0, 0.5 + k * 0.55, 0));
@@ -501,8 +507,8 @@ export const breakfastHouse: ModelFactory = (tier) => {
   const chimney = smokePuffs(g, w / 3, roofY + 2.2, -0.6, 3);
 
   // courtyard: plane tree, tables, samovar
-  const cz = d / 2 + 2.4;
-  const treeX = -w / 2 - 1.8;
+  const cz = d / 2 + 1.9;
+  const treeX = Math.max(-w / 2 - 1.8, -5.2);
   g.add(cyl(0.35, 0.5, 2.8, PAL.trunk, treeX, 0.15, cz - 0.6, 8));
   const crown = new THREE.Group();
   const crownMat = makeSwayMaterial(PAL.leaf, 0.03);
@@ -520,7 +526,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
   const shirts = [PAL.red, PAL.denim, 0xf5c23e, 0x5aae46, 0x8a7bc8, PAL.orange];
   const dishColors = [0xffc93c, PAL.red, OLIVE_DARK, HONEY, PAL.white, 0xd98e3f];
   for (let i = 0; i < tableCount; i++) {
-    const tx = -w / 2 + 0.6 + (i % 3) * 2.3, tz = cz + Math.floor(i / 3) * 2.1;
+    const tx = -w / 2 + 0.6 + (i % 3) * 2.3, tz = cz + Math.floor(i / 3) * 1.9;
     g.add(box(1.6, 0.08, 0.9, PAL.white, tx, 0.85, tz), box(0.1, 0.7, 0.1, PAL.woodDark, tx - 0.6, 0.15, tz), box(0.1, 0.7, 0.1, PAL.woodDark, tx + 0.6, 0.15, tz));
     for (let k = 0; k < 6; k++) g.add(cyl(0.12, 0.12, 0.05, dishColors[(k + i) % dishColors.length], tx - 0.55 + (k % 3) * 0.55, 0.93, tz - 0.2 + Math.floor(k / 3) * 0.4, 8));
     g.add(cyl(0.05, 0.05, 0.15, 0xb0302a, tx, 0.93, tz, 6)); // tea glass
@@ -563,7 +569,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
     const wire = mat(PAL.black);
     const sag = (k: number) => 2.6 - Math.sin(k * Math.PI) * 0.35;
     for (let row = 0; row < 2; row++) {
-      const z = cz - 0.9 + row * 2.1;
+      const z = cz - 0.9 + row * 1.9;
       // poles at both ends, a sagging wire and bulbs hanging from it
       for (const x of [-w / 2 - 0.5, w / 2 + 0.5]) g.add(cyl(0.05, 0.05, 2.7, PAL.woodDark, x, 0.15, z, 5));
       for (let k = 0; k < 9; k++) {
@@ -592,7 +598,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
   if (tier >= 2) {
     const flagCols = [[0xd52b1e, PAL.white], [0x2e9e44, 0xf7d417], [0x012169, PAL.white], [0xff9933, 0x138808]];
     flagCols.forEach(([a, b], k) => {
-      const fx = w / 2 + 3.2, fz = -d / 2 + 0.6 + k * 1.3;
+      const fx = Math.min(w / 2 + 3.2, 6), fz = -d / 2 + 0.6 + k * 1.3;
       g.add(cyl(0.04, 0.04, 3.4, PAL.metal, fx, 0.15, fz, 5), box(0.04, 0.4, 0.8, a, fx, 3.15, fz + 0.4), box(0.045, 0.2, 0.8, b, fx, 3.05, fz + 0.4));
     });
   }
@@ -614,7 +620,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
         const k = (t * 0.045) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
-        van.position.set(w / 2 + 2.2, 0.15, -d / 2 - 0.4 + e2 * 7.5);
+        van.position.set(Math.min(w / 2 + 2.2, 5.2), 0.15, -d / 2 - 0.4 + e2 * 7.5);
         van.rotation.y = k < 0.5 ? 0 : Math.PI;
       }
     },

@@ -2,6 +2,15 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.17.1] – 2026-12-20
+### Düzeltildi
+- En üst görsel kademede parselinden taşan beş vadi binası düzeltildi:
+  - **Zeytinlik:** ağaçlar her kademede duvarın içinde kalıyor; kasalar ve römork kapının önünde.
+  - **Zeytinyağı Fabrikası:** kamyon ön kapıda yük alıyor; avlu ve sundurma parselin içinde.
+  - **Kahvaltı Konağı:** masalar, çınar, bayraklar ve minibüs avluya sığıyor.
+  - **Şeker Fabrikası** ve **Pastane:** büyüyen bina avluyu taşırmıyor; tanker içeri alındı.
+- Tarayıcı testi artık her binayı en üst kademede parsel sınırına karşı kontrol ediyor. Her tick'te yeniden çizilen listelerde tıklama yeniden deneniyor.
+
 ## [0.17.0] – 2026-12-20
 ### Eklendi
 - **Bölge zincirleri:** satın alınan her bölge artık kendi binalarını açıyor. 16 yeni bina, 16 yeni ürün.

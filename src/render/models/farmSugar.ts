@@ -171,7 +171,8 @@ export const sugarMill: ModelFactory = (tier) => {
   const w = [6, 6.5, 7.5, 8.5][tier];
   const d = 5;
   const wall = 0xd9d4c7;
-  g.add(box(w + 7, 0.2, d + 5, PAL.asphalt, 0.6, 0, 0.6));
+  // the yard stays inside the footprint at every tier (the hall grows into it)
+  g.add(box(13.4, 0.2, 10.2, PAL.asphalt, 0.35, 0, 0.5));
   // main hall with a stepped upper storey
   g.add(box(w, 3.6, d, wall, 0, 0.2, 0));
   g.add(box(w * 0.55, 1.8, d - 1, wall, -w * 0.18, 3.8, -0.3));
@@ -244,7 +245,7 @@ export const sugarMill: ModelFactory = (tier) => {
     const tank = group(box(1.3, 1, 1.5, PAL.roofBlue, 0, 0.45, 1.6), cyl(0.65, 0.65, 3, PAL.white, 0, 1.15, -0.6, 12));
     (tank.children[1] as THREE.Mesh).rotation.x = Math.PI / 2;
     for (const [x, z] of [[0.6, 1.6], [-0.6, 1.6], [0.6, -1.4], [-0.6, -1.4]]) { const wh = cyl(0.3, 0.3, 0.2, PAL.black, x, 0.3, z, 10); wh.rotation.z = Math.PI / 2; tank.add(wh); }
-    tank.position.set(w / 2 + 2.6, 0.2, d / 2 + 1.8);
+    tank.position.set(Math.min(w / 2 + 2.6, 5.7), 0.2, d / 2 + 0.6);
     tank.rotation.y = 0.2;
     g.add(tank);
   }
@@ -283,7 +284,7 @@ export const patisserie: ModelFactory = (tier) => {
   const d = 4;
   const floors = tier >= 1 ? 2 : 1;
   const H = 2.8;
-  g.add(box(w + 5, 0.15, d + 5, PAL.stone, 0.6, 0, 1));
+  g.add(box(Math.min(w + 5, 9.6), 0.15, d + 5, PAL.stone, 0.6, 0, 1));
   g.add(box(w, H * floors, d, 0xf6bfd0, 0, 0.15, 0));
   g.add(box(w + 0.1, 0.35, d + 0.1, PAL.white, 0, 0.15, 0));
   for (let f = 1; f <= floors; f++) g.add(box(w + 0.16, 0.18, d + 0.16, PAL.white, 0, 0.15 + H * f - 0.18, 0));

@@ -27,7 +27,7 @@ require('fs').mkdirSync(out, { recursive: true });
   const tap = async (sel) => {
     for (let i = 0; ; i++) {
       const l = page.locator(sel).first();
-      await l.waitFor({ state: 'attached', timeout: 30000 });
+      await l.waitFor({ state: 'visible', timeout: 30000 });
       await l.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
       const bb = await l.boundingBox().catch(() => null);
       if (bb && bb.width > 0) { await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return; }
@@ -302,15 +302,11 @@ require('fs').mkdirSync(out, { recursive: true });
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {
     const g = window.__game; const s = g.state;
-    // valley buildings on a stage-5 budget (as before), then every region building at its top tier
-    const valley = Object.keys(s.buildings).filter((id) => !window.__scene.views.get(id)?.def.region);
-    s.gold = 1e24; s.run.earned = 2e15; s.stage = 5;
-    for (const id of valley) { if (!s.buildings[id].built) g.build(id); }
-    for (const id of valley) { if (id !== 'farmhouse') g.upgrade(id, 200); }
+    // every building, regions included, at its top visual tier
     s.gold = 1e30; s.run.earned = 1e24; s.stage = 6;
     for (const id of ['plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'paddy', 'quarry', 'springs']) g.buyRegion(id);
     for (const id of Object.keys(s.buildings)) { if (!s.buildings[id].built) g.build(id); }
-    for (const id of Object.keys(s.buildings)) { if (!valley.includes(id)) g.upgrade(id, 200); }
+    for (const id of Object.keys(s.buildings)) { if (id !== 'farmhouse') g.upgrade(id, 200); }
     const unbuilt = Object.keys(s.buildings).filter((id) => !s.buildings[id].built);
     if (unbuilt.length) throw new Error('could not build: ' + unbuilt.join(','));
     g.bus.emit('reset', {});
