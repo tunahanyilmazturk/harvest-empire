@@ -1,6 +1,7 @@
 import { BUILDING_MAP } from '../data';
 import type { GameState } from './state';
-import { categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime, vehicleTripTime } from './economy';
+import { categoryUsed, cycleTime, milestoneMults, shipTripTime, storageCapacityOf, trainTripTime } from './economy';
+import { tripStatus } from './trip';
 import { hasPending } from './simulation';
 import { isUnlockable } from './progression';
 
@@ -31,7 +32,7 @@ export function buildingProgress(state: GameState, id: string): number {
   if (def.kind === 'producer') return b.running ? Math.min(1, b.progress / cycleTime(state, id)) : hasPending(state, id) ? 1 : 0;
   if (def.kind === 'logistics') {
     const v = state.fleet.find((x) => x.phase !== 'idle');
-    return v ? Math.min(1, v.t / vehicleTripTime(state, v)) : 0;
+    return v ? tripStatus(state, v).progress : 0;
   }
   if (def.kind === 'station') return state.train.phase === 'idle' ? 0 : Math.min(1, state.train.t / trainTripTime(state));
   if (def.kind === 'port') return state.ship.phase === 'idle' ? 0 : Math.min(1, state.ship.t / shipTripTime(state));

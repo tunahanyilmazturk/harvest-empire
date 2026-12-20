@@ -72,3 +72,35 @@ export const CUSTOMERS: CustomerDef[] = [
   { id: 'terzi', name: 'Terzi Nermin', icon: 'yarn', wants: ['wool', 'yarn', 'sweater'] },
   { id: 'bakkal', name: 'Bakkal Cemil', icon: 'store', wants: ['canned', 'tomato', 'bread', 'milk', 'apple', 'olive', 'olive_oil', 'fish'] },
 ];
+
+// ---- Truck trip (v0.20) ---------------------------------------------------------
+
+/** Storage buildings a truck loads at (raw goods in the Ambar, processed goods in the Depo). */
+export type DockId = 'silo' | 'warehouse';
+/** Where a leg of the trip starts: the depot garage or one of the loading docks. */
+export type LegFrom = 'depot' | DockId;
+
+/**
+ * A truck's trip (v0.20): garage → loading dock(s) → market or city → garage.
+ * Leg times are fractions of half the route's trip time, measured from the
+ * drawn paths (`legs`), times `travel`; loading and unloading take real time
+ * on top. `dockIn`/`dockOut` are the reversing and pull-out manoeuvres.
+ */
+export const TRUCK_TRIP = {
+  travel: 0.62,
+  /** Seconds to fill a whole truck at a dock with no forklift upgrades. */
+  loadSeconds: 2.6,
+  dockIn: 1.2,
+  dockOut: 0.9,
+  unloadSeconds: 1.2,
+  /** A delivery truck waits this long at the dock for missing goods, then leaves with what it has. */
+  jobWaitSeconds: 25,
+  /** Leg lengths relative to the garage → destination path (see TRUCK_PATHS in render/world/roads). */
+  legs: {
+    toDock: { silo: 1.23, warehouse: 0.55 } as Record<DockId, number>,
+    /** Between the two docks (either way). */
+    between: 0.76,
+    /** From each dock to the market or the city. */
+    out: { market: { silo: 1.73, warehouse: 1.05 }, city: { silo: 0.85, warehouse: 0.92 } } as Record<RouteId, Record<DockId, number>>,
+  },
+};

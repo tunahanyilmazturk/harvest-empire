@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.19 (bu sürüm) ✅
+## v0.20 (bu sürüm) ✅
+Fiziksel nakliye: kamyon garajdan Ambar/Depo rampasına gider, yüklenir, pazara ya da şehre götürüp satar, döner. Hızlanma/fren/viraj fiziği, rampa kuyruğu, takip mesafesi, geçitte bekleme. Ambar ve Depo'ya 4 modül (rampa, forklift, raf, soğuk oda / kurutucu), ürün başına rezerv, yeni depo paneli ve 3D rampalar.
+Sıradaki: üreticiden depoya giden görünür arabalar, tren ve gemi için de yükleme turu, bölgeler arası özel siparişler.
+
+## v0.19 ✅
 Eğitim ve görevler: açılış hikâyesi, Bekir Amca ile spot ışıklı 11 adımlı eğitim, altı bölümlü hikâye, her görevde "Göster" yönlendirmesi ve ipucu, 16 yeni hikâye görevi (toplam 90), 4 yeni günlük görev, yeni görev kartı ve Hikâye sekmesi.
 Sıradaki: bölgeler arası özel siparişler, imza ürünleri için ihracat talebi, bölüm sonu ödülleri.
 

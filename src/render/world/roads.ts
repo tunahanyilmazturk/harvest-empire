@@ -95,6 +95,8 @@ export const ROADS: Road[] = [
   { w: 2.2, pts: [[10, -60.75], [11, -70], [10.5, -78], [8, -84.5]] },
   // 24 Mermer Ocağı: off the city road to the marble workshop
   { w: 2.4, pts: [[-145, 11.89], [-145, 22]] },
+  // 25 Ambar yard (v0.20): off the west lane, along the loading ramps in front of the granary
+  { w: 2.4, pts: [[-13.7, 11.6], [-11.4, 12.9], [-6.2, 13.3]] },
 ];
 
 /** Where the city road crosses the railway (level crossing). */

@@ -3,7 +3,7 @@ import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import type { AudioManager, Sfx } from '../audio/AudioManager';
-import { categoryCapacity, categoryUsed } from '../game/economy';
+import { categoryCapacity, categoryUsed, dockCount } from '../game/economy';
 import { chapterOf, currentMainQuest, mainQuestProgress } from '../game/progression';
 import { Guide } from './Guide';
 import { QuestPop } from './QuestPop';
@@ -84,6 +84,14 @@ export class UI {
     bus.on('deliveryDone', ({ customer, gold, gems }) => { this.sfx('reward'); this.toasts.show(`${game.customerName(customer)} teslimatı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'gift'); });
     bus.on('vehicleBought', ({ id }) => this.toasts.show(`Filoya yeni kamyon katıldı · ${DRIVERS[id - 1] ?? 'Yeni şoför'} direksiyonda`, 'good', 'truck'));
     bus.on('vehicleUpgraded', ({ cls }) => this.toasts.show(`Kamyon yükseltildi: ${VEHICLE_CLASSES[cls].name}`, 'good', 'truck'));
+    bus.on('moduleBought', ({ dock, name, tier }) => this.toasts.show(`${dock === 'silo' ? 'Ambar' : 'Depo'} · ${name} ${tier}. kademe`, 'good', 'crate'));
+    bus.on('truckQueued', ({ dock }) => {
+      // once per storage: explain the queue and point at the ramp module
+      const flag = `tipQueue_${dock}`;
+      if (game.state.flags[flag] || dockCount(game.state, dock as 'silo' | 'warehouse') > 1) return;
+      game.state.flags[flag] = true;
+      this.toasts.show(`${dock === 'silo' ? 'Ambar' : 'Depo'} rampası dolu, kamyon sırada bekliyor. Yeni rampa için binaya dokun: Yükleme Rampası modülü.`, 'info', 'truck');
+    });
     // automated voyages (captain hired) stay quiet apart from the coin sound
     bus.on('shipSold', ({ revenue, country }) => { this.sfx('coin'); if (!game.state.buildings.port.worker) this.toasts.show(`${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ihracatı tamamlandı · +${fmt(revenue)} altın`, 'good', 'ship'); });
     bus.on('levelUp', ({ level, gems }) => {

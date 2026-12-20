@@ -127,6 +127,23 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /**
+   * v0.20 trucks fetch their load at the docks. A truck that was on the road keeps its
+   * cargo (already loaded) and restarts that leg; storage modules and reserves start empty
+   * (filled by normalize()).
+   */
+  14: (d) => {
+    if (Array.isArray(d.fleet)) {
+      for (const v of d.fleet) {
+        if (v.phase === 'out') { v.phase = 'out'; v.t = 0; v.stops = []; }
+        else if (v.phase === 'back') v.t = 0;
+        else { v.phase = 'idle'; v.t = 0; }
+        v.stop = 0; v.sub = 0; v.plan = {};
+        if (!Array.isArray(v.stops)) v.stops = [];
+      }
+    }
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */

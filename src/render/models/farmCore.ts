@@ -234,7 +234,64 @@ export const silo: ModelFactory = (tier) => {
     g.add(dome);
   }
   if (tier >= 3) g.add(box(0.4, 0.3, 4.4, PAL.metalDark, 3.3, 6.8, 0.2));
-  return { group: g, anchorY: 7.5 + tier * 0.5 };
+  // v0.20 loading yard: gravel apron, a low ramp edge and a grain chute over each loading bay
+  g.add(box(6.5, 0.06, 3.5, PAL.road, -0.95, 0.01, 3.65));
+  g.add(box(5.2, 0.45, 0.7, PAL.stone, -1.6, 0.02, 2.25));
+  const bays = [0, -1.85, -3.65];
+  const chutes: THREE.Group[] = [];
+  const streams: THREE.Mesh[] = [];
+  for (const x of bays) {
+    const ch = new THREE.Group();
+    const pipe = cyl(0.13, 0.13, 1.6, metal ? PAL.metal : PAL.metalDark, 0, 0, 0, 8);
+    pipe.rotation.x = 0.95;
+    pipe.position.set(0, 2.25, 2.45);
+    ch.add(pipe, box(0.5, 0.35, 0.45, PAL.metalDark, 0, 2.55, 1.95));
+    const stream = cyl(0.07, 0.11, 1.2, PAL.yellow, 0, 0.75, 3.05, 6);
+    stream.visible = false;
+    ch.add(stream);
+    ch.position.x = x;
+    g.add(ch);
+    chutes.push(ch);
+    streams.push(stream);
+  }
+  // dryer (Kurutma Ünitesi), extra grain bins (Raf Sistemi) and a front loader (Forklift)
+  const dryer = group(box(1.2, 3.2, 1.2, PAL.metal, 0, 0, 0), box(1.3, 0.2, 1.3, PAL.metalDark, 0, 3.2, 0), box(0.5, 0.5, 1.7, PAL.metalDark, -0.6, 2.4, 0));
+  const fans: THREE.Mesh[] = [];
+  for (let i = 0; i < 3; i++) {
+    const fan = cyl(0.32, 0.32, 0.08, PAL.black, 0.62, 0.7 + i * 0.85, 0, 10);
+    fan.rotation.z = Math.PI / 2;
+    dryer.add(fan); fans.push(fan);
+  }
+  dryer.position.set(5.0, 0, 2.6);
+  g.add(dryer);
+  const bins: THREE.Group[] = [];
+  for (let i = 0; i < 4; i++) {
+    const bin = group(cyl(0.48, 0.48, 2.6, metal ? PAL.metal : PAL.white, 0, 0, 0, 10), cone(0.5, 0.5, metal ? PAL.metalDark : PAL.roofGray, 0, 2.6, 0, 10));
+    bin.position.set(-3.1 + i * 1.15, 0, -2.45);
+    g.add(bin); bins.push(bin);
+  }
+  const loader = group(box(0.8, 0.5, 1.2, PAL.yellow, 0, 0.25, 0), box(0.7, 0.7, 0.55, PAL.yellow, 0, 0.75, -0.25), box(0.9, 0.35, 0.3, PAL.metalDark, 0, 0.2, 0.8));
+  loader.position.set(3.4, 0, 4.4);
+  loader.rotation.y = -2.2;
+  g.add(loader);
+  return {
+    group: g, anchorY: 7.5 + tier * 0.5,
+    update(t, _dt, info) {
+      const st = info.storage;
+      const docks = st?.docks ?? 1, mods = st?.mods ?? {};
+      chutes.forEach((c, i) => (c.visible = i < docks));
+      streams.forEach((sm, i) => {
+        const b = st?.bays[i] ?? -1;
+        sm.visible = b > 0 && b < 1;
+        if (sm.visible) sm.scale.set(1 + Math.sin(t * 23 + i) * 0.12, 1, 1 + Math.cos(t * 19 + i) * 0.12);
+      });
+      const dry = mods.special ?? 0;
+      dryer.visible = dry > 0;
+      fans.forEach((fn, i) => { fn.visible = i < dry; fn.rotation.y = t * 9 + i; });
+      bins.forEach((bn, i) => (bn.visible = i < (mods.racks ?? 0)));
+      loader.visible = (mods.forklift ?? 0) > 0;
+    },
+  };
 };
 
 // ------------------------------------------------------------------ mill ---
@@ -342,34 +399,117 @@ export const warehouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
   const w = [4.5, 6, 7, 8.5][tier], d = [3.5, 4, 4.5, 5][tier], h = [2.6, 3, 3.6, 4.4][tier];
   const metal = tier >= 2;
-  g.add(box(w + 2, 0.2, d + 3, metal ? PAL.asphalt : PAL.dirt, 0, 0, 0.6));
-  g.add(box(w, h, d, metal ? PAL.metal : PAL.plank, 0, 0.2, 0));
-  if (!metal) for (let x = -w / 2 + 0.4; x < w / 2; x += 0.5) g.add(box(0.05, h, d + 0.04, PAL.wood, x, 0.2, 0));
-  else for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) g.add(box(0.06, h, d + 0.04, PAL.metalDark, x, 0.2, 0));
-  const roof = gableRoof(w, metal ? 0.8 : 1.3, d, metal ? PAL.roofGray : PAL.roofGreen, 0, h + 0.2, 0);
-  g.add(roof);
-  const doors = tier >= 2 ? 3 : tier + 1;
-  for (let i = 0; i < doors; i++) g.add(panel(1.3, 1.9, metal ? PAL.metalDark : PAL.woodDark, -w / 2 + (w / (doors + 1)) * (i + 1), 0.2, d / 2 + 0.02));
-  // crates outside reflect fill level
-  const crates: THREE.Mesh[] = [];
+  // yard slab and the building
+  g.add(box(11.2, 0.1, 8.0, metal ? PAL.asphalt : PAL.dirt, 0.3, 0, 0.6));
+  g.add(box(w, h, d, metal ? PAL.metal : PAL.plank, 0, 0.1, 0));
+  if (!metal) for (let x = -w / 2 + 0.4; x < w / 2; x += 0.5) g.add(box(0.05, h, d + 0.04, PAL.wood, x, 0.1, 0));
+  else for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) g.add(box(0.06, h, d + 0.04, PAL.metalDark, x, 0.1, 0));
+  g.add(gableRoof(w, metal ? 0.8 : 1.3, d, metal ? PAL.roofGray : PAL.roofGreen, 0, h + 0.1, 0));
+  // v0.20 loading dock: a raised platform along the front, a canopy, and a roller door per ramp
+  const edge = 3.3, platH = 0.62, platD = edge - d / 2;
+  g.add(box(Math.max(w, 6.3), platH, platD, PAL.stone, 0, 0.05, d / 2 + platD / 2));
+  g.add(box(Math.max(w, 6.3) + 0.2, 0.08, platD + 0.4, PAL.stoneDark, 0, platH + 0.03, d / 2 + platD / 2));
+  g.add(box(Math.max(w, 6.3) + 0.3, 0.12, platD + 0.9, metal ? PAL.roofGray : PAL.woodDark, 0, h * 0.78, d / 2 + platD / 2 + 0.2));
+  const bayX = [0, -2.05, 2.05];
+  const shutters: THREE.Mesh[] = [], lamps: THREE.Mesh[] = [], bumpers: THREE.Group[] = [];
+  const lampOn = mat(0x8ee06a), lampOff = mat(0xc0504a);
+  for (const x of bayX) {
+    g.add(box(1.7, 2.0, 0.08, PAL.metalDark, x, platH + 0.05, d / 2 + 0.02));
+    const sh = box(1.5, 1.85, 0.06, metal ? PAL.roofBlue : PAL.woodLight, x, platH + 0.1, d / 2 + 0.07);
+    g.add(sh); shutters.push(sh);
+    const lamp = box(0.22, 0.16, 0.08, PAL.black, x + 0.95, platH + 2.0, d / 2 + 0.08);
+    lamp.material = lampOff;
+    g.add(lamp); lamps.push(lamp);
+    const bump = group(box(0.25, 0.35, 0.12, PAL.black, -0.55, 0.15, edge + 0.04), box(0.25, 0.35, 0.12, PAL.black, 0.55, 0.15, edge + 0.04), box(1.3, 0.04, 0.3, PAL.yellow, 0, platH + 0.03, edge - 0.15));
+    bump.position.x = x;
+    g.add(bump); bumpers.push(bump);
+  }
+  // pallet stacks beside the building: they rise with the stock, rack frames come with Raf Sistemi
   const crateColors = [PAL.plank, PAL.woodLight, PAL.wood];
-  for (let i = 0; i < 12; i++) {
-    const c = box(0.7, 0.6, 0.7, crateColors[i % 3], -w / 2 + 0.5 + (i % 6) * 0.85, 0.2 + Math.floor(i / 6) * 0.6, d / 2 + 1.3);
-    g.add(c);
-    crates.push(c);
+  const stacks: THREE.Mesh[] = [];
+  const racks: THREE.Group[] = [];
+  const sideW = (x0: number, x1: number) => Math.max(1, Math.floor((x1 - x0) / 0.72));
+  const sides: [number, number][] = [[w / 2 + 0.35, 5.6], [-5.2, -w / 2 - 0.35]];
+  const rows = Math.max(3, Math.floor((d + 0.6) / 0.72));
+  const levels = 6;
+  for (let lv = 0; lv < levels; lv++) for (const [x0, x1] of sides) {
+    const cols = sideW(x0, x1);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const cr = box(0.6, 0.5, 0.6, crateColors[(c + r + lv) % 3], x0 + 0.36 + c * 0.72, 0.1 + lv * 0.56, -d / 2 + 0.05 + r * 0.72);
+      g.add(cr); stacks.push(cr);
+    }
   }
-  if (tier >= 2) {
-    // forklift
-    const fl = group(box(0.9, 0.6, 1.3, PAL.yellow, 0, 0.3, 0), box(0.8, 0.8, 0.6, PAL.yellow, 0, 0.9, -0.3), box(0.1, 1.6, 0.1, PAL.black, -0.3, 0.3, 0.75), box(0.1, 1.6, 0.1, PAL.black, 0.3, 0.3, 0.75), box(0.8, 0.06, 0.6, PAL.metalDark, 0, 0.35, 1.0));
-    fl.position.set(w / 2 + 0.9, 0.2, 1.4);
-    fl.rotation.y = -0.6;
+  for (const [x0, x1] of sides) {
+    const rk = new THREE.Group();
+    const cols = sideW(x0, x1);
+    for (const xx of [x0, x0 + cols * 0.72]) for (const zz of [-d / 2 - 0.3, -d / 2 - 0.3 + rows * 0.72]) rk.add(box(0.08, levels * 0.56 + 0.2, 0.08, PAL.orange, xx, 0.1, zz));
+    for (let lv = 1; lv < levels; lv++) rk.add(box(cols * 0.72, 0.05, 0.08, PAL.orange, x0 + cols * 0.36, 0.1 + lv * 0.56 - 0.04, -d / 2 - 0.3), box(cols * 0.72, 0.05, 0.08, PAL.orange, x0 + cols * 0.36, 0.1 + lv * 0.56 - 0.04, -d / 2 - 0.3 + rows * 0.72));
+    g.add(rk); racks.push(rk);
+  }
+  // cold room units at the back (Soğuk Oda)
+  const coolers: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) {
+    const cu = group(box(0.9, 0.75, 0.6, PAL.white, 0, 0.1, 0), cyl(0.26, 0.26, 0.05, PAL.metalDark, 0, 0.45, 0.31, 10), box(0.95, 0.06, 0.65, 0x5fb4e0, 0, 0.85, 0));
+    (cu.children[1] as THREE.Mesh).rotation.x = Math.PI / 2;
+    cu.position.set(-w / 2 + 0.8 + i * 1.15, 0, -d / 2 - 0.45);
+    g.add(cu); coolers.push(cu);
+  }
+  // forklifts shuttle pallets from the stacks to the truck on the ramp
+  const makeLift = () => {
+    const fl = new THREE.Group();
+    fl.add(box(0.7, 0.45, 1.0, PAL.yellow, 0, 0.12, 0), box(0.62, 0.6, 0.45, PAL.yellow, 0, 0.57, -0.22), box(0.08, 1.2, 0.08, PAL.black, -0.22, 0.12, 0.55), box(0.08, 1.2, 0.08, PAL.black, 0.22, 0.12, 0.55));
+    const fork = group(box(0.6, 0.05, 0.5, PAL.metalDark, 0, 0, 0), box(0.5, 0.42, 0.45, PAL.plank, 0, 0.05, 0));
+    fork.position.set(0, 0.2, 0.8);
+    fl.add(fork);
+    fl.userData.pallet = fork.children[1];
     g.add(fl);
-  }
+    return fl;
+  };
+  const lifts = [makeLift(), makeLift()];
+  const home: [number, number][] = [[w / 2 + 0.2, d / 2 + platD / 2], [-w / 2 - 0.2, d / 2 + platD / 2]];
   return {
     group: g, anchorY: h + 2.2,
-    update(_t, _dt, info) {
-      const n = Math.round(info.fill * crates.length);
-      crates.forEach((c, i) => (c.visible = i < n));
+    update(t, _dt, info) {
+      const st = info.storage;
+      const docks = st?.docks ?? 1, mods = st?.mods ?? {}, bays = st?.bays ?? [-1, -1, -1];
+      bayX.forEach((_x, i) => {
+        const open = i < docks && bays[i] >= 0;
+        shutters[i].scale.y = open ? 0.18 : 1;
+        shutters[i].position.y = open ? platH + 0.1 + 1.85 * 0.82 : platH + 0.1;
+        lamps[i].visible = i < docks;
+        lamps[i].material = open ? lampOn : lampOff;
+        bumpers[i].visible = i < docks;
+      });
+      const rk = mods.racks ?? 0;
+      const lv = 2 + rk; // levels in use
+      const per = stacks.length / levels;
+      const n = Math.round(info.fill * per * lv);
+      stacks.forEach((c, i) => (c.visible = i < n));
+      racks.forEach((r) => (r.visible = rk > 0));
+      coolers.forEach((c, i) => (c.visible = i < (mods.special ?? 0)));
+      // forklifts: one, a second from Forklift tier 2; each serves a busy ramp
+      const busy = bays.map((b, i) => (b > 0 && b < 1 ? i : -1)).filter((i) => i >= 0);
+      const fk = mods.forklift ?? 0;
+      lifts.forEach((fl, k) => {
+        fl.visible = k === 0 || fk >= 2;
+        const target = busy[k];
+        const [hx, hz] = home[k];
+        if (target === undefined) {
+          fl.position.set(hx, platH + 0.05, hz);
+          fl.rotation.y = k ? Math.PI / 2 : -Math.PI / 2;
+          fl.userData.pallet.visible = false;
+          return;
+        }
+        const speed = 1 + fk * 0.5;
+        const ph = (t * speed * 0.6 + k * 0.5) % 1; // 0..0.5 to the truck, 0.5..1 back
+        const go = ph < 0.5;
+        const u = go ? ph * 2 : (1 - ph) * 2;
+        const e = u * u * (3 - 2 * u);
+        const tx = bayX[target], tz = edge - 0.55;
+        fl.position.set(hx + (tx - hx) * e, platH + 0.05, hz + (tz - hz) * e);
+        fl.rotation.y = Math.atan2(tx - hx, tz - hz) + (go ? 0 : Math.PI);
+        fl.userData.pallet.visible = go;
+      });
     },
   };
 };

@@ -67,7 +67,9 @@ function modelSteps(model: BuildingModel, tier: number, stage: number): (() => v
   let t = 0;
   for (const worker of [false, true]) for (const status of STATUSES) for (const progress of [0, 0.35, 0.7, 1]) {
     const at = (t += 1.7);
-    const info: ViewInfo = { status, progress, level: 100, tier, worker, manager: worker, stage, fill: progress };
+    const k = Math.round(at / 1.7);
+    const storage = { docks: 1 + (k % 3), bays: [k % 2 ? progress : -1, k % 3 ? 0.5 : -1, k % 4 ? -1 : 0], mods: { dock: k % 3, forklift: k % 5, racks: k % 5, special: k % 4 } };
+    const info: ViewInfo = { status, progress, level: 100, tier, worker, manager: worker, stage, fill: progress, storage };
     steps.push(() => update(at, 0.25, info));
   }
   return steps;

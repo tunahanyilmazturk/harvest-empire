@@ -2,6 +2,27 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.20.0] – 2026-12-20
+### Eklendi
+- **Kamyonlar gerçekten yük alıp götürüyor:** "Gönder" artık malı ışınlamıyor. Kamyon garajdan geri geri çıkar, Ambar'a ya da Depo'ya gider, rampaya geri geri yanaşır, yükü forkliftle (Ambar'da oluktan) alır, pazara ya da şehre sürer, boşaltır, sonra garaja döner. Mal depodan yalnızca yükleme sırasında çıkar, altın boşaltma bitince gelir.
+  - Pazar seferi önce Ambar'a (ham ürün), sonra gerekirse Depo'ya (işlenmiş ürün) uğrar; şehir seferi önce Depo'ya. Yalnızca birinden ürün varsa yalnızca oraya gider.
+  - Teslimat işleri de aynı yolu izler. Eksik mal varsa kamyon rampada 25 sn bekler, sonra elindekini götürür; kısmi teslimatta ödeme orantılıdır, elmas yalnızca tam teslimde.
+  - Birden çok kamyon aynı malı planlamaz; her kamyon yola çıkarken kendi yükünü ayırır.
+- **Sürüş fiziği:** her kamyon yolun her aralığında hızlanır, frenler, virajda yavaşlar, geri manevrada ağır gider. Gövde virajda yana yatar, fren ve kalkışta öne arkaya eğilir. Arkadaki kamyon öndekiyle mesafe bırakır, hemzemin geçitte dur çizgisinde bekler, rampa doluysa avluda sıraya girer. Kasadaki kolilerin sayısı yükü gösterir, arka kapılar yüklerken açılır.
+- **Ambar ve Depo modülleri (her birinde 4):**
+  - Yükleme Rampası (sv 10 / 40): ikinci ve üçüncü rampa; aynı anda daha çok kamyon yüklenir.
+  - Forklift (sv 5 / 20 / 50 / 100): her kademe yükleme hızı +%50.
+  - Raf Sistemi (sv 15 / 35 / 75 / 150): her kademe kapasite +%25.
+  - Soğuk Oda (Depo, sv 25 / 60 / 120): soğuk ürünler kademe başına +%10 fiyat. Kurutma Ünitesi (Ambar): soğuk olmayan ham ürünler kademe başına +%8 fiyat.
+  - Modüller her tur sıfırlanır (bina gibi), fiyatı binanın o seviyedeki geliştirme fiyatının 8–15 katı.
+- **Rezerv:** her ürün için depoda %0 / %10 / %25 / %50 bırakılabilir. Kamyon, tren ve gemi bu payı almaz; işleyen binalar kullanmaya devam eder. Rezerv miras sonrası da korunur.
+- **Yeni Ambar/Depo paneli:** rampalar (hangi kamyon ne yapıyor, kapalı rampa hangi modülle açılır), modüller (kademe noktaları, şimdiki etki → sonraki, fiyat) ve ürün başına rezerv düğmeleri.
+- **3D:** Depo'nun yükleme platformu, sundurması, üç kepenk kapısı, rampa başına yeşil/kırmızı lamba ve tamponlar, iki yanda raflı palet yığınları, soğutucular ve dolu rampalara palet taşıyan iki forklift. Ambar'da çakıllı avlu, rampa başına tahıl oluğu (yüklerken akan tane), kurutucu, ek tahıl kutuları ve kepçe. Ambar'a giden yeni avlu yolu.
+### Değişti
+- Nakliye Merkezi'ndeki kamyon kartları ve Nakliye paneli turun hangi aşamasında olunduğunu gösterir ("Depo'ya gidiyor", "Rampası dolu, sırada", "Yükleniyor 120/300", "Pazara gidiyor", "Boşaltıyor"...) ve tur süresini tahmin eder.
+- Eğitim ve ilk nakliye görevi yeni turu anlatıyor.
+- Kayıt sürümü 15: yoldaki kamyonlar yükleriyle devam eder, rampaya giden ya da yüklenenler garaja döner.
+
 ## [0.19.0] – 2026-12-20
 ### Eklendi
 - **Açılış hikâyesi:** yeni oyun dört kartla açılıyor: Şükrü Dede'nin mektubu, oyunun amacı (Tarım Hanedanı'na ulaşmak), üretim döngüsü (üret, işle, depola, taşı, sat, geliştir, otomatikleştir, genişle) ve rehber karakter. "Eğitimi atla" her kartta var.
@@ -23,7 +44,7 @@ Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: S
 - Bildirimler, telefonda görev kartı uzasa da hep onun altında beliriyor.
 - Kayıt sürümü 14: hikâyedeki konum görev kimliğiyle eşleniyor, oyuncular kaldıkları görevde devam ediyor. Zaten başlamış oyunlarda eğitim açılmıyor (Ayarlar'dan izlenebilir).
 
- – 2026-12-20
+## [0.18.0] – 2026-12-20
 ### Performans
 - **Draw call'lar yarıya indi:** her bina modelinde ve bölge manzarasında hiç hareket etmeyen parçalar (duvarlar, çatılar, çitler, kasalar) açılışta aynı malzemeye göre tek bir ağda birleştiriliyor. Oyunun sonunda (12 bölge, Aşama 6) ana görünümde draw call 4196'dan 2036'ya, uzak görünümde 6252'den 3020'ye, ağ sayısı 5965'ten 3253'e düştü. Dönen, sallanan, büyüyen ya da kademe ile görünen her parça hareketli kalıyor. Bunu belirlemek için modelin animasyonu birçok durumda (çalışıyor, dolu, girdi yok, işçili/işçisiz, ilerleme) önceden oynatılıp hangi parçaların değiştiği ölçülüyor.
 - `?renderScale=0.5` gibi bir adres parametresi çizim çözünürlüğünü düşürür (0,25–1); `?merge=0` birleştirmeyi kapatır (karşılaştırma için).

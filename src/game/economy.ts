@@ -1,5 +1,5 @@
-import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
-import type { BuildingDef, CountryDef, LegacyEffect, Milestone, ProductCategory } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, STORAGE_MODULES, TRUCK_TRIP, VEHICLE_CLASSES } from '../data';
+import type { BuildingDef, CountryDef, DockId, LegacyEffect, Milestone, ProductCategory, StorageModuleId } from '../data';
 import type { GameState, VehicleState } from './state';
 
 /** Pure balancing formulas. No side effects – safe to call from UI and tests. */
@@ -154,7 +154,60 @@ export function storageCapacityOf(state: GameState, id: string, level?: number):
   const b = state.buildings[id];
   if (!def.storage) return 0;
   const lv = level ?? b.level;
-  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state));
+  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state) * racksMult(state, id));
+}
+
+// ---- Storage modules (v0.20) --------------------------------------------------
+
+export function isDock(id: string): id is DockId {
+  return id === 'silo' || id === 'warehouse';
+}
+
+export function moduleTier(state: GameState, dock: DockId, mod: StorageModuleId): number {
+  return state.storage?.[dock]?.[mod] ?? 0;
+}
+
+function racksMult(state: GameState, id: string): number {
+  return isDock(id) ? 1 + 0.25 * moduleTier(state, id, 'racks') : 1;
+}
+
+/** The storage a product is kept in (and loaded from). */
+export function dockOf(productId: string): DockId {
+  return PRODUCT_MAP[productId].category === 'raw' ? 'silo' : 'warehouse';
+}
+
+/** Loading ramps at a storage: trucks that can load at the same time. */
+export function dockCount(state: GameState, dock: DockId): number {
+  return 1 + moduleTier(state, dock, 'dock');
+}
+
+/** Seconds to fill a whole truck at this storage (forklifts speed it up). */
+export function loadSeconds(state: GameState, dock: DockId): number {
+  return TRUCK_TRIP.loadSeconds / (1 + 0.5 * moduleTier(state, dock, 'forklift'));
+}
+
+/** Price multiplier from the cold room (chilled goods) and the dryer (other raw goods). */
+export function storagePriceMult(state: GameState, productId: string): number {
+  const p = PRODUCT_MAP[productId];
+  if (p.cold) return 1 + 0.1 * moduleTier(state, 'warehouse', 'special');
+  if (p.category === 'raw') return 1 + 0.08 * moduleTier(state, 'silo', 'special');
+  return 1;
+}
+
+/** The next tier of a module: building level it needs and its price, or undefined at the top. */
+export function nextModule(state: GameState, dock: DockId, mod: StorageModuleId): { tier: number; level: number; cost: number } | undefined {
+  const def = STORAGE_MODULES[dock].find((m) => m.id === mod)!;
+  const tier = moduleTier(state, dock, mod);
+  const level = def.levels[tier];
+  if (level === undefined) return undefined;
+  return { tier: tier + 1, level, cost: upgradeCost(BUILDING_MAP[dock], level) * def.costMult };
+}
+
+/** Units of a product the player keeps back from every sale (manual reserve). */
+export function keepAmount(state: GameState, productId: string): number {
+  const f = state.keep?.[productId] ?? 0;
+  if (f <= 0) return 0;
+  return Math.ceil(f * storageCapacityOf(state, dockOf(productId)));
 }
 
 function storageFor(category: ProductCategory): BuildingDef | undefined {
@@ -211,6 +264,42 @@ export function vehicleTripTime(state: GameState, v: VehicleLike, level?: number
   return (truckTripTime(state, level) / VEHICLE_CLASSES[v.cls].speedMult) * dist;
 }
 
+/** Half the market round trip: the yardstick the dock legs are measured in. */
+function marketHalf(state: GameState, v: Pick<VehicleState, 'cls'>): number {
+  return vehicleTripTime(state, { cls: v.cls, route: 'market', job: null }) / 2;
+}
+
+/** Seconds to drive one leg of a truck's trip (v0.20). */
+export function legTime(state: GameState, v: VehicleLike, from: 'depot' | DockId, to: DockId | 'dest' | 'home'): number {
+  const L = TRUCK_TRIP.legs, k = TRUCK_TRIP.travel;
+  const route = v.job ? 'market' : v.route;
+  if (to === 'home') return (vehicleTripTime(state, v) / 2) * k;
+  if (to === 'dest') return (vehicleTripTime(state, v) / 2) * k * (from === 'depot' ? 1 : L.out[route][from]);
+  if (from === 'depot') return marketHalf(state, v) * k * L.toDock[to];
+  return marketHalf(state, v) * k * L.between;
+}
+
+/** Docks a truck visits for this load, in driving order (silo first towards the market, warehouse first towards the city). */
+export function stopsFor(v: Pick<VehicleState, 'route' | 'job'>, plan: Record<string, number>): DockId[] {
+  const need = new Set(Object.keys(plan).filter((p) => plan[p] > 0).map(dockOf));
+  const order: DockId[] = !v.job && v.route === 'city' ? ['warehouse', 'silo'] : ['silo', 'warehouse'];
+  return order.filter((d) => need.has(d));
+}
+
+/**
+ * Expected length of a whole trip in seconds (driving, a full load at each dock,
+ * unloading), without queues. For the UI and tests.
+ */
+export function vehicleRoundTrip(state: GameState, v: VehicleLike, stops: DockId[] = ['warehouse']): number {
+  const T = TRUCK_TRIP;
+  let t = 0, at: 'depot' | DockId = 'depot';
+  for (const d of stops) {
+    t += legTime(state, v, at, d) + T.dockIn + T.dockOut + loadSeconds(state, d) / stops.length;
+    at = d;
+  }
+  return t + legTime(state, v, at, 'dest') + T.unloadSeconds + legTime(state, v, at, 'home');
+}
+
 /** What one unit sells for with this truck: route price × cold-chain bonus. */
 export function vehiclePrice(state: GameState, v: Pick<VehicleState, 'cls' | 'route'>, productId: string, now: number): number {
   const cold = PRODUCT_MAP[productId].cold ? VEHICLE_CLASSES[v.cls].coldMult : 1;
@@ -258,7 +347,7 @@ export function trainPrice(state: GameState, productId: string, now: number): nu
 export function railableAmount(state: GameState, productId: string): number {
   if (state.sell[productId] !== 'rail' || !state.buildings.rail_station?.built) return 0;
   const have = Math.floor(state.inventory[productId] ?? 0);
-  return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
+  return Math.max(0, have - Math.max(keepAmount(state, productId), Math.ceil(sellReserve(state, productId))));
 }
 
 export function marketMult(state: GameState, level?: number): number {
@@ -284,13 +373,14 @@ export function sellReserve(state: GameState, productId: string): number {
 export function sellableAmount(state: GameState, productId: string): number {
   const mode = state.sell[productId];
   const have = Math.floor(state.inventory[productId] ?? 0);
-  if (mode === 'all') return have;
-  if (mode === 'surplus') return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
+  const keep = keepAmount(state, productId);
+  if (mode === 'all') return Math.max(0, have - keep);
+  if (mode === 'surplus') return Math.max(0, have - Math.max(keep, Math.ceil(sellReserve(state, productId))));
   return 0;
 }
 
 export function sellPrice(state: GameState, productId: string, now: number): number {
-  return PRODUCT_MAP[productId].basePrice * marketMult(state) * globalProfitMult(state, now);
+  return PRODUCT_MAP[productId].basePrice * marketMult(state) * globalProfitMult(state, now) * storagePriceMult(state, productId);
 }
 
 // ---- Export port --------------------------------------------------------------
@@ -371,7 +461,7 @@ export function shipTripTime(state: GameState, level?: number): number {
 export function exportableAmount(state: GameState, productId: string): number {
   if (state.sell[productId] !== 'export' || !state.buildings.port?.built) return 0;
   const have = Math.floor(state.inventory[productId] ?? 0);
-  return Math.max(0, have - Math.ceil(sellReserve(state, productId)));
+  return Math.max(0, have - Math.max(keepAmount(state, productId), Math.ceil(sellReserve(state, productId))));
 }
 
 /** Reward multiplier for fulfilling contracts in a row (+10% per streak, capped). */

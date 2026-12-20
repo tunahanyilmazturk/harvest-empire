@@ -15,6 +15,11 @@ export interface ViewInfo {
   stage: number;
   /** Storage fill ratio 0..1 (storage buildings). */
   fill: number;
+  /**
+   * Ambar/Depo (v0.20): ramps open (1..3), what stands on each ramp (-1 empty, else
+   * 0..1 share loaded) and the storage module tiers.
+   */
+  storage?: { docks: number; bays: number[]; mods: Record<string, number> };
 }
 
 export interface BuildingModel {

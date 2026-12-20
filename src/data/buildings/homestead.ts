@@ -27,7 +27,7 @@ export const HOMESTEAD: BuildingDef[] = [
     upgrade: { baseCost: 25, growth: 1.18, maxLevel: 300 },
     storage: { categories: ['raw'], baseCapacity: 60, perLevel: 40 },
     manager: { name: 'Mehmet', title: 'Ambar Sorumlusu', cost: 2_500, levelRequired: 15, description: 'Akıllı istifleme ile kapasiteyi artırır.', effect: { type: 'capacity', mult: 1.5 } },
-    milestones: STORAGE_MILESTONES, model: 'silo', position: [-8, 6], rotation: 0, radius: 4.5, footprint: [-4.3, -3, 6.3, 3.4],
+    milestones: STORAGE_MILESTONES, model: 'silo', position: [-8, 6], rotation: 0, radius: 4.5, footprint: [-4.3, -3, 6.3, 5.5],
   },
   {
     id: 'mill', name: 'Değirmen', chain: 'bread', kind: 'producer',

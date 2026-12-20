@@ -1,5 +1,5 @@
 import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
-import type { BuildingId, ProductId, RouteId, SellMode } from '../data';
+import type { BuildingId, DockId, ProductId, RouteId, SellMode, StorageModuleId } from '../data';
 
 export interface BuildingState {
   built: boolean;
@@ -36,14 +36,36 @@ export interface DeliveryJob {
 }
 
 /**
+ * Where a truck is on its trip (v0.20): driving to a dock, waiting for a free
+ * ramp, at the dock (reversing in, loading, pulling out), driving to market,
+ * unloading, or driving home. `idle` is parked at the depot.
+ */
+export type VehiclePhase = 'idle' | 'toDock' | 'queue' | 'loading' | 'out' | 'unloading' | 'back';
+
+/**
  * One truck of the fleet (v0.14). `cls` indexes VEHICLE_CLASSES, `route` is where
  * it sells; with a `job` it runs a customer delivery instead.
+ *
+ * v0.20: `t` is the time spent in the current phase. `stops` are the docks of this
+ * trip in order and `stop` the one it is heading to or loading at; `plan` is the
+ * load chosen at departure (taken from storage while loading); `sub` is the dock
+ * step (0 reversing in, 1 loading, 2 pulling out).
  */
-export interface VehicleState extends TruckState {
+export interface VehicleState {
   id: number;
   cls: number;
   route: RouteId;
   job: DeliveryJob | null;
+  phase: VehiclePhase;
+  t: number;
+  waited: number;
+  cargo: Record<ProductId, number>;
+  /** Gold value of the cargo (estimated at departure, exact once loaded). */
+  cargoValue: number;
+  stops: DockId[];
+  stop: number;
+  sub: number;
+  plan: Record<ProductId, number>;
 }
 
 /** A town customer's delivery request on the logistics board. */
@@ -182,6 +204,15 @@ export interface GameState {
    * current tutorial step, `done` once it finished or was skipped. Survives prestige.
    */
   tutorial: { intro: boolean; step: number; done: boolean };
+  /** Storage modules bought this run (v0.20): storage → module → tier. Reset by prestige. */
+  storage: Record<DockId, Record<StorageModuleId, number>>;
+  /** Manual reserve per product (v0.20): share of its storage never sold. Survives prestige. */
+  keep: Record<ProductId, number>;
+}
+
+export function createStorageMods(): Record<DockId, Record<StorageModuleId, number>> {
+  const m = (): Record<StorageModuleId, number> => ({ dock: 0, forklift: 0, racks: 0, special: 0 });
+  return { silo: m(), warehouse: m() };
 }
 
 export function createBuildingState(built: boolean): BuildingState {
@@ -189,10 +220,10 @@ export function createBuildingState(built: boolean): BuildingState {
 }
 
 export function createVehicle(id: number, cls = 0): VehicleState {
-  return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+  return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, stops: [], stop: 0, sub: 0, plan: {} };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts'>, now: number): void {
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts' | 'storage'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -208,6 +239,7 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   }));
   state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
   state.fleet = [createVehicle(1)];
+  state.storage = createStorageMods();
   state.train = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
   state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
   state.regions = [];
@@ -236,6 +268,7 @@ export function createNewState(now: number = Date.now()): GameState {
     settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
     flags: {},
     tutorial: { intro: false, step: 0, done: false },
+    keep: {},
   } as unknown as GameState;
   createRunState(s, now);
   return s;

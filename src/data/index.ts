@@ -11,3 +11,7 @@ export { VEHICLE_CLASSES, FLEET_SLOTS, ROUTES, DRIVERS, CUSTOMERS } from './logi
 export type { VehicleClassDef, RouteId, RouteDef, CustomerDef } from './logistics';
 export { REGIONS, REGION_MAP, HOME_REGION, WORLD } from './regions';
 export type { RegionDef, RegionScenery } from './regions';
+export { TRUCK_TRIP } from './logistics';
+export type { DockId, LegFrom } from './logistics';
+export { STORAGE_MODULES, KEEP_STEPS } from './storage';
+export type { StorageModuleId, StorageModuleDef } from './storage';

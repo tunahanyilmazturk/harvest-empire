@@ -1,35 +1,63 @@
 import * as THREE from 'three';
-import { vehicleTripTime } from '../../game/economy';
+import { TRUCK_TRIP } from '../../data';
+import type { DockId } from '../../data';
+import { dockCount, legTime, vehicleCapacity } from '../../game/economy';
 import type { VehicleState } from '../../game/state';
 import { PAL } from '../materials';
-import { makeTruck } from '../models';
-import { CITY_ROUTE, CROSSING, ROAD_TUNNEL_X, TRUCK_BRIDGE, TRUCK_ROUTE } from '../world/roads';
+import { makeTruck, TRUCK_LENGTHS } from '../models';
+import { ROAD_TUNNEL_X, TRUCK_BRIDGE, TRUCK_ROUTE, type P } from '../world/roads';
+import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, slotPoint, type Leg } from '../world/truckPaths';
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
+import { LegPath } from './truckMotion';
 import type { FrameInfo, SceneContext } from './context';
 
 /** Cab colours of the pickups, so a fleet of them is easy to tell apart. */
 const TRUCK_PAINT = [PAL.red, PAL.roofBlue, PAL.orange, PAL.roofGreen, PAL.yellow];
+/** Gap kept behind a truck queuing for a ramp or driving ahead. */
+const QUEUE_GAP = 5.6;
+const FOLLOW_GAP = 4.4;
 
 interface TruckView {
   group: ReturnType<typeof makeTruck>;
   model: number;
   odo: number;
   dust: number;
-  /** Shown position along the path (may lag the simulation at the level crossing). */
-  e?: number;
+  /** Leg shown now, its key, and the distance driven along it. */
+  key: string;
+  path: LegPath | null;
+  s: number;
+  /** Average speed of the shown leg (units/s), for catching up after a hold. */
+  vNom: number;
+  /** Ramp the truck used last (its pull-out and next leg start there). */
+  lastBay: number;
+  yaw: number;
+  speed: number;
+  accel: number;
+  roll: number;
+  pitch: number;
 }
 
+/** Per-ramp activity for the storage models: -1 empty, else 0..1 share loaded (0 while manoeuvring). */
+export interface DockActivity { docks: number; bays: number[] }
+
+const total = (c: Record<string, number>) => { let n = 0; for (const p in c) n += c[p]; return n; };
+
 /**
- * The truck fleet (v0.14): one model per vehicle, driven along the market or
- * city route from its parking slot, with suspension, dust and a wait at the
- * level crossing while the barriers are down.
+ * The truck fleet (v0.20): every truck drives its trip from the simulation —
+ * out of the garage, onto a loading ramp of the Ambar or the Depo, to the
+ * market or the city, and home — with a solved speed profile, a gap to the
+ * truck ahead, a queue at busy ramps, a wait at the level crossing, body roll
+ * and pitch, suspension, dust, opening rear doors and a load that grows on
+ * the ramp and empties at the market.
  */
 export class FleetView {
   private trucks = new Map<number, TruckView>();
-  /** Cached paths: `${slot}|${route}` → curve from that parking slot along the route. */
-  private curves = new Map<string, THREE.CatmullRomCurve3>();
+  private paths = new Map<string, LegPath>();
+  /** Ramp assignments: dock → truck id → bay. */
+  private bays: Record<DockId, Map<number, number>> = { silo: new Map(), warehouse: new Map() };
   private tmpV = new THREE.Vector3();
+  private tmpT = new THREE.Vector3();
 
   constructor(private ctx: SceneContext) {}
 
@@ -39,15 +67,31 @@ export class FleetView {
     return v ? v.group.position.clone().setY(3.2) : null;
   }
 
+  /** What is happening on a storage's ramps (for the building model). */
+  dockActivity(dock: DockId): DockActivity {
+    const s = this.ctx.game.state;
+    const bays = [-1, -1, -1];
+    for (const v of s.fleet) {
+      if (v.phase !== 'loading' || v.stops[v.stop] !== dock) continue;
+      const bay = this.bays[dock].get(v.id);
+      if (bay === undefined) continue;
+      bays[bay] = v.sub === 1 ? Math.min(1, total(v.cargo) / Math.max(1, vehicleCapacity(s, v))) : 0;
+    }
+    return { docks: dockCount(s, dock), bays };
+  }
+
   clear() {
     for (const v of this.trucks.values()) this.ctx.scene.remove(v.group);
     this.trucks.clear();
+    this.bays.silo.clear();
+    this.bays.warehouse.clear();
   }
 
   /** `crossingClosed`: 0..1 barrier state from the rail view. */
   update(f: FrameInfo, crossingClosed: number) {
     const s = this.ctx.game.state;
     const alive = new Set<number>();
+    this.assignBays();
     s.fleet.forEach((veh, slot) => {
       alive.add(veh.id);
       let view = this.trucks.get(veh.id);
@@ -57,7 +101,7 @@ export class FleetView {
         const group = makeTruck(model, model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined);
         group.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
         this.ctx.scene.add(group);
-        view = { group, model, odo: view?.odo ?? 0, dust: 0, e: view?.e };
+        view = { group, model, odo: 0, dust: 0, key: '', path: null, s: 0, vNom: 1, lastBay: view?.lastBay ?? 0, yaw: Math.PI, speed: 0, accel: 0, roll: 0, pitch: 0 };
         this.trucks.set(veh.id, view);
       }
       this.updateTruck(veh, slot, view, f, crossingClosed);
@@ -65,105 +109,215 @@ export class FleetView {
     for (const [id, v] of this.trucks) if (!alive.has(id)) { this.ctx.scene.remove(v.group); this.trucks.delete(id); }
   }
 
-  /** Path from a parking slot in the depot yard along a route (market or city). */
-  private curve(slot: number, route: 'market' | 'city'): THREE.CatmullRomCurve3 {
-    const key = `${slot}|${route}`;
-    let c = this.curves.get(key);
-    if (!c) {
-      const pts = route === 'city' ? CITY_ROUTE : TRUCK_ROUTE;
-      // slots side by side in front of the garage, across the drive
-      const off = [0, -2.1, 2.1, -4.0, 4.0][slot] ?? 0;
-      const first: [number, number] = [pts[0][0] + off * 0.98, pts[0][1] - off * 0.2 + Math.abs(off) * 0.12];
-      c = new THREE.CatmullRomCurve3([first, ...pts.slice(1)].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-      // positions are looked up by distance (getPointAt), so a long segment such as the bridge is not crossed faster
-      c.arcLengthDivisions = Math.ceil(c.getLength() * 25);
-      c.updateArcLengths();
-      this.curves.set(key, c);
-    }
-    return c;
-  }
-
-  /** Curve parameters of the stop lines on either side of the level crossing. */
-  private crossingStops(curve: THREE.CatmullRomCurve3): [number, number] {
-    const c = curve as THREE.CatmullRomCurve3 & { stops?: [number, number] };
-    if (!c.stops) {
-      let out = 0, back = 1;
-      for (let i = 0; i <= 2000; i++) {
-        const k = i / 2000, p = curve.getPointAt(k);
-        if (Math.abs(p.z - CROSSING[1]) > 3) continue;
-        if (p.x > CROSSING[0] + 4.6) out = k; // last point before the farm-side stop line
-        if (p.x < CROSSING[0] - 4.6 && back === 1) back = k; // first point past the hill-side stop line
-      }
-      c.stops = [out, back];
-    }
-    return c.stops;
-  }
-
-  private updateTruck(t: VehicleState, slot: number, view: TruckView, f: FrameInfo, crossingClosed: number) {
+  /** Keeps each truck heading for or standing on a ramp on its own bay. */
+  private assignBays() {
     const s = this.ctx.game.state;
-    const dt = f.dt;
-    const route = t.job ? 'market' : t.route;
-    const curve = this.curve(slot, route);
-    const trip = vehicleTripTime(s, t);
-    let u = 0; // 0 = depot, 1 = market / edge of the map
-    if (t.phase === 'out') u = Math.min(1, t.t / (trip / 2));
-    else if (t.phase === 'back') u = Math.max(0, 1 - (t.t - trip / 2) / (trip / 2));
-    // ease at both ends
-    let e = u * u * (3 - 2 * u);
-    // city trucks wait at the level crossing while the barriers are down, then catch up
-    if (route === 'city' && t.phase !== 'idle') {
-      const [sOut, sIn] = this.crossingStops(curve);
-      const prev = view.e ?? e;
-      const blocked = crossingClosed > 0.05;
-      let target = e;
-      if (blocked && t.phase === 'out' && prev <= sOut + 1e-4 && e > sOut) target = sOut;
-      if (blocked && t.phase === 'back' && prev >= sIn - 1e-4 && e < sIn) target = sIn;
-      const lag = target - prev;
-      const step = Math.max(Math.abs(lag) * Math.min(1, dt * 1.5), dt * 0.012);
-      e = Math.abs(lag) <= step ? target : prev + Math.sign(lag) * step;
+    for (const dock of ['silo', 'warehouse'] as DockId[]) {
+      const map = this.bays[dock];
+      const n = dockCount(s, dock);
+      const users = s.fleet.filter((v) => (v.phase === 'toDock' || v.phase === 'queue' || v.phase === 'loading') && v.stops[v.stop] === dock);
+      for (const id of [...map.keys()]) if (!users.some((v) => v.id === id)) map.delete(id);
+      // trucks on a ramp hold it; anyone else on that bay moves to a free one when there is one
+      const held = new Set<number>();
+      for (const v of users) if (v.phase === 'loading') {
+        let b = map.get(v.id);
+        if (b === undefined || b >= n || held.has(b)) { b = [0, 1, 2].find((k) => k < n && !held.has(k)) ?? 0; map.set(v.id, b); }
+        held.add(b);
+      }
+      const taken = new Set(held);
+      const waiting = users.filter((v) => v.phase !== 'loading').sort((x, y) => (x.phase === 'queue' ? 0 : 1) - (y.phase === 'queue' ? 0 : 1) || y.t - x.t);
+      for (const v of waiting) {
+        let b = map.get(v.id);
+        if (b === undefined || b >= n || taken.has(b)) {
+          const free = [0, 1, 2].find((k) => k < n && !taken.has(k));
+          b = free ?? (b !== undefined && b < n ? b : 0);
+        }
+        map.set(v.id, b);
+        taken.add(b);
+      }
     }
-    view.e = e;
-    const p = curve.getPointAt(e);
-    const tan = curve.getTangentAt(e);
-    const dir = t.phase === 'back' ? tan.clone().negate() : tan;
+  }
+
+  private path(key: string, make: () => Leg): LegPath {
+    let p = this.paths.get(key);
+    if (!p) { p = new LegPath(make()); this.paths.set(key, p); }
+    return p;
+  }
+
+  /** The leg a truck is on now, how far along the simulation says it is, and the cap from queues. */
+  private target(v: VehicleState, slot: number, view: TruckView): { key: string; path: LegPath; s: number; dur: number; load: number; doors: number } | null {
+    const s = this.ctx.game.state, T = TRUCK_TRIP;
+    const len = TRUCK_LENGTHS[view.model];
+    const cap = Math.max(1, vehicleCapacity(s, v));
+    const route = v.job ? 'market' : v.route;
+    const loadNow = total(v.cargo) / cap;
+    const dock = v.stops[v.stop];
+    const arrivalDir = (d: DockId, from: 'depot' | DockId): P => (d === 'warehouse' && from === 'silo') || d === 'silo' ? [1, 0] : [-1, 0];
+    switch (v.phase) {
+      case 'idle': return null;
+      case 'toDock':
+      case 'queue': {
+        const from = v.stop === 0 ? 'depot' : v.stops[v.stop - 1];
+        const bay = this.bays[dock].get(v.id) ?? 0;
+        const fromBay = view.lastBay;
+        const key = `a|${from}|${dock}|${bay}|${fromBay}|${slot}|${view.model}`;
+        const path = this.path(key, () => arriveLeg(from, dock, bay, len, slot, fromBay));
+        const dur = legTime(s, v, from, dock);
+        // stop short of the ramp while it is taken: one truck length per truck waiting ahead
+        const waiting = s.fleet.filter((x) => x !== v && x.phase === 'queue' && x.stops[x.stop] === dock && (v.phase !== 'queue' || x.t > v.t)).length;
+        const blocked = waiting > 0 || s.fleet.some((x) => x !== v && x.phase === 'loading' && x.stops[x.stop] === dock && this.bays[dock].get(x.id) === bay);
+        let sT = v.phase === 'queue' ? path.L : path.sAt(v.t / Math.max(1e-6, dur));
+        if (blocked) sT = Math.min(sT, path.L - QUEUE_GAP * (waiting + 1));
+        return { key, path, s: Math.max(0, sT), dur, load: loadNow, doors: 0 };
+      }
+      case 'loading': {
+        const bay = this.bays[dock].get(v.id) ?? 0;
+        view.lastBay = bay;
+        const from = v.stop === 0 ? 'depot' : v.stops[v.stop - 1];
+        if (v.sub === 2) {
+          const key = `o|${dock}|${bay}|${view.model}`;
+          const path = this.path(key, () => dockOutLeg(dock, bay, len));
+          return { key, path, s: path.sAt(v.t / T.dockOut), dur: T.dockOut, load: loadNow, doors: Math.max(0, 1 - v.t / 0.5) };
+        }
+        const dir = arrivalDir(dock, from);
+        const key = `i|${dock}|${bay}|${dir[0]}|${view.model}`;
+        const path = this.path(key, () => dockInLeg(dock, bay, len, dir));
+        if (v.sub === 0) return { key, path, s: path.sAt(v.t / T.dockIn), dur: T.dockIn, load: loadNow, doors: Math.max(0, (v.t - T.dockIn + 0.5) / 0.5) };
+        return { key, path, s: path.L, dur: T.dockIn, load: loadNow, doors: 1 };
+      }
+      case 'out':
+      case 'unloading': {
+        const from = v.stops[v.stops.length - 1] ?? 'depot';
+        const bay = view.lastBay;
+        const key = `d|${from}|${route}|${bay}|${slot}|${view.model}`;
+        const path = this.path(key, () => destLeg(from, route, bay, len, slot));
+        const dur = legTime(s, v, from, 'dest');
+        if (v.phase === 'out') return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), dur, load: loadNow, doors: 0 };
+        const k = Math.min(1, v.t / T.unloadSeconds);
+        return { key, path, s: path.L, dur, load: loadNow * (1 - k), doors: Math.min(1, k * 4, (1 - k) * 4) };
+      }
+      case 'back': {
+        const key = `h|${route}|${slot}`;
+        const path = this.path(key, () => homeLeg(route, slot));
+        const dur = legTime(s, v, 'depot', 'home');
+        return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), dur, load: 0, doors: 0 };
+      }
+    }
+  }
+
+  private ground(x: number, z: number): number {
+    const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
+    if (x > bx - 0.5 && x < bx2 + 0.5 && Math.abs(z - 20.5) < 2.6) return Math.max(bridgeDeckY(x), Math.max(0, terrainHeight(x, z)) + 0.05);
+    if (x < ROAD_TUNNEL_X + 0.6) return Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, z)) + 0.05;
+    return Math.max(0, terrainHeight(x, z)) + 0.05;
+  }
+
+  /** Is another truck close ahead, driving the same way? */
+  private blockedAhead(self: TruckView, x: number, z: number, yaw: number): boolean {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (const o of this.trucks.values()) {
+      if (o === self) continue;
+      const dx = o.group.position.x - x, dz = o.group.position.z - z;
+      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      if (ahead > 0.5 && ahead < FOLLOW_GAP && side < 0.9 && Math.cos(o.yaw - yaw) > 0.5) return true;
+    }
+    return false;
+  }
+
+  private updateTruck(v: VehicleState, slot: number, view: TruckView, f: FrameInfo, crossingClosed: number) {
+    const dt = f.dt;
     const truck = view.group;
-    // keep to the right-hand lane so trucks pass each other instead of overlapping
-    const lane = t.phase === 'idle' ? 0 : 0.55 * Math.min(1, e * 12, (1 - e) * 12);
-    p.x += -dir.z * lane; p.z += dir.x * lane;
     const prevX = truck.position.x, prevZ = truck.position.z;
-    // bridge deck height, otherwise follow the (levelled) ground
-    const bridgeX = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bridgeX2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
-    const onBridge = route === 'market' && p.x > bridgeX - 0.5 && p.x < bridgeX2 + 0.5;
-    const inTunnel = route === 'city' && p.x < ROAD_TUNNEL_X + 0.6;
-    const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05)
-      : inTunnel ? Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, p.z)) + 0.05 : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
-    if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
-    else if (t.phase === 'idle') { const q = curve.getPointAt(0.02); truck.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
-    const moved = Math.hypot(p.x - prevX, p.z - prevZ);
+    const tg = this.target(v, slot, view);
+    let px: number, pz: number, yaw: number, rev = false, lane = 0;
+    if (!tg) {
+      // parked nose-in in the garage
+      const p = slotPoint(slot);
+      px = p[0]; pz = p[1]; yaw = Math.PI;
+      view.key = ''; view.path = null; view.s = 0;
+      truck.userData.setLoad(0);
+      truck.userData.setDoors(0);
+    } else {
+      // switch legs once the shown truck has finished the previous one (it may lag after a hold)
+      if (view.key !== tg.key) {
+        // the next leg starts where the last one ended; otherwise the truck was moved to another ramp
+        const sequential = !!view.path && view.path.pointAt(view.path.L, this.tmpV).distanceTo(tg.path.pointAt(0, this.tmpT)) < 2.5;
+        if (sequential && view.s < view.path!.L - 0.05 && dt < 0.5) view.s = Math.min(view.path!.L, view.s + Math.max(view.vNom * 2.5, 6) * dt);
+        else {
+          const s0 = !view.path || dt >= 0.5 ? tg.s : sequential ? 0 : Math.min(view.s, tg.path.L);
+          view.key = tg.key; view.path = tg.path; view.s = s0;
+          view.vNom = tg.path.L / Math.max(0.2, tg.dur);
+        }
+      }
+      if (view.key === tg.key) {
+        view.vNom = tg.path.L / Math.max(0.2, tg.dur);
+        let next = tg.s;
+        if (next > view.s) next = Math.min(next, view.s + Math.max(view.vNom * 2.5, 6) * dt);
+        else next = view.s; // never roll backwards along the leg
+        if (Math.abs(tg.s - view.s) > 30) next = tg.s; // after a long pause or a time warp
+        // level crossing: wait at the stop line while the barriers are down
+        if (crossingClosed > 0.05) for (const sc of tg.path.crossStops) if (view.s <= sc + 1e-3 && next > sc) next = sc;
+        // keep a gap to the truck ahead
+        if (next > view.s) {
+          const fr = tg.path.frameAt(next, this.tmpT);
+          if (!fr.rev) {
+            const q = tg.path.pointAt(next, this.tmpV);
+            if (this.blockedAhead(view, q.x, q.z, Math.atan2(fr.dir.x, fr.dir.z))) next = view.s;
+          }
+        }
+        view.s = next;
+      }
+      const path = view.path!;
+      const p = path.pointAt(view.s, this.tmpV);
+      const fr = path.frameAt(view.s, this.tmpT);
+      rev = fr.rev;
+      yaw = Math.atan2(fr.dir.x, fr.dir.z);
+      // keep to the right-hand lane on the open road, centred near stops and on ramps
+      lane = rev ? 0 : 0.55 * Math.min(1, fr.fromEnd / 3);
+      px = p.x - fr.dir.z * lane; pz = p.z + fr.dir.x * lane;
+      if (view.key === tg.key) { truck.userData.setLoad(tg.load); truck.userData.setDoors(tg.doors); }
+    }
+    const ground = this.ground(px, pz);
+    const moved = Math.hypot(px - prevX, pz - prevZ);
+    const go = moved > 1e-4 && moved < 5 ? 1 : 0;
+    // body dynamics from the motion: lean out of bends, dip the nose when braking
+    const speed = dt > 0 && go ? moved / dt : 0;
+    const dyaw = Math.atan2(Math.sin(yaw - view.yaw), Math.cos(yaw - view.yaw));
+    const yawRate = dt > 0 ? dyaw / dt : 0;
+    const k = Math.min(1, dt * 6);
+    view.accel += ((dt > 0 ? (speed - view.speed) / dt : 0) - view.accel) * k;
+    view.speed = speed;
+    view.yaw = yaw;
+    const rollT = Math.max(-0.07, Math.min(0.07, yawRate * speed * 0.012 * (rev ? -1 : 1)));
+    const pitchT = Math.max(-0.045, Math.min(0.045, -view.accel * 0.012 * (rev ? -1 : 1)));
+    view.roll += (rollT - view.roll) * Math.min(1, dt * 5);
+    view.pitch += (pitchT - view.pitch) * Math.min(1, dt * 5);
     view.odo += moved;
-    for (const w of truck.userData.wheels) w.rotation.x += moved / 0.32;
-    truck.userData.cargo.visible = t.phase === 'out';
+    for (const w of truck.userData.wheels) w.rotation.x += (rev ? -moved : moved) / 0.32;
     // suspension: bumps keyed to distance travelled, rougher on dirt than on cobbles or asphalt
+    const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
+    const onBridge = px > bx - 0.5 && px < bx2 + 0.5 && Math.abs(pz - 20.5) < 2.6;
     const style = f.stage >= 4 || onBridge ? 0 : f.stage >= 2 ? 1 : 2;
     const rough = [0.012, 0.03, 0.06][style];
     const o = view.odo;
-    const go = moved > 1e-4 && moved < 5 ? 1 : 0;
     const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * go;
-    truck.position.set(p.x, ground + bump, p.z);
-    truck.rotation.z = (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * go;
-    truck.rotation.x = Math.sin(o * 3.4 + 2.1) * rough * 0.4 * go;
+    truck.position.set(px, ground + bump, pz);
+    truck.rotation.set(0, 0, 0);
+    truck.rotation.y = yaw;
+    truck.rotateZ(view.roll + (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * go);
+    truck.rotateX(view.pitch + Math.sin(o * 3.4 + 2.1) * rough * 0.4 * go);
     // dust from the rear wheels on dirt (a little on cobbles), none when the road is wet
-    const speed = dt > 0 && go ? moved / dt : 0;
-    const rate = [0, 0.35, 1][style] * (1 - f.rain) * this.ctx.dustRate;
+    // no dust while reversing or creeping about the loading yards
+    const yard = rev || view.key.charAt(0) === 'i' || view.key.charAt(0) === 'o';
+    const rate = yard ? 0 : [0, 0.35, 1][style] * (1 - f.rain) * this.ctx.dustRate;
     if (rate > 0 && speed > 0.8) {
-      view.dust += speed * dt * rate * 1.6;
-      const fx = Math.sin(truck.rotation.y), fz = Math.cos(truck.rotation.y);
+      view.dust += speed * dt * rate * 0.9;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
       while (view.dust >= 1) {
         view.dust -= 1;
         for (const sideX of [-0.75, 0.75]) {
-          // rear axle, just behind the truck
-          this.tmpV.set(p.x - fx * 1.5 + fz * sideX, ground + 0.25, p.z - fz * 1.5 - fx * sideX);
-          this.ctx.effects.wheelDust(this.tmpV, fx, fz, speed, style === 2 ? 0xd6b98a : 0xd9cfb8, style === 2 ? 1 : 0.7);
+          this.tmpV.set(px - fx * 1.5 + fz * sideX, ground + 0.25, pz - fz * 1.5 - fx * sideX);
+          this.ctx.effects.wheelDust(this.tmpV, fx, fz, Math.min(speed, 9), style === 2 ? 0xd6b98a : 0xd9cfb8, style === 2 ? 1 : 0.7);
         }
       }
     }

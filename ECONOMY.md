@@ -143,6 +143,13 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - Açgözlü bot her şeyi harcadığı için geç bölgeye hiç para biriktiremiyordu. Bot artık fiyatı 10 dakikalık gelirden azsa geç bölge için birikim yapıyor ve parası yetince alıyor; iç bölgelerde %20 kuralı aynı.
 - Sonuç (sabit tohum): ilk iki tur değişmedi (Aşama 4 2,59 sa; ikinci turda Aşama 5 1,73 sa, Aşama 6 yok). Üçüncü turda Aşama 6 2,12 sa, bir saat sonra 5 bölge. Test, Aşama 6'nın 5 saat içinde gelmesini ve dörtten fazla bölge alınmasını zorunlu tutar.
 
+## Kamyon turu ve depo modülleri (v0.20)
+- **Tur süresi:** her bacak = oran × (Nakliye sefer süresi ÷ 2 ÷ sınıf hızı × rota) × `travel` (0,62). Oranlar: garaj→Ambar 1,23, garaj→Depo 0,55, depolar arası 0,76, Ambar→pazar 1,73, Depo→pazar 1,05, Ambar→şehir 0,85, Depo→şehir 0,92. Bunlara rampaya yanaşma 1,2 sn, yükleme (dolu kamyon) 2,6 sn ÷ (1 + 0,5·forklift), çıkış 0,9 sn ve boşaltma 1,2 sn eklenir. Tek depolu pazar turu eski sefer süresine yakın tutuldu; tempo botu testi sınırlar içinde geçiyor.
+- **Modüller:** fiyat = binanın o seviyedeki geliştirme fiyatı × çarpan (rampa ×12, forklift ×8, raf ×10, soğuk oda/kurutucu ×15). Kademeler bina seviyesiyle açılır: rampa 10/40, forklift 5/20/50/100, raf 15/35/75/150, özel 25/60/120.
+- **Etkiler:** rampa sayısı 1 + kademe; yükleme hızı ×(1 + 0,5·kademe); kapasite ×(1 + 0,25·kademe); Soğuk Oda soğuk ürünlerde +%10/kademe, Kurutma Ünitesi soğuk olmayan ham ürünlerde +%8/kademe (satış fiyatına çarpan).
+- **Rezerv:** %0/10/25/50; satış, tren ve ihracat bu payın üstündekini alır. İşleyen binalar etkilenmez.
+- **Teslimat:** eksik malla 25 sn sonra gidilir; ödül × (teslim edilen ÷ istenen), elmas yalnızca tam teslimde.
+
 ## Nakliye dengesi (v0.14)
 - **Filo:** kamyon kapasitesi = Nakliye kapasitesi × sınıf çarpanı; sefer = Nakliye sefer süresi ÷ sınıf hızı × rota (teslimatta ×1,2). Fiyat = pazar fiyatı × rota çarpanı × (soğuk ürün ve soğutmalı tır ise ×1,3). Değerler `src/data/logistics.ts` ve `CONFIG.logistics` içinde.
 - Kamyon yuvaları (Nakliye sv 10/25/50/100) ve sınıf fiyatları, o seviyeye gelindiğinde oyuncunun birkaç dakikalık geliriyle alınabilecek şekilde seçildi. Kapasite oyun boyunca nadiren darboğaz olduğundan filonun asıl katkısı şehir rotası ve soğuk zincir fiyatlarıdır.

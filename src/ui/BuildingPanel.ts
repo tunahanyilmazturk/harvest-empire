@@ -1,13 +1,14 @@
-import { BUILDING_MAP, CONFIG, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, ROUTES, STAGES, VEHICLE_CLASSES } from '../data';
-import type { BuildingDef } from '../data';
+import { BUILDING_MAP, CONFIG, COUNTRY_MAP, DRIVERS, KEEP_STEPS, PRODUCT_MAP, STAGES, STORAGE_MODULES, VEHICLE_CLASSES } from '../data';
+import type { BuildingDef, DockId, StorageModuleId } from '../data';
 import type { Game } from '../game/Game';
 import {
   categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
-  prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, upgradeCost, vehicleCapacity, vehicleTripTime,
-  railPriceMult, railableAmount, trainCapacity, trainPrice, trainTripTime,
+  prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, upgradeCost, vehicleCapacity, vehicleRoundTrip,
+  railPriceMult, railableAmount, trainCapacity, trainPrice, trainTripTime, dockCount, isDock, keepAmount, loadSeconds, moduleTier, nextModule,
   exportCountry, exportDemand, exportPrice, exportWindowRemaining, exportableAmount, portPriceMult, shipCapacity, shipTripTime,
 } from '../game/economy';
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
+import { tripStatus } from '../game/trip';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
@@ -157,6 +158,8 @@ export class BuildingPanel {
       case 'contract': r = g.acceptContract(arg!); if (r.ok) this.onSfx?.('hire'); break;
       case 'abandonContract': r = g.abandonContract(); if (r.ok) this.onSfx?.('error'); break;
       case 'prestige': this.onOpenPrestige?.(); return;
+      case 'mod': r = g.buyModule(id, arg as StorageModuleId); if (r.ok) this.onSfx?.('upgrade'); break;
+      case 'keep': { const [p, k] = arg!.split(':'); r = g.setKeep(p, Number(k)); if (r.ok) this.onSfx?.('click'); break; }
     }
     if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
     this.update();
@@ -192,6 +195,9 @@ export class BuildingPanel {
         <div class="status-row"><span class="status" data-ref="status"></span><div class="bar"><i data-ref="bar"></i></div><span class="bar-text" data-ref="barText"></span></div>
         <div class="info" data-ref="info"></div>
         ${def.kind === 'producer' ? `<button class="btn btn-gold wide" data-act="collect" data-ref="collect">${icon('wheat')}<span>Topla</span></button>` : ''}
+        ${def.kind === 'storage' ? `<h3 class="sub">Yükleme rampaları</h3><div class="ramps" data-ref="ramps"></div>
+          <h3 class="sub">Geliştirme modülleri</h3><div class="mods" data-ref="mods"></div>
+          <h3 class="sub">Ürünler ve rezerv</h3><p class="hint">Rezerv, deponun o kadarını hiçbir zaman satmaz: tesislerin hammaddesi bitmez.</p><div class="keep-list" data-ref="keep"></div>` : ''}
         ${def.kind === 'logistics' ? `<button class="btn btn-gold wide" data-act="ship" data-ref="ship">${icon('truck')}<span>Kamyonu yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="logistics">${icon('route')}<span>Nakliye Merkezi</span></button>` : ''}
         ${def.kind === 'station' ? `<button class="btn btn-gold wide" data-act="train" data-ref="ship">${icon('train')}<span>Treni kaldır</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>Trene yüklenecek ürünleri seç</span></button>` : ''}
         ${def.kind === 'port' ? `<button class="btn btn-gold wide" data-act="export" data-ref="ship">${icon('ship')}<span>Gemiyi yola çıkar</span></button><button class="btn btn-blue wide sm" data-act="inventory">${icon('crate')}<span>İhraç edilecek ürünleri seç</span></button>` : ''}
@@ -211,6 +217,50 @@ export class BuildingPanel {
     }
     this.el.className = `sheet open ${CHAIN_CLASS[def.chain] ?? ''}`;
     this.el.innerHTML = `${header}<div class="sheet-body">${body}</div>${foot ? `<footer class="sheet-foot">${foot}</footer>` : ''}`;
+  }
+
+  /** Ramps, modules and the per-product reserve of the Ambar / Depo (v0.20). */
+  private updateStorage(dock: DockId) {
+    const g = this.game, s = g.state, ref = (n: string) => this.el.querySelector(`[data-ref="${n}"]`) as HTMLElement | null;
+    const n = dockCount(s, dock);
+    const at = s.fleet.map((v, i) => ({ v, i })).filter(({ v }) => (v.phase === 'loading' || v.phase === 'queue') && v.stops[v.stop] === dock);
+    const loading = at.filter(({ v }) => v.phase === 'loading');
+    const queued = at.length - loading.length;
+    const rows: string[] = [];
+    for (let k = 0; k < 3; k++) {
+      const open = k < n;
+      const here = loading[k];
+      const txt = !open ? 'Kapalı · Yükleme Rampası modülüyle açılır' : here ? `${DRIVERS[here.i] ?? 'Şoför'} · ${tripStatus(s, here.v).label}` : 'Boş';
+      rows.push(`<div class="ramp ${open ? (here ? 'busy' : 'free') : 'closed'}"><b>${k + 1}</b><span>${txt}</span></div>`);
+    }
+    setHTML(ref('ramps')!, `${rows.join('')}<div class="kv"><span>Dolu kamyon yükleme süresi</span><b>${loadSeconds(s, dock).toFixed(1)}sn</b></div>${queued ? `<div class="kv warn"><span>Sırada bekleyen</span><b>${queued} kamyon</b></div>` : ''}`);
+    const lv = s.buildings[dock].level;
+    const effect = (id: StorageModuleId, t: number) => id === 'dock' ? `${1 + t} rampa` : id === 'forklift' ? `yükleme ×${(1 + 0.5 * t).toFixed(1)}` : id === 'racks' ? `kapasite +%${25 * t}`
+      : dock === 'warehouse' ? `soğuk ürün +%${10 * t}` : `ham ürün +%${8 * t}`;
+    setHTML(ref('mods')!, STORAGE_MODULES[dock].map((m) => {
+      const t = moduleTier(s, dock, m.id);
+      const next = nextModule(s, dock, m.id);
+      const dots = m.levels.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('');
+      const btn = !next ? '<span class="tag-max">En üst kademe</span>'
+        : lv < next.level ? `<button class="btn sm" disabled>${icon('lock', 'ic xs')}Seviye ${next.level}</button>`
+          : `<button class="btn btn-green sm ${s.gold < next.cost ? 'poor' : ''}" data-act="mod" data-arg="${m.id}">${icon('coin', 'ic xs')}${fmt(next.cost)}</button>`;
+      return `<div class="mod ${t > 0 ? 'has' : ''}">
+        <div class="mod-ic">${icon(m.icon, 'ic')}</div>
+        <div class="mod-main"><b>${m.name}</b><span class="dots">${dots}</span><small>${t > 0 ? effect(m.id, t) : 'Yok'}${next ? ` → ${effect(m.id, next.tier)}` : ''}</small></div>
+        <div class="mod-side">${btn}</div>
+      </div>`;
+    }).join(''));
+    const cat = BUILDING_MAP[dock].storage!.categories[0];
+    const cap = storageCapacityOf(s, dock);
+    const prods = Object.keys(s.inventory).filter((p) => PRODUCT_MAP[p].category === cat && (s.inventory[p] > 0 || (s.stats[`produced_${p}`] ?? 0) > 0 || (s.keep[p] ?? 0) > 0));
+    setHTML(ref('keep')!, prods.length ? prods.map((p) => {
+      const k = s.keep[p] ?? 0;
+      const share = cap > 0 ? Math.min(1, s.inventory[p] / cap) : 0;
+      return `<div class="keep-row"><span class="kp-ic">${icon(PRODUCT_MAP[p].icon)}</span>
+        <div class="kp-main"><b>${PRODUCT_MAP[p].name}</b><small>${fmt(s.inventory[p])} adet${k ? ` · ${fmt(keepAmount(s, p))} rezerv` : ''}</small><div class="kp-bar"><i style="width:${(share * 100).toFixed(1)}%"></i>${k ? `<em style="left:${(k * 100).toFixed(0)}%"></em>` : ''}</div></div>
+        <div class="seg sm">${KEEP_STEPS.map((x) => `<button data-act="keep" data-arg="${p}:${x}" class="${k === x ? 'on' : ''}">${x ? `%${Math.round(x * 100)}` : 'Yok'}</button>`).join('')}</div>
+      </div>`;
+    }).join('') : '<small>Henüz ürün yok</small>');
   }
 
   private renderStaff(def: BuildingDef): string {
@@ -306,17 +356,18 @@ export class BuildingPanel {
       setText(barText, `${fmt(used)}/${fmt(cap)}`);
       const items = Object.keys(s.inventory).filter((p) => PRODUCT_MAP[p].category === cat && s.inventory[p] > 0);
       info = `<div class="kv"><span>Kapasite</span><b>${fmt(cap)}</b></div><div class="contents">${items.length ? items.map((p) => `<span class="chipp">${icon(PRODUCT_MAP[p].icon)}${fmt(s.inventory[p])}</span>`).join('') : '<small>Boş</small>'}</div>`;
+      if (isDock(id)) this.updateStorage(id);
     } else if (def.kind === 'logistics') {
       const p = buildingProgress(s, id);
       bar.style.width = `${(p * 100).toFixed(1)}%`;
       const away = s.fleet.filter((v) => v.phase !== 'idle').length;
-      setText(barText, away === 0 ? 'Tüm kamyonlar depoda' : `${away}/${s.fleet.length} kamyon yolda`);
+      setText(barText, away === 0 ? 'Tüm kamyonlar garajda' : `${away}/${s.fleet.length} kamyon yolda`);
       const rows = s.fleet.map((v, i) => {
-        const where = v.phase === 'idle' ? 'depoda' : v.job ? `${g.customerName(v.job.customer)} teslimatı` : v.phase === 'out' ? `${ROUTES[v.route].name} yolunda` : 'dönüyor';
+        const where = tripStatus(s, v).label;
         return `<div class="kv"><span>${icon('truck', 'ic sm')} ${DRIVERS[i] ?? 'Şoför'} · ${VEHICLE_CLASSES[v.cls].name}</span><b>${where}</b></div>`;
       }).join('');
       const first = s.fleet[0];
-      info = `<div class="kv"><span>Filo</span><b>${s.fleet.length} kamyon · ${fmt(s.fleet.reduce((a, v) => a + vehicleCapacity(s, v), 0))} ürün</b></div><div class="kv"><span>Sefer süresi (1. kamyon)</span><b>${vehicleTripTime(s, first).toFixed(1)}sn</b></div>${rows}
+      info = `<div class="kv"><span>Filo</span><b>${s.fleet.length} kamyon · ${fmt(s.fleet.reduce((a, v) => a + vehicleCapacity(s, v), 0))} ürün</b></div><div class="kv"><span>Tur süresi (1. kamyon)</span><b>~${vehicleRoundTrip(s, first).toFixed(0)}sn</b></div>${rows}
         ${s.deliveries.list.length ? `<div class="kv"><span>${icon('gift', 'ic sm')} Teslimat istekleri</span><b>${s.deliveries.list.length}</b></div>` : ''}`;
       const sb = ref('ship')!;
       toggle(sb, 'hidden', b.worker || !s.fleet.some((v) => v.phase === 'idle'));

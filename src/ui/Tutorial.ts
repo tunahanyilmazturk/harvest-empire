@@ -21,7 +21,7 @@ const STEPS: Step[] = [
   { id: 'hello', text: 'Ben Bekir. Şükrü Dede\'nin yıllarca yanında çalıştım. Bu çiftliği birlikte yeniden ayağa kaldıralım!', button: 'Başlayalım' },
   { id: 'harvest', quest: 'q_harvest1', text: 'Başaklar olgunlaştı. Tarlanın üstündeki buğday baloncuğuna dokun, üç kez topla.' },
   { id: 'wallet', target: '.wallet', text: 'Sattıkça altın kazanırsın; burada görünür. Elmaslar da mağazadaki hızlandırmalar için.', button: 'Anladım' },
-  { id: 'ship', quest: 'q_ship1', text: 'Buğday ambarda birikti. Alttaki Nakliye düğmesini aç ve kamyonu pazara gönder.' },
+  { id: 'ship', quest: 'q_ship1', text: 'Buğday ambarda birikti. Alttaki Nakliye düğmesini aç ve kamyonu gönder: garajdan çıkar, Ambar\'ın rampasında yüklenir, pazara gidip satar. Altın satışta gelir.' },
   { id: 'field3', quest: 'q_field3', text: 'Kazandığın altınla tarlayı geliştir: tarlaya dokun, Geliştir\'e bas. Her seviye daha çok buğday demek.' },
   { id: 'upgrades', quest: 'q_upgrades10', text: 'Geliştir düğmesini basılı tutarsan art arda geliştirir. Ambarı ve pazarı da büyütebilirsin.' },
   { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır. Altın yetmezse biraz daha hasat et.' },

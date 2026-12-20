@@ -33,7 +33,7 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'level': return `${b?.name ?? 'Binaya'} binasına dokun ve Geliştir'e bas. Basılı tutarsan art arda geliştirir; ×10 ya da MAKS da seçebilirsin.`;
     case 'hire': return `${b?.name ?? 'Binaya'} binasına dokun, Personel bölümünde İşe al'a bas.`;
     case 'hireManager': return 'Yöneticisi açılan bir binaya dokun (gereken seviye panelde yazar), Personel bölümünde yöneticiyi işe al.';
-    case 'trips': return 'Alttaki Nakliye düğmesine, sonra kamyonun Gönder düğmesine dokun. Şoför varsa kamyon kendisi gider.';
+    case 'trips': return 'Alttaki Nakliye düğmesine, sonra kamyonun Gönder düğmesine dokun. Kamyon Ambar ya da Depo rampasında yüklenir, pazarda satar. Şoför varsa kendisi gider.';
     case 'produce':
     case 'collect': return `${producerName(g.target ?? '') ?? 'Bina'} çalıştıkça ${p ? lower(p.name) : 'ürün'} üretir. Girdisi bitmesin, depo dolmasın; geliştirmek hızlandırır.`;
     case 'sell': return `${p ? p.name : 'Ürünler'} kamyonla pazara gider. Depoda satış modu Sat ya da Fazlası olsun.`;

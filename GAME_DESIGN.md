@@ -63,6 +63,13 @@ Lojistik artık tek bir kamyon değil, oyuncunun büyüttüğü bir şirket. Ama
 - **Tren İstasyonu (Aşama 3, 25Mn):** ayrı bir satış kanalı. "Tren" modundaki ürünleri yalnızca tren alır (yedek bırakarak), şehirde pazar ×1,4 (+%0,5/seviye) fiyata satar. Kapasite 400 + 120/sv, sefer 40 sn; kilometre taşları kapasite ve hız ekler. Makinist (40Mn) otomatik kaldırır, İstasyon Şefi (1,5Mr, sv 25) ×1,5 hız.
 - **Dünya:** raylar vadinin batısından geçer; şehir yolu istasyonun önünden hemzemin geçitle rayları keser. Tren geçerken bariyerler iner, şehre giden kamyonlar bekler. Bu, sistemin oyuncuya "görünen" yüzü.
 
+## Fiziksel nakliye ve depolar (v0.20)
+Nakliye artık soyut bir sayaç değil, oyuncunun izleyebildiği bir iş: kamyon garajdan çıkar, Ambar'ın ya da Depo'nun rampasına yanaşır, yüklenir, pazara ya da şehre gidip satar ve döner. Böylece depolar da oyunun bir parçası olur; darboğaz yalnızca üretim ya da kamyon değil, rampa ve forklift de olabilir.
+- **Tur:** garaj → rampa (sırada bekleme, geri yanaşma, yükleme) → (gerekirse ikinci depo) → pazar/şehir (boşaltma, ödeme) → garaj. Pazar seferi Ambar'dan, şehir seferi Depo'dan başlar. Mal yalnızca yükleme sırasında depodan çıkar, altın boşaltınca gelir; çevrimdışı simülasyon aynı turu işler.
+- **Modüller:** Yükleme Rampası (aynı anda 1–3 kamyon), Forklift (yükleme hızı), Raf Sistemi (kapasite), Soğuk Oda / Kurutma Ünitesi (fiyat primi). Her biri bina seviyesine bağlı kademelerle açılır; böylece "bina geliştir" ile "modül al" arasında anlamlı bir seçim çıkar.
+- **Rezerv:** her ürünün bir payını satışa kapatır; işleyen binaların girdisi kamyonlara gitmez.
+- **Hissiyat:** sürüş fiziği (hızlanma, fren, viraj, gövde yatışı), rampada sıra, forkliftler, akan tahıl, kasada büyüyen yük. Oyuncu bir kamyonu gözle takip edip "neden geç kaldı" sorusunun cevabını görebilir.
+
 ## Harita ve bölgeler (v0.15)
 Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Amaç: "genişle" adımını görünür ve hissedilir kılmak, her aşamaya büyük bir altın harcama hedefi koymak ve gelecekteki zincirlere yer açmak.
 - **Bölgeler:** Nehir Ötesi Ovası (güney), Çam Ormanı (kuzey, rayların ötesi), Göl Kıyısı (batı), Yayla (doğu). Her biri bir aşamada açılır (2/3/4/5), altınla alınır ve kalıcı (tur boyu) kâr bonusu (+%5/8/10/12, çarpımsal) ile bir kerelik elmas (5/10/15/25) verir.

@@ -332,6 +332,7 @@ export class GameScene {
         const info: ViewInfo = {
           status: buildingStatus(s, id), progress: buildingProgress(s, id), level: b.level, tier: buildingTier(s, id),
           worker: b.worker, manager: b.manager, stage: s.stage, fill: storageFill(s, id),
+          storage: id === 'silo' || id === 'warehouse' ? { ...this.fleet.dockActivity(id), mods: s.storage[id] } : undefined,
         };
         v.model.update(this.time, dt, info);
       }

@@ -3,12 +3,12 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
   contractPayout, cycleTime, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
-  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult,
+  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime,
 } from '../src/game/economy';
 import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -19,6 +19,7 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
 import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 
 let passed = 0, failed = 0;
@@ -78,7 +79,7 @@ async function main() {
     const { g, advance } = makeGame();
     g.state.inventory.wheat = 10;
     assert(g.dispatchTruck().ok);
-    advance(11);
+    advance(vehicleRoundTrip(g.state, g.state.fleet[0], ['silo']) + 1);
     assert(g.state.gold > 9.9, `gold ${g.state.gold}`);
     assert(g.state.stats.trips === 1);
   });
@@ -94,7 +95,7 @@ async function main() {
     s.inventory.wheat = 500;
     assert(g.dispatchVehicle(1).ok && g.dispatchVehicle(2).ok, 'both trucks leave');
     assert(!g.dispatchTruck().ok, 'no idle truck left');
-    advance(12);
+    advance(vehicleRoundTrip(s, s.fleet[0], ['silo']) * 2);
     assert(s.stats.trips === 2 && s.fleet.every((v) => v.phase === 'idle'), 'both come back');
   });
   await test('vehicle classes: bigger, faster, and the reefer pays more for chilled goods', () => {
@@ -126,7 +127,7 @@ async function main() {
     const expect = 10 * vehiclePrice(s, v, 'bread', g.now());
     const gold0 = s.gold;
     assert(g.dispatchVehicle(1).ok);
-    advance(vehicleTripTime(s, v) + 0.5);
+    advance(vehicleRoundTrip(s, v) + 1);
     assert(Math.abs(s.gold - gold0 - expect) / expect < 0.01, `city price paid (${s.gold - gold0} vs ${expect})`);
     assert(s.stats.cityTrips === 1);
   });
@@ -145,7 +146,7 @@ async function main() {
     const gold0 = s.gold, gems0 = s.gems;
     assert(g.sendDelivery(d.id).ok, 'truck leaves with the order');
     assert(s.fleet[0].job?.customer === d.customer && !s.deliveries.list.some((x) => x.id === d.id));
-    advance(vehicleTripTime(s, s.fleet[0]) + 0.5);
+    advance(vehicleRoundTrip(s, s.fleet[0], [dockOf(d.product)]) + 1);
     assert(s.stats.deliveries === 1 && s.gold - gold0 >= d.gold && s.gems - gems0 >= d.gems, 'paid on arrival');
     assert(s.fleet[0].job === null && s.fleet[0].phase === 'idle');
   });
@@ -181,6 +182,137 @@ async function main() {
     s.inventory.cheese = 400;
     advance(15, 0.5);
     assert((s.train.phase as string) !== 'idle', 'the driver leaves on his own');
+  });
+  console.log('Truck trip and storage (v0.20)');
+  await test('trip: the truck drives to the dock, loads there, sells after unloading, then drives home', () => {
+    const { g, advance } = makeGame();
+    const s = g.state, v = s.fleet[0];
+    s.inventory.flour = 10;
+    const gold0 = s.gold;
+    assert(g.dispatchTruck().ok && v.phase === 'toDock' && v.stops.join() === 'warehouse', 'heads for the Depo');
+    assert(s.inventory.flour === 10, 'goods stay in storage until loading');
+    const seen = new Set<string>();
+    let loadedBeforeSale = false;
+    const phase = () => v.phase as string;
+    for (let i = 0; i < 400 && !(seen.has('back') && phase() === 'idle'); i++) {
+      advance(0.1);
+      seen.add(phase());
+      if (phase() === 'out' && (s.inventory.flour as number) === 0 && s.gold === gold0) loadedBeforeSale = true;
+    }
+    for (const p of ['toDock', 'loading', 'out', 'unloading', 'back', 'idle']) assert(seen.has(p), `went through ${p}`);
+    assert(loadedBeforeSale, 'loaded at the dock, paid only after unloading');
+    assert(s.gold > gold0 && s.stats.trips === 1 && v.stops.length === 0);
+  });
+  await test('trip: raw and processed goods mean two docks, in driving order for the route', () => {
+    const { g } = makeGame();
+    const s = g.state, v = s.fleet[0];
+    s.inventory.wheat = 3; s.inventory.flour = 3;
+    assert(g.dispatchTruck().ok && v.stops.join() === 'silo,warehouse', 'market: Ambar first');
+    const { g: g2 } = makeGame();
+    g2.state.stage = 3; g2.setRoute(1, 'city');
+    g2.state.inventory.wheat = 3; g2.state.inventory.flour = 3;
+    assert(g2.dispatchTruck().ok && g2.state.fleet[0].stops.join() === 'warehouse,silo', 'city: Depo first');
+    assert(legTime(s, v, 'depot', 'silo') > legTime(s, v, 'depot', 'warehouse'), 'the Ambar is further from the garage');
+  });
+  await test('docks: a second truck queues for the only ramp; a second ramp lets both load', () => {
+    const run = (ramps: number) => {
+      const { g, advance } = makeGame();
+      const s = g.state;
+      s.buildings.truck_depot.level = 10; s.gold = 1e9;
+      g.buyVehicle();
+      s.storage.warehouse.dock = ramps - 1;
+      s.inventory.flour = 1000;
+      assert(g.dispatchVehicle(1).ok && g.dispatchVehicle(2).ok, 'both leave');
+      let queued = false, both = false;
+      for (let i = 0; i < 200; i++) {
+        advance(0.05);
+        if (s.fleet.some((x) => x.phase === 'queue')) queued = true;
+        if (s.fleet.every((x) => x.phase === 'loading')) both = true;
+      }
+      return { queued, both };
+    };
+    const one = run(1), two = run(2);
+    assert(one.queued && !one.both, 'one ramp: the second truck waits its turn');
+    assert(!two.queued && two.both, 'two ramps: loaded side by side');
+  });
+  await test('trips go on offline, through the docks', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.buildings.truck_depot.worker = true;
+    s.inventory.flour = 30; s.inventory.wheat = 50;
+    const r = fastForward(s, g.now(), 120);
+    assert(r.revenue > 0 && s.stats.trips >= 3, `trips ${s.stats.trips}`);
+  });
+  await test('delivery: the truck leaves with what it has if the goods ran out at the dock', () => {
+    const { g, advance } = makeGame();
+    const s = g.state, v = s.fleet[0];
+    const now = g.now();
+    s.inventory.bread = 5;
+    s.deliveries.list.push({ id: 'dx', customer: 'okul', product: 'bread', amount: 5, gold: 1000, gems: 3, expiresAt: now + 600_000 });
+    assert(g.sendDelivery('dx').ok);
+    s.inventory.bread = 2; // eaten before the truck got there
+    const gold0 = s.gold, gems0 = s.gems;
+    advance(vehicleRoundTrip(s, v, ['warehouse']) + 30, 0.2);
+    assert(v.phase === 'idle' && s.stats.deliveries === 1, 'came back');
+    assert(Math.abs(s.gold - gold0 - 400) < 1 && s.gems === gems0, `paid for 2 of 5, no gems (${s.gold - gold0})`);
+  });
+  await test('storage modules: ramps, forklifts, racks, cold room and dryer', () => {
+    const { g } = makeGame();
+    const s = g.state, now = g.now();
+    const cap0 = storageCapacityOf(s, 'warehouse'), ls0 = loadSeconds(s, 'warehouse');
+    const cheese0 = sellPrice(s, 'cheese', now), wheat0 = sellPrice(s, 'wheat', now), milk0 = sellPrice(s, 'milk', now);
+    s.gold = 1e15;
+    assert(!g.buyModule('warehouse', 'forklift').ok, 'needs building level');
+    s.buildings.warehouse.level = 200; s.buildings.silo.level = 200;
+    const n = nextModule(s, 'warehouse', 'forklift')!;
+    assert(n.tier === 1 && n.cost > 0 && n.level === 5);
+    const gold0 = s.gold;
+    for (const m of ['dock', 'forklift', 'racks', 'special'] as const) while (g.buyModule('warehouse', m).ok);
+    while (g.buyModule('silo', 'special').ok);
+    assert(s.gold < gold0 && !nextModule(s, 'warehouse', 'racks'), 'paid, top tiers reached');
+    assert(dockCount(s, 'warehouse') === 3 && dockCount(s, 'silo') === 1, '3 ramps at the Depo');
+    assert(Math.abs(loadSeconds(s, 'warehouse') - ls0 / 3) < 1e-9, 'forklift ×3');
+    assert(storageCapacityOf(s, 'warehouse') >= Math.floor(cap0 * 2 * 0.99), 'racks ×2');
+    assert(Math.abs(sellPrice(s, 'cheese', now) / cheese0 - 1.3) < 1e-9, 'cold room +30% cheese');
+    assert(Math.abs(sellPrice(s, 'milk', now) / milk0 - 1.3) < 1e-9, 'milk is chilled too, not dried');
+    assert(Math.abs(sellPrice(s, 'wheat', now) / wheat0 - 1.24) < 1e-9, 'dryer +24% wheat');
+    s.run.earned = 1e13;
+    assert(g.prestige().ok && s.storage.warehouse.racks === 0, 'modules reset with the farm');
+  });
+  await test('reserve: kept stock is never sold and survives prestige', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.inventory.flour = 30;
+    assert(sellableAmount(s, 'flour') === 30);
+    assert(g.setKeep('flour', 0.25).ok && !g.setKeep('flour', 0.3).ok);
+    const keep = keepAmount(s, 'flour');
+    assert(keep === Math.ceil(storageCapacityOf(s, 'warehouse') * 0.25) && sellableAmount(s, 'flour') === Math.max(0, 30 - keep));
+    s.run.earned = 1e13;
+    assert(g.prestige().ok && s.keep.flour === 0.25, 'setting kept');
+    assert(g.setKeep('flour', 0).ok && s.keep.flour === undefined);
+  });
+  await test('trip leg times match the drawn truck paths', () => {
+    const L = TRUCK_TRIP.legs, len = 3;
+    const M = legLength(destLeg('depot', 'market', 0, len, 0)), C = legLength(destLeg('depot', 'city', 0, len, 0));
+    const near = (a: number, b: number, what: string) => assert(Math.abs(a / b - 1) < 0.12, `${what}: data ${b} vs path ${a.toFixed(2)}`);
+    for (const d of ['silo', 'warehouse'] as const) {
+      near(legLength(arriveLeg('depot', d, 0, len, 0)) / M, L.toDock[d], `garage → ${d}`);
+      near(legLength(destLeg(d, 'market', 0, len, 0)) / M, L.out.market[d], `${d} → market`);
+      near(legLength(destLeg(d, 'city', 0, len, 0)) / C, L.out.city[d], `${d} → city`);
+    }
+    near(legLength(arriveLeg('warehouse', 'silo', 0, len, 0)) / M, L.between, 'Depo → Ambar');
+    near(legLength(arriveLeg('silo', 'warehouse', 0, len, 0)) / M, L.between, 'Ambar → Depo');
+    near(legLength(homeLeg('market', 0)) / M, 1, 'market → garage');
+  });
+  await test('migration v14 -> v15: trucks on the road keep their load', () => {
+    const old: any = createNewState(1_700_000_000_000);
+    old.version = 14;
+    old.fleet = [{ id: 1, cls: 0, route: 'market', job: null, phase: 'out', t: 4, waited: 0, cargo: { bread: 3 }, cargoValue: 99 }];
+    delete old.storage; delete old.keep;
+    const s = normalize(migrate(old, 14));
+    const v = s.fleet[0];
+    assert(v.phase === 'out' && v.t === 0 && v.cargo.bread === 3 && Array.isArray(v.stops) && v.sub === 0, 'restarts the drive to market');
+    assert(s.storage.silo.dock === 0 && typeof s.keep === 'object');
   });
   await test('prestige resets the fleet to one pickup and rail modes', () => {
     const { g } = makeGame();

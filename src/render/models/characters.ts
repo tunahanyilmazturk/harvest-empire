@@ -130,7 +130,21 @@ export function wander(obj: THREE.Group, minX: number, maxX: number, minZ: numbe
  * Delivery truck. Tier changes size/colour: pickup → box truck → big rig; tier 4 is the
  * refrigerated rig (white reefer box with a cooling unit). `paint` overrides the cab colour.
  */
-export function makeTruck(tier: number, paint?: number): THREE.Group & { userData: { wheels: THREE.Object3D[]; cargo: THREE.Group } } {
+/** Length of each truck model (pikap, kamyonet, -, tır, soğutmalı tır). */
+export const TRUCK_LENGTHS = [2.6, 3.0, 3.6, 4.4, 4.4];
+
+export interface TruckData {
+  wheels: THREE.Object3D[];
+  /** Crates/pallets in the bed or box; shown according to the load. */
+  cargo: THREE.Group;
+  /** 0..1 share of the load aboard. */
+  setLoad(f: number): void;
+  /** 0..1 how far the rear doors are open (box trucks). */
+  setDoors(f: number): void;
+  len: number;
+}
+
+export function makeTruck(tier: number, paint?: number): THREE.Group & { userData: TruckData } {
   const g = new THREE.Group() as any;
   const reefer = tier >= 4;
   tier = Math.min(tier, 3);
@@ -146,23 +160,51 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
   g.add(box(1.32, 0.35, 0.6, PAL.glass, 0, 1.0, len / 2 - 0.5));
   g.add(box(1.3, 0.12, 1.1, c, 0, 1.4, len / 2 - 0.55));
   g.add(box(0.2, 0.12, 0.05, PAL.yellow, -0.45, 0.65, len / 2 + 0.02), box(0.2, 0.12, 0.05, PAL.yellow, 0.45, 0.65, len / 2 + 0.02));
+  // tail lights
+  g.add(box(0.16, 0.1, 0.04, PAL.redDark, -0.5, 0.5, -len / 2 - 0.01), box(0.16, 0.1, 0.04, PAL.redDark, 0.5, 0.5, -len / 2 - 0.01));
   const bedLen = len - 1.2;
+  const bedZ = -0.6;
   const cargo = new THREE.Group();
+  const crates: THREE.Mesh[] = [];
+  const doors: THREE.Group[] = [];
+  const crateColors = [PAL.plank, PAL.woodLight, PAL.wood];
   if (tier === 0) {
-    // open bed with crates
-    g.add(box(1.3, 0.35, bedLen, PAL.woodLight, 0, 0.6, -0.6));
-    for (let i = 0; i < 4; i++) cargo.add(box(0.5, 0.45, 0.5, PAL.plank, (i % 2 ? 0.28 : -0.28), 0.95, -0.25 - Math.floor(i / 2) * 0.6));
+    // open bed: floor, low sides, tailgate; crates stack two rows deep
+    g.add(box(1.3, 0.08, bedLen, PAL.woodDark, 0, 0.6, bedZ));
+    g.add(box(0.06, 0.32, bedLen, PAL.woodLight, -0.62, 0.68, bedZ), box(0.06, 0.32, bedLen, PAL.woodLight, 0.62, 0.68, bedZ));
+    g.add(box(1.3, 0.32, 0.06, PAL.woodLight, 0, 0.68, bedZ - bedLen / 2 + 0.03));
+    for (let i = 0; i < 6; i++) {
+      const cr = box(0.48, 0.42, 0.42, crateColors[i % 3], i % 2 ? 0.27 : -0.27, 0.68 + Math.floor(i / 4) * 0.42, bedZ + 0.45 - (Math.floor(i / 2) % 2) * 0.5);
+      cargo.add(cr); crates.push(cr);
+    }
   } else {
-    // box body; cargo shown as a sliding crate stack at the rear
-    g.add(box(1.4, 1.3, bedLen, tier >= 2 ? PAL.white : PAL.cream, 0, 0.6, -0.6));
-    g.add(box(1.42, 0.25, bedLen * 0.7, reefer ? 0x5fb4e0 : c, 0, 1.1, -0.6));
+    // box body with an open back closed by two doors; pallets inside show through
+    const bh = 1.3, by = 0.6, bodyCol = tier >= 2 ? PAL.white : PAL.cream;
+    g.add(box(1.4, 0.06, bedLen, PAL.woodDark, 0, by, bedZ));
+    g.add(box(0.05, bh, bedLen, bodyCol, -0.675, by, bedZ), box(0.05, bh, bedLen, bodyCol, 0.675, by, bedZ));
+    g.add(box(1.4, bh, 0.05, bodyCol, 0, by, bedZ + bedLen / 2 - 0.025));
+    g.add(box(1.4, 0.05, bedLen, bodyCol, 0, by + bh - 0.05, bedZ));
+    g.add(box(1.42, 0.25, bedLen * 0.7, reefer ? 0x5fb4e0 : c, 0, 1.1, bedZ));
     if (reefer) {
       // cooling unit on the front of the box and a frosty stripe
-      g.add(box(1.0, 0.7, 0.3, PAL.metal, 0, 1.15, -0.6 + bedLen / 2 + 0.1));
-      g.add(box(0.7, 0.08, 0.04, PAL.metalDark, 0, 1.5, -0.6 + bedLen / 2 + 0.26));
-      g.add(box(1.43, 0.08, bedLen * 0.9, 0xbfe6f7, 0, 1.75, -0.6));
+      g.add(box(1.0, 0.7, 0.3, PAL.metal, 0, 1.15, bedZ + bedLen / 2 + 0.1));
+      g.add(box(0.7, 0.08, 0.04, PAL.metalDark, 0, 1.5, bedZ + bedLen / 2 + 0.26));
+      g.add(box(1.43, 0.08, bedLen * 0.9, 0xbfe6f7, 0, 1.75, bedZ));
     }
-    for (let i = 0; i < 2; i++) cargo.add(box(0.5, 0.4, 0.4, PAL.plank, -0.3 + i * 0.6, 1.95, -0.6));
+    for (const side of [-1, 1]) {
+      const hinge = new THREE.Group();
+      hinge.position.set(side * 0.7, by, bedZ - bedLen / 2);
+      const leaf = box(0.7, bh - 0.04, 0.05, bodyCol, -side * 0.35, 0.02, -0.03);
+      hinge.add(leaf, box(0.04, 0.9, 0.06, PAL.metalDark, -side * 0.62, 0.2, -0.06));
+      hinge.userData.side = side;
+      g.add(hinge);
+      doors.push(hinge);
+    }
+    const rows = Math.max(2, Math.floor(bedLen / 0.62));
+    for (let i = 0; i < rows * 2; i++) {
+      const cr = box(0.55, 0.55, 0.5, crateColors[i % 3], i % 2 ? 0.3 : -0.3, by + 0.06, bedZ + bedLen / 2 - 0.35 - Math.floor(i / 2) * 0.6);
+      cargo.add(cr); crates.push(cr);
+    }
   }
   g.add(cargo);
   const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.25, 12);
@@ -175,7 +217,25 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
     g.add(w);
     wheels.push(w);
   }
-  g.userData = { wheels, cargo };
+  let shown = -1, open = -1;
+  const data: TruckData = {
+    wheels, cargo, len,
+    setLoad(f) {
+      // box trucks fill from the front, so the last pallets in are the first seen through the doors
+      const n = Math.round(Math.max(0, Math.min(1, f)) * crates.length);
+      if (n === shown) return;
+      shown = n;
+      crates.forEach((cr, i) => (cr.visible = i < n));
+    },
+    setDoors(f) {
+      const k = Math.max(0, Math.min(1, f));
+      if (Math.abs(k - open) < 1e-3) return;
+      open = k;
+      for (const d of doors) d.rotation.y = d.userData.side * k * 1.9;
+    },
+  };
+  data.setLoad(0);
+  g.userData = data;
   return g;
 }
 

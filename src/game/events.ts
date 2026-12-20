@@ -6,6 +6,12 @@ export interface GameEvents extends Record<string, unknown> {
   truckDepart: { id: number; cargo: Record<ProductId, number>; value: number };
   sold: { id: number; revenue: number; cargo: Record<ProductId, number>; route: 'market' | 'city' | 'delivery' };
   truckReturn: { id: number };
+  /** v0.20: a truck backed onto a loading ramp / finished loading there. */
+  truckDocked: { id: number; dock: string };
+  truckLoaded: { id: number; dock: string };
+  /** v0.20: every ramp of that storage was taken, so the truck waits its turn. */
+  truckQueued: { id: number; dock: string };
+  moduleBought: { dock: string; mod: string; tier: number; name: string };
   deliveryDone: { id: number; customer: string; product: ProductId; gold: number; gems: number };
   deliveryRequest: { id: string; customer: string; product: ProductId };
   deliveryMissed: { customer: string };

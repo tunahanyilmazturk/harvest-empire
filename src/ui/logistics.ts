@@ -3,8 +3,9 @@ import type { RouteId } from '../data';
 import type { Game } from '../game/Game';
 import type { VehicleState } from '../game/state';
 import {
-  nextFleetSlot, railPriceMult, railableAmount, sellPrice, trainCapacity, trainPrice, trainTripTime, vehicleCapacity, vehiclePrice, vehicleTripTime,
+  nextFleetSlot, railPriceMult, railableAmount, sellPrice, trainCapacity, trainPrice, trainTripTime, vehicleCapacity, vehiclePrice, vehicleRoundTrip,
 } from '../game/economy';
+import { DOCK_LABEL, tripStatus } from '../game/trip';
 import { buildingProducing, questReached } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { icon } from './icons';
@@ -16,19 +17,16 @@ import { icon } from './icons';
 
 const CLASS_TONE = ['pickup', 'van', 'lorry', 'reefer'];
 
-/** Road strip from the depot to the destination with the truck riding on it. */
+/** Road strip garage → loading dock(s) → destination, with the truck riding on it (v0.20). */
 function routeLine(g: Game, v: VehicleState): string {
-  const trip = vehicleTripTime(g.state, v);
-  let u = 0;
-  if (v.phase === 'out') u = Math.min(1, v.t / (trip / 2));
-  else if (v.phase === 'back') u = Math.max(0, 1 - (v.t - trip / 2) / (trip / 2));
+  const ts = tripStatus(g.state, v);
   const dest = v.job ? CUSTOMERS.find((c) => c.id === v.job!.customer) : null;
-  const left = v.phase === 'idle' ? 0 : v.phase === 'out' ? trip / 2 - v.t : trip - v.t;
+  const docks = ts.stopsAt.map((x) => `<span class="stop mid" style="left:${(x.at * 100).toFixed(1)}%" title="${DOCK_LABEL[x.dock].name}">${icon(x.dock === 'silo' ? 'wheat' : 'crate', 'ic xs')}</span>`).join('');
   return `<div class="route-line ${v.phase}">
     <span class="stop">${icon('home', 'ic sm')}</span>
-    <div class="road"><i style="left:${(u * 100).toFixed(1)}%" class="${v.phase === 'back' ? 'back' : ''}">${icon('truck', 'ic sm')}</i></div>
+    <div class="road">${docks}<i style="left:${(ts.road * 100).toFixed(1)}%" class="${ts.back ? 'back' : ''}">${icon('truck', 'ic sm')}</i></div>
     <span class="stop">${icon(dest ? dest.icon : v.route === 'city' ? 'city' : 'market', 'ic sm')}</span>
-    <small>${v.phase === 'idle' ? 'Depoda' : `${v.phase === 'out' ? 'Varış' : 'Dönüş'} ${fmtTime(Math.max(0, left))}`}</small>
+    <small>${ts.label}${v.phase !== 'idle' && v.phase !== 'queue' && ts.left >= 1 ? ` · ${fmtTime(Math.ceil(ts.left))}` : ''}</small>
   </div>`;
 }
 
@@ -48,7 +46,9 @@ function vehicleCard(g: Game, v: VehicleState, i: number): string {
     return `<button data-act="route" data-arg="${v.id}:${r}" class="${v.route === r ? 'on' : ''}" ${locked ? 'disabled' : ''} title="${ROUTES[r].description}">${icon(r === 'city' ? 'city' : 'market', 'ic xs')}${ROUTES[r].name}${locked ? ` · A${ROUTES[r].stageRequired}` : ''}</button>`;
   }).join('');
   const status = v.job ? `${icon('gift', 'ic xs')}${g.customerName(v.job.customer)} için ${fmt(v.job.amount)} ${PRODUCT_MAP[v.job.product].name.toLocaleLowerCase('tr')}`
-    : v.phase === 'out' ? `${icon('coin', 'ic xs')}${fmt(v.cargoValue)} değerinde yük` : v.phase === 'back' ? 'Boş dönüyor' : 'Yük bekliyor';
+    : v.phase === 'out' || v.phase === 'unloading' ? `${icon('coin', 'ic xs')}${fmt(v.cargoValue)} değerinde yük`
+      : v.phase === 'toDock' || v.phase === 'queue' || v.phase === 'loading' ? `${icon('coin', 'ic xs')}~${fmt(v.cargoValue)} değerinde yük alacak`
+        : v.phase === 'back' ? 'Boş dönüyor' : 'Garajda, yük bekliyor';
   let up = '';
   if (next) {
     const locked = s.stage < next.stageRequired;
@@ -60,7 +60,7 @@ function vehicleCard(g: Game, v: VehicleState, i: number): string {
   return `<div class="veh-card cls-${CLASS_TONE[v.cls]}">
     <div class="veh-head">
       <div class="veh-badge">${icon('truck', 'ic lg')}<b>${i + 1}</b></div>
-      <div class="veh-title"><b>${cls.name}</b><small>${icon('worker', 'ic xs')}${DRIVERS[i] ?? 'Şoför'} · ${fmt(cap)} ürün · ${vehicleTripTime(s, { ...v, job: null }).toFixed(1)}sn</small>${cold}</div>
+      <div class="veh-title"><b>${cls.name}</b><small>${icon('worker', 'ic xs')}${DRIVERS[i] ?? 'Şoför'} · ${fmt(cap)} ürün · tur ~${vehicleRoundTrip(s, { ...v, job: null }).toFixed(0)}sn</small>${cold}</div>
       <div class="veh-act">${send}</div>
     </div>
     ${routeLine(g, v)}
@@ -91,7 +91,7 @@ export function fleetHtml(g: Game): string {
       <div><b>${fmt(total)}</b><small>toplam kapasite</small></div>
       <div><b>${fmt(s.stats.deliveries ?? 0)}</b><small>teslimat</small></div>
     </div>
-    <p class="hint">${auto} Her kamyon kendi rotasında satar; şehir halinin fiyatı daha iyi ama yolu uzun.</p>
+    <p class="hint">${auto} Kamyon garajdan çıkar, Ambar ve Depo rampasında yüklenir, pazara ya da şehre gidip satar. Şehrin fiyatı daha iyi ama yolu uzun. Rampa ve forklift eklemek için Ambar ya da Depo'ya dokun.</p>
     ${s.fleet.map((v, i) => vehicleCard(g, v, i)).join('')}${buy}`;
 }
 

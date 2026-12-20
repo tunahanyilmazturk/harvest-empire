@@ -1,4 +1,4 @@
-import { BUILDINGS, CONFIG, HOME_REGION, PRODUCTS, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
 import { createBuildingState, createNewState, createVehicle, type GameState } from '../game/state';
@@ -124,7 +124,10 @@ export function normalize(data: any): GameState {
     fill(v, createVehicle(i + 1));
     if (!(v.cls >= 0 && v.cls < VEHICLE_CLASSES.length)) v.cls = 0;
     if (!ROUTES[v.route as RouteId]) v.route = 'market';
+    if (!['idle', 'toDock', 'queue', 'loading', 'out', 'unloading', 'back'].includes(v.phase)) { v.phase = 'idle'; v.t = 0; }
+    if ((v.phase === 'toDock' || v.phase === 'queue' || v.phase === 'loading') && !(v.stop < v.stops.length)) { v.phase = 'idle'; v.t = 0; }
   });
+  for (const k of Object.keys(data.keep ?? {})) if (!PRODUCT_MAP[k] || !(data.keep[k] > 0 && data.keep[k] <= 0.5)) delete data.keep[k];
   if (!Array.isArray(data.deliveries.list)) data.deliveries.list = [];
   data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);

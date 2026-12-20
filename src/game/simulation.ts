@@ -16,7 +16,7 @@ import { advanceTrain } from './systems/rail';
  */
 export * from './systems/context';
 export * from './systems/production';
-export { dispatchVehicle, dispatchTruck, canServeDelivery, startDelivery } from './systems/fleet';
+export { dispatchVehicle, dispatchTruck, canServeDelivery, startDelivery, freeToShip } from './systems/fleet';
 export { dispatchShip, failContract } from './systems/port';
 export { dispatchTrain } from './systems/rail';
 
