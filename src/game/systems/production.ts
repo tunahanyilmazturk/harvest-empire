@@ -38,9 +38,10 @@ function tryStartCycle(ctx: SimContext, id: string): boolean {
   const b = ctx.state.buildings[id];
   const recipe = def.recipe!;
   let batches = batchesPerCycle(ctx.state, id);
-  for (const inp of recipe.inputs) batches = Math.min(batches, Math.floor(ctx.state.inventory[inp.product] / inp.amount));
+  // v0.21: inputs come only from the heap the building's own cart has brought
+  for (const inp of recipe.inputs) batches = Math.min(batches, Math.floor((b.input[inp.product] ?? 0) / inp.amount));
   if (batches < 1) return false;
-  for (const inp of recipe.inputs) ctx.state.inventory[inp.product] -= inp.amount * batches;
+  for (const inp of recipe.inputs) b.input[inp.product] -= inp.amount * batches;
   b.batches = batches;
   b.running = true;
   b.progress = 0;

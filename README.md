@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (87 test, ~20 sn) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (92 test, ~20 sn) |
 | `npm run test:quick` | Uzun ekonomi simülasyonu olmadan oyun mantığı testleri (~2 sn) |
 | `npm run test:browser` | Tarayıcı testi tek komutla: derler, sunucuyu açar, Playwright testini çalıştırır, kapatır (~2,5 dk) |
 | `npm run test:e2e` | Yalnızca Playwright testi (sunucu açıkken; `npm run preview`) |
@@ -41,7 +41,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 İlk açılışta Şükrü Dede'nin mektubu ve dört kartlık bir hikâye oyunun amacını anlatır. Ardından **Bekir Amca** ilk adımları birlikte yaptırır: basılacak yer spot ışığıyla ve okla gösterilir. Sonrasında sol üstteki **görev kartı** her zaman sıradaki işi söyler; karta dokununca ("Göster") kamera ilgili binaya gider ve ok basılacak düğmeyi gösterir. Hikâye altı bölümdür ve 90 görev içerir. Eğitim Ayarlar'dan yeniden başlatılabilir.
 
 1. Tarladaki **baloncuğa** dokunarak olgun buğdayı topla.
-2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu yola çıkar: kamyon Ambar'ın rampasında yüklenir, pazara gidip satar → altın kazan. Ambar ve Depo panelinden rampa, forklift, raf ve soğuk oda/kurutucu modülleri al, ürün başına rezerv bırak. **Nakliye Merkezi**'nde (alt menü) filoyu beş kamyona büyüt, kamyonları pikaptan soğutmalı tıra yükselt, Aşama 3'te şehir haline daha iyi fiyata gönder ve kasaba esnafının teslimat isteklerini karşıla.
+2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu yola çıkar: kamyon Ambar'ın rampasında yüklenir, pazara gidip satar → altın kazan. İşleyen binalar girdilerini kendi arabalarıyla üreten binadan getirir (değirmenin arabası tarladan buğday alır). Ambar ve Depo panelinden rampa, forklift, raf ve soğuk oda/kurutucu modülleri al, ürün başına rezerv bırak. **Nakliye Merkezi**'nde (alt menü) filoyu beş kamyona büyüt, kamyonları pikaptan soğutmalı tıra yükselt, Aşama 3'te şehir haline daha iyi fiyata gönder ve kasaba esnafının teslimat isteklerini karşıla.
 3. Binalara dokun → **Geliştir** (×1 / ×10 / MAKS), **İşçi al** (otomasyon), **Yönetici al** (bonus).
 4. Değirmen → un, Fırın → ekmek. İşlenmiş ürün çok daha değerli.
 5. **Depo** menüsünden her ürün için satış modunu seç: *Sat*, *Fazlası* (işleyen binaların ihtiyacından artanı sat), *Tren* (istasyon kurulunca), *İhraç* (liman kurulunca), *Tut*.

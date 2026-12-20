@@ -1,5 +1,6 @@
 import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, STORAGE_MODULES, TRUCK_TRIP, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CountryDef, DockId, LegacyEffect, Milestone, ProductCategory, StorageModuleId } from '../data';
+import { cartCapacity } from './systems/carts';
 import type { GameState, VehicleState } from './state';
 
 /** Pure balancing formulas. No side effects – safe to call from UI and tests. */
@@ -364,7 +365,8 @@ export function sellReserve(state: GameState, productId: string): number {
     const def = BUILDING_MAP[id];
     const b = state.buildings[id];
     if (!b?.built || !def.recipe) continue;
-    for (const inp of def.recipe.inputs) if (inp.product === productId) reserve += inp.amount * batchesPerCycle(state, id) * 2;
+    // v0.21: enough for the consumer's next cart load, so trucks don't sell it between trips
+    for (const inp of def.recipe.inputs) if (inp.product === productId) reserve += Math.max(inp.amount * batchesPerCycle(state, id) * 2, cartCapacity(state, id, productId));
   }
   return reserve;
 }

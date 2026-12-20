@@ -41,6 +41,14 @@ interface TruckView {
 /** Per-ramp activity for the storage models: -1 empty, else 0..1 share loaded (0 while manoeuvring). */
 export interface DockActivity { docks: number; bays: number[] }
 
+/** Height of the driving surface at (x, z): terrain, the bridge deck, or the tunnel floor. */
+export function roadGround(x: number, z: number): number {
+  const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
+  if (x > bx - 0.5 && x < bx2 + 0.5 && Math.abs(z - 20.5) < 2.6) return Math.max(bridgeDeckY(x), Math.max(0, terrainHeight(x, z)) + 0.05);
+  if (x < ROAD_TUNNEL_X + 0.6) return Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, z)) + 0.05;
+  return Math.max(0, terrainHeight(x, z)) + 0.05;
+}
+
 const total = (c: Record<string, number>) => { let n = 0; for (const p in c) n += c[p]; return n; };
 
 /**
@@ -206,10 +214,7 @@ export class FleetView {
   }
 
   private ground(x: number, z: number): number {
-    const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
-    if (x > bx - 0.5 && x < bx2 + 0.5 && Math.abs(z - 20.5) < 2.6) return Math.max(bridgeDeckY(x), Math.max(0, terrainHeight(x, z)) + 0.05);
-    if (x < ROAD_TUNNEL_X + 0.6) return Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, z)) + 0.05;
-    return Math.max(0, terrainHeight(x, z)) + 0.05;
+    return roadGround(x, z);
   }
 
   /** Is another truck close ahead, driving the same way? */

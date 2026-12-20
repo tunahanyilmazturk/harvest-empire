@@ -12,6 +12,7 @@ export interface GameEvents extends Record<string, unknown> {
   /** v0.20: every ramp of that storage was taken, so the truck waits its turn. */
   truckQueued: { id: number; dock: string };
   moduleBought: { dock: string; mod: string; tier: number; name: string };
+  cartDepart: { building: string; src: string };
   deliveryDone: { id: number; customer: string; product: ProductId; gold: number; gems: number };
   deliveryRequest: { id: string; customer: string; product: ProductId };
   deliveryMissed: { customer: string };

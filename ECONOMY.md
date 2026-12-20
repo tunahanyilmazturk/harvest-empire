@@ -143,6 +143,12 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - Açgözlü bot her şeyi harcadığı için geç bölgeye hiç para biriktiremiyordu. Bot artık fiyatı 10 dakikalık gelirden azsa geç bölge için birikim yapıyor ve parası yetince alıyor; iç bölgelerde %20 kuralı aynı.
 - Sonuç (sabit tohum): ilk iki tur değişmedi (Aşama 4 2,59 sa; ikinci turda Aşama 5 1,73 sa, Aşama 6 yok). Üçüncü turda Aşama 6 2,12 sa, bir saat sonra 5 bölge. Test, Aşama 6'nın 5 saat içinde gelmesini ve dörtten fazla bölge alınmasını zorunlu tutar.
 
+## Bina arabaları (v0.21)
+- **Sürüş:** 5 birim/sn; tek yön süresi = yol uzunluğu ÷ 5. Yükleme 1,4 sn, boşaltma 1 sn. Tur = Σ kaynaklar (2 × tek yön + 2,4 sn).
+- **Yük:** girdi başına max(2 çevrimlik girdi, tüketim/sn × tur × 1,6); yığın sınırı 2 yük. Araba, yığında yarım yükten fazla boşluk olan ve stoğu bulunan en boş girdiyi almaya çıkar; bulamazsa 3 sn sonra yeniden dener.
+- **Etkisi:** bol stokta binalar teorik hızın ~%97'sinde çalışır (kayıp yalnızca ilk tur ve boşaltma anları). Tempo botu: Aşama 4 193 dk (önce 191), 8 saatte 683 Tn (önce 715), ikinci turda Aşama 5 2,0 sa (önce 1,86). İlk denemede kamyonlar ara ürünleri araba gelmeden sattığı için kazanç 6 kat düşüyordu; "Fazlası" yedeği bir araba yüküne çıkarılarak giderildi.
+- **Örnek rota uzunlukları:** değirmen ← tarla 16, fırın ← değirmen 22, mandıra ← ahır 5,5, konak ← mandıra 89, erişte evi ← değirmen 128, dondurmacı ← ahır (arazi üstü) ~157.
+
 ## Kamyon turu ve depo modülleri (v0.20)
 - **Tur süresi:** her bacak = oran × (Nakliye sefer süresi ÷ 2 ÷ sınıf hızı × rota) × `travel` (0,62). Oranlar: garaj→Ambar 1,23, garaj→Depo 0,55, depolar arası 0,76, Ambar→pazar 1,73, Depo→pazar 1,05, Ambar→şehir 0,85, Depo→şehir 0,92. Bunlara rampaya yanaşma 1,2 sn, yükleme (dolu kamyon) 2,6 sn ÷ (1 + 0,5·forklift), çıkış 0,9 sn ve boşaltma 1,2 sn eklenir. Tek depolu pazar turu eski sefer süresine yakın tutuldu; tempo botu testi sınırlar içinde geçiyor.
 - **Modüller:** fiyat = binanın o seviyedeki geliştirme fiyatı × çarpan (rampa ×12, forklift ×8, raf ×10, soğuk oda/kurutucu ×15). Kademeler bina seviyesiyle açılır: rampa 10/40, forklift 5/20/50/100, raf 15/35/75/150, özel 25/60/120.

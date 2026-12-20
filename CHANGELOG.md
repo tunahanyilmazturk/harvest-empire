@@ -2,6 +2,25 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.21.0] – 2026-12-20
+### Eklendi
+- **Her işleyen binanın kendi arabası var:** değirmen, fırın, inek ahırı, mandıra, meyve suyu fabrikası, iplik ve dokuma, konserve, şeker, pastane, kavurma evi, şekerci, erişte evi, yağhane, konak, çay fabrikası, tütsühane ve dondurmacı girdilerini artık depodan sihirle almıyor.
+  - Araba yol ağı üzerinden girdiyi üreten binaya gider: değirmenin arabası Buğday Tarlası'na, fırınınki Değirmen'e, mandıranınki İnek Ahırı'na. Orada yüklenir, geri getirir, binanın kapısındaki girdi yığınına boşaltır.
+  - Bina yalnızca bu yığındaki girdiyle çalışır. Girdiyi üreten bina yoksa araba Ambar'a ya da Depo'ya gider.
+  - İşçisi olan bir üretici, bitmiş ürününü doğrudan arabaya verir. İşçisi yoksa ürün oyuncunun dokunmasını bekler.
+  - Birden çok girdisi olan binaların (pastane, erişte evi, konak) arabası kaynakları sırayla dolaşır.
+  - Araba yükü binanın tüketimine ve tur süresine göre ayarlanır, bina seviyesi arttıkça büyür. Yakın kaynaklarda araba sık gidip gelir; uzak kaynaklarda (konak, erişte evi, dokuma) bekleme fark edilir.
+  - Çevrimdışı ve zaman atlamasında da aynı tur işler.
+- **Yol ağı ve yol bulma:** çizilen tüm yollar ve bölge izleri tek bir ağa bağlandı. Arabalar en kısa yolu bulur, köprüden geçer, bölgeler arasında koyun çiftliği ve arılık avlularından geçen yolları kullanır.
+- **İki yönlü yollar:** araçlar (kamyonlar ve arabalar) sağ şeritten gider; karşılıklı gelen araçlar yan yana geçer. Aynı yönde giden arabalar arada mesafe bırakır; aynı yerde yüklenen ikinci araba bir araç boyu geride bekler.
+  - Toprak yolda her yön için iki tekerlek izi, parke taşında ortada açık renkli taş şeridi, asfaltta ara yollarda da beyaz kesikli orta çizgi (ana yollarda sarı).
+- **3D:** küçük traktör ve römork; römork, taşınan ürünün renginde dolar. Binaların yanında girdi yığınının doluluğunu gösteren çuvallar.
+- Bina panelinde araba satırı ("Yolda → Buğday Tarlası", "yükleniyor", "Dönüyor · 40 buğday", "Stok bekliyor"), yük ve tur süresi, kapıdaki ve depodaki girdi miktarı.
+### Değişti
+- "Fazlası" satış modu artık her tüketici için bir araba yükü kadar yedek bırakır; böylece kamyon, araba gelmeden ara ürünü satıp götürmez.
+- Kayıt sürümü 16: binalar boş girdi yığını ve garajda bekleyen arabayla devam eder.
+- Tempo botu: Aşama 4 193 dk (önce 191), 8 saatte 683 Tn (önce 715). Fark uzak kaynakların bekleme süresinden geliyor.
+
 ## [0.20.0] – 2026-12-20
 ### Eklendi
 - **Kamyonlar gerçekten yük alıp götürüyor:** "Gönder" artık malı ışınlamıyor. Kamyon garajdan geri geri çıkar, Ambar'a ya da Depo'ya gider, rampaya geri geri yanaşır, yükü forkliftle (Ambar'da oluktan) alır, pazara ya da şehre sürer, boşaltır, sonra garaja döner. Mal depodan yalnızca yükleme sırasında çıkar, altın boşaltma bitince gelir.

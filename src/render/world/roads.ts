@@ -145,6 +145,20 @@ export function nearestFootprint(x: number, z: number): { f: Footprint; d: numbe
   return { f: best, d: bd };
 }
 
+/**
+ * Nearest point on a footprint's edge to (x, z), moved `inset` towards the
+ * inside: where a short drive from the road meets the building (v0.21 carts).
+ */
+export function edgePoint(f: Footprint, x: number, z: number, inset = 0): P {
+  const [lx, lz] = toLocal(f, x, z);
+  let ex = Math.max(f.cx - f.hx, Math.min(f.cx + f.hx, lx));
+  let ez = Math.max(f.cz - f.hz, Math.min(f.cz + f.hz, lz));
+  if (ex === lx && ez === lz) return [x, z]; // already inside
+  const ox = lx - ex, oz = lz - ez, ol = Math.hypot(ox, oz) || 1;
+  ex -= (ox / ol) * inset; ez -= (oz / ol) * inset;
+  return toWorld(f, ex, ez);
+}
+
 // --------------------------------------------------------- auto-connect --
 
 /** How far a road end may be from a building to be connected to it. */

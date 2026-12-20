@@ -25,7 +25,7 @@ const STEPS: Step[] = [
   { id: 'field3', quest: 'q_field3', text: 'Kazandığın altınla tarlayı geliştir: tarlaya dokun, Geliştir\'e bas. Her seviye daha çok buğday demek.' },
   { id: 'upgrades', quest: 'q_upgrades10', text: 'Geliştir düğmesini basılı tutarsan art arda geliştirir. Ambarı ve pazarı da büyütebilirsin.' },
   { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır. Altın yetmezse biraz daha hasat et.' },
-  { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Değirmeni inşa et.' },
+  { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Değirmeni inşa et: kendi arabası tarladan buğdayı getirip öğütür.' },
   { id: 'dock', target: '.dock', text: 'Alttaki menüden görevlere, siparişlere, depoya ve nakliyeye ulaşırsın. Rozetler hazır işleri gösterir.', button: 'Tamam' },
   { id: 'camera', target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Bu düğmeler kamerayı döndürür ve haritayı açar.', button: 'Tamam' },
   { id: 'tracker', target: '.tracker', text: 'Görev kartı her zaman sıradaki işi söyler. Takılırsan karta dokun, nereye basacağını gösteririm. Gerisi sende!', button: 'Hadi bakalım' },

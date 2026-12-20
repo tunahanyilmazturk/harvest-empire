@@ -8,11 +8,12 @@ import {
   exportCountry, exportDemand, exportPrice, exportWindowRemaining, exportableAmount, portPriceMult, shipCapacity, shipTripTime,
 } from '../game/economy';
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
-import { tripStatus } from '../game/trip';
+import { cartStatus, tripStatus } from '../game/trip';
 import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
+import { cartCapacity, cartRound, inputLimit } from '../game/systems/carts';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -343,7 +344,8 @@ export class BuildingPanel {
       const batches = b.level * milestoneMults(def, b.level).output;
       info = `<div class="recipe">${r.inputs.map((i) => `<span class="chipp">${icon(PRODUCT_MAP[i.product].icon)}${fmt(i.amount * batches)}</span>`).join('')}${r.inputs.length ? '<span class="arrow">→</span>' : ''}${r.outputs.map((o) => `<span class="chipp out">${icon(PRODUCT_MAP[o.product].icon)}${fmt(o.amount * batches)}</span>`).join('')}<span class="cyc">${icon('clock', 'ic sm')}${ct.toFixed(ct < 10 ? 1 : 0)}sn</span></div>
         <div class="kv"><span>Üretim</span><b>${perMin(outputRate(s, id))}</b></div>
-        ${r.inputs.map((i) => { const nm = PRODUCT_MAP[i.product].name.toLocaleLowerCase('tr'); const short = s.inventory[i.product] < i.amount; return `<div class="kv"><span>Tüketim · ${nm}</span><b>${perMin(inputRate(s, id, i.product))} <small class="${short ? 'short' : ''}">(stokta ${fmt(s.inventory[i.product])})</small></b></div>`; }).join('')}
+        ${r.inputs.map((i) => { const nm = PRODUCT_MAP[i.product].name.toLocaleLowerCase('tr'); const heap = b.input[i.product] ?? 0; const short = heap < i.amount * batches; return `<div class="kv"><span>Tüketim · ${nm}</span><b>${perMin(inputRate(s, id, i.product))} <small class="${short ? 'short' : ''}">(kapıda ${fmt(heap)}/${fmt(inputLimit(s, id, i.product))}, depoda ${fmt(s.inventory[i.product])})</small></b></div>`; }).join('')}
+        ${r.inputs.length ? `<div class="kv"><span>${icon('truck', 'ic sm')} Araba</span><b>${cartStatus(s, id)}</b></div><div class="kv"><span>Araba yükü · tur</span><b>${r.inputs.map((i) => `${icon(PRODUCT_MAP[i.product].icon, 'ic sm')}${fmt(cartCapacity(s, id, i.product))}`).join(' ')} · ~${Math.round(cartRound(s, id))}sn</b></div>` : ''}
         <div class="kv"><span>Değer</span><b>${icon('coin', 'ic sm')}${fmtRate(outputRate(s, id) * sellPrice(s, r.outputs[0].product, g.now()))}</b></div>`;
       const cb = ref('collect')!;
       toggle(cb, 'hidden', st !== 'ready');

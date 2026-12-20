@@ -1,7 +1,7 @@
-import { BUILDINGS, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
-import { createBuildingState, createNewState, createVehicle, type GameState } from '../game/state';
+import { createBuildingState, createCart, createNewState, createVehicle, type GameState } from '../game/state';
 import type { StorageAdapter } from '../platform/StorageAdapter';
 import { MIGRATIONS } from './migrations';
 
@@ -131,6 +131,14 @@ export function normalize(data: any): GameState {
   if (!Array.isArray(data.deliveries.list)) data.deliveries.list = [];
   data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
+  for (const b of BUILDINGS) {
+    const bs = data.buildings[b.id];
+    if (!bs.input || typeof bs.input !== 'object') bs.input = {};
+    for (const k of Object.keys(bs.input)) if (!PRODUCT_MAP[k] || !(bs.input[k] >= 0 && isFinite(bs.input[k]))) delete bs.input[k];
+    const c = bs.cart;
+    if (!c || !['idle', 'out', 'load', 'back', 'unload'].includes(c.phase) || (c.phase !== 'idle' && !BUILDING_MAP[c.src]) || !(c.t >= 0)) bs.cart = createCart();
+    else if (!c.cargo || typeof c.cargo !== 'object') c.cargo = {};
+  }
   for (const p of PRODUCTS) {
     if (typeof data.inventory[p.id] !== 'number' || !isFinite(data.inventory[p.id])) data.inventory[p.id] = 0;
     const sm = data.sell[p.id];

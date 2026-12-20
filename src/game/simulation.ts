@@ -2,6 +2,7 @@ import { BUILDINGS, CONFIG } from '../data';
 import type { GameState } from './state';
 import { type SimContext } from './systems/context';
 import { advanceProducer } from './systems/production';
+import { advanceCart, hasCart } from './systems/carts';
 import { advanceVehicle } from './systems/fleet';
 import { advanceShip, failContract } from './systems/port';
 import { advanceTrain } from './systems/rail';
@@ -16,6 +17,7 @@ import { advanceTrain } from './systems/rail';
  */
 export * from './systems/context';
 export * from './systems/production';
+export { cartSource, cartSources, cartCapacity, cartRound, cartLeg, inputLimit, hasCart } from './systems/carts';
 export { dispatchVehicle, dispatchTruck, canServeDelivery, startDelivery, freeToShip } from './systems/fleet';
 export { dispatchShip, failContract } from './systems/port';
 export { dispatchTrain } from './systems/rail';
@@ -24,6 +26,7 @@ export function simulate(ctx: SimContext, dt: number): void {
   for (const def of BUILDINGS) {
     if (def.kind !== 'producer') continue;
     if (!ctx.state.buildings[def.id].built) continue;
+    if (hasCart(def.id)) advanceCart(ctx, def.id, dt);
     advanceProducer(ctx, def.id, dt);
   }
   for (const v of ctx.state.fleet) advanceVehicle(ctx, v, dt);

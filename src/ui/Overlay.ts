@@ -143,7 +143,7 @@ export class Overlay {
     if (st === 'full') return { kind: 'full', html: icon('warn'), cls: 'chip warn' };
     if (st === 'noInput' && def.recipe && def.recipe.inputs.length) {
       // show the input that is actually missing (recipes may have several)
-      const miss = def.recipe.inputs.find((i) => s.inventory[i.product] < i.amount) ?? def.recipe.inputs[0];
+      const miss = def.recipe.inputs.find((i) => (b.input[i.product] ?? 0) < i.amount && s.inventory[i.product] < i.amount) ?? def.recipe.inputs.find((i) => (b.input[i.product] ?? 0) < i.amount) ?? def.recipe.inputs[0];
       return { kind: 'noInput', html: `${icon(PRODUCT_MAP[miss.product].icon)}${icon('pause', 'ic sm badge')}`, cls: 'chip idle' };
     }
     if (def.kind === 'logistics' && s.deliveries.list.length > 0 && !b.manager && s.fleet.some((v) => v.phase === 'idle')) {

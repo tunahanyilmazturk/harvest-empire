@@ -144,6 +144,18 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /**
+   * v0.21 processing buildings work from the input their cart brings. Each starts with
+   * an idle cart and an empty heap (normalize fills them); a cycle already running finishes.
+   */
+  15: (d) => {
+    for (const k in d.buildings ?? {}) {
+      const b = d.buildings[k];
+      b.input = {};
+      b.cart = { phase: 'idle', t: 0, src: null, cargo: {} };
+    }
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */

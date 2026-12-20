@@ -13,6 +13,21 @@ export interface BuildingState {
   batches: number;
   /** Finished output waiting to be collected. */
   pending: Record<ProductId, number>;
+  /** v0.21: inputs the building's cart has brought (processing buildings work only from this). */
+  input: Record<ProductId, number>;
+  cart: CartState;
+}
+
+export type CartPhase = 'idle' | 'out' | 'load' | 'back' | 'unload';
+
+/** A processing building's own cart: home → source building → home. */
+export interface CartState {
+  phase: CartPhase;
+  /** Seconds into the phase (idle: retry wait left). */
+  t: number;
+  /** Building the cart is driving to / loading at. */
+  src: string | null;
+  cargo: Record<ProductId, number>;
 }
 
 export type TruckPhase = 'idle' | 'out' | 'back';
@@ -216,7 +231,11 @@ export function createStorageMods(): Record<DockId, Record<StorageModuleId, numb
 }
 
 export function createBuildingState(built: boolean): BuildingState {
-  return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {} };
+  return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {}, input: {}, cart: createCart() };
+}
+
+export function createCart(): CartState {
+  return { phase: 'idle', t: 0, src: null, cargo: {} };
 }
 
 export function createVehicle(id: number, cls = 0): VehicleState {

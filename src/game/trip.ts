@@ -1,4 +1,5 @@
-import { CUSTOMERS, TRUCK_TRIP } from '../data';
+import { BUILDING_MAP, CUSTOMERS, PRODUCT_MAP, TRUCK_TRIP } from '../data';
+import { fmt } from '../core/format';
 import type { DockId } from '../data';
 import { legTime, loadSeconds, vehicleCapacity } from './economy';
 import type { GameState, VehicleState } from './state';
@@ -65,4 +66,25 @@ export function tripStatus(state: GameState, v: VehicleState): TripStatus {
     default: label = 'Garaja dönüyor';
   }
   return { label, left: Math.max(0, steps[idx].dur - inStep), progress: Math.min(1, done / all), road, stopsAt, back };
+}
+
+/** What a processing building's cart is doing (v0.21), for the building panel. */
+export function cartStatus(state: GameState, id: string): string {
+  const b = state.buildings[id];
+  const c = b.cart;
+  const name = c.src ? BUILDING_MAP[c.src].name : '';
+  let n = 0, prod = '';
+  for (const p in c.cargo) { n += c.cargo[p]; if (c.cargo[p] > 0) prod = PRODUCT_MAP[p].name.toLocaleLowerCase('tr'); }
+  switch (c.phase) {
+    case 'out': return `Yolda → ${name}`;
+    case 'load': return `${name} · yükleniyor`;
+    case 'back': return n > 0 ? `Dönüyor · ${fmt(n)} ${prod}` : 'Boş dönüyor (stok yok)';
+    case 'unload': return 'Boşaltıyor';
+    default: {
+      if (c.t > 0) return 'Stok bekliyor';
+      const inputs = BUILDING_MAP[id].recipe?.inputs ?? [];
+      const empty = inputs.some((i) => (b.input[i.product] ?? 0) < i.amount && (state.inventory[i.product] ?? 0) < 1);
+      return empty ? 'Stok bekliyor' : 'Bekliyor · yığın dolu';
+    }
+  }
 }

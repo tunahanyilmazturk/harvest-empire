@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { box, cyl, group, roundSphere, sphere } from '../geom';
-import { PAL } from '../materials';
+import { PAL, mat } from '../materials';
 
 /** Little stylised farm worker. `shirt` and hat colours identify the role. */
 export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 'straw' | 'cap' | 'chef' = 'straw'): THREE.Group & { userData: { legs: THREE.Object3D[]; arms: THREE.Object3D[] } } {
@@ -260,5 +260,57 @@ export function makeTractor(): THREE.Group & { userData: { wheels: THREE.Object3
   driver.add(roundSphere(0.17, PAL.skin, 0, 1.45, -0.4, 8), cyl(0.3, 0.3, 0.04, PAL.yellow, 0, 1.6, -0.4, 10));
   g.add(driver);
   g.userData = { wheels };
+  return g;
+}
+
+export interface CartData {
+  wheels: THREE.Object3D[];
+  /** Load share 0..1 and the colour of what it carries. */
+  setLoad(share: number, color: number): void;
+}
+
+/**
+ * A building's own farm cart (v0.21): a small tractor towing a wagon. The load
+ * heaps up in the wagon in the colour of the goods. Nose towards +z.
+ */
+export function makeCart(paint: number): THREE.Group & { userData: CartData } {
+  const g = new THREE.Group() as THREE.Group & { userData: CartData };
+  // tractor
+  g.add(box(0.9, 0.5, 1.2, paint, 0, 0.42, 0.95));
+  g.add(box(0.8, 0.7, 0.62, paint, 0, 0.9, 0.62));
+  g.add(box(0.74, 0.42, 0.64, PAL.glass, 0, 1.05, 0.62));
+  g.add(box(0.86, 0.07, 0.72, PAL.white, 0, 1.6, 0.62));
+  g.add(cyl(0.04, 0.04, 0.42, PAL.black, 0.24, 0.92, 1.35, 6));
+  const driver = roundSphere(0.14, PAL.skin, 0, 1.22, 0.6, 8);
+  g.add(driver);
+  // drawbar and wagon
+  g.add(box(0.12, 0.08, 0.5, PAL.black, 0, 0.42, 0.15));
+  g.add(box(1.06, 0.12, 1.5, PAL.wood, 0, 0.5, -0.75));
+  for (const x of [-0.5, 0.5]) g.add(box(0.06, 0.32, 1.5, PAL.woodDark, x, 0.62, -0.75));
+  g.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, -1.47));
+  g.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, -0.03));
+  const load = box(0.92, 0.5, 1.36, mat(0xf2c14e), 0, 0, 0);
+  load.position.set(0, 0.62, -0.75);
+  load.geometry = load.geometry.clone();
+  load.geometry.translate(0, 0.25, 0); // grow from the wagon floor
+  g.add(load);
+  const wheels: THREE.Object3D[] = [];
+  const big = new THREE.CylinderGeometry(0.4, 0.4, 0.26, 12); big.rotateZ(Math.PI / 2);
+  const small = new THREE.CylinderGeometry(0.24, 0.24, 0.2, 10); small.rotateZ(Math.PI / 2);
+  const tire = mat(PAL.black);
+  const wheel = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
+    const w = new THREE.Mesh(geo, tire); w.position.set(x, y, z); w.castShadow = true; g.add(w); wheels.push(w);
+  };
+  for (const x of [-0.52, 0.52]) { wheel(big, x, 0.4, 0.62); wheel(small, x, 0.24, 1.3); wheel(small, x * 1.08, 0.26, -0.75); }
+  let shown = -1, col = -1;
+  g.userData = {
+    wheels,
+    setLoad(share: number, color: number) {
+      const s = Math.round(Math.max(0, Math.min(1, share)) * 8) / 8;
+      if (s !== shown) { shown = s; load.visible = s > 0; load.scale.set(1, Math.max(0.05, s), 1); }
+      if (color !== col) { col = color; load.material = mat(color); }
+    },
+  };
+  g.userData.setLoad(0, 0xf2c14e);
   return g;
 }

@@ -7,10 +7,12 @@ import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, HOME_REGION, LEGACY_PERKS, M
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
-  contractPayout, cycleTime, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
+  contractPayout, cycleTime, batchesPerCycle, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
   nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime,
 } from '../src/game/economy';
-import { fastForward } from '../src/game/simulation';
+import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, inputLimit } from '../src/game/simulation';
+import { advanceCart } from '../src/game/systems/carts';
+import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
@@ -335,6 +337,84 @@ async function main() {
     assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
     assert(s.fleet.length === 1 && s.fleet[0].phase === 'out' && s.fleet[0].cargo.wheat === 5 && s.fleet[0].cls === 2 && s.fleet[0].route === 'market');
     assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
+  });
+  console.log('Building carts (v0.21)');
+  await test('road graph links every processing building to its input producers', () => {
+    const prodOf: Record<string, string[]> = {};
+    for (const b of BUILDINGS) for (const o of b.recipe?.outputs ?? []) (prodOf[o.product] ??= []).push(b.id);
+    for (const b of BUILDINGS) for (const i of b.recipe?.inputs ?? []) for (const src of [...(prodOf[i.product] ?? []), 'silo', 'warehouse']) {
+      const r = routeBetween(b.id, src);
+      assert(r.len > 0 && r.pts.length >= 2, `${b.id}→${src} has a route`);
+      if (b.id === 'ice_cream_parlor') continue; // Karlı Zirve: no road reaches the corner region
+      // regional lanes join the valley only through the region's scenery: the stores may be cross-country
+      if ((src === 'silo' || src === 'warehouse') && b.region && b.region !== HOME_REGION) continue;
+      assert(r.road, `${b.id} reaches ${src} by road`);
+      assert(gateOf(b.id).spur < 5 && gateOf(src).spur < 5, `${b.id}/${src} gate next to the building`);
+    }
+  });
+  await test('mill grinds only the wheat its cart brought from the field', () => {
+    const { g, advance } = makeGame();
+    const s = g.state;
+    s.gold = 1e6; g.build('mill'); g.hire('mill', 'worker');
+    s.inventory.wheat = 200;
+    advance(0.5, 0.1);
+    const m = s.buildings.mill;
+    assert(m.cart.phase === 'out' && m.cart.src === 'wheat_field', `cart heads to the wheat field (${m.cart.phase} ${m.cart.src})`);
+    assert((s.stats.produced_flour ?? 0) === 0 && !m.running, 'nothing to grind yet');
+    advance(cartRound(s, 'mill') + cycleTime(s, 'mill') + 1, 0.1);
+    assert((s.stats.produced_flour ?? 0) > 0, 'flour once the wheat arrived');
+    assert(s.inventory.wheat < 200 && (s.stats.cartTrips ?? 0) >= 1, 'wheat left the store');
+    const load = cartCapacity(s, 'mill', 'wheat');
+    assert(load >= 2 * 2 * batchesPerCycle(s, 'mill') && inputLimit(s, 'mill', 'wheat') === load * 2, 'load and heap size');
+    s.buildings.mill.level = 20;
+    assert(cartCapacity(s, 'mill', 'wheat') > load, 'a bigger mill gets a bigger load');
+  });
+  await test('cart fetches from the storage when no producer is built, and takes field output only with a worker', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.buildings.wheat_field.built = false;
+    assert(cartSource(s, 'mill', 'wheat') === 'silo', 'no field: from the Ambar');
+    s.buildings.wheat_field.built = true;
+    assert(cartSource(s, 'mill', 'wheat') === 'wheat_field');
+    assert(cartSource(s, 'bakery', 'flour') === 'warehouse' && (s.buildings.mill.built === false), 'mill not built: flour from the Depo');
+    // a field without a worker keeps its harvest for the player's tap
+    s.gold = 1e6; g.build('mill');
+    s.buildings.wheat_field.pending = { wheat: 50 };
+    s.inventory.wheat = 0;
+    const ctx = { state: s, now: 0, revenue: 0 };
+    advanceCart(ctx, 'mill', 0.01);
+    assert(s.buildings.mill.cart.phase === 'idle', 'nothing to fetch while the harvest waits for a tap');
+    s.buildings.wheat_field.worker = true;
+    advanceCart(ctx, 'mill', cartLeg('mill', 'wheat_field') + 0.05);
+    assert((s.buildings.mill.cart.cargo.wheat ?? 0) > 0 && (s.buildings.wheat_field.pending.wheat ?? 0) < 50, 'with a worker the cart loads the harvest');
+  });
+  await test('carts keep production running offline', () => {
+    const mk = () => {
+      const m = makeGame();
+      const s = m.g.state;
+      s.gold = 1e9; m.g.build('mill'); m.g.build('bakery');
+      for (const id of ['wheat_field', 'mill', 'bakery']) { m.g.hire(id, 'worker'); s.buildings[id].level = 10; }
+      s.buildings.silo.level = 40; s.buildings.warehouse.level = 40;
+      return m;
+    };
+    const live = mk(); live.advance(600, 0.25);
+    const off = mk(); fastForward(off.g.state, off.time(), 600);
+    const a = live.g.state.stats.produced_bread ?? 0, b = off.g.state.stats.produced_bread ?? 0;
+    assert(a > 0 && b > 0, `bread both ways (${a} / ${b})`);
+    assert(Math.abs(a - b) / a < 0.2, `offline matches live within 20% (${a} vs ${b})`);
+  });
+  await test('migration v15 -> v16: buildings get an idle cart and an empty heap', () => {
+    const old: any = createNewState(1_700_000_000_000);
+    old.version = 15;
+    for (const k in old.buildings) { delete old.buildings[k].input; delete old.buildings[k].cart; }
+    old.buildings.mill.built = true; old.buildings.mill.running = true; old.buildings.mill.batches = 1;
+    const s = normalize(migrate(old, 15));
+    assert(s.buildings.mill.cart.phase === 'idle' && Object.keys(s.buildings.mill.input).length === 0 && s.buildings.mill.running, 'running cycle kept');
+    const bad: any = createNewState(1);
+    bad.buildings.mill.cart = { phase: 'zoom', t: -1 };
+    bad.buildings.mill.input = { wheat: -5, nope: 3 };
+    const n = normalize(bad);
+    assert(n.buildings.mill.cart.phase === 'idle' && Object.keys(n.buildings.mill.input).length === 0, 'bad cart state reset');
   });
   console.log('Map regions (v0.15)');
   await test('regions tile the map without overlap, and every building stands in its region', () => {
@@ -833,9 +913,10 @@ async function main() {
     g.hire('patisserie', 'worker');
     s.inventory.sugar = 10; s.inventory.milk = 0;
     advance(30, 0.5);
-    assert((s.stats.produced_cake ?? 0) === 0 && s.inventory.sugar === 10, 'no milk, no cake');
+    // the cart may already fetch the sugar, but nothing is baked
+    assert((s.stats.produced_cake ?? 0) === 0 && s.inventory.sugar + (s.buildings.patisserie.input.sugar ?? 0) + (s.buildings.patisserie.cart.cargo.sugar ?? 0) === 10, 'no milk, no cake');
     s.inventory.milk = 40;
-    advance(30, 0.5);
+    advance(cartRound(s, 'patisserie') + cycleTime(s, 'patisserie') + 2, 0.5);
     assert((s.stats.produced_cake ?? 0) >= 2, `cakes ${s.stats.produced_cake}`);
     assert(s.inventory.sugar < 10 && s.inventory.milk < 40, 'both inputs consumed');
   });
@@ -1059,7 +1140,8 @@ async function main() {
     const s = g.state;
     s.inventory.honey = 20; s.inventory.olive_oil = 10; s.inventory.cheese = 40; s.inventory.bread = 60;
     g.hire('breakfast_house', 'worker');
-    advance(cycleTime(s, 'breakfast_house') + 1, 0.25);
+    // the konak's cart fetches the four inputs one source at a time before the first cycle
+    advance(cycleTime(s, 'breakfast_house') + cartRound(s, 'breakfast_house') + 2, 0.25);
     assert((s.stats.produced_breakfast ?? 0) >= 1, 'baskets produced');
     assert(s.inventory.honey < 20 && s.inventory.olive_oil < 10 && s.inventory.cheese < 40 && s.inventory.bread < 60, 'all four inputs consumed');
   });

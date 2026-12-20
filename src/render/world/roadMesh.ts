@@ -339,16 +339,16 @@ function makeTexture(style: Style, kind: Kind): THREE.CanvasTexture {
   g.globalAlpha = 1;
 
   if (style === 'dirt' && !patch) {
-    // wheel ruts and, on farm lanes, a strip of grass down the middle
-    for (const u of [0.36, 0.64]) {
+    // two-way (v0.21): a pair of wheel ruts per direction and, on farm lanes, grass down the middle
+    for (const u of [0.25, 0.41, 0.59, 0.75]) {
       const x = W * u;
-      const rg = g.createLinearGradient(x - 9, 0, x + 9, 0);
-      rg.addColorStop(0, 'rgba(150,115,70,0)'); rg.addColorStop(0.5, 'rgba(150,115,70,0.55)'); rg.addColorStop(1, 'rgba(150,115,70,0)');
-      g.fillStyle = rg; g.fillRect(x - 9, 0, 18, H);
+      const rg = g.createLinearGradient(x - 7, 0, x + 7, 0);
+      rg.addColorStop(0, 'rgba(150,115,70,0)'); rg.addColorStop(0.5, 'rgba(150,115,70,0.5)'); rg.addColorStop(1, 'rgba(150,115,70,0)');
+      g.fillStyle = rg; g.fillRect(x - 7, 0, 14, H);
     }
     if (kind === 'lane') {
       for (let i = 0; i < 160; i++) {
-        const y = rand() * H, x = W / 2 + (rand() - 0.5) * 12;
+        const y = rand() * H, x = W / 2 + (rand() - 0.5) * 8;
         g.fillStyle = rand() < 0.5 ? '#86b04f' : '#9bbf5e';
         g.globalAlpha = 0.5 + rand() * 0.4;
         g.fillRect(x, y, 2, 3 + rand() * 4);
@@ -373,6 +373,16 @@ function makeTexture(style: Style, kind: Kind): THREE.CanvasTexture {
     }
   }
 
+  if (style === 'stone' && !patch) {
+    // a row of pale setts down the middle splits the two directions
+    const rowH = H / 20;
+    for (let r = 0; r < 20; r++) {
+      g.fillStyle = r % 2 ? '#eadcb8' : '#e2d2a8';
+      roundRect(g, W / 2 - 4, r * rowH + 1.5, 8, rowH - 3, 2.5);
+      g.fill();
+    }
+  }
+
   if (P.kerb && !patch) {
     // kerb stones between surface and shoulder, with joints along the road
     const kw = Math.max(4, Math.round(W * 0.045));
@@ -388,7 +398,9 @@ function makeTexture(style: Style, kind: Kind): THREE.CanvasTexture {
     g.fillStyle = '#f2efe6';
     g.fillRect(sh + 5, 0, 3, H);
     g.fillRect(W - sh - 8, 0, 3, H);
-    if (kind === 'main') { g.fillStyle = '#f3c94c'; g.fillRect(W / 2 - 2, 0, 4, H * 0.5); }
+    // dashed centre line: yellow on main roads, white on lanes (two-way, v0.21)
+    g.fillStyle = kind === 'main' ? '#f3c94c' : '#f2efe6';
+    g.fillRect(W / 2 - 2, 0, 4, H * 0.5);
   }
 
   const t = new THREE.CanvasTexture(c);
