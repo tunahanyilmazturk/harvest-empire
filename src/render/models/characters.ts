@@ -3,7 +3,7 @@ import { box, cyl, group, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 
 /** Little stylised farm worker. `shirt` and hat colours identify the role. */
-export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 'straw' | 'cap' | 'chef' = 'straw'): THREE.Group & { userData: { legs: THREE.Object3D[]; arms: THREE.Object3D[] } } {
+export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 'straw' | 'cap' | 'chef' | 'none' = 'straw'): THREE.Group & { userData: { legs: THREE.Object3D[]; arms: THREE.Object3D[] } } {
   const g = new THREE.Group() as any;
   const legL = box(0.16, 0.42, 0.16, PAL.denim, 0, -0.42, 0);
   const legR = box(0.16, 0.42, 0.16, PAL.denim, 0, -0.42, 0);
@@ -20,7 +20,7 @@ export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 's
     g.add(cyl(0.34, 0.34, 0.04, hat, 0, 1.2, 0, 12), cyl(0.15, 0.19, 0.16, hat, 0, 1.22, 0, 10));
   } else if (hatStyle === 'cap') {
     g.add(cyl(0.2, 0.2, 0.12, hat, 0, 1.2, 0, 10), box(0.2, 0.03, 0.18, hat, 0, 1.2, 0.18));
-  } else {
+  } else if (hatStyle === 'chef') {
     g.add(cyl(0.18, 0.15, 0.3, PAL.white, 0, 1.22, 0, 10), roundSphere(0.2, PAL.white, 0, 1.52, 0, 8));
   }
   // eyes
@@ -31,11 +31,69 @@ export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: 's
 }
 
 /** Walk-cycle pose. `phase` advances with distance travelled. */
-function poseWalk(w: THREE.Group, phase: number, amount = 1): void {
+export function poseWalk(w: THREE.Group, phase: number, amount = 1): void {
   const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
   const s = Math.sin(phase) * 0.7 * amount;
   legs[0].rotation.x = s; legs[1].rotation.x = -s;
   arms[0].rotation.x = -s; arms[1].rotation.x = s;
+}
+
+export type VillagerStyle = 'farmer' | 'scarf' | 'elder' | 'kid';
+export interface VillagerData { legs: THREE.Object3D[]; arms: THREE.Object3D[]; umbrella: THREE.Object3D; basket: THREE.Object3D | null; style: VillagerStyle }
+
+const SHIRTS = [0x6aa84f, 0xc0504d, 0x4f81bd, 0xe69138, 0x8e7cc3, 0x76a5af, 0xd5a6bd, 0xbf9000];
+const SCARVES = [0xd64d6a, 0x3d85c6, 0xf1c232, 0x93c47d, 0xe06666];
+
+/**
+ * A villager (v0.25): built on the worker figure, in four looks: a farmer in
+ * a straw hat, a woman in a headscarf and long skirt, an elder with white
+ * hair and a cane, and a child. Some carry a basket; an umbrella opens in the rain.
+ */
+export function makeVillager(style: VillagerStyle, seed: number): THREE.Group & { userData: VillagerData } {
+  const pick = <T,>(a: T[], k = 0) => a[Math.abs(Math.floor(seed * 7919 + k * 104729)) % a.length];
+  const shirt = style === 'elder' ? 0x8f8a80 : pick(SHIRTS);
+  const g = makeWorker(shirt, style === 'farmer' ? PAL.yellow : pick(SCARVES, 1), style === 'farmer' ? 'straw' : style === 'kid' ? 'cap' : 'none') as any;
+  const extra: THREE.Object3D[] = [];
+  if (style === 'scarf') {
+    const scarf = pick(SCARVES, 2);
+    extra.push(roundSphere(0.215, scarf, 0, 1.13, -0.065, 10));
+    extra.push(cyl(0.12, 0.2, 0.22, scarf, 0, 0.92, -0.06, 8)); // knot and fall at the back
+    extra.push(cyl(0.24, 0.33, 0.5, pick(SCARVES, 3), 0, 0.2, 0, 10)); // long skirt over the legs
+  } else if (style === 'elder') {
+    extra.push(roundSphere(0.19, 0xeeeeee, 0, 1.15, -0.075, 8));
+    const cane = cyl(0.025, 0.025, 0.9, PAL.woodDark, 0.36, 0.45, 0.12, 5);
+    cane.rotation.z = -0.12;
+    extra.push(cane);
+  }
+  for (const e of extra) { e.castShadow = true; g.add(e); }
+  // basket in the right hand for some
+  let basket: THREE.Object3D | null = null;
+  if (style !== 'elder' && seed % 1 > 0.45) {
+    basket = group(box(0.3, 0.2, 0.22, PAL.wood, 0, 0, 0), box(0.26, 0.05, 0.18, pick([0xd9534f, 0xf0ad4e, 0x5cb85c, 0xf7e27c], 4), 0, 0.12, 0));
+    basket.position.set(0, -0.48, 0.06);
+    (g.userData.arms[1] as THREE.Object3D).add(basket);
+  }
+  // umbrella, folded away until it rains
+  const umbrella = group(cyl(0.012, 0.012, 0.75, PAL.black, 0, 0.37, 0, 4), cylinderCanopy(pick(SCARVES, 5)));
+  umbrella.position.set(-0.28, 1.0, 0.1);
+  umbrella.visible = false;
+  g.add(umbrella);
+  g.userData = { ...g.userData, umbrella, basket, style };
+  if (style === 'kid') g.scale.setScalar(0.72);
+  return g;
+}
+
+function cylinderCanopy(color: number): THREE.Mesh {
+  const c = cyl(0.03, 0.55, 0.22, color, 0, 0.78, 0, 8);
+  c.castShadow = true;
+  return c;
+}
+
+/** Standing pose: arms and legs at rest. */
+export function poseIdle(w: THREE.Group, t: number): void {
+  const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
+  legs[0].rotation.x = 0; legs[1].rotation.x = 0;
+  arms[0].rotation.x = Math.sin(t * 1.3) * 0.05; arms[1].rotation.x = -Math.sin(t * 1.3) * 0.05;
 }
 
 /** Working pose: arms move up and down (hammering, kneading...). */

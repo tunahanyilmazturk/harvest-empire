@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.25.0] – 2026-12-20
+### Eklendi
+- **Yürüyen köylüler:** kasabada köylüler Ana Vadi'nin binaları arasında iş için yürüyor. Pazara, fırına, değirmene, ahıra gidiyorlar; kapıda 2–8 sn durup başka bir yere geçiyorlar.
+  - Yol ağının rotalarını kullanıyorlar ve yolun sağındaki kaldırımdan, yol kenarının yarım birim dışından yürüyorlar. Kapıya yaklaşınca avluya giriyorlar. Kapı önünde herkesin kendi durma yeri var, kalabalık üst üste binmiyor.
+  - Dört tip: hasır şapkalı çiftçi, yazmalı ve uzun etekli kadın, beyaz saçlı ve bastonlu yaşlı (daha yavaş yürür), kasketli çocuk. Bazılarının elinde sepet var. Yağmurda şemsiye açıyorlar.
+  - Kalabalık çiftlikle büyüyor: 3 + 2 × aşama + kurulu bina sayısının yarısı, en fazla 24 köylü. Gece çoğu eve çekiliyor, dörtte biri dışarıda kalıyor.
+- **Yaya ile araç etkileşimi:** köylü yola adım atmadan önce yaklaşan bir araç varsa kaldırımda bekliyor (en fazla 6 sn). Yolu geçen bir köylüyü gören kamyon ve araba duruyor. Köylü yolu biraz daha hızlı geçiyor.
+- Uzak zoomda kameradan 120 birimden uzaktaki köylüler çizilmiyor (yürümeye devam ediyorlar).
+### Değişti
+- Testler: köylü sayısı, kaldırımda yürüme, yaya ile araç etkileşimi (104 test).
+
 ## [0.24.0] – 2026-12-20
 ### Eklendi
 - **Trafik lambaları:** Aşama 4'te yollar asfalt olunca 18 kavşağın hepsine trafik lambası gelir. Her girişte, yolun sağında üç gözlü bir lamba direği (toplam 56) ve şeridin üstünde beyaz dur çizgisi var. "Yol ver" levhaları o zaman kalkar.

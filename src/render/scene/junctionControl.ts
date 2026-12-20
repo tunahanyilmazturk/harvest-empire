@@ -42,6 +42,9 @@ export class JunctionControl {
   private claims = new Map<string, Claim>();
   private time = 0;
   private signal: Signal[];
+  /** Villagers on the carriageway this frame and last frame (v0.25): vehicles stop for them. */
+  private walkers: { x: number; z: number }[] = [];
+  private walkersPrev: { x: number; z: number }[] = [];
   /** Vehicles held this frame (for tests and the debug overlay). */
   held = new Set<string>();
   /** Traffic lights on (Stage 4 asphalt); otherwise the give-way rules apply. */
@@ -118,13 +121,46 @@ export class JunctionControl {
     this.prev = this.cur;
     this.cur = new Map();
     this.held.clear();
+    this.walkersPrev = this.walkers;
+    this.walkers = [];
     for (const k of this.claims.keys()) if (!this.prev.has(k)) this.claims.delete(k);
     this.stepSignals(dt);
   }
 
   clear(): void {
-    this.prev.clear(); this.cur.clear(); this.claims.clear(); this.held.clear();
+    this.prev.clear(); this.cur.clear(); this.claims.clear(); this.held.clear(); this.walkers = []; this.walkersPrev = [];
     for (const sg of this.signal) { sg.phase = 0; sg.mode = 0; sg.t = 0; }
+  }
+
+  /** A villager crossing the road at (x, z) this frame. */
+  walker(x: number, z: number): void {
+    this.walkers.push({ x, z });
+  }
+
+  /** Is a villager crossing the road just ahead of a vehicle at (x, z) heading `yaw`? */
+  walkerAhead(x: number, z: number, yaw: number): boolean {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (const w of this.walkersPrev) {
+      const dx = w.x - x, dz = w.z - z;
+      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      if (ahead > 0.2 && ahead < 3.4 && side < 1.5) return true;
+    }
+    return false;
+  }
+
+  /** Is a moving vehicle coming towards (x, z) within `range`? Villagers wait at the kerb for it. */
+  vehicleComing(x: number, z: number, range: number): boolean {
+    for (const o of this.prev.values()) {
+      if (!o.moving) continue;
+      const dx = x - o.x, dz = z - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d > range) continue;
+      if (d < 2.2) return true; // right beside it
+      const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
+      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      if (ahead > 0 && side < 3) return true;
+    }
+    return false;
   }
 
   /** Where a vehicle ended up this frame. */

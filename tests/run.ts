@@ -15,6 +15,7 @@ import { advanceCart } from '../src/game/systems/carts';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
+import { KERB, nearestRoad, onCarriageway, sidewalkOffset } from '../src/render/world/sidewalk';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
@@ -492,6 +493,55 @@ async function main() {
       jc2.report('C', c.x, c.z, Math.atan2(dir[0], dir[1]), true);
     }
     assert(gotGreen > SIGNAL.minGreen && gotGreen <= SIGNAL.maxGreen + SIGNAL.yellow + SIGNAL.allRed + 0.2, `side road green after ${gotGreen.toFixed(1)} s of steady traffic`);
+  });
+  console.log('Villagers (v0.25)');
+  await test('villagers: the crowd grows with the farm and thins out at night', async () => {
+    const { villagerCount, MAX_VILLAGERS } = await import('../src/render/scene/PeopleView');
+    assert(villagerCount(1, 4, 0) < villagerCount(3, 10, 0) && villagerCount(3, 10, 0) < villagerCount(5, 20, 0), 'more villagers as the farm grows');
+    assert(villagerCount(6, 60, 0) === MAX_VILLAGERS, 'capped');
+    assert(villagerCount(5, 20, 0.9) <= Math.ceil(villagerCount(5, 20, 0) / 4), 'few at night');
+  });
+  await test('villagers walk on the sidewalk, off the carriageway', () => {
+    let on = 0, n = 0;
+    for (const [a, b] of [['mill', 'bakery'], ['market', 'mill'], ['bakery', 'market'], ['cow_barn', 'creamery']] as const) {
+      const r = routeBetween(a, b);
+      if (!r.road) continue;
+      let L = 0;
+      for (let i = 1; i < r.pts.length; i++) L += Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]);
+      // walk the route, offset to the right as the villagers do, away from the doors
+      let acc = 0;
+      for (let i = 1; i < r.pts.length; i++) {
+        const p0 = r.pts[i - 1], p1 = r.pts[i];
+        const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const dx = (p1[0] - p0[0]) / (l || 1), dz = (p1[1] - p0[1]) / (l || 1);
+        for (let t = 0; t < l; t += 0.5) {
+          const s = acc + t;
+          if (s < 4 || s > L - 4) continue;
+          const cx = p0[0] + dx * t, cz = p0[1] + dz * t;
+          const side = sidewalkOffset(cx, cz);
+          const x = cx - dz * side, z = cz + dx * side;
+          n++;
+          if (onCarriageway(x, z)) on++;
+        }
+        acc += l;
+      }
+    }
+    assert(n > 50, `route samples (${n})`);
+    assert(on / n < 0.15, `mostly on the sidewalk (${((on / n) * 100).toFixed(0)}% on the road, at crossings)`);
+    const r = nearestRoad(13.4, 21.4);
+    assert(r.d < 0.5 && Math.abs(sidewalkOffset(10, 21.35) - (r.w / 2 + KERB)) < 1e-9, 'sidewalk just beyond the road edge');
+  });
+  await test('vehicles stop for villagers crossing, villagers wait for vehicles', () => {
+    const jc = new JunctionControl();
+    jc.begin(1 / 30);
+    jc.walker(10, 21.4);
+    jc.report('T', 6, 21.4, Math.PI / 2, true); // truck heading east towards the villager
+    jc.begin(1 / 30);
+    assert(jc.walkerAhead(8, 21.4, Math.PI / 2), 'truck 2 units short stops');
+    assert(!jc.walkerAhead(12, 21.4, Math.PI / 2), 'once past, no stop');
+    assert(!jc.walkerAhead(8, 21.4, -Math.PI / 2), 'driving away, no stop');
+    assert(jc.vehicleComing(11, 21.4, 9), 'villager sees the truck coming');
+    assert(!jc.vehicleComing(2, 21.4, 9), 'a truck driving away is no reason to wait');
   });
   console.log('Building carts (v0.21)');
   await test('road graph links every processing building to its input producers', () => {

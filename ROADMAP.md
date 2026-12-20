@@ -6,9 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.24 (bu sürüm) ✅
+## v0.25 (bu sürüm) ✅
+Yürüyen köylüler: binalar arasında iş için yürüyen dört tip köylü, kaldırımlar, yaya ile araç etkileşimi, gece ve yağmur davranışı.
+Sıradaki: tren ve gemi için yükleme turu, Miras Mağazası'na araba perki, yaya geçitleri, köylülere dokununca kısa sohbet balonları.
+
+## v0.24 ✅
 Trafik lambaları: Aşama 4 asfaltıyla 18 kavşakta 56 lamba ve dur çizgisi; trafiğe göre çalışan fazlar (en az 4, en fazla 10 sn yeşil, sarı, her yön kırmızı).
-Sıradaki: tren ve gemi için yükleme turu, Miras Mağazası'na araba perki, yaya geçitleri ve kasabada yürüyen köylüler.
 
 ## v0.23 ✅
 Kavşakta yol verme: kavşaklar yol ağından bulunur, yan yoldan gelen araç ana yoldakine yol verir, kavşakta başka yönden geçen varken herkes bekler, en fazla 3,5 sn bekleme. "Yol ver" levhaları.

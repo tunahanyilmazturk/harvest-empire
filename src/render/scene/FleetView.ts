@@ -270,7 +270,7 @@ export class FleetView {
           if (!fr.rev) {
             const q = tg.path.pointAt(next, this.tmpV);
             const fy = Math.atan2(fr.dir.x, fr.dir.z);
-            if (this.blockedAhead(view, q.x, q.z, fy)) next = view.s;
+            if (this.blockedAhead(view, q.x, q.z, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * 0.55, q.z + fr.dir.x * 0.55, fy)) next = view.s;
             else if (this.junctions && dt < 0.5 && next - view.s < 6) {
               const a = tg.path.pointAt(view.s, this.tmpA);
               if (!this.junctions.allow(`t${v.id}`, a.x, a.z, q.x, q.z, fy)) next = view.s;

@@ -184,7 +184,7 @@ export class CartView {
         const fr = path.frameAt(next, this.tmpT);
         const q = path.pointAt(next, this.tmpV);
         const fy = Math.atan2(fr.dir.x, fr.dir.z);
-        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy)) next = v.s;
+        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy)) next = v.s;
         else if (this.junctions && f.dt < 0.5) {
           // give way at junctions
           const a = path.pointAt(v.s, this.tmpA);

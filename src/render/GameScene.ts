@@ -19,6 +19,7 @@ import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { CartView } from './scene/CartView';
 import { JunctionControl } from './scene/junctionControl';
+import { PeopleView } from './scene/PeopleView';
 import { RailView } from './scene/RailView';
 import { RiverTraffic } from './scene/RiverTraffic';
 
@@ -57,6 +58,8 @@ export class GameScene {
   private carts: CartView;
   /** Right of way at road junctions, shared by trucks and carts (v0.23). */
   readonly junctions = new JunctionControl();
+  /** Villagers walking between the buildings (v0.25). */
+  private people: PeopleView;
   private rail: RailView;
   private river: RiverTraffic;
   /** Dust density by quality (fewer puffs on low). */
@@ -113,6 +116,7 @@ export class GameScene {
     const ctx: SceneContext = { scene: this.scene, game: this.game, effects: this.effects, dustRate: this.dustRate };
     this.fleet = new FleetView(ctx, this.junctions);
     this.carts = new CartView(ctx, this.junctions);
+    this.people = new PeopleView(ctx, this.junctions);
     this.rail = new RailView(ctx);
     this.river = new RiverTraffic(ctx);
 
@@ -231,7 +235,7 @@ export class GameScene {
     });
     bus.on('reset', () => {
       this.world.regions.setOwned(this.game.state.regions, false);
-      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.junctions.clear(); this.rail.reset(); this.river.reset(); });
+      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.people.clear(); this.junctions.clear(); this.rail.reset(); this.river.reset(); });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -365,6 +369,7 @@ export class GameScene {
     this.world.updateSignals((j, a) => this.junctions.light(j, a));
     this.fleet.update(frame, this.rail.closed);
     this.carts.update(frame);
+    this.people.update(frame, this.atmosphere.night, this.camera.position);
     this.updateDusters(dt);
     this.river.update(frame);
     this.world.river.setWaterside(this.river.waterside());
