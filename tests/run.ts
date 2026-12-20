@@ -21,7 +21,10 @@ import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
 import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 
 let passed = 0, failed = 0;
+/** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
+const FILTER = process.env.TEST_FILTER;
 function test(name: string, fn: () => void | Promise<void>) {
+  if (FILTER && !name.includes(FILTER)) return Promise.resolve();
   return Promise.resolve().then(fn).then(
     () => { passed++; console.log(`  ✓ ${name}`); },
     (e) => { failed++; console.log(`  ✗ ${name}\n    ${e?.stack ?? e}`); },
@@ -781,7 +784,10 @@ async function main() {
     }
   });
   await test('every building is reached by a road', () => {
+    // signature buildings of the far stage 6 regions have their own yard and stand by the region's tracks
+    const remote = new Set(BUILDINGS.filter((b) => b.chain === 'signature' && b.id !== 'marble_workshop').map((b) => b.id));
     for (const f of FOOTPRINTS) {
+      if (remote.has(f.id)) continue;
       let near = Infinity;
       for (const { r, pts } of roadSamples) {
         if (r.into.includes(f.id)) near = -1;
@@ -979,6 +985,7 @@ async function main() {
     const st2: Record<number, number> = {};
     const built2: Record<string, number> = {};
     const VALLEY = ['apiary', 'olive_grove', 'oil_press', 'breakfast_house'];
+    const REGIONAL_IDS = ['sunflower_field', 'seed_roastery', 'chestnut_grove', 'chestnut_confectioner', 'duck_farm', 'noodle_house', 'tea_garden', 'tea_factory'];
     let t2 = 0;
     for (; t2 < 8 * 3600 && !(s.buildings.breakfast_house.built && t2 > (built2.breakfast_house ?? 0) + 3600); t2 += tapEvery) {
       advance(tapEvery, 0.5);
@@ -990,11 +997,12 @@ async function main() {
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
       if (t2 % 5 === 0) botSpend(g);
       if (!st2[s.stage]) st2[s.stage] = t2;
-      for (const id of VALLEY) if (s.buildings[id].built && built2[id] === undefined) built2[id] = t2;
+      for (const id of [...VALLEY, ...REGIONAL_IDS]) if (s.buildings[id]?.built && built2[id] === undefined) built2[id] = t2;
     }
     const breakfastShare = (s.stats.sold_breakfast ?? 0) * 1.3e9;
     console.log(`    run 2 (+${fmt(tokens)} sheaves): ` + STAGES.map((st) => `S${st.id}:${st2[st.id] !== undefined ? (st2[st.id] / 60).toFixed(1) + 'dk' : '-'}`).join('  ') + `  | earned ${fmt(s.run.earned)} in ${(t2 / 3600).toFixed(1)}sa`);
     console.log('    valley built at: ' + VALLEY.map((id) => `${id} ${built2[id] !== undefined ? (built2[id] / 3600).toFixed(2) + 'sa' : '-'}`).join(', ') + ` | baskets sold ${fmt(s.stats.sold_breakfast ?? 0)}`);
+    console.log('    regional built at: ' + REGIONAL_IDS.map((id) => `${id} ${built2[id] !== undefined ? (built2[id] / 60).toFixed(0) + 'dk' : '-'}`).join(', '));
     console.log('    levels: ' + VALLEY.map((id) => `${id}:${s.buildings[id].level}${s.buildings[id].worker ? 'W' : ''}`).join(' '));
     void breakfastShare;
     assert(tokens >= 100 && tokens <= 400, `first 8 h run gives a few hundred sheaves (${tokens})`);

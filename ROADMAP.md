@@ -6,10 +6,13 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.16 (bu sürüm) ✅
+## v0.17 (bu sürüm) ✅
+Bölge zincirleri: iç halkada bölge başına iki binalık zincir (ayçiçeği → çekirdek, kestane → kestane şekeri, ördek yumurtası → erişte, çay yaprağı → çay), dış halkada bölge başına bir imza binası (pekmez, çömlek, alabalık, dondurma, deniz tuzu, pirinç, mermer, maden suyu). Yükseltiyi izleyen kamera, doğal yükseklikte bina parselleri.
+Sıradaki: bölgeler arası özel siparişler (ör. erişte + ördek yumurtası paketleri), imza ürünleri için ihracat talebi.
+
+## v0.16 ✅
 v0.16.1: yeni bölgelerde görsel cila (çeltik tarlaları, traverten havuzları ve yürüyüş yolu, zirve karı, bağ toprağı, tüf katmanları, kumsal, gece pencereleri).
 Harita 1,5 kat büyüdü: Aşama 6 (Tarım Hanedanı) ve iç halkanın köşelerinde ve dışında sekiz yeni bölge (bağlar, peri bacaları, şelale, karlı zirve, körfez, çeltik basamakları, mermer ocağı, travertenler). Yeni bölgeler komşularını ister. Şirket zeplini, uzayan raylar, yol ve nehir, yeni tüneller.
-Sıradaki: bölgelere özgü zincirler (bağda şarap yerine üzüm suyu ve pekmez, körfezde balık çiftliği, ocakta mermer atölyesi, çeltikte pirinç).
 
 ## v0.15 ✅
 Büyük harita: Ana Vadi çevresinde satın alınan dört bölge (Ova, Çam Ormanı, Göl Kıyısı, Yayla) ve kalıcı kâr bonusları, sis perdesi ve açılma animasyonu, harita penceresi, dağlar ve tüneller. Modüler dosya yapısı (zincir başına bina verisi, simülasyon sistemleri, eylem modülleri, sahne görünümleri, dünya ve bölge modülleri).

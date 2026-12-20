@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -13,6 +13,7 @@ import { isSharedGeometry } from './geom';
 import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { World, terrainHeight } from './world/World';
+import { padHeight } from './world/terrain';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { RailView } from './scene/RailView';
@@ -106,6 +107,7 @@ export class GameScene {
     this.post = new PostFX(this.renderer, this.scene, this.camera, quality);
 
     this.controller = new CameraController(this.camera, canvas, this.game.cameraBounds());
+    this.controller.heightAt = terrainHeight;
     this.world.regions.setOwned(this.game.state.regions, false);
     for (const def of BUILDINGS) this.createView(def);
     this.bindEvents();
@@ -120,7 +122,7 @@ export class GameScene {
 
   private createView(def: BuildingDef) {
     const root = new THREE.Group();
-    root.position.set(def.position[0], 0, def.position[1]);
+    root.position.set(def.position[0], padHeight(def.id), def.position[1]);
     root.rotation.y = def.rotation;
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 7, 12), HIT_MATERIAL);
     hit.position.y = 3.5;
@@ -138,7 +140,9 @@ export class GameScene {
     const b = s.buildings[id];
     const status = buildingStatus(s, id);
     const tier = b.built ? buildingTier(s, id) : 0;
-    const key = b.built ? `b${tier}s${v.def.kind === 'hq' ? s.stage : 0}` : status === 'buildable' ? 'site' : 'locked';
+    // plots in land not bought yet stay hidden under the region's veil
+    const unbought = !b.built && !!v.def.region && v.def.region !== HOME_REGION && !s.regions.includes(v.def.region);
+    const key = b.built ? `b${tier}s${v.def.kind === 'hq' ? s.stage : 0}` : unbought ? 'hidden' : status === 'buildable' ? 'site' : 'locked';
     if (key === v.key) return;
     const firstBuild = v.key !== '' && !v.key.startsWith('b') && key.startsWith('b');
     v.key = key;
@@ -149,10 +153,11 @@ export class GameScene {
       const blobs = contactShadows(v.model.group);
       if (blobs) v.model.group.add(blobs);
       v.root.add(v.model.group);
-    } else {
+    } else if (!unbought) {
       v.site = constructionSite(v.def.radius, status === 'locked');
       v.root.add(v.site);
     }
+    v.hit.userData.hidden = unbought;
     if (animate || firstBuild) {
       v.bounce = 1;
       this.effects.dust(v.root.position.clone(), v.def.radius);
@@ -202,6 +207,7 @@ export class GameScene {
     });
     bus.on('regionBought', ({ id }) => {
       this.world.regions.setOwned(this.game.state.regions, true);
+      this.syncAll();
       this.controller.setBounds(this.game.cameraBounds());
       const r = REGION_MAP[id];
       this.lookAtRegion(id);
@@ -220,7 +226,7 @@ export class GameScene {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...this.views.values()].map((v) => v.hit), false);
+    const hits = this.raycaster.intersectObjects([...this.views.values()].filter((v) => !v.hit.userData.hidden).map((v) => v.hit), false);
     return hits.length ? (hits[0].object.userData.buildingId as string) : null;
   }
 
@@ -240,7 +246,7 @@ export class GameScene {
   anchor(id: string): THREE.Vector3 {
     const v = this.views.get(id)!;
     const y = v.model?.anchorY ?? 3.5;
-    return this.tmpV.set(v.def.position[0], y, v.def.position[1]).clone();
+    return this.tmpV.set(v.def.position[0], y + v.root.position.y, v.def.position[1]).clone();
   }
 
   project(world: THREE.Vector3): ScreenPoint {
@@ -332,7 +338,7 @@ export class GameScene {
     if (this.selected) {
       const v = this.views.get(this.selected)!;
       this.selectRing.visible = true;
-      this.selectRing.position.set(v.def.position[0], 0.25, v.def.position[1]);
+      this.selectRing.position.set(v.def.position[0], v.root.position.y + 0.25, v.def.position[1]);
       this.selectRing.scale.setScalar(v.def.radius * (1.05 + Math.sin(this.time * 4) * 0.03));
     } else this.selectRing.visible = false;
 

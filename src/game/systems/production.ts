@@ -71,6 +71,7 @@ export function advanceProducer(ctx: SimContext, id: string, dt: number): void {
       const amount = out.amount * b.batches;
       b.pending[out.product] = (b.pending[out.product] ?? 0) + amount;
       addStat(ctx.state, `produced_${out.product}`, amount);
+      if (def.chain === 'signature') addStat(ctx.state, 'produced_signature', amount);
       ctx.bus?.emit('produced', { building: id, product: out.product, amount });
     }
     b.batches = 0;

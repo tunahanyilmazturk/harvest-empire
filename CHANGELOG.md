@@ -2,6 +2,24 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.17.0] – 2026-12-20
+### Eklendi
+- **Bölge zincirleri:** satın alınan her bölge artık kendi binalarını açıyor. 16 yeni bina, 16 yeni ürün.
+  - **Ova:** Ayçiçeği Tarlası → Çekirdek Kavurma Evi (ayçiçeği → kavrulmuş çekirdek), Aşama 2.
+  - **Çam Ormanı:** Kestane Bahçesi → Kestane Şekercisi (kestane → kestane şekeri), Aşama 3.
+  - **Göl Kıyısı:** Ördek Çiftliği → Erişte Evi (ördek yumurtası + un → erişte), Aşama 4.
+  - **Yayla:** Çay Bahçesi → Çay Fabrikası (çay yaprağı → çay), Aşama 5.
+  - **Dış halkada her bölgeye bir imza binası** (Aşama 6): Pekmezhane (Bağ Tepeleri), Çömlek Atölyesi (Peri Bacaları), Alabalık Çiftliği (Şelale Vadisi), Dondurmacı (Karlı Zirve; süt + şeker), Tuzla (Mavi Körfez), Pirinç Değirmeni (Çeltik Basamakları), Mermer Atölyesi (Mermer Ocağı), Maden Suyu Tesisi (Beyaz Travertenler). Alabalık, dondurma ve maden suyu soğuk zincir ürünü.
+- Her binanın dört görsel kademesi ve çalışan işçileri var: sallanan ayçiçekleri, dökülen kestaneler, havuzda yüzen ördekler, kuruyan erişteler, basamaklı çay sıraları, kaynayan pekmez kazanları, çömlek fırını, alabalık havuzları, dondurma arabası, tuz havuzları, su çarkı, mermer kesme tezgâhı, kaynak çeşmesi.
+- Bölge binalarına giden yeni yollar. Bina parselleri bölgenin doğal yüksekliğinde düzleşiyor (tepeye oyulmuyor).
+- 14 yeni görev (her bölge zinciri için iki, ilk/dört/sekiz imza binası) ve 3 başarım (Çekirdekçi, Çay Ustası, İmza Koleksiyoncusu). 16 yeni ikon.
+### Değişti
+- Kamera hedefi yükseltiyi izliyor: yaylada, zirvede ve ocakta yakınlaşınca kamera araziye gömülmüyor, bina ortada kalıyor.
+- Bölgesi alınmamış binalar haritada görünmüyor ve tıklanmıyor; bölge alınınca inşaat alanları beliriyor.
+- Kayıt sürümü 13 (göç, hikâye görev dizinini yeni görevlere göre kaydırır).
+### Düzeltildi
+- Gereksinimi olmayan kilitli binanın etiketi çizilirken oluşabilecek hata.
+
 ## [0.16.1] – 2026-12-19
 ### Değişti (görsel cila)
 - **Çeltik Basamakları:** aynı basamaktaki tarlalar artık tek parça; toprak sedde yalnızca kuru zeminle ya da alt basamakla birleştiği yerde. Tarlalar farklı zamanlarda ekilmiş: yeni dikilmiş açık yeşil fideler, gür yeşil ve olgunlaşan altın pirinç. Su daha derin bir yeşil-mavi.

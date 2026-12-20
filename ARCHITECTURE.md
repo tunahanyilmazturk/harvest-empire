@@ -60,6 +60,10 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
 - v0.16: `RegionDef.requires` bitişik olunması gereken bölgeleri listeler (yoksa Ana Vadi). `regionBlocker` aşamadan sonra eksik komşuyu döndürür ("Önce X alınmalı"); perde her gerekli komşunun sınırına çit ve bulut koyar, tabela ilk sınıra bakar. Körfez suyu manzaranın değil `RegionLayer`'ın parçasıdır (yaban şeridine taşar), `water.ts` göl/deniz/havuz/kaplıca tonlarıyla elips su üretir. `terrain.ts` körfez çanağını, şelale havuzunu ve basamaklı mermer ocağını oyar; `terrace()` basamaklı profiller verir. Kayıt v12 (göç adımı 11 boştur).
 - UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), HUD'da harita düğmesi ve rozet, M kısayolu.
 
+## Bölge zincirleri (v0.17)
+- Veri: `data/buildings/regional.ts` → `REGIONAL` (iç halkanın 8 binası, zincirler `plains/forest/lake/highland`) ve `SIGNATURE` (dış halkanın 8 binası, zincir `signature`, `sig()` yardımcı kurucusu). `def.region` bina kilidini bölgeye bağlar (`isUnlockable`). Ürünler `data/products.ts`, görev hedefi `signatures` (`progression.SIGNATURE_IDS`), istatistik `produced_signature`. Kayıt v13 (göç adım 12 hikâye dizinini kaydırır).
+- Render: modeller `render/models/farmRegional.ts` ve `farmSignature.ts`. `terrain.padHeight(id)` bölge binasının parselini doğal yükseklikte düzler (vadi binaları 0'da); `GameScene` kökü bu yüksekliğe koyar, alınmamış bölgedeki binaları `hidden` görünümüyle gizler ve seçimden çıkarır. `CameraController.heightAt` kamera hedefini arazinin yüksekliğine yumuşakça taşır. `regions/shared.blockedLand` bina parsellerinin çevresine manzara koymaz.
+
 ## Veri akışı
 1. `main.ts` her karede `game.tick(dt)` çağırır (dt ≤ 0,25 sn).
 2. `simulation.ts` binaları, kamyonu, aşama/XP'yi ilerletir; olayları `EventBus` üzerinden yayınlar (`collected`, `sold`, `upgraded`, `stageUp`...).

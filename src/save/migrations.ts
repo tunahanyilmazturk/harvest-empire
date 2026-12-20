@@ -101,4 +101,16 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
   },
   /** v0.16 added stage 6, eight more regions and four quests at the end of the story: nothing to reshape. */
   11: (d) => d,
+  /**
+   * v0.17 added regional chains and their quests: two after each of the first four land
+   * quests (old indices 24, 31, 40, 54) and one signature quest after each stage 6 land
+   * quest (60, 61, 62). Products and buildings are filled by normalize().
+   */
+  12: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const i = d.quests.mainIndex;
+      d.quests.mainIndex = i + (i >= 25 ? 2 : 0) + (i >= 32 ? 2 : 0) + (i >= 41 ? 2 : 0) + (i >= 55 ? 2 : 0) + (i >= 61 ? 1 : 0) + (i >= 62 ? 1 : 0);
+    }
+    return d;
+  },
 };

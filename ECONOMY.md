@@ -104,6 +104,28 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - Bonuslar ilk turda Aşama 5'e prestijsiz ulaşmayı mümkün kılıyordu (bot 7,75 sa). Bunu korumak için Aşama 5 eşiği 1,5 katrilyona çıkarıldı.
 - Tempo botu bir bölgeyi fiyatı altınının %20'si veya altındaysa alır: Aşama 2 29,0 dk · Aşama 3 56,8 dk · Aşama 4 2,59 sa (önce 2,75) · ilk turda Aşama 5 yok · ikinci turda Aşama 5 1,73 sa (önce 2,04).
 
+## Bölge zincirleri dengesi (v0.17)
+| Bina | Bölge | Aşama | Kurulum | Ürün (fiyat) |
+| --- | --- | --- | --- | --- |
+| Ayçiçeği Tarlası | Ova | 2 | 2,5M | ayçiçeği (140) |
+| Çekirdek Kavurma Evi | Ova | 2 | 8M | kavrulmuş çekirdek (900) |
+| Kestane Bahçesi | Orman | 3 | 5B | kestane (4,5K) |
+| Kestane Şekercisi | Orman | 3 | 16B | kestane şekeri (26K) |
+| Ördek Çiftliği | Göl | 4 | 40T | ördek yumurtası (550K) |
+| Erişte Evi | Göl | 4 | 120T | erişte (3M; 2 yumurta + 4 un) |
+| Çay Bahçesi | Yayla | 5 | 25Kd | çay yaprağı (220M) |
+| Çay Fabrikası | Yayla | 5 | 80Kd | çay (1,5B) |
+| Pekmezhane | Bağ | 6 | 100Kn | pekmez (20B) |
+| Çömlek Atölyesi | Peri Bacaları | 6 | 300Kn | çömlek (50B) |
+| Alabalık Çiftliği | Şelale | 6 | 1Sk | alabalık (120B, soğuk) |
+| Dondurmacı | Zirve | 6 | 2Sk | dondurma (300B, soğuk; 6 süt + 2 şeker) |
+| Tuzla | Körfez | 6 | 6Sk | deniz tuzu (700B) |
+| Pirinç Değirmeni | Çeltik | 6 | 15Sk | pirinç (1,6T) |
+| Mermer Atölyesi | Ocak | 6 | 45Sk | mermer (4T) |
+| Maden Suyu Tesisi | Travertenler | 6 | 120Sk | maden suyu (10T, soğuk) |
+- İç zincirler aynı aşamanın vadi zincirinden pahalı ama daha az verimli başlar: oyuncu bölgeyi aldıktan sonra yatırım yapacak bir yer bulur, ama tempo kaymaz. İmza binaları geliştirme tabanı kurulum/5000, büyüme 1,21.
+- Tempo testi (sabit tohum): 1. tur Aşama 4 168,7 dk (zincirsiz 155,4), 2. tur Aşama 4 49,5 dk ve Aşama 5 104,5 dk (51,5 / 103,8). İlk denemelerde fiyatlar yüksekti ve ikinci tur Aşama 5'e 70 dakikada ulaşıyordu; her zincir yaklaşık 5 dakika kazandırıyordu, fiyatlar ve maliyetler buna göre ayarlandı.
+
 ## Aşama 6 ve dış halka dengesi (v0.16)
 | Bölge | Gerekli komşular | Fiyat | Kâr | Elmas |
 | --- | --- | --- | --- | --- |

@@ -134,6 +134,8 @@ export class Overlay {
     }
     if (st === 'locked') {
       if (def.stageRequired > s.stage + 1) return { kind: '', html: '', cls: '' };
+      // land not bought yet: the region's own "for sale" sign speaks for it
+      if (def.region && def.region !== HOME_REGION && !s.regions.includes(def.region)) return { kind: '', html: '', cls: '' };
       const need = s.stage < def.stageRequired ? `Aşama ${def.stageRequired}` : `Önce ${BUILDING_MAP[def.requires.find((r) => !s.buildings[r].built) ?? def.requires[0]].name}`;
       return { kind: 'locked', html: `${icon('lock')}<span>${def.name}</span><em>${need}</em>`, cls: 'sign locked' };
     }

@@ -81,6 +81,20 @@ export const ROADS: Road[] = [
   { w: 2.6, pts: [[-13.7, 11.6], [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
   // 16 station forecourt: city road → station
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
+  // ---- v0.17 regional chains (lanes in the bought regions)
+  // 17, 18 Nehir Ötesi Ovası: off the farm track to the seed roastery and the sunflower field
+  { w: 2.2, pts: [[88, 25.2], [87, 19]] },
+  { w: 2.2, pts: [[100, 26.6], [103, 17.5]] },
+  // 19 Çam Ormanı: off the city road, between the chestnut grove and the confectioner
+  { w: 2.2, pts: [[-87.5, 14.61], [-87.5, 6], [-88, 2]] },
+  // 20 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 21 round it to the noodle house
+  { w: 2.2, pts: [[-30, 49.5], [-29, 58], [-28, 66]] },
+  { w: 2.2, pts: [[-29, 58], [-38, 62], [-40.5, 76], [-37, 91]] },
+  // 22 Yayla: out of the apiary yard up to the tea factory; 23 on to the tea garden
+  { w: 2.2, pts: [[16, -55.5], [10, -60.75], [4, -66]] },
+  { w: 2.2, pts: [[10, -60.75], [11, -70], [10.5, -78], [8, -84.5]] },
+  // 24 Mermer Ocağı: off the city road to the marble workshop
+  { w: 2.4, pts: [[-145, 11.89], [-145, 22]] },
 ];
 
 /** Where the city road crosses the railway (level crossing). */

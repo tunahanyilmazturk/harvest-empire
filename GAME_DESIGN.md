@@ -81,6 +81,12 @@ Aşama 5'ten sonra oyunun bir hedefi kalmıyordu ve harita dört bölgede bitiyo
 - Her bölgenin kendine özgü bir manzarası ve hareketli bir öğesi var: bağ evi, sıcak hava balonları, şelale ve sis, zirve bayrağı ve dağ evi bacası, deniz feneri ve tekneler, akbalıkçıllar, mermer vinci, buharı tüten travertenler.
 - Gökyüzünde Aşama 6'nın simgesi olarak şirketin zeplini dolaşır.
 
+## Bölge zincirleri (v0.17)
+Bölgeler yalnızca kâr bonusu veriyordu, satın aldıktan sonra boş kalıyorlardı. Artık her bölgenin kendi üretimi var. Depo ortak olduğundan bölge binaları diğer zincirler gibi çalışır, yalnızca bölgede durur ve o bölgenin karakterini taşır.
+- **İç halka, iki binalık zincirler:** Ova (Aşama 2) ayçiçeği → kavrulmuş çekirdek; Çam Ormanı (3) kestane → kestane şekeri; Göl Kıyısı (4) ördek yumurtası + vadinin unu → erişte; Yayla (5) çay yaprağı → çay. Her zincir kendi aşamasında açılan vadi zincirinin yanında ikinci bir yatırım seçeneği olur.
+- **Dış halka, imza binaları (Aşama 6):** her bölgede tek, güçlü bir bina: Pekmezhane, Çömlek Atölyesi, Alabalık Çiftliği, Dondurmacı (süt + şeker ister), Tuzla, Pirinç Değirmeni, Mermer Atölyesi, Maden Suyu Tesisi. Hız ×1,5, yönetici 25. seviyede.
+- Bina ancak bölgesi alınmışsa kurulabilir; alınmamış bölgede inşaat alanı da görünmez. Görevler her zinciri ve 1/4/8 imza binasını ister.
+
 ## Binalar
 Her binanın verisi `src/data/buildings/` içindedir (zincir başına bir dosya): maliyet, büyüme oranı, tarif, döngü süresi, kilometre taşları, işçi/yönetici, 3D model anahtarı ve dünya konumu.
 

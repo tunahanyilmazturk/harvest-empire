@@ -4,6 +4,9 @@ import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState } from './state';
 import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
+/** Buildings of the stage 6 regions (one signature product each). */
+export const SIGNATURE_IDS = BUILDINGS.filter((b) => b.chain === 'signature').map((b) => b.id);
+
 /** Quest, daily task, achievement and order bookkeeping. */
 
 /** Stat key that counter-style goals measure. Undefined for state-based goals. */
@@ -38,6 +41,7 @@ export function goalProgress(state: GameState, goal: Goal, baseline: number): nu
     case 'stage': return state.stage;
     case 'vehicles': return state.fleet.length;
     case 'regions': return state.regions.length;
+    case 'signatures': return SIGNATURE_IDS.filter((id) => state.buildings[id]?.built).length;
     default: return 0;
   }
 }

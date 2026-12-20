@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { panel } from '../../geom';
 import { PAL } from '../../materials';
 import type { RegionDef } from '../../../data';
-import { RAIL_X, RIVER_HALF, riverX } from '../roads';
+import { RAIL_X, RIVER_HALF, nearestFootprint, riverX } from '../roads';
 import { RAIL_BED_HALF, RAIL_END } from '../railway';
 import { lakeEdge, terrainHeight } from '../terrain';
 
@@ -33,13 +33,15 @@ export function byQuality(q: number, counts: [number, number, number]): number {
 
 /**
  * True where nothing may be planted: water, the river banks, the lake shore,
- * the railway and its tunnels, and roads (with `roadMargin`).
+ * the railway and its tunnels, roads (with `roadMargin`) and building plots.
  */
 export function blockedLand(ctx: SceneryContext, x: number, z: number, roadMargin = 2): boolean {
   if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.6) return true;
   if (lakeEdge(x, z) < 0.12) return true;
   if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 3 && Math.abs(z) < RAIL_END + 4) return true;
   if (ctx.roadClearance(x, z) < roadMargin) return true;
+  // building plots of the regional chains (v0.17), with room for their yards
+  if (nearestFootprint(x, z).d < roadMargin + 2.5) return true;
   return false;
 }
 

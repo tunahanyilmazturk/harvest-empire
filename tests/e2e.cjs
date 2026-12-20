@@ -23,7 +23,18 @@ require('fs').mkdirSync(out, { recursive: true });
   }
   const st = () => page.evaluate(() => { const s = window.__game.state; return { gold: +s.gold.toFixed(1), wheat: s.inventory.wheat, q: s.quests.mainIndex, taps: s.stats.taps || 0, trips: s.stats.trips || 0, lvl: s.buildings.wheat_field.level, worker: s.buildings.wheat_field.worker, mill: s.buildings.mill.built }; });
   // tap by coordinates: modals and panels re-render on a timer, which can detach a located element mid-click
-  const tap = async (sel) => { const l = page.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 30000 }); await l.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}); const bb = await l.boundingBox(); await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); };
+  // lists re-render every tick, so the element can be replaced between finding it and measuring it: retry
+  const tap = async (sel) => {
+    for (let i = 0; ; i++) {
+      const l = page.locator(sel).first();
+      await l.waitFor({ state: 'attached', timeout: 30000 });
+      await l.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+      const bb = await l.boundingBox().catch(() => null);
+      if (bb && bb.width > 0) { await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return; }
+      if (i >= 20) throw new Error('not clickable: ' + sel);
+      await page.waitForTimeout(150);
+    }
+  };
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 1) harvest 3 times via the in-world bubble
   for (let i = 0; i < 3; i++) { await clickBubble('.bubble.collect:not(.ship)'); await page.waitForTimeout(300); if (i < 2) await page.waitForTimeout(5200); }
@@ -291,13 +302,22 @@ require('fs').mkdirSync(out, { recursive: true });
   // (roads, terrain levelling and the map tests rely on it)
   const over = await page.evaluate(() => {
     const g = window.__game; const s = g.state;
+    // valley buildings on a stage-5 budget (as before), then every region building at its top tier
+    const valley = Object.keys(s.buildings).filter((id) => !window.__scene.views.get(id)?.def.region);
     s.gold = 1e24; s.run.earned = 2e15; s.stage = 5;
+    for (const id of valley) { if (!s.buildings[id].built) g.build(id); }
+    for (const id of valley) { if (id !== 'farmhouse') g.upgrade(id, 200); }
+    s.gold = 1e30; s.run.earned = 1e24; s.stage = 6;
+    for (const id of ['plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'paddy', 'quarry', 'springs']) g.buyRegion(id);
     for (const id of Object.keys(s.buildings)) { if (!s.buildings[id].built) g.build(id); }
-    for (const id of Object.keys(s.buildings)) { if (id !== 'farmhouse') g.upgrade(id, 200); }
+    for (const id of Object.keys(s.buildings)) { if (!valley.includes(id)) g.upgrade(id, 200); }
+    const unbuilt = Object.keys(s.buildings).filter((id) => !s.buildings[id].built);
+    if (unbuilt.length) throw new Error('could not build: ' + unbuilt.join(','));
     g.bus.emit('reset', {});
     window.__scene.render(0.016);
     const bad = [];
     for (const [id, v] of window.__scene.views) {
+      if (!v.model) { bad.push(`${id} has no model`); continue; }
       const [x0, z0, x1, z1] = v.def.footprint;
       let worst = 0;
       v.model.group.updateWorldMatrix(true, true);

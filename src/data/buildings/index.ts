@@ -8,6 +8,7 @@ import { VEGGIE } from './veggie';
 import { SUGAR } from './sugar';
 import { BREAKFAST } from './breakfast';
 import { TRANSPORT } from './transport';
+import { REGIONAL, SIGNATURE } from './regional';
 
 /**
  * Every building, in build/display order. Each chain lives in its own file;
@@ -18,11 +19,16 @@ export const BUILDINGS: BuildingDef[] = [
   ...HOMESTEAD,
   ...DAIRY,
   ...FISH,
+  ...REGIONAL.slice(0, 2), // Nehir Ötesi Ovası
   ...FRUIT,
   ...WOOL,
+  ...REGIONAL.slice(2, 4), // Çam Ormanı
   ...VEGGIE,
   ...SUGAR,
+  ...REGIONAL.slice(4, 6), // Göl Kıyısı
   ...BREAKFAST,
+  ...REGIONAL.slice(6, 8), // Yayla
+  ...SIGNATURE, // stage 6 regions
   ...TRANSPORT,
 ];
 

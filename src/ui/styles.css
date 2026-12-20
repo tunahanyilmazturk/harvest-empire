@@ -148,6 +148,11 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .chain-wool .packet, .packet.chain-wool { background: #8a7bc8; --band: #8a7bc8; }
 .chain-fish .packet, .packet.chain-fish { background: #3a9bb0; --band: #3a9bb0; }
 .chain-breakfast .packet, .packet.chain-breakfast { background: #c98a2e; --band: #c98a2e; }
+.chain-plains .packet, .packet.chain-plains { background: #d9a91a; --band: #d9a91a; }
+.chain-forest .packet, .packet.chain-forest { background: #8b5a2b; --band: #8b5a2b; }
+.chain-lake .packet, .packet.chain-lake { background: #3f9fc4; --band: #3f9fc4; }
+.chain-highland .packet, .packet.chain-highland { background: #4f9a3a; --band: #4f9a3a; }
+.chain-signature .packet, .packet.chain-signature { background: #a04a8a; --band: #a04a8a; }
 .chain-sugar .packet, .packet.chain-sugar { background: #d9719a; --band: #d9719a; }
 .chain-export .packet, .packet.chain-export { background: #4a8cc0; --band: #4a8cc0; }
 .tone-brown.packet { background: var(--soil); --band: var(--soil); }

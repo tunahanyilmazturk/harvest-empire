@@ -22,6 +22,23 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'olive_oil', name: 'Zeytinyağı', category: 'goods', basePrice: 260_000_000, xp: 450_000, color: '#B9B42E', icon: 'oliveOil', defaultSell: 'surplus' },
   { id: 'breakfast', name: 'Kahvaltı Sepeti', category: 'goods', basePrice: 1_300_000_000, xp: 2_000_000, color: '#E07A3C', icon: 'breakfast', defaultSell: 'all' },
   { id: 'canned', name: 'Konserve', category: 'goods', basePrice: 650_000, xp: 1_500, color: '#D9A441', icon: 'can', defaultSell: 'all' },
+  // v0.17 regional chains: two-building chains in the first four regions, one signature product per stage 6 region
+  { id: 'sunflower', name: 'Ayçiçeği', category: 'raw', basePrice: 140, xp: 6, color: '#F5C518', icon: 'sunflower', defaultSell: 'surplus' },
+  { id: 'seeds', name: 'Kavrulmuş Çekirdek', category: 'goods', basePrice: 900, xp: 30, color: '#6B4A2E', icon: 'seeds', defaultSell: 'all' },
+  { id: 'chestnut', name: 'Kestane', category: 'raw', basePrice: 4_500, xp: 110, color: '#8B4A26', icon: 'chestnut', defaultSell: 'surplus' },
+  { id: 'candied_chestnut', name: 'Kestane Şekeri', category: 'goods', basePrice: 26_000, xp: 450, color: '#C88A3A', icon: 'candiedChestnut', defaultSell: 'all' },
+  { id: 'duck_egg', name: 'Ördek Yumurtası', category: 'raw', basePrice: 550_000, xp: 3_000, color: '#CFE3D8', icon: 'egg', defaultSell: 'surplus' },
+  { id: 'noodles', name: 'Erişte', category: 'goods', basePrice: 3_000_000, xp: 11_000, color: '#F0D78A', icon: 'noodles', defaultSell: 'all' },
+  { id: 'tea_leaf', name: 'Çay Yaprağı', category: 'raw', basePrice: 220_000_000, xp: 400_000, color: '#4F9A3A', icon: 'teaLeaf', defaultSell: 'surplus' },
+  { id: 'tea', name: 'Çay', category: 'goods', basePrice: 1_500_000_000, xp: 2_000_000, color: '#A33A1E', icon: 'tea', defaultSell: 'all' },
+  { id: 'pekmez', name: 'Üzüm Pekmezi', category: 'goods', basePrice: 2e10, xp: 1e7, color: '#5B1E3A', icon: 'pekmez', defaultSell: 'all' },
+  { id: 'pottery', name: 'Çömlek', category: 'goods', basePrice: 5e10, xp: 2e7, color: '#C46A3A', icon: 'pottery', defaultSell: 'all' },
+  { id: 'trout', name: 'Alabalık', category: 'raw', basePrice: 1.2e11, xp: 4e7, color: '#9AB8C9', icon: 'trout', defaultSell: 'all', cold: true },
+  { id: 'ice_cream', name: 'Maraş Dondurması', category: 'goods', basePrice: 3e11, xp: 8e7, color: '#F6EBD3', icon: 'iceCream', defaultSell: 'all', cold: true },
+  { id: 'sea_salt', name: 'Deniz Tuzu', category: 'goods', basePrice: 7e11, xp: 1.6e8, color: '#EEF3F6', icon: 'salt', defaultSell: 'all' },
+  { id: 'rice', name: 'Pirinç', category: 'goods', basePrice: 1.6e12, xp: 3e8, color: '#F3EEDC', icon: 'rice', defaultSell: 'all' },
+  { id: 'marble', name: 'Mermer', category: 'goods', basePrice: 4e12, xp: 6e8, color: '#E6E2DA', icon: 'marble', defaultSell: 'all' },
+  { id: 'mineral_water', name: 'Maden Suyu', category: 'goods', basePrice: 1e13, xp: 1.2e9, color: '#7FD3E0', icon: 'mineralWater', defaultSell: 'all', cold: true },
 ];
 
 export const PRODUCT_MAP: Record<string, ProductDef> = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));

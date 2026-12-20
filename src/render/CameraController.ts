@@ -43,6 +43,8 @@ export class CameraController {
   private hit = new THREE.Vector3();
   onTap?: (x: number, y: number) => void;
   onInteract?: () => void;
+  /** Ground height under the view centre, so the camera rides up hills and plateaus (v0.17). */
+  heightAt?: (x: number, z: number) => number;
 
   constructor(private camera: THREE.PerspectiveCamera, private el: HTMLElement, private bounds: CameraBounds) {
     el.addEventListener('pointerdown', this.down);
@@ -196,6 +198,7 @@ export class CameraController {
     const r = this.el.getBoundingClientRect();
     this.ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.ndc, this.camera);
+    GROUND.constant = -this.target.y; // the plane the view centre rests on
     return this.raycaster.ray.intersectPlane(GROUND, this.hit);
   }
 
@@ -235,6 +238,7 @@ export class CameraController {
   jumpTo(x: number, z: number, distance: number) {
     this.flyTo(x, z, distance);
     this.target.copy(this.goal.target);
+    if (this.heightAt) this.target.y = Math.max(0, this.heightAt(this.target.x, this.target.z));
     this.distance = this.goal.distance;
   }
 
@@ -266,7 +270,14 @@ export class CameraController {
       this.velocity.multiplyScalar(Math.pow(0.02, dt));
     }
     const k = 1 - Math.pow(0.0005, dt);
+    if (this.heightAt) this.goal.target.y = this.target.y; // height is eased separately below
     this.target.lerp(this.goal.target, k);
+    if (this.heightAt) {
+      // average a few samples so small bumps and the river cut don't make the view bob
+      const r = 6, tx = this.target.x, tz = this.target.z;
+      const h = (this.heightAt(tx, tz) * 2 + this.heightAt(tx + r, tz) + this.heightAt(tx - r, tz) + this.heightAt(tx, tz + r) + this.heightAt(tx, tz - r)) / 6;
+      this.target.y += (Math.max(0, h) - this.target.y) * (1 - Math.pow(0.02, dt));
+    }
     this.distance += (this.goal.distance - this.distance) * k;
     this.yaw += (this.goal.yaw - this.yaw) * k;
     this.pitch = this.pitchFor(this.distance);

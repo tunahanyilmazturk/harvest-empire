@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REGIONS, type RegionScenery } from '../../data';
+import { BUILDING_MAP, REGIONS, type RegionScenery } from '../../data';
 import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, ROADS, nearestFootprint, riverX } from './roads';
 import { RAIL_BED_HALF, RAIL_END } from './railway';
 
@@ -136,15 +136,36 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
 /** Road through the forest to the city: a gentle cutting so trucks don't climb every hill. */
 const CITY_ROAD = ROADS[15].pts;
 
-export function terrainHeight(x: number, z: number): number {
+/** The land's own shape before anything is levelled or dug into it. */
+function naturalHeight(x: number, z: number): number {
   const w = landWeights(x, z);
   let h = 0;
   for (const k of [...SCENERIES, 'wild'] as const) if (w[k] > 0.001) h += w[k] * sceneryHeight(k, x, z);
-  h += (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
+  return h + (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
+}
+
+const pads = new Map<string, number>();
+/**
+ * Ground level a building stands on. Home valley buildings sit at 0 as they
+ * always have; buildings out in the regions (v0.17) sit on a terrace cut at
+ * the natural height of their plot, so hillsides are not dug down to sea level.
+ */
+export function padHeight(id: string): number {
+  let y = pads.get(id);
+  if (y === undefined) {
+    const b = BUILDING_MAP[id];
+    y = b?.region ? Math.max(0.2, naturalHeight(b.position[0], b.position[1])) : 0;
+    pads.set(id, y);
+  }
+  return y;
+}
+
+export function terrainHeight(x: number, z: number): number {
+  let h = naturalHeight(x, z);
   // level ground under buildings, blending back over a few metres, so pads,
   // yards and road ends sit flush instead of grass poking through them
-  const fd = nearestFootprint(x, z).d;
-  if (fd < 3.5) h *= smooth(fd, 0.2, 3.5);
+  const near = nearestFootprint(x, z);
+  if (near.d < 3.5) h = THREE.MathUtils.lerp(padHeight(near.f.id), h, smooth(near.d, 0.2, 3.5));
   const dc = distToPolyline(x, z, CITY_ROAD);
   if (x > ROAD_TUNNEL_X) {
     // a gentle cutting so trucks don't climb every hill on the way to the tunnel

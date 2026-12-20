@@ -8,6 +8,8 @@ import { apiary, breakfastHouse, oilPress, oliveGrove } from './farmBreakfast';
 import { port } from './port';
 import { fishingPier, smokehouse } from './farmFish';
 import { railStation } from './rail';
+import { chestnutConfectioner, chestnutGrove, duckFarm, noodleHouse, seedRoastery, sunflowerField, teaFactory, teaGarden } from './farmRegional';
+import { iceCreamParlor, marbleWorkshop, mineralWaterPlant, pekmezHouse, potteryWorkshop, riceMill, saltWorks, troutFarm } from './farmSignature';
 
 /**
  * Registry: building data refers to models by key (BuildingDef.model).
@@ -16,6 +18,9 @@ import { railStation } from './rail';
 export const MODEL_FACTORIES: Record<string, ModelFactory> = {
   farmhouse, wheatField, silo, mill, bakery, warehouse, truckDepot, market, cowBarn, creamery, orchard, juicer, greenhouse, cannery, port, beetField, sugarMill, patisserie, sheepFarm, spinningMill, textile,
   apiary, oliveGrove, oilPress, breakfastHouse, fishingPier, smokehouse, railStation,
+  // v0.17 regional chains
+  sunflowerField, seedRoastery, chestnutGrove, chestnutConfectioner, duckFarm, noodleHouse, teaGarden, teaFactory,
+  pekmezHouse, potteryWorkshop, troutFarm, iceCreamParlor, saltWorks, riceMill, marbleWorkshop, mineralWaterPlant,
 };
 
 export { constructionSite } from './farmExpansion';

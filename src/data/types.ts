@@ -154,6 +154,7 @@ export type GoalType =
   | 'deliveries' // truck deliveries to town customers
   | 'trainTrips' // freight train trips
   | 'regions' // land regions owned in this run
+  | 'signatures' // signature buildings built in stage 6 regions (v0.17)
   | 'taps' // manual collections
   | 'prestige';
 
