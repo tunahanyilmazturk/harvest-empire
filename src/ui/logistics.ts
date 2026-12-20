@@ -5,7 +5,7 @@ import type { VehicleState } from '../game/state';
 import {
   nextFleetSlot, railPriceMult, railableAmount, sellPrice, trainCapacity, trainPrice, trainTripTime, vehicleCapacity, vehiclePrice, vehicleTripTime,
 } from '../game/economy';
-import { buildingProducing } from '../game/progression';
+import { buildingProducing, questReached } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { icon } from './icons';
 
@@ -98,7 +98,7 @@ export function fleetHtml(g: Game): string {
 export function deliveriesHtml(g: Game): string {
   const s = g.state, now = g.now();
   const L = CONFIG.logistics;
-  if (s.quests.mainIndex < L.deliveryFromQuest) {
+  if (!questReached(s, L.deliveryFromQuest)) {
     return `<div class="row-card ghost">${icon('lock')}<span>Kasaba esnafı, çiftlik biraz büyüyünce teslimat istemeye başlayacak.</span></div>`;
   }
   const cards = s.deliveries.list.map((d) => {

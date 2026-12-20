@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 13,
+  saveVersion: 14,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -48,7 +48,7 @@ export const CONFIG = {
   },
 
   /** River crate: appears every 2.5–5 min of play, drifts for 45 s, pays ~90 s of income (+ sometimes gems). */
-  riverCrate: { everySeconds: [150, 300] as [number, number], driftSeconds: 60, goldSeconds: 90, minGold: 60, gemChance: 0.2, gems: [2, 5] as [number, number], fromQuest: 5 },
+  riverCrate: { everySeconds: [150, 300] as [number, number], driftSeconds: 60, goldSeconds: 90, minGold: 60, gemChance: 0.2, gems: [2, 5] as [number, number], fromQuest: 'q_flour' },
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 
   /**
@@ -57,7 +57,7 @@ export const CONFIG = {
    * The freight train leaves once 60 % full or after waiting 10 s.
    */
   logistics: {
-    deliverySlots: 2, deliveryEverySeconds: [60, 150] as [number, number], deliveryLifetimeSeconds: 480, deliveryFromQuest: 7,
+    deliverySlots: 2, deliveryEverySeconds: [60, 150] as [number, number], deliveryLifetimeSeconds: 480, deliveryFromQuest: 'q_silo5',
     deliveryTripMult: 1.2, deliveryCapFraction: [0.5, 0.9] as [number, number], deliveryRate: [60, 180] as [number, number],
     deliveryReward: [1.8, 2.4] as [number, number], deliveryGemChance: 0.3, deliveryGems: [2, 4] as [number, number],
     trainAutoWaitSeconds: 10, trainAutoMinFill: 0.6,

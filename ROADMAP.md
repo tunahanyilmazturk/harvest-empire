@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.18 (bu sürüm) ✅
+## v0.19 (bu sürüm) ✅
+Eğitim ve görevler: açılış hikâyesi, Bekir Amca ile spot ışıklı 11 adımlı eğitim, altı bölümlü hikâye, her görevde "Göster" yönlendirmesi ve ipucu, 16 yeni hikâye görevi (toplam 90), 4 yeni günlük görev, yeni görev kartı ve Hikâye sekmesi.
+Sıradaki: bölgeler arası özel siparişler, imza ürünleri için ihracat talebi, bölüm sonu ödülleri.
+
+## v0.18 ✅
 Bakım sürümü: TypeScript 7.1.2, statik parça birleştirme ile draw call'lar yarıya indi, ölü kod temizliği ve daha sıkı tip denetimleri, telefonda bildirim yerleşimi.
 
 ## v0.17 ✅

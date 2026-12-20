@@ -42,6 +42,17 @@ require('fs').mkdirSync(out, { recursive: true });
     }
   };
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
+  // 0) opening story and Bekir Amca's tutorial (v0.19)
+  await page.locator('.intro.show').waitFor({ timeout: 10000 });
+  for (let i = 0; i < 3; i++) await tap('[data-act="inext"]');
+  await tap('[data-act="istart"]');
+  await page.locator('.coach.show').waitFor({ timeout: 5000 });
+  console.log('tutorial:', await page.evaluate(() => ({ t: window.__game.state.tutorial, coach: document.querySelector('.coach-body p')?.textContent.slice(0, 30) })));
+  await tap('.coach [data-act="next"]');
+  await page.waitForTimeout(600);
+  const guided = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, spot: !!document.querySelector('.guide-spot.show.round'), hint: document.querySelector('.tracker.guiding .tracker-hint')?.textContent || '' }));
+  console.log('guided harvest:', JSON.stringify(guided));
+  if (guided.step !== 1 || !guided.spot || !guided.hint) { errors.push('tutorial does not light up the field ' + JSON.stringify(guided)); }
   // 1) harvest 3 times via the in-world bubble
   for (let i = 0; i < 3; i++) { await clickBubble('.bubble.collect:not(.ship)'); await page.waitForTimeout(300); if (i < 2) await page.waitForTimeout(5200); }
   console.log('after harvest', await st());
@@ -49,6 +60,14 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.locator('.tracker.done').click({ force: true });
   await page.waitForTimeout(400);
   console.log('after claim', await st());
+  // the tutorial moves on to the wallet; skip the rest so it stays out of the way of later taps
+  const wallet = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, ring: !!document.querySelector('.guide-ring.show') }));
+  if (wallet.step !== 2 || !wallet.ring) { errors.push('tutorial wallet step ' + JSON.stringify(wallet)); }
+  await tap('.coach [data-act="skip"]');
+  await page.waitForTimeout(300);
+  if (!(await page.evaluate(() => window.__game.state.tutorial.done))) { errors.push('tutorial skip failed'); }
+  await page.evaluate(() => window.__scene.controller.home());
+  await page.waitForTimeout(1500);
   // 3) ship truck
   await clickBubble('.bubble.ship');
   await page.waitForTimeout(11500);
@@ -218,7 +237,7 @@ require('fs').mkdirSync(out, { recursive: true });
   // river crate: a drifting crate shows a tap target that pays out once
   const crate = await page.evaluate(async () => {
     const g = window.__game, s = g.state;
-    s.quests.mainIndex = Math.max(s.quests.mainIndex, 5);
+    s.quests.mainIndex = Math.max(s.quests.mainIndex, 6) // q_flour;
     s.river.crate = { id: 99, spawnedAt: Date.now() - 5000, gems: 2 };
     window.__scene.controller.flyTo(31, -8, 34);
     await new Promise((r) => setTimeout(r, 2500));
@@ -241,7 +260,7 @@ require('fs').mkdirSync(out, { recursive: true });
   const fleetN = await page.evaluate(() => window.__game.state.fleet.length);
   await page.evaluate(() => {
     const g = window.__game, s = g.state;
-    s.quests.mainIndex = Math.max(s.quests.mainIndex, 7);
+    s.quests.mainIndex = Math.max(s.quests.mainIndex, 9) // q_silo5;
     s.deliveries.list.push({ id: 'dE2E', customer: 'okul', product: 'bread', amount: 5, gold: 777, gems: 1, expiresAt: Date.now() + 120000 });
     s.inventory.bread = 50;
     for (const v of s.fleet) { v.phase = 'idle'; v.t = 0; }

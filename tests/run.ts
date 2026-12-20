@@ -3,7 +3,7 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, REGIONS, REGION_MAP, STAGES, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
@@ -14,7 +14,8 @@ import { fastForward } from '../src/game/simulation';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
-import { isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
+import { chapterOf, chapterRange, isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
+import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
@@ -132,7 +133,7 @@ async function main() {
   await test('deliveries: requests appear, a truck carries them and pays more than the market', () => {
     const { g, advance } = makeGame();
     const s = g.state;
-    s.quests.mainIndex = CONFIG.logistics.deliveryFromQuest;
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === CONFIG.logistics.deliveryFromQuest);
     s.buildings.mill.built = true;
     advance(CONFIG.logistics.deliveryEverySeconds[1] * 2 + 2, 1);
     assert(s.deliveries.list.length >= 1, 'a customer asked for something');
@@ -387,7 +388,7 @@ async function main() {
     assert(s.buildings.greenhouse && !s.buildings.greenhouse.built && s.inventory.tomato === 0 && s.sell.canned === 'all');
     assert(s.prestige.spent === 0 && typeof s.prestige.perks === 'object' && s.settings.dayNight === true);
     const early: any = createNewState(1); early.quests.mainIndex = 10;
-    assert(normalize(migrate(early, 2)).quests.mainIndex === 10, 'earlier quests untouched');
+    assert(MAIN_QUESTS[normalize(migrate(early, 2)).quests.mainIndex].id === 'q_bread', 'earlier quests untouched');
   });
 
   console.log('Quests & prestige');
@@ -399,6 +400,56 @@ async function main() {
     assert(g.claimMainQuest().ok);
     assert(g.state.gold === gold + (MAIN_QUESTS[0].reward.gold ?? 0));
     assert(g.state.quests.mainIndex === 1);
+  });
+  await test('story quests: valid targets, a hint each, chapters in order', () => {
+    const ids = new Set<string>();
+    const s = createNewState(1);
+    for (const q of MAIN_QUESTS) {
+      assert(!ids.has(q.id), `duplicate ${q.id}`); ids.add(q.id);
+      const t = q.goal.target;
+      if (['build', 'level', 'hire'].includes(q.goal.type)) assert(t && BUILDING_MAP[t], `${q.id} building ${t}`);
+      if (q.goal.type === 'hire') assert(BUILDING_MAP[t!].worker, `${q.id}: ${t} has no worker`);
+      if (['produce', 'sell', 'collect'].includes(q.goal.type) && t) assert(PRODUCT_MAP[t], `${q.id} product ${t}`);
+      if (q.focus) assert(BUILDING_MAP[q.focus], `${q.id} focus ${q.focus}`);
+      assert(questHint(q).length > 10 && questHint(q, s).length > 10, `${q.id} hint`);
+    }
+    let prev = -1;
+    for (const ch of CHAPTERS) {
+      const [a, b] = chapterRange(ch);
+      assert(a === prev + 1 || (prev === -1 && a === 0), `chapter ${ch.id} starts right after the last (${a})`);
+      assert(b > a && chapterOf(a) === ch && chapterOf(b - 1) === ch, `chapter ${ch.id} range`);
+      prev = b - 1;
+    }
+    assert(prev === MAIN_QUESTS.length - 1, 'chapters cover the story');
+    assert(MAIN_QUESTS[chapterRange(CHAPTERS[1])[0] - 1].goal.type === 'stage', 'chapter 1 ends on a stage quest');
+  });
+  await test('v0.19 quest goals count player actions', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    g.setSell('wheat', 'none'); g.setSell('wheat', 'none');
+    assert(s.stats.sellModes === 1, 'one real change');
+    s.quests.daily.list = [{ id: 'x', template: 'd_taps', title: 't', type: 'taps', amount: 1, baseline: 0, gold: 1, gems: 1, claimed: false }];
+    s.stats.taps = 3;
+    assert(g.claimDaily('x').ok && s.stats.dailiesClaimed === 1, 'daily counted');
+    s.stats.trips = 10;
+    assert(g.claimAchievement('a_trips').ok && s.stats.achievementsClaimed === 1, 'achievement counted');
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === 'q_sellmode');
+    s.quests.mainBaseline = s.stats.sellModes;
+    g.setSell('flour', 'none');
+    assert(mainQuestProgress(s)!.done, 'sell mode quest done');
+  });
+  await test('migration v13 -> v14 maps the story by quest id and skips the tutorial for started games', () => {
+    const v13: any = createNewState(1);
+    delete v13.tutorial;
+    v13.quests.mainIndex = 17; // v13 "reach Modern İşletme"
+    const s = normalize(migrate(v13, 13));
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage2', `index ${s.quests.mainIndex}`);
+    assert(s.tutorial.done && s.tutorial.intro, 'started game skips the tutorial');
+    const end: any = createNewState(1); end.quests.mainIndex = 74;
+    assert(normalize(migrate(end, 13)).quests.mainIndex === MAIN_QUESTS.length, 'finished story stays finished');
+    const fresh: any = createNewState(1); delete fresh.tutorial;
+    assert(!normalize(migrate(fresh, 13)).tutorial.done, 'untouched save still gets the tutorial');
+    assert(!createNewState(1).tutorial.done, 'new game starts with the tutorial');
   });
   await test('prestige resets run and grants tokens', () => {
     const { g } = makeGame();
@@ -560,7 +611,7 @@ async function main() {
       const s = m.g.state;
       m.advance(400, 1);
       assert(!s.river.crate, 'no crate while the tutorial is running');
-      s.quests.mainIndex = CONFIG.riverCrate.fromQuest;
+      s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === CONFIG.riverCrate.fromQuest);
       m.advance(1, 1); // schedules the first one
       assert(!s.river.crate && s.river.nextCrateAt > m.time(), 'first crate is scheduled, not spawned at once');
       for (let i = 0; i < CONFIG.riverCrate.everySeconds[1] + 2 && !s.river.crate; i++) m.advance(1, 1);
@@ -576,7 +627,7 @@ async function main() {
   await test('river crate drifts away if nobody takes it, and never appears offline', () => {
     const m = makeGame();
     const s = m.g.state;
-    s.quests.mainIndex = CONFIG.riverCrate.fromQuest;
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === CONFIG.riverCrate.fromQuest);
     m.advance(1, 1);
     for (let i = 0; i < CONFIG.riverCrate.everySeconds[1] + 2 && !s.river.crate; i++) m.advance(1, 1);
     assert(s.river.crate, 'spawned');

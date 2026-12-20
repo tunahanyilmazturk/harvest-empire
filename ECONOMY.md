@@ -218,7 +218,8 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 
 ## Siparişler ve görev ödülleri
 - Sipariş miktarı ≈ üretici binanın 45–135 sn'lik üretimi; ödül = miktar × güncel fiyat × 2,4; %25 şansla 2–4 elmas; 10 dk süre; boş slot 45 sn'de dolar.
-- Günlük görev altın ödülü ≈ en iyi binanın 4 dakikalık değeri; elmas 5–8.
+- Günlük görev altın ödülü ≈ en iyi binanın 4 dakikalık değeri; elmas 5–10. "Ürün sat" günlüğü üretimin 200 sn'sini ister (üretim günlüğünün üçte biri), çünkü ürünün bir kısmı zincirdeki binalara gider.
+- Yeni hikâye görevleri (v0.19) çoğunlukla davranış öğretir (satış modu, sandık, günlük, başarım, kamyon geliştirme); ödülleri çevrelerindeki görevlerle aynı ölçekte, ekonomi temposunu değiştirmez (tempo botu hikâye ödüllerini almaz).
 
 ## Gelecek gelir modeli ilkeleri (uygulanmadı)
 - Elmas her zaman oynayarak kazanılabilir kalır; satın alma sadece hızlandırır.

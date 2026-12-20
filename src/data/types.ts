@@ -156,6 +156,12 @@ export type GoalType =
   | 'regions' // land regions owned in this run
   | 'signatures' // signature buildings built in stage 6 regions (v0.17)
   | 'taps' // manual collections
+  | 'sellModes' // sell mode changed by the player (v0.19)
+  | 'crates' // river crates claimed
+  | 'dailies' // daily quest rewards claimed
+  | 'achievements' // achievement tiers claimed
+  | 'perks' // Legacy shop perks bought
+  | 'vehicleUpgrades' // truck class upgrades
   | 'prestige';
 
 export interface Goal {
@@ -176,6 +182,18 @@ export interface QuestDef {
   reward: Reward;
   /** Building the camera focuses on when the player taps the quest tracker. */
   focus?: BuildingId;
+  /** Bekir Amca's line: why this quest matters (v0.19). */
+  story?: string;
+  /** How to do it; overrides the hint generated from the goal type. */
+  hint?: string;
+}
+
+export interface ChapterDef {
+  id: number;
+  title: string;
+  /** First quest of the chapter. */
+  from: string;
+  story: string;
 }
 
 export interface AchievementDef {
@@ -195,6 +213,8 @@ export interface DailyTemplate {
   /** Scale: amount = base * scaleFactor(progress). */
   base: number;
   usesProduct?: boolean;
+  /** Only offered once this building stands (v0.19). */
+  requires?: BuildingId;
   reward: Reward;
 }
 

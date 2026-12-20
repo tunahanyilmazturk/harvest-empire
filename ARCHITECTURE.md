@@ -152,6 +152,12 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
   - Neden: DOM kutularını her karede piksel altı adımlarla kaydırmak bazı tarayıcılarda yazı ve kenarlıkların yeniden çizilmesine ya da piksele oturmasına yol açıyor, kamera hareketinde titreme olarak görünüyordu. Tam piksele yuvarlamak da (v0.11) etiketi birkaç kare dondurup zıplatıyordu. Tuvaldeki bit eşlem yalnızca yeniden örneklenir ve sahneyle birlikte kayar.
   - Uçan "+N" yazıları DOM'da kalır: kısa ömürlüdürler ve kamerayı izlemezler.
 - `HUD`, `BuildingPanel`, `Modals`, `Overlay`, `Toasts`, `UI` (birleştirici).
+- **Yönlendirme (v0.19):**
+  - `Guide.ts` mevcut hikâye görevi için sıradaki dokunuşu her karede çözer: `{ world: binaId }` (ok tuvalde, `Overlay.guideTarget`) ya da `{ el }` (DOM halkası ve ok). Bina hedefleri önce dünyada, panel açılınca paneldeki düğmede (`PANEL_BUTTON`); pencere akışları alt menü → sekme → düğme (`MODAL_FLOWS`). İlk bölümde kendiliğinden, sonra "Göster" ile açılır. `spotlight` açıkken hedef dışında ekran kararır (`box-shadow` deliği, tıklamayı engellemez).
+  - `Tutorial.ts`: açılış hikâyesi kartları ve 11 adım. Görev adımları ilgili görev geçilince, bilgi adımları düğmeyle ilerler. Bilgi adımlarında `Guide.override` hedefi seçiciyle verir. Durum `state.tutorial` (`intro`, `step`, `done`); prestijde sıfırlanmaz.
+  - `QuestPop.ts`: görev tamamlama kartı. `Modals` 'chapter' ekranı bölüm kartıdır; Hikâye sekmesi bölümleri gösterir.
+  - `game/questHint.ts`: görev ipucu, görevin `hint` alanı ya da hedef türünden üretilir; durum verilirse kilit nedenini ve aşama için kalan kazancı söyler (saf fonksiyon, testli).
+  - Bölümler `data/quests.ts` → `CHAPTERS` (`from`: ilk görev kimliği); `progression.chapterOf` / `chapterRange` / `questReached`. Hikâye konumuna bağlı açılışlar (nehir sandığı, teslimatlar) artık görev kimliğiyle tanımlı (`CONFIG.riverCrate.fromQuest`, `logistics.deliveryFromQuest`).
 - `onTapAction`: `data-act` delegasyonu; canlı güncellenen listelerde parmak altındaki buton yeniden çizilse bile dokunuş kaybolmaz.
 - `icons.ts`: el yapımı SVG ikon seti.
 - `styles.css`: tasarım token'ları (`--ink`, `--wheat`, `--meadow`...), duyarlı yerleşim (telefon alt sayfa / masaüstü yan kart / yatay mod), `prefers-reduced-motion`.
@@ -193,5 +199,6 @@ Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 ## Test
 - `tests/run.ts` (Node): formüller, zincir, depo doluluğu, çevrimdışı=canlı, kayıt/yedek/bozulma, göç (v1→v12), harita bölgeleri (çakışma, satın alma, aşama ve komşu kilidi, sıfırlama), balık zinciri, nehir sandığı, görev, prestij, Miras Mağazası etkileri, liman ve ihracat (talep, gemi, çevrimdışı kaptan), ihracat sözleşmeleri, yün zinciri, şeker zinciri (iki girdili tarif), tempo botu (sabit tohumlu `Math.random`, tekrarlanabilir).
 - `tests/e2e.cjs` (Playwright): gerçek tarayıcıda hasat → görev ödülü → sefer → panel → geliştirme → işçi → tüm menüler → gün-gece anahtarı → Miras satın alma → liman paneli, İhraç modu ve gemi gönderme → Siparişler ekranından sözleşme kabulü → nehir sandığına dokunma → harita penceresinden bölge satın alma (perde kalkar, kamera sınırı genişler) → köşe bölgesinin eksik komşuyu sorması ve satın alınması → her modelin en üst kademede taban alanına sığması.
+- Tarayıcı testi açılış hikâyesini geçer, eğitimin tarlayı ışıkla gösterdiğini ve cüzdan adımını doğrular, sonra eğitimi atlar.
 - Hız: tarayıcı testi Düşük kalitede ve `?renderScale=0.5` ile çalışır (yazılım GPU'sunda ~21 kare/sn; Orta kalitede tam çözünürlükte ~3). `E2E_QUALITY=medium` ve `E2E_SCALE=1` görüntü sonrası işlemeyi de dener. `tests/e2e-run.cjs` boş bir portta `vite preview` açar ve kapatır. `npm run test:quick` tempo botunu atlar.
 - Araç yolları (`FleetView`) `CatmullRomCurve3.getPointAt` ile mesafeye göre örneklenir; `getPoint` kontrol noktası sırasına göre ilerlediği için uzun aralıklarda (köprü) araç hızlanıyordu.

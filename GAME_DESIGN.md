@@ -106,7 +106,12 @@ Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
-- **Ana görevler (hikâye/öğretici):** 48 sıralı görev (v0.7: Kahvaltı Vadisi görevleri, 10 sözleşme, 3 miras daha) (v0.2: sera, konserve fabrikası, 500 konserve); takipçi kartı ilgili binaya kamerayı götürür (bina panelin bıraktığı boş alanda çerçevelenir); ilk görevlerde yönlendirme oku.
+- **Ana görevler (hikâye):** 90 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Görevlerin çoğunda Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var. "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
+- **Eğitim ve yönlendirme (v0.19):**
+  - *Açılış hikâyesi:* Şükrü Dede'nin mektubu, amaç (Tarım Hanedanı), döngü (üret → işle → depola → taşı → sat → geliştir → otomatikleştir → genişle) ve rehber Bekir Amca. Dört kart, atlanabilir.
+  - *Adım adım eğitim:* ilk altı hikâye göreviyle örülü 11 adım. Ekran kararır, hedef spot ışığıyla açılır; oyuncu gerçekten yapar (kendi kendine ilerleyen bir slayt gösterisi değil). Atlanabilir, Ayarlar'dan yeniden başlatılır.
+  - *Yönlendirme:* ilk bölümde hep açık, sonra "Göster" ile. Hedefi her karede yeniden çözer: bina dünyada mı, paneli açık mı, doğru pencere ve sekme mi? Böylece oyuncu yanlış yere dokunsa da ok bir sonraki doğru adımı gösterir.
+  - *İlke:* oyuncuyu kilitlemeyiz. Karartma tıklamayı engellemez; oyuncu istediği an başka bir şey yapabilir.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
 - **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.
@@ -128,7 +133,7 @@ Yalnızca oynayarak kazanılır (görev, başarım, sipariş, seviye). Harcama: 
 
 ## Arayüz
 - Üst: seviye rozeti (XP halkası), altın + saniyelik gelir, elmas, ayarlar; aktif bonus göstergesi.
-- Sol: görev takipçisi (dokununca ilgili binaya gider / ödülü alır).
+- Sol: görev kartı: bölüm, görev, ilerleme sayısı, ipucu (yönlendirme açıkken), Göster / Ödülü al.
 - Alt: dock – Görevler, Siparişler, Depo, Mağaza, İstatistik (rozetlerle).
 - Bina paneli: telefonda alt sayfa, masaüstünde sağ kart. Durum, ilerleme, tarif, sonraki seviye önizlemesi, kilometre taşı çubuğu, ×1/×10/MAKS, personel.
 - Dünyada: toplama baloncukları, inşaat tabelaları, uyarılar (depo dolu / girdi yok), kamyon yük etiketi, uçan "+N" yazıları.

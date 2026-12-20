@@ -9,7 +9,7 @@ import {
 } from './economy';
 import { addStat, collectPending, dispatchShip, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
-  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, refreshDailies,
+  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, questReached, refreshDailies,
 } from './progression';
 import { OK, fail, type ActionResult } from './actions/host';
 import * as logistics from './actions/logistics';
@@ -96,7 +96,7 @@ export class Game {
       r.nextCrateAt = later();
       this.bus.emit('crateMissed', {});
     }
-    if (r.crate || s.quests.mainIndex < C.fromQuest) return;
+    if (r.crate || !questReached(s, C.fromQuest)) return;
     // first time (or a save from before crates): schedule instead of spawning at once
     if (!r.nextCrateAt || r.nextCrateAt > now + C.everySeconds[1] * 1000) { r.nextCrateAt = later(); return; }
     if (now < r.nextCrateAt) return;
@@ -273,6 +273,7 @@ export class Game {
   }
 
   setSell(product: string, mode: SellMode): void {
+    if (this.state.sell[product] !== mode) addStat(this.state, 'sellModes', 1);
     this.state.sell[product] = mode;
   }
 
@@ -331,6 +332,7 @@ export class Game {
     if (!d || d.claimed) return fail('Ödül alınamaz');
     if (dailyProgress(this.state, d) < d.amount) return fail('Görev henüz tamamlanmadı');
     d.claimed = true;
+    addStat(this.state, 'dailiesClaimed', 1);
     this.grant(d.gold, d.gems, d.title);
     return OK;
   }
@@ -342,6 +344,7 @@ export class Game {
     if (t.reached <= t.claimed) return fail('Yeni kademe yok');
     const gems = a.gems[t.claimed];
     this.state.quests.achievements[id] = t.claimed + 1;
+    addStat(this.state, 'achievementsClaimed', 1);
     this.state.gems += gems;
     this.bus.emit('achievement', { id, title: a.title, tier: t.claimed + 1, gems });
     return OK;

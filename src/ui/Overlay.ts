@@ -4,7 +4,6 @@ import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
 import { exportableAmount, railableAmount, sellableAmount } from '../game/economy';
-import { currentMainQuest } from '../game/progression';
 import { fmt } from '../core/format';
 import { h, setHTML, toggle, placeAt } from './dom';
 import { paintLabel, type LabelBitmap } from './labelPaint';
@@ -36,7 +35,6 @@ export class Overlay {
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
   /** "For sale" signs over the locked map regions. */
   private regionTags = new Map<string, HTMLButtonElement>();
-  private pointer = h('div', 'tut-pointer', '<span></span>');
   private autoAgg = new Map<string, { product: string; amount: number; t: number }>();
   private canvas = h('canvas', 'label-canvas') as HTMLCanvasElement;
   private ctx = this.canvas.getContext('2d')!;
@@ -70,7 +68,6 @@ export class Overlay {
       this.layer.appendChild(el);
       this.regionTags.set(r.id, el);
     }
-    this.layer.appendChild(this.pointer);
     for (const def of BUILDINGS) {
       const el = h('button', 'bubble ghost');
       el.type = 'button';
@@ -246,20 +243,19 @@ export class Overlay {
         : `${icon('lock')}<span>${r.name}</span><em>${s.stage < r.stageRequired ? `Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`}</em>`);
       placeAt(el, p.x, p.y);
     }
-    // tutorial pointer for the first story quests
-    const q = currentMainQuest(s);
-    const showPtr = q && s.quests.mainIndex < 4 && q.focus && !this.scene.selected;
-    if (showPtr) {
-      const p = this.scene.project(this.scene.anchor(q.focus!).setY(this.scene.anchor(q.focus!).y + 3.2));
-      toggle(this.pointer, 'show', p.visible);
-      placeAt(this.pointer, p.x, p.y);
+    // guide arrow over the building the current quest needs (set by the Guide)
+    if (this.guideTarget) {
+      const a = this.scene.anchor(this.guideTarget);
+      const p = this.scene.project(a.setY(a.y + 3.2));
       this.ptr = p.visible ? p : null;
-    } else { toggle(this.pointer, 'show', false); this.ptr = null; }
+    } else this.ptr = null;
     this.time += dt;
     this.draw();
   }
 
   private ptr: { x: number; y: number } | null = null;
+  /** Building the guide points at, drawn as a bobbing arrow. */
+  guideTarget: string | null = null;
 
   /** Bitmap for a ghost label, repainted when its class, content, scale or fonts change. */
   private bitmap(el: HTMLElement, dpr: number): LabelBitmap | null {

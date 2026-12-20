@@ -1,8 +1,9 @@
-import { ACHIEVEMENTS, BUILDINGS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, CHAPTERS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
-import { achievementTier, buildingProducing, dailyProgress } from '../game/progression';
+import { achievementTier, buildingProducing, chapterOf, chapterRange, dailyProgress, mainQuestProgress } from '../game/progression';
+import { questHint } from '../game/questHint';
 import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
@@ -37,6 +38,10 @@ export interface ModalHost {
   resetGame(): void;
   applySettings(): void;
   qualityLabel(): string;
+  /** Point at the current story quest ("Göster"). */
+  showQuest(): void;
+  claimQuest(): void;
+  restartTutorial(): void;
 }
 
 interface Screen {
@@ -60,6 +65,9 @@ export class Modals {
   private screens: Record<string, Screen>;
   private offline?: OfflineReport;
   private stageShown = 0;
+  private chapterShown = 1;
+  /** Chapter expanded in the story tab (-1: none, undefined: the current one). */
+  private chapOpen?: number;
   private confirmReset = false;
   private confirmPrestige = false;
 
@@ -86,6 +94,7 @@ export class Modals {
 
   get isOpen() { return this.current !== null; }
   get openName() { return this.current; }
+  get openTab() { return this.tab; }
 
   open(name: string, tab?: string) {
     const sc = this.screens[name];
@@ -108,6 +117,7 @@ export class Modals {
 
   showOffline(r: OfflineReport) { this.offline = r; this.open('offline'); }
   showStage(stage: number) { this.stageShown = stage; this.open('stage'); }
+  showChapter(id: number) { this.chapterShown = id; this.chapOpen = undefined; this.open('chapter'); }
 
   private renderFrame() {
     const sc = this.screens[this.current!];
@@ -174,7 +184,37 @@ export class Modals {
           }
           if (tab === 'story') {
             const idx = s.quests.mainIndex;
-            return `<ol class="story">${MAIN_QUESTS.map((q, i) => `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${i < idx ? icon('check', 'ic sm') : `<span class="num">${i + 1}</span>`}<span>${i <= idx + 2 ? escapeHtml(q.title) : '???'}</span>${rewardHtml(q.reward.gold ?? 0, q.reward.gems ?? 0)}</li>`).join('')}</ol>`;
+            const q = MAIN_QUESTS[idx];
+            const cur = chapterOf(idx);
+            const p = mainQuestProgress(s);
+            const now = q && p ? `<div class="quest-now${p.done ? ' done' : ''}">
+                <small class="qn-ch">Bölüm ${cur.id} · ${cur.title}</small>
+                ${q.story ? `<div class="coach-line"><div class="coach-face">${icon('worker')}</div><p><b>Bekir Amca</b>${escapeHtml(q.story)}</p></div>` : ''}
+                <h3>${escapeHtml(q.title)}</h3>
+                <div class="tracker-row"><div class="bar"><i style="width:${((p.value / p.target) * 100).toFixed(1)}%"></i></div><b class="tracker-num">${fmt(p.value)}/${fmt(p.target)}</b></div>
+                <p class="qn-hint">${icon('target', 'ic sm')}${escapeHtml(questHint(q, s))}</p>
+                <div class="qn-foot">${rewardHtml(q.reward.gold ?? 0, q.reward.gems ?? 0)}${p.done
+                  ? `<button class="btn btn-gold sm" data-act="qclaim">${icon('star', 'ic sm')}Ödülü al</button>`
+                  : `<button class="btn btn-green sm" data-act="qshow">${icon('target', 'ic sm')}Göster</button>`}</div>
+              </div>` : '<div class="quest-now done"><h3>Hikâye tamamlandı!</h3><p class="hint">Şükrü Dede\'nin çiftliği artık bir hanedan. Günlük görevler ve başarımlar seni bekliyor.</p></div>';
+            const open = this.chapOpen ?? cur.id;
+            const chapters = CHAPTERS.map((ch) => {
+              const [a, b] = chapterRange(ch);
+              const done = Math.max(0, Math.min(b, idx) - a);
+              const state = idx >= b ? 'done' : idx >= a ? 'cur' : 'locked';
+              const isOpen = open === ch.id && state !== 'locked';
+              const list = isOpen ? `<p class="ch-story">${escapeHtml(ch.story)}</p><ol class="story">${MAIN_QUESTS.slice(a, b).map((x, j) => {
+                const i = a + j;
+                return `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${i < idx ? icon('check', 'ic sm') : `<span class="num">${j + 1}</span>`}<span>${i <= idx + 2 ? escapeHtml(x.title) : '???'}</span>${rewardHtml(x.reward.gold ?? 0, x.reward.gems ?? 0)}</li>`;
+              }).join('')}</ol>` : '';
+              return `<div class="chapter ${state}${isOpen ? ' open' : ''}">
+                <button class="ch-head" data-act="chap" data-arg="${ch.id}" ${state === 'locked' ? 'disabled' : ''}>
+                  <span class="ch-num">${state === 'done' ? icon('check', 'ic sm') : state === 'locked' ? icon('lock', 'ic sm') : ch.id}</span>
+                  <span class="ch-title"><b>${state === 'locked' ? `Bölüm ${ch.id}` : ch.title}</b><small>${state === 'locked' ? 'Kilitli' : `${done}/${b - a} görev`}</small></span>
+                  <span class="ch-bar"><i style="width:${((done / (b - a)) * 100).toFixed(0)}%"></i></span>
+                </button>${list}</div>`;
+            }).join('');
+            return now + `<h3 class="sub">Bölümler</h3><div class="chapters">${chapters}</div>`;
           }
           return ACHIEVEMENTS.map((a) => {
             const t = achievementTier(s, a.id);
@@ -190,6 +230,9 @@ export class Modals {
           }).join('');
         },
         act: (act, arg) => {
+          if (act === 'qshow') { this.close(); host.showQuest(); return; }
+          if (act === 'qclaim') { host.claimQuest(); return; }
+          if (act === 'chap') { const n = Number(arg); this.chapOpen = this.chapOpen === n ? -1 : n; host.sfx('click'); return; }
           if (act === 'daily' && this.fail(G().claimDaily(arg!))) host.sfx('reward');
           if (act === 'ach' && this.fail(G().claimAchievement(arg!))) host.sfx('reward');
         },
@@ -347,6 +390,9 @@ export class Modals {
             <div class="btn-row"><button class="btn btn-green sm" data-act="save">Şimdi kaydet</button><button class="btn btn-blue sm" data-act="export">Dışa aktar</button></div>
             <textarea data-ref="saveText" placeholder="Kayıt kodunu buraya yapıştır" rows="3" spellcheck="false"></textarea>
             <div class="btn-row"><button class="btn btn-gold sm" data-act="import">İçe aktar</button><button class="btn btn-red sm" data-act="reset">${this.confirmReset ? 'Emin misin? Tekrar dokun' : 'Oyunu sıfırla'}</button></div>
+            <h3 class="sub">Eğitim</h3>
+            <p class="hint">Açılış hikâyesini ve Bekir Amca'nın rehberliğini baştan izle. İlerlemen değişmez.</p>
+            <div class="btn-row"><button class="btn btn-blue sm" data-act="tutorial">Eğitimi yeniden başlat</button></div>
             <h3 class="sub">Kontroller</h3>
             <p class="hint">Sürükle: haritada gez · Tekerlek / iki parmak: imlecin olduğu yere yakınlaştır · Çift dokun: o noktaya yakınlaş · Sağ tık veya iki parmakla çevir: döndür · Sağdaki düğmeler: yakınlaştır, döndür, tüm çiftlik · Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat · Geliştir düğmesini basılı tutarak art arda geliştir</p>
             <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
@@ -378,6 +424,7 @@ export class Modals {
             if (host.importSave(ta.value)) { G().toast('Kayıt yüklendi', 'good'); this.close(); } else G().toast('Kayıt kodu geçersiz', 'warn');
             return 'keep';
           }
+          if (act === 'tutorial') { this.close(); host.restartTutorial(); return undefined; }
           if (act === 'reset') {
             if (!this.confirmReset) { this.confirmReset = true; }
             else { host.resetGame(); this.close(); return undefined; }
@@ -450,6 +497,20 @@ export class Modals {
             this.close();
           }
         },
+      },
+
+      chapter: {
+        title: 'Yeni bölüm', icon: 'scroll', tone: 'green', static: true,
+        body: () => {
+          const ch = CHAPTERS.find((c) => c.id === this.chapterShown);
+          if (!ch) return '';
+          const first = MAIN_QUESTS[chapterRange(ch)[0]];
+          return `<div class="stage-hero chapter-hero"><span class="num big">${ch.id}</span><small>Bölüm ${ch.id}</small><h3>${ch.title}</h3></div>
+            <div class="coach-line big"><div class="coach-face">${icon('worker')}</div><p><b>Bekir Amca</b>${escapeHtml(ch.story)}</p></div>
+            ${first ? `<div class="kv"><span>İlk görev</span><b>${escapeHtml(first.title)}</b></div>` : ''}
+            <div class="btn-row center"><button class="btn btn-green" data-act="go">${icon('target', 'ic sm')}Başlayalım</button></div>`;
+        },
+        act: (act) => { if (act === 'go') { this.close(); host.showQuest(); } },
       },
 
       stage: {

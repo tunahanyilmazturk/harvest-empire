@@ -1,5 +1,5 @@
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
-import type { Goal } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
+import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState } from './state';
 import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
@@ -26,6 +26,12 @@ function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
     case 'prestige': return 'prestiges';
     case 'deliveries': return 'deliveries';
     case 'trainTrips': return 'trainTrips';
+    case 'sellModes': return 'sellModes';
+    case 'crates': return 'crates';
+    case 'dailies': return 'dailiesClaimed';
+    case 'achievements': return 'achievementsClaimed';
+    case 'perks': return 'legacyPerks';
+    case 'vehicleUpgrades': return 'vehicleUpgrades';
     default: return undefined;
   }
 }
@@ -53,6 +59,27 @@ export function baselineFor(state: GameState, goal: Goal): number {
 
 export function currentMainQuest(state: GameState) {
   return MAIN_QUESTS[state.quests.mainIndex];
+}
+
+const QUEST_INDEX = new Map(MAIN_QUESTS.map((q, i) => [q.id, i]));
+
+/** True once the story has moved past the quest before `id` (that quest is current or done). */
+export function questReached(state: GameState, id: string): boolean {
+  return state.quests.mainIndex >= (QUEST_INDEX.get(id) ?? Infinity);
+}
+
+/** Chapter of the quest at `index` (the last chapter once the story is finished). */
+export function chapterOf(index: number): ChapterDef {
+  let ch = CHAPTERS[0];
+  for (const c of CHAPTERS) if ((QUEST_INDEX.get(c.from) ?? Infinity) <= index) ch = c;
+  return ch;
+}
+
+/** Quest index range [first, end) of a chapter. */
+export function chapterRange(ch: ChapterDef): [number, number] {
+  const i = CHAPTERS.indexOf(ch);
+  const next = CHAPTERS[i + 1];
+  return [QUEST_INDEX.get(ch.from)!, next ? QUEST_INDEX.get(next.from)! : MAIN_QUESTS.length];
 }
 
 export function mainQuestProgress(state: GameState): { value: number; target: number; done: boolean } | undefined {
@@ -96,7 +123,9 @@ export function refreshDailies(state: GameState, now: number, rand: () => number
   const day = localDayKey(now);
   if (state.quests.daily.day === day) return false;
   const scale = economyScale(state, now);
-  const pool = DAILY_TEMPLATES.filter((t) => t.type !== 'deliveries' || state.quests.mainIndex >= CONFIG.logistics.deliveryFromQuest);
+  const pool = DAILY_TEMPLATES.filter((t) => (t.type !== 'deliveries' || questReached(state, CONFIG.logistics.deliveryFromQuest))
+    && (t.type !== 'crates' || questReached(state, CONFIG.riverCrate.fromQuest))
+    && (!t.requires || state.buildings[t.requires]?.built));
   const list: DailyQuestState[] = [];
   for (let i = 0; i < 3 && pool.length; i++) {
     const t = pool.splice(Math.floor(rand() * pool.length), 1)[0];
@@ -108,7 +137,8 @@ export function refreshDailies(state: GameState, now: number, rand: () => number
       const prods = builtProducts(state);
       target = prods[Math.floor(rand() * prods.length)] ?? 'wheat';
       const pid = producerOf(target);
-      amount = niceRound(Math.max(20, (pid ? outputRate(state, pid) : 1) * 600));
+      // selling competes with the buildings that consume the product, so ask for less
+      amount = niceRound(Math.max(20, (pid ? outputRate(state, pid) : 1) * (t.type === 'sell' ? 200 : 600)));
       title = title.replace('{product}', PRODUCT_MAP[target].name.toLocaleLowerCase('tr'));
     }
     title = title.replace('{n}', amount.toLocaleString('tr-TR'));

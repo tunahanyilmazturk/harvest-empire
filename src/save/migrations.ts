@@ -1,3 +1,4 @@
+import { MAIN_QUESTS } from '../data';
 /**
  * Save migrations, keyed by the version they upgrade FROM.
  * Each step must be pure and only reshape data; defaults for brand-new fields
@@ -113,4 +114,20 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /**
+   * v0.19 inserted sixteen quests through the story and added the tutorial. Map the
+   * saved index through the quest id; players who already started skip the tutorial.
+   */
+  13: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const i = d.quests.mainIndex;
+      const id = V13_QUESTS[i];
+      d.quests.mainIndex = id ? MAIN_QUESTS.findIndex((q) => q.id === id) : MAIN_QUESTS.length;
+      if (i > 0 || (d.stats?.taps ?? 0) > 0) d.tutorial = { intro: true, step: 0, done: true };
+    }
+    return d;
+  },
 };
+
+/** Story order up to v0.18 (save version 13). */
+const V13_QUESTS = ['q_harvest1', 'q_ship1', 'q_field3', 'q_hire_field', 'q_mill', 'q_flour', 'q_driver', 'q_silo5', 'q_hire_mill', 'q_bakery', 'q_bread', 'q_field10', 'q_market5', 'q_hire_bakery', 'q_orders3', 'q_truck2', 'q_delivery1', 'q_stage2', 'q_barn', 'q_creamery', 'q_cheese', 'q_pier', 'q_smokehouse', 'q_smoked', 'q_land_plains', 'q_sunflower', 'q_roastery', 'q_manager', 'q_stage3', 'q_station', 'q_train5', 'q_orchard', 'q_juicer', 'q_land_forest', 'q_chestnut', 'q_confectioner', 'q_sheep', 'q_spinning', 'q_textile', 'q_sweaters', 'q_stage4', 'q_greenhouse', 'q_cannery', 'q_canned', 'q_land_lake', 'q_duck', 'q_noodle', 'q_port', 'q_voyages', 'q_contract', 'q_beet', 'q_sugar', 'q_patisserie', 'q_cakes', 'q_prestige', 'q_stage5', 'q_apiary', 'q_olive', 'q_oilpress', 'q_konak', 'q_land_highland', 'q_tea_garden', 'q_tea', 'q_baskets', 'q_konak50', 'q_contracts10', 'q_prestige3', 'q_stage6', 'q_land_corner', 'q_signature1', 'q_land_corners', 'q_signature4', 'q_land_all', 'q_signature8'];

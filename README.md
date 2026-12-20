@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (75 test, ~20 sn) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (78 test, ~20 sn) |
 | `npm run test:quick` | Uzun ekonomi simülasyonu olmadan oyun mantığı testleri (~2 sn) |
 | `npm run test:browser` | Tarayıcı testi tek komutla: derler, sunucuyu açar, Playwright testini çalıştırır, kapatır (~2,5 dk) |
 | `npm run test:e2e` | Yalnızca Playwright testi (sunucu açıkken; `npm run preview`) |
@@ -37,6 +37,8 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 `dist/` klasörü tamamen statiktir (göreli yollar); herhangi bir statik barındırmaya (Netlify, GitHub Pages, itch.io HTML5, S3...) olduğu gibi yüklenebilir.
 
 ## Nasıl oynanır
+
+İlk açılışta Şükrü Dede'nin mektubu ve dört kartlık bir hikâye oyunun amacını anlatır. Ardından **Bekir Amca** ilk adımları birlikte yaptırır: basılacak yer spot ışığıyla ve okla gösterilir. Sonrasında sol üstteki **görev kartı** her zaman sıradaki işi söyler; karta dokununca ("Göster") kamera ilgili binaya gider ve ok basılacak düğmeyi gösterir. Hikâye altı bölümdür ve 90 görev içerir. Eğitim Ayarlar'dan yeniden başlatılabilir.
 
 1. Tarladaki **baloncuğa** dokunarak olgun buğdayı topla.
 2. Nakliye binasındaki **Gönder** baloncuğuyla kamyonu pazara yolla → altın kazan. **Nakliye Merkezi**'nde (alt menü) filoyu beş kamyona büyüt, kamyonları pikaptan soğutmalı tıra yükselt, Aşama 3'te şehir haline daha iyi fiyata gönder ve kasaba esnafının teslimat isteklerini karşıla.

@@ -2,7 +2,28 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
-## [0.18.0] – 2026-12-20
+## [0.19.0] – 2026-12-20
+### Eklendi
+- **Açılış hikâyesi:** yeni oyun dört kartla açılıyor: Şükrü Dede'nin mektubu, oyunun amacı (Tarım Hanedanı'na ulaşmak), üretim döngüsü (üret, işle, depola, taşı, sat, geliştir, otomatikleştir, genişle) ve rehber karakter. "Eğitimi atla" her kartta var.
+- **Bekir Amca ile adım adım eğitim (11 adım):** ilk hasat, ödül alma, cüzdan, kamyonu gönderme, tarlayı geliştirme, art arda geliştirme, işçi alma, değirmen, alt menü, kamera ve görev kartı.
+  - Ekran kararır, basılacak bina ya da düğme spot ışığıyla açılır, sarı ok tam o düğmeyi gösterir. Oyuncu işi yapınca bir sonraki adıma geçilir.
+  - Her adım başında kamera ilgili binaya döner.
+  - Ayarlar → "Eğitimi yeniden başlat" hikâyeyi ve tanıtım adımlarını tekrar gösterir; ilerleme değişmez.
+- **Görev bölümleri:** hikâye altı bölüme ayrıldı (Tarlanın Uyanışı, Modern İşletme, Üretim Tesisleri, Endüstriyel Kompleks, Tarım İmparatorluğu, Tarım Hanedanı). Her bölümün bir hikâyesi var; yeni bölüm başlarken Bekir Amca'lı bölüm kartı açılıyor.
+- **Her görevde yönlendirme:**
+  - Görev kartına dokununca ("Göster") kamera binaya gider, ok sırasıyla basılacak her şeyi gösterir: bina → paneldeki Geliştir / İşe al / İnşa et; ya da alt menü düğmesi → pencerenin sekmesi → düğme (Gönder, Teslim et, Satın al...). Başka bir pencere açıksa önce onun kapatma düğmesini gösterir.
+  - Her görevin "nasıl yapılır" satırı var. Kilitli bir bina için neyin eksik olduğunu, aşama görevlerinde kaç altın kaldığını söylüyor.
+  - İlk bölüm boyunca yönlendirme kendiliğinden açık.
+- **16 yeni hikâye görevi** (toplam 90): 10 geliştirme, satış modunu değiştirme, Depo 5. seviye, nehir sandığı, günlük görev ödülü, kamyon geliştirme, çoban, 500 süt, başarım ödülü, Nakliye 10. seviye, 300 meyve suyu, 3 yönetici daha, Liman 10. seviye, Miras Mağazası, 500 bal, 50 tren seferi. Hikâye görevlerinin çoğuna Bekir Amca'nın bir cümlesi eklendi.
+- **4 yeni günlük görev:** ürün satma, nehir sandığı, tren seferi (istasyon varsa), ihracat seferi (liman varsa).
+### Değişti
+- **Görev kartı yeniden tasarlandı:** bölüm adı ve bölüm içindeki sıra, ilerleme sayısı (ör. 12/20), yönlendirme açıkken ipucu satırı, "Göster" düğmesi; bitince "Ödülü al".
+- **Görev tamamlama kartı:** ödülü ve sıradaki görevi Bekir Amca'nın cümlesiyle gösteriyor (önceki tek satırlık bildirimin yerine).
+- **Görevler → Hikâye sekmesi:** üstte mevcut görevin kartı (hikâye, ilerleme, ipucu, ödül, Göster / Ödülü al), altında açılıp kapanan bölüm kartları.
+- Bildirimler, telefonda görev kartı uzasa da hep onun altında beliriyor.
+- Kayıt sürümü 14: hikâyedeki konum görev kimliğiyle eşleniyor, oyuncular kaldıkları görevde devam ediyor. Zaten başlamış oyunlarda eğitim açılmıyor (Ayarlar'dan izlenebilir).
+
+ – 2026-12-20
 ### Performans
 - **Draw call'lar yarıya indi:** her bina modelinde ve bölge manzarasında hiç hareket etmeyen parçalar (duvarlar, çatılar, çitler, kasalar) açılışta aynı malzemeye göre tek bir ağda birleştiriliyor. Oyunun sonunda (12 bölge, Aşama 6) ana görünümde draw call 4196'dan 2036'ya, uzak görünümde 6252'den 3020'ye, ağ sayısı 5965'ten 3253'e düştü. Dönen, sallanan, büyüyen ya da kademe ile görünen her parça hareketli kalıyor. Bunu belirlemek için modelin animasyonu birçok durumda (çalışıyor, dolu, girdi yok, işçili/işçisiz, ilerleme) önceden oynatılıp hangi parçaların değiştiği ölçülüyor.
 - `?renderScale=0.5` gibi bir adres parametresi çizim çözünürlüğünü düşürür (0,25–1); `?merge=0` birleştirmeyi kapatır (karşılaştırma için).

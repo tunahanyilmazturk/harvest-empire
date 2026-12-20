@@ -1,7 +1,8 @@
-import { CONFIG, MAIN_QUESTS, REGIONS } from '../data';
+import { CONFIG, REGIONS } from '../data';
 import type { Game } from '../game/Game';
 import { xpForLevel } from '../game/economy';
-import { achievementTier, currentMainQuest, dailyProgress, mainQuestProgress } from '../game/progression';
+import { achievementTier, chapterOf, chapterRange, currentMainQuest, dailyProgress, mainQuestProgress } from '../game/progression';
+import { questHint } from '../game/questHint';
 import { ACHIEVEMENTS } from '../data';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { h, onTapAction, q, setHTML, setText, toggle } from './dom';
@@ -12,6 +13,9 @@ export class HUD {
   readonly el = h('div', 'hud');
   onAction?: (act: string, arg?: string) => void;
   private goldShown = 0;
+  private trackerBottom = 0;
+  /** The guide is pointing at the current quest: show its hint. */
+  guideOn = false;
 
   constructor(root: HTMLElement, private game: Game) {
     this.el.innerHTML = `
@@ -28,9 +32,15 @@ export class HUD {
           <button class="round-btn" data-act="settings" aria-label="Ayarlar">${icon('gear')}</button>
         </div>
       </div>
-      <div class="tracker" data-act="quest" role="button" tabindex="0" data-ref="tracker">
+      <div class="tracker" data-act="quest" role="button" tabindex="0" data-ref="tracker" aria-label="Görev: dokun, sana göstereyim">
         <div class="tracker-ic">${icon('scroll')}</div>
-        <div class="tracker-body"><span data-ref="qTitle"></span><div class="bar thin"><i data-ref="qBar"></i></div></div>
+        <div class="tracker-body">
+          <small class="tracker-ch" data-ref="qChapter"></small>
+          <span class="tracker-title" data-ref="qTitle"></span>
+          <div class="tracker-row"><div class="bar thin"><i data-ref="qBar"></i></div><b class="tracker-num" data-ref="qNum"></b></div>
+          <p class="tracker-hint" data-ref="qHint"></p>
+        </div>
+        <div class="tracker-go" data-ref="qGo">${icon('target', 'ic sm')}<span>Göster</span></div>
         <div class="tracker-claim" data-ref="qClaim">${icon('star', 'ic sm')}Ödülü al</div>
       </div>
       <div class="cam-ctl" role="group" aria-label="Kamera">
@@ -80,10 +90,20 @@ export class HUD {
     toggle(tr, 'hidden', !mq);
     if (mq) {
       const p = mainQuestProgress(s)!;
-      setText(this.ref('qTitle'), `${s.quests.mainIndex + 1}/${MAIN_QUESTS.length} · ${mq.title}`);
+      const ch = chapterOf(s.quests.mainIndex);
+      const [a, b] = chapterRange(ch);
+      setText(this.ref('qChapter'), `Bölüm ${ch.id} · ${ch.title} · ${s.quests.mainIndex - a + 1}/${b - a}`);
+      setText(this.ref('qTitle'), mq.title);
+      setText(this.ref('qNum'), p.target > 1 ? `${fmt(p.value)}/${fmt(p.target)}` : '');
       this.ref('qBar').style.width = `${((p.value / p.target) * 100).toFixed(1)}%`;
       toggle(tr, 'done', p.done);
+      const showHint = this.guideOn && !p.done;
+      toggle(tr, 'guiding', showHint);
+      if (showHint) setText(this.ref('qHint'), questHint(mq, s));
     }
+    // toasts and the coach sit just under the tracker, whatever its height
+    const bottom = tr.classList.contains('hidden') ? 84 : tr.getBoundingClientRect().bottom;
+    if (Math.abs(bottom - this.trackerBottom) > 0.5) { this.trackerBottom = bottom; this.el.parentElement?.style.setProperty('--tracker-bottom', `${Math.round(bottom)}px`); }
 
     const dailies = s.quests.daily.list.filter((d) => !d.claimed && dailyProgress(s, d) >= d.amount).length;
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;

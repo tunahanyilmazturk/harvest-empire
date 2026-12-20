@@ -102,9 +102,9 @@ async function boot() {
     const elapsed = (Date.now() - state.lastSaved) / 1000;
     const report = game.applyOffline(elapsed);
     if (report && elapsed >= CONFIG.offline.minSecondsForReport) setTimeout(() => ui.modals.showOffline(report), 500);
-  } else if (source === 'new') {
-    setTimeout(() => game.toast('Hoş geldin! Olgun başakları toplamak için tarladaki baloncuğa dokun.', 'info'), 1200);
   }
+  // opening story and Bekir Amca's walkthrough for players who have not finished it
+  setTimeout(() => ui.tutorial.begin(), source === 'new' ? 900 : 400);
   if (!persistent) game.toast('Tarayıcı depolaması kapalı: ilerleme kaydedilemeyecek.', 'warn');
 
   // first gesture unlocks audio (autoplay policy)

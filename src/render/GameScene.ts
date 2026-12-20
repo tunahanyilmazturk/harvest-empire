@@ -364,6 +364,12 @@ export class GameScene {
   }
 
   /** Flies the camera over a region: owned land from its near half, locked land at its sign. */
+  /** Frames a building without selecting it. */
+  lookAt(id: string) {
+    const v = this.views.get(id);
+    if (v) this.controller.flyTo(v.def.position[0], v.def.position[1], Math.max(34, v.def.radius * 6));
+  }
+
   lookAtRegion(id: string) {
     const r = REGION_MAP[id];
     if (!r) return;

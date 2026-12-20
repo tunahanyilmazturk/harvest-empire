@@ -1,10 +1,13 @@
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import type { AudioManager, Sfx } from '../audio/AudioManager';
 import { categoryCapacity, categoryUsed } from '../game/economy';
-import { currentMainQuest, mainQuestProgress } from '../game/progression';
+import { chapterOf, currentMainQuest, mainQuestProgress } from '../game/progression';
+import { Guide } from './Guide';
+import { QuestPop } from './QuestPop';
+import { Tutorial } from './Tutorial';
 import { fmt } from '../core/format';
 import { BuildingPanel } from './BuildingPanel';
 import { HUD } from './HUD';
@@ -19,14 +22,25 @@ export class UI {
   readonly panel: BuildingPanel;
   readonly modals: Modals;
   readonly toasts: Toasts;
+  readonly guide: Guide;
+  readonly tutorial: Tutorial;
+  private questPop: QuestPop;
+  /** The story reward shows in the quest card instead of a toast. */
+  private quietReward = false;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); } });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart() });
+
+    this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === CHAPTERS[1].from));
+    this.questPop = new QuestPop(root);
+    this.tutorial = new Tutorial(root, game, this.guide);
+    this.tutorial.onSfx = (n) => this.sfx(n as Sfx);
+    this.tutorial.onFocus = (id) => { if (this.panel.openId === id) return; this.deselect(); scene.lookAt(id); };
 
     scene.controller.onTap = (x, y) => {
       if (this.modals.isOpen) return;
@@ -79,7 +93,7 @@ export class UI {
       this.toasts.setData('levelUp', { gems: total });
     });
     bus.on('questReady', () => this.sfx('reward'));
-    bus.on('rewardClaimed', ({ gold, gems }) => this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));
+    bus.on('rewardClaimed', ({ gold, gems }) => !this.quietReward && this.toasts.show(`Ödül: ${gold ? `+${fmt(gold)} altın ` : ''}${gems ? `+${gems} elmas` : ''}`, 'good', 'star'));
     bus.on('achievement', ({ title, tier, gems }) => this.toasts.show(`Başarım: ${title} ${tier}. kademe · +${gems} elmas`, 'good', 'trophy'));
     bus.on('contractOffer', ({ country, product }) => this.toasts.show(`Yeni ihracat teklifi: ${COUNTRY_MAP[country]?.name ?? 'Yurt dışı'} ${PRODUCT_MAP[product].name.toLocaleLowerCase('tr')} istiyor`, 'info', 'contract'));
     bus.on('contractAccepted', ({ product }) => this.toasts.show(`Sözleşme kabul edildi · ${PRODUCT_MAP[product].name} artık "İhraç" modunda`, 'info', 'contract'));
@@ -174,28 +188,54 @@ export class UI {
       return;
     }
     if (act === 'quest') {
-      const p = mainQuestProgress(this.game.state);
-      if (p?.done) { this.game.claimMainQuest(); this.sfx('reward'); return; }
-      const q = currentMainQuest(this.game.state);
-      if (q?.focus) this.focus(q.focus);
-      else if (q?.goal.type === 'orders') this.modals.open('orders');
-      else if (q?.goal.type === 'hireManager') {
-        // the building closest to unlocking its manager
-        const s = this.game.state;
-        const best = BUILDINGS.filter((b) => b.manager && s.buildings[b.id].built && !s.buildings[b.id].manager)
-          .sort((a, b) => (a.manager!.levelRequired - s.buildings[a.id].level) - (b.manager!.levelRequired - s.buildings[b.id].level))[0];
-        if (best) this.focus(best.id);
-      }
+      if (mainQuestProgress(this.game.state)?.done) { this.claimQuest(); return; }
+      this.showQuest();
       return;
     }
     this.sfx('click');
     this.modals.open(act);
   }
 
+  /** "Göster": point at the current quest's next step and fly to its building. */
+  showQuest() {
+    const s = this.game.state;
+    const q = currentMainQuest(s);
+    if (!q) return;
+    this.guide.show();
+    this.sfx('click');
+    const t = this.guide.resolve();
+    if (t && 'world' in t) {
+      // building quests open the panel straight away; others just frame the building
+      const panelGoal = ['build', 'level', 'upgrades', 'hire', 'hireManager', 'prestige', 'perks', 'voyages', 'trainTrips'].includes(q.goal.type);
+      if (panelGoal && (s.buildings[t.world]?.built || q.goal.type === 'build')) this.focus(t.world);
+      else { this.deselect(); this.scene.lookAt(t.world); }
+    }
+  }
+
+  /** Claims the story reward; opens the chapter card when a new chapter begins. */
+  claimQuest() {
+    const s = this.game.state;
+    const q = currentMainQuest(s);
+    const before = chapterOf(s.quests.mainIndex);
+    this.quietReward = true;
+    const ok = !!q && this.game.claimMainQuest().ok;
+    this.quietReward = false;
+    if (!q || !ok) return;
+    this.sfx('reward');
+    this.guide.stop();
+    const next = currentMainQuest(s);
+    const ch = chapterOf(s.quests.mainIndex);
+    if (next && ch !== before) setTimeout(() => this.modals.showChapter(ch.id), 500);
+    else this.questPop.show(q, next);
+  }
+
   frame(dt: number) {
+    this.overlay.guideTarget = this.guide.update();
+    this.hud.guideOn = this.guide.active;
     this.overlay.update(dt);
     this.acc += dt;
     if (this.acc >= 0.1) {
+      this.tutorial.update();
       this.hud.update(this.acc);
       this.panel.update();
       const s = this.game.state;

@@ -177,6 +177,11 @@ export interface GameState {
   shop: { purchases: Record<string, number> };
   settings: Settings;
   flags: Record<string, boolean>;
+  /**
+   * First-run guidance (v0.19): `intro` once the opening story was seen, `step` the
+   * current tutorial step, `done` once it finished or was skipped. Survives prestige.
+   */
+  tutorial: { intro: boolean; step: number; done: boolean };
 }
 
 export function createBuildingState(built: boolean): BuildingState {
@@ -230,6 +235,7 @@ export function createNewState(now: number = Date.now()): GameState {
     shop: { purchases: {} },
     settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
     flags: {},
+    tutorial: { intro: false, step: 0, done: false },
   } as unknown as GameState;
   createRunState(s, now);
   return s;

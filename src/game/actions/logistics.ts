@@ -1,7 +1,7 @@
 import { CONFIG, CUSTOMERS, PRODUCT_MAP, ROUTES, VEHICLE_CLASSES } from '../../data';
 import type { RouteId } from '../../data';
 import { nextFleetSlot, vehicleCapacity } from '../economy';
-import { makeDelivery } from '../progression';
+import { makeDelivery, questReached } from '../progression';
 import { addStat, canServeDelivery, dispatchTrain as simDispatchTrain, dispatchTruck as simDispatchTruck, dispatchVehicle as simDispatchVehicle, startDelivery } from '../simulation';
 import { createVehicle, type VehicleState } from '../state';
 import { OK, fail, type ActionResult, type GameHost } from './host';
@@ -20,7 +20,7 @@ export function deliveryBoard(g: GameHost, now: number): void {
     d.list = d.list.filter((x) => x.expiresAt > now);
     for (const x of gone) g.bus.emit('deliveryMissed', { customer: x.customer });
   }
-  if (s.quests.mainIndex < L.deliveryFromQuest) return;
+  if (!questReached(s, L.deliveryFromQuest)) return;
   if (!d.nextAt || d.nextAt > now + L.deliveryEverySeconds[1] * 1000) { d.nextAt = later(); return; }
   if (d.list.length >= L.deliverySlots || now < d.nextAt) return;
   const req = makeDelivery(s, now);
