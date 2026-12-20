@@ -3,6 +3,10 @@
  * then run `npm run test:e2e`. Screenshots are written to test-results/.
  */
 const { chromium } = require('playwright');
+// every log line carries the elapsed time, so a slow step is easy to spot
+const T0 = Date.now();
+const log0 = console.log;
+console.log = (...a) => log0(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(5)} sn]`, ...a);
 const out = process.env.SHOTS_DIR || 'test-results/';
 require('fs').mkdirSync(out, { recursive: true });
 (async () => {
@@ -11,11 +15,13 @@ require('fs').mkdirSync(out, { recursive: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(process.env.GAME_URL || 'http://localhost:4173/');
+  // half the render resolution triples the software GPU's frame rate (clicks and evaluates wait for frames)
+  await page.goto(process.env.GAME_URL || 'http://localhost:4173/?renderScale=' + (process.env.E2E_SCALE || '0.5'));
   await page.waitForTimeout(3500);
-  // The software GPU in CI renders the High preset (ambient occlusion) at ~2 fps, too slow for
-  // timed clicks. Run on Medium, which still exercises the post-processing chain.
-  const quality = process.env.E2E_QUALITY || 'medium';
+  // The software GPU renders High (ambient occlusion) at ~2 fps and Medium not much faster; every
+  // evaluate and click waits for a frame. Low keeps the test quick; E2E_QUALITY=medium runs the
+  // post-processing chain too.
+  const quality = process.env.E2E_QUALITY || 'low';
   if (await page.evaluate((q) => window.__game.state.settings.quality !== q, quality)) {
     await page.evaluate(async (q) => { window.__game.state.settings.quality = q; await window.__saveNow(); }, quality);
     await page.reload();
@@ -163,8 +169,11 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(800);
   console.log('port panel:', await page.locator('.sheet.open h2').textContent());
-  await tap('.sheet [data-act="inventory"]');
-  await page.waitForTimeout(500);
+  // the sheet slides in: a tap during the animation can miss, so retry until the inventory modal is open
+  for (let i = 0; i < 4; i++) {
+    await tap('.sheet.open [data-act="inventory"]');
+    if (await page.locator('.modal [data-act="sell"]').first().waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false)) break;
+  }
   // the list re-renders every tick; a re-render between mousedown and mouseup swallows the click, so retry
   for (let i = 0; i < 4; i++) {
     await tap('[data-act="sell"][data-arg="canned:export"]');
@@ -177,9 +186,12 @@ require('fs').mkdirSync(out, { recursive: true });
   // the camera framed the port beside the panel, so project it again
   const pp2 = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
   await page.mouse.click(pp2.x, pp2.y);
-  await page.waitForTimeout(800);
-  await tap('.sheet [data-act="export"]');
-  await page.waitForTimeout(500);
+  // retry while the sheet slides in, until the ship has left
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(500);
+    await tap('.sheet.open [data-act="export"]');
+    if (await page.waitForFunction(() => window.__game.state.ship.phase === 'out', null, { timeout: 2500 }).then(() => true).catch(() => false)) break;
+  }
   const ship = await page.evaluate(() => { const s = window.__game.state.ship; return { phase: s.phase, cargo: s.cargo, value: s.cargoValue, country: s.country }; });
   console.log('export mode:', mode, 'ship:', JSON.stringify(ship));
   if (mode !== 'export' || ship.phase !== 'out' || !(ship.value > 0)) errors.push('port export flow failed');
@@ -338,4 +350,5 @@ require('fs').mkdirSync(out, { recursive: true });
   if (over.length) errors.push('models outside their footprint: ' + over.join(', '));
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close();
-})();
+  process.exit(errors.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

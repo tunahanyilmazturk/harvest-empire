@@ -117,11 +117,10 @@ interface BridgeBuild { group: THREE.Group; obstacles: P[]; radius: number; lamp
 
 /** Stone abutments where the deck lands on each bank, under the road ends. */
 function abutments(b: Batch, w: number, color: number) {
+  // only the face towards the water shows; the top stays just under the deck end and the road
   for (const sg of [-1, 1]) {
-    b.box(1.8, 1.85, w + 1.2, color, sg * 5.9, -1.65, 0);
-    // wing walls angled back along the banks
-    for (const zs of [-1, 1]) b.box(1.6, 1.6, 0.5, color, sg * 6.2, -1.6, zs * (w / 2 + 0.75), 0, sg * zs * 0.45);
-    b.box(1.9, 0.12, w + 1.3, PAL.stoneDark, sg * 5.9, 0.12, 0);
+    b.box(1.8, 1.75, w + 0.4, color, sg * 5.9, -1.65, 0);
+    b.box(0.2, 0.14, w + 0.5, PAL.stoneDark, sg * 5.05, -0.04, 0);
   }
 }
 

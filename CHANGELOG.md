@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.17.2] – 2026-12-20
+### Düzeltildi
+- **Kamyonlar köprüde hızlanmıyor:** araçlar yol eğrisinde kontrol noktası sırasına göre ilerliyordu; köprü 10 m'lik tek bir aralık olduğundan kamyon orada 2–3 kat hızlı geçiyordu. Artık eğri gerçek mesafeye göre izleniyor, kamyon tüm rotada aynı hızla gidiyor (şehir yolundaki kamyonlar da).
+- **Kavşaklar:** dört yollu kavşakların ortası bulanık bir leke gibi görünüyordu (doku beş kat gerilmişti). Kavşak dolgusu artık yollarla aynı netlikte döşenen ayrı bir yüzey dokusu kullanıyor: toprak, parke taşı ve asfalt.
+- **Nehir kıyısı:** su kenarındaki köpük, nehir boyunca kesik kesik beyaz dikdörtgenler gibi görünüyordu. Köpük artık düzensiz, yumuşak lekeler hâlinde.
+- **Köprü ayakları:** köprünün iki ucundaki gri taş levha ve yandan taşan kanat duvarları kaldırıldı. Yalnızca suya bakan taş ayak görünüyor, yol doğrudan köprü tablasına çıkıyor.
+- Zeytinyağı fabrikasının kamyonu ve pastanenin minibüsü artık avlunun içinde gidip geliyor.
+### Testler
+- Tarayıcı testi yaklaşık 6 dakikadan 2 dakika 20 saniyeye indi: Düşük grafik kalitesinde ve yarım çizim çözünürlüğünde (`?renderScale=0.5`) çalışıyor. Yazılım GPU'su saniyede 3 yerine 21 kare çiziyor. Her satırda geçen süre yazıyor.
+- `npm run test:browser`: oyunu derler, sunucuyu kendisi açar, testi çalıştırır ve kapatır. Hata bulursa hata koduyla çıkar (önceden her durumda başarılı dönüyordu).
+- `npm run test:quick`: uzun ekonomi simülasyonu olmadan birim testleri, yaklaşık 2 saniye. `npm test` hepsini 20 saniyede çalıştırır, uzun testlerin süresini yazar.
+- Liman panelindeki tıklamalar, panel kayarak açılırken boşa gittiğinde yeniden deneniyor (aralıklı test hatası).
+
 ## [0.17.1] – 2026-12-20
 ### Düzeltildi
 - En üst görsel kademede parselinden taşan beş vadi binası düzeltildi:

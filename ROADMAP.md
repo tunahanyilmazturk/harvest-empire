@@ -7,7 +7,7 @@
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
 ## v0.17 (bu sürüm) ✅
-v0.17.1: en üst kademede parselden taşan vadi binaları düzeltildi.
+v0.17.1: en üst kademede parselden taşan vadi binaları düzeltildi. v0.17.2: köprüde hızlanan kamyon, bulanık kavşaklar, kıyı köpüğü ve köprü ayakları düzeltildi; tarayıcı testi 6 dakikadan 2,5 dakikaya indi.
 Bölge zincirleri: iç halkada bölge başına iki binalık zincir (ayçiçeği → çekirdek, kestane → kestane şekeri, ördek yumurtası → erişte, çay yaprağı → çay), dış halkada bölge başına bir imza binası (pekmez, çömlek, alabalık, dondurma, deniz tuzu, pirinç, mermer, maden suyu). Yükseltiyi izleyen kamera, doğal yükseklikte bina parselleri.
 Sıradaki: bölgeler arası özel siparişler (ör. erişte + ördek yumurtası paketleri), imza ürünleri için ihracat talebi.
 

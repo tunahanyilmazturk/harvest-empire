@@ -61,7 +61,9 @@ export class GameScene {
 
   constructor(private canvas: HTMLCanvasElement, private game: Game, private quality: number) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality >= 1, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality >= 2 ? 2 : quality === 1 ? 1.5 : 1));
+    // `?renderScale=0.5` draws at a fraction of the pixel ratio: automated tests on a software GPU use it
+    const scale = Number(new URLSearchParams(location.search).get('renderScale')) || 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality >= 2 ? 2 : quality === 1 ? 1.5 : 1) * Math.min(1, Math.max(0.25, scale)));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;

@@ -17,6 +17,9 @@ type Style = 'dirt' | 'stone' | 'asphalt';
 /** Shoulder share of the ribbon width on each side (texture is laid out to match). */
 const SHOULDER = 0.18;
 const TEX_W = 128, TEX_H = 256;
+/** Metres covered by one tile of the crossroads fill texture (about the ribbons' texel density). */
+const FILL_M = 5.3;
+type Kind = 'main' | 'lane' | 'patch' | 'fill';
 
 export interface RoadNetwork {
   group: THREE.Group;
@@ -45,6 +48,7 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
   const matsMain = new THREE.MeshLambertMaterial({ transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
   const matsLane = matsMain.clone();
   const matsPatch = matsMain.clone();
+  const matsFill = matsMain.clone();
 
   // How each road end meets the network. A "T" end lies on the middle of another
   // road: that road runs through and this one stops just past its edge line.
@@ -128,7 +132,7 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
       const hw = sampled[m.i].road.w / 2;
       corners.push([c.x - d.z * hw, c.z + d.x * hw], [c.x + d.z * hw, c.z - d.x * hw], [m.p.x, m.p.z]);
     }
-    boxes.push(new THREE.Mesh(hullGeometry(hull(corners), yAt), matsPatch));
+    boxes.push(new THREE.Mesh(hullGeometry(hull(corners), yAt), matsFill));
   });
   const inner = 1 - 2 * SHOULDER;
   const patchA: THREE.Mesh[] = [], patchB: THREE.Mesh[] = [];
@@ -148,7 +152,7 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
   }
 
   const cache = new Map<string, THREE.CanvasTexture>();
-  const tex = (style: Style, kind: 'main' | 'lane' | 'patch') => {
+  const tex = (style: Style, kind: Kind) => {
     const key = `${style}-${kind}`;
     let t = cache.get(key);
     if (!t) { t = makeTexture(style, kind); cache.set(key, t); }
@@ -165,7 +169,8 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
       matsMain.map = tex(style, 'main');
       matsLane.map = tex(style, 'lane');
       matsPatch.map = tex(style, 'patch');
-      for (const m of [matsMain, matsLane, matsPatch]) m.needsUpdate = true;
+      matsFill.map = tex(style, 'fill');
+      for (const m of [matsMain, matsLane, matsPatch, matsFill]) m.needsUpdate = true;
     },
     clearance(x: number, z: number) {
       let best = Infinity;
@@ -223,11 +228,11 @@ function hull(points: [number, number][]): [number, number][] {
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
 
-/** Flat fan over a convex polygon; UVs stay in the plain-surface centre of the patch texture. */
+/** Flat fan over a convex polygon; UVs are world metres at the ribbons' texel density (tiling fill texture). */
 function hullGeometry(poly: [number, number][], yAt: (x: number, z: number) => number): THREE.BufferGeometry {
   const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cz = poly.reduce((a, p) => a + p[1], 0) / poly.length;
-  const pos: number[] = [cx, yAt(cx, cz) + 0.005, cz], uv: number[] = [0.5, 0.5], idx: number[] = [];
-  for (const [x, z] of poly) { pos.push(x, yAt(x, z) + 0.005, z); uv.push(0.5 + (x - cx) * 0.035, 0.5 + (z - cz) * 0.035); }
+  const pos: number[] = [cx, yAt(cx, cz) + 0.005, cz], uv: number[] = [cx / FILL_M, cz / FILL_M], idx: number[] = [];
+  for (const [x, z] of poly) { pos.push(x, yAt(x, z) + 0.005, z); uv.push(x / FILL_M, z / FILL_M); }
   for (let i = 0; i < poly.length; i++) idx.push(0, 1 + ((i + 1) % poly.length), 1 + i);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -280,9 +285,11 @@ function rng(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-function makeTexture(style: Style, kind: 'main' | 'lane' | 'patch'): THREE.CanvasTexture {
+function makeTexture(style: Style, kind: Kind): THREE.CanvasTexture {
   const P = PALETTES[style];
-  const patch = kind === 'patch';
+  const fill = kind === 'fill';
+  // the fill tiles like the patch's plain centre: no shoulders, ruts, kerbs or lines
+  const patch = kind === 'patch' || fill;
   const c = document.createElement('canvas');
   c.width = TEX_W; c.height = patch ? TEX_W : TEX_H;
   const g = c.getContext('2d')!;
@@ -291,7 +298,10 @@ function makeTexture(style: Style, kind: 'main' | 'lane' | 'patch'): THREE.Canva
   const sh = Math.round(W * SHOULDER);
 
   // shoulders: grass fading into a worn edge (straight texture) or a ring (patch)
-  if (patch) {
+  if (fill) {
+    g.fillStyle = P.surface;
+    g.fillRect(0, 0, W, H);
+  } else if (patch) {
     const grad = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
     grad.addColorStop(0, P.surface);
     grad.addColorStop(1 - SHOULDER * 2 - 0.01, P.surface);
@@ -317,7 +327,7 @@ function makeTexture(style: Style, kind: 'main' | 'lane' | 'patch'): THREE.Canva
   }
 
   // surface grain
-  const inSurface = (x: number, y: number) => patch ? Math.hypot(x - W / 2, y - H / 2) < W / 2 * (1 - SHOULDER * 2) : x > sh && x < W - sh;
+  const inSurface = (x: number, y: number) => fill ? true : patch ? Math.hypot(x - W / 2, y - H / 2) < W / 2 * (1 - SHOULDER * 2) : x > sh && x < W - sh;
   for (let i = 0; i < (style === 'asphalt' ? 900 : 650); i++) {
     const x = rand() * W, y = rand() * H;
     if (!inSurface(x, y)) continue;
@@ -383,7 +393,7 @@ function makeTexture(style: Style, kind: 'main' | 'lane' | 'patch'): THREE.Canva
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = THREE.ClampToEdgeWrapping;
+  t.wrapS = fill ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   return t;

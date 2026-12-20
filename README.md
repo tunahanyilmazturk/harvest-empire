@@ -27,8 +27,11 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (62 test) |
-| `npm run test:e2e` | Playwright tarayıcı duman testi (önce `npm run build && npm run preview`) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, besteci ve doğa sesi testleri (75 test, ~20 sn) |
+| `npm run test:quick` | Uzun ekonomi simülasyonu olmadan oyun mantığı testleri (~2 sn) |
+| `npm run test:browser` | Tarayıcı testi tek komutla: derler, sunucuyu açar, Playwright testini çalıştırır, kapatır (~2,5 dk) |
+| `npm run test:e2e` | Yalnızca Playwright testi (sunucu açıkken; `npm run preview`) |
+| `npm run test:all` | Hepsi |
 | `npm run typecheck` | Yalnızca TypeScript kontrolü |
 
 `dist/` klasörü tamamen statiktir (göreli yollar); herhangi bir statik barındırmaya (Netlify, GitHub Pages, itch.io HTML5, S3...) olduğu gibi yüklenebilir.

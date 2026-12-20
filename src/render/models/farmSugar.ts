@@ -380,7 +380,7 @@ export const patisserie: ModelFactory = (tier) => {
         const k = (t * 0.06) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
-        van.position.set(w / 2 + 2.2, 0.15, -1 + e2 * 6.5);
+        van.position.set(Math.min(w / 2 + 2.2, 5), 0.15, -1 + e2 * 5.4); // stays on the lot
         van.rotation.y = k < 0.5 ? 0 : Math.PI;
         van.visible = true;
       }

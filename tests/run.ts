@@ -23,10 +23,16 @@ import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX
 let passed = 0, failed = 0;
 /** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
 const FILTER = process.env.TEST_FILTER;
+/** `npm run test:quick` (--quick or QUICK=1) skips the long economy simulations. */
+const QUICK = !!process.env.QUICK || process.argv.includes('--quick');
+const SLOW = ['bot reaches'];
 function test(name: string, fn: () => void | Promise<void>) {
   if (FILTER && !name.includes(FILTER)) return Promise.resolve();
+  if (QUICK && SLOW.some((k) => name.includes(k))) { console.log(`  - ${name} (atlandı: hızlı mod)`); return Promise.resolve(); }
+  const t0 = Date.now();
+  const took = () => { const ms = Date.now() - t0; return ms >= 500 ? ` (${(ms / 1000).toFixed(1)} sn)` : ''; };
   return Promise.resolve().then(fn).then(
-    () => { passed++; console.log(`  ✓ ${name}`); },
+    () => { passed++; console.log(`  ✓ ${name}${took()}`); },
     (e) => { failed++; console.log(`  ✗ ${name}\n    ${e?.stack ?? e}`); },
   );
 }

@@ -75,6 +75,9 @@ export class FleetView {
       const off = [0, -2.1, 2.1, -4.0, 4.0][slot] ?? 0;
       const first: [number, number] = [pts[0][0] + off * 0.98, pts[0][1] - off * 0.2 + Math.abs(off) * 0.12];
       c = new THREE.CatmullRomCurve3([first, ...pts.slice(1)].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+      // positions are looked up by distance (getPointAt), so a long segment such as the bridge is not crossed faster
+      c.arcLengthDivisions = Math.ceil(c.getLength() * 25);
+      c.updateArcLengths();
       this.curves.set(key, c);
     }
     return c;
@@ -86,7 +89,7 @@ export class FleetView {
     if (!c.stops) {
       let out = 0, back = 1;
       for (let i = 0; i <= 2000; i++) {
-        const k = i / 2000, p = curve.getPoint(k);
+        const k = i / 2000, p = curve.getPointAt(k);
         if (Math.abs(p.z - CROSSING[1]) > 3) continue;
         if (p.x > CROSSING[0] + 4.6) out = k; // last point before the farm-side stop line
         if (p.x < CROSSING[0] - 4.6 && back === 1) back = k; // first point past the hill-side stop line
@@ -120,8 +123,8 @@ export class FleetView {
       e = Math.abs(lag) <= step ? target : prev + Math.sign(lag) * step;
     }
     view.e = e;
-    const p = curve.getPoint(e);
-    const tan = curve.getTangent(e);
+    const p = curve.getPointAt(e);
+    const tan = curve.getTangentAt(e);
     const dir = t.phase === 'back' ? tan.clone().negate() : tan;
     const truck = view.group;
     // keep to the right-hand lane so trucks pass each other instead of overlapping
@@ -135,7 +138,7 @@ export class FleetView {
     const ground = onBridge ? Math.max(bridgeDeckY(p.x), Math.max(0, terrainHeight(p.x, p.z)) + 0.05)
       : inTunnel ? Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, p.z)) + 0.05 : Math.max(0, terrainHeight(p.x, p.z)) + 0.05;
     if (dir.lengthSq() > 1e-6 && t.phase !== 'idle') truck.rotation.y = Math.atan2(dir.x, dir.z);
-    else if (t.phase === 'idle') { const q = curve.getPoint(0.02); truck.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
+    else if (t.phase === 'idle') { const q = curve.getPointAt(0.02); truck.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
     const moved = Math.hypot(p.x - prevX, p.z - prevZ);
     view.odo += moved;
     for (const w of truck.userData.wheels) w.rotation.x += moved / 0.32;

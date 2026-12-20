@@ -440,9 +440,9 @@ export const oilPress: ModelFactory = (tier) => {
         const k = (t * 0.05) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
-        // loads at the front door, then drives off down the lane
-        truck.position.set(-w / 2 + 1.2, 0.15, 3.85 + e2 * 6);
-        truck.rotation.y = k < 0.5 ? 0 : Math.PI;
+        // shuttles across the yard: oil drums from the shed to the front door and back (stays on the lot)
+        truck.position.set(-2 + e2 * 5, 0.15, 4.5);
+        truck.rotation.y = k < 0.5 ? Math.PI / 2 : -Math.PI / 2;
       }
       miller.visible = info.worker;
       if (info.worker) poseWork(miller, working ? t : t * 0.2);

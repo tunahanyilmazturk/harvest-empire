@@ -160,9 +160,10 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
           wake = max(wake, max(ring * 0.9, tail * smoothstep(0.45, 0.75, tn)));
         }
         // shoreline: broken, breathing foam line just inside the bank
-        float breathe = 0.25 + 0.12 * sin(uTime * 1.3 + along * 0.4);
-        float sn = noise(vec2(along * 1.6, uTime * 0.6)) * 0.6 + noise(vec2(along * 4.0 + 7.0, uTime * 1.1)) * 0.4;
-        float shore = (1.0 - smoothstep(breathe, breathe + 0.25, edge - 0.45)) * smoothstep(0.4, 0.62, sn);
+        // (2D noise in world space: a 1D pattern along the river read as white dashes)
+        float sn = noise(vW.xz * 1.3 + vec2(0.0, uTime * 0.35)) * 0.6 + noise(vW.xz * 3.1 - vec2(uTime * 0.45, 0.0)) * 0.4;
+        float reach = 0.1 + 0.32 * sn + 0.06 * sin(uTime * 1.3 + along * 0.4);
+        float shore = (1.0 - smoothstep(reach * 0.4, reach + 0.3, edge - 0.4)) * smoothstep(0.32, 0.72, sn) * 0.7;
         float foam = max(shore, wake);
         col = mix(col, vec3(0.96, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
         col += spark * 0.9;
