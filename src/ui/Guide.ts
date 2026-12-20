@@ -28,7 +28,7 @@ const MODAL_FLOWS: Partial<Record<string, { modal: string; tab?: string; sel: st
 const PANEL_BUTTON: Partial<Record<string, string>> = {
   build: '[data-act="build"]', level: '[data-act="upgrade"]', upgrades: '[data-act="upgrade"]', hire: '[data-act="worker"]',
   hireManager: '[data-act="manager"]', prestige: '[data-act="prestige"]', perks: '[data-act="prestige"]',
-  voyages: '[data-act="ship"]', trainTrips: '[data-act="train"]',
+  voyages: '[data-act="ship"]', trainTrips: '[data-act="train"]', cartUpgrades: '[data-act="cartup"]',
 };
 
 const visible = (el: Element | null): el is HTMLElement => {

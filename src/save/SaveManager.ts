@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_MAP, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
 import { createBuildingState, createCart, createNewState, createVehicle, type GameState } from '../game/state';
@@ -138,6 +138,9 @@ export function normalize(data: any): GameState {
     const c = bs.cart;
     if (!c || !['idle', 'out', 'load', 'back', 'unload'].includes(c.phase) || (c.phase !== 'idle' && !BUILDING_MAP[c.src]) || !(c.t >= 0)) bs.cart = createCart();
     else if (!c.cargo || typeof c.cargo !== 'object') c.cargo = {};
+    const up = bs.cartUp;
+    if (!up || typeof up !== 'object') bs.cartUp = { speed: 0, cap: 0 };
+    else for (const k of ['speed', 'cap'] as const) if (!(Number.isInteger(up[k]) && up[k] >= 0 && up[k] < CART_UPGRADES[k].mult.length)) up[k] = 0;
   }
   for (const p of PRODUCTS) {
     if (typeof data.inventory[p.id] !== 'number' || !isFinite(data.inventory[p.id])) data.inventory[p.id] = 0;

@@ -162,6 +162,7 @@ export type GoalType =
   | 'achievements' // achievement tiers claimed
   | 'perks' // Legacy shop perks bought
   | 'vehicleUpgrades' // truck class upgrades
+  | 'cartUpgrades' // building cart engine / wagon upgrades (v0.22)
   | 'prestige';
 
 export interface Goal {

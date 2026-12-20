@@ -27,6 +27,7 @@ interface View {
   s: number;
   yaw: number;
   odo: number;
+  tier: string;
 }
 
 const colorOf = (p: string) => parseInt(PRODUCT_MAP[p].color.slice(1), 16);
@@ -85,7 +86,7 @@ export class CartView {
     // a pallet under the sacks
     heap.add(box(Math.max(0.8, stacks.length * 0.62 + 0.2), 0.1, 0.8, PAL.wood, 0, -0.1, 0));
     this.ctx.scene.add(heap);
-    return { id, cart, heap, stacks, key: '', path: null, s: 0, yaw: 0, odo: 0 };
+    return { id, cart, heap, stacks, key: '', path: null, s: 0, yaw: 0, odo: 0, tier: '' };
   }
 
   /** Where the cart parks at home: the start of a route out, facing the road. */
@@ -130,7 +131,7 @@ export class CartView {
       if (o === self || !o.path || !o.cart.visible) continue;
       const dx = o.cart.position.x - x, dz = o.cart.position.z - z;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead > 0.4 && ahead < 3.2 && side < 0.8 && Math.cos(o.yaw - yaw) > 0.5) return true;
+      if (ahead > 0.4 && ahead < 4.2 && side < 0.8 && Math.cos(o.yaw - yaw) > 0.5) return true;
     }
     return false;
   }
@@ -141,6 +142,8 @@ export class CartView {
     const id = v.id;
     const cart = v.cart;
     const prevX = cart.position.x, prevZ = cart.position.z;
+    const tier = `${b.cartUp.speed},${b.cartUp.cap}`;
+    if (tier !== v.tier) { v.tier = tier; cart.userData.setTier(b.cartUp.speed, b.cartUp.cap); }
     // heap beside the yard edge: sacks by how full each input is
     const park = this.parking(id);
     const sideX = Math.cos(park.yaw), sideZ = -Math.sin(park.yaw);
@@ -156,10 +159,10 @@ export class CartView {
     let path: LegPath | null = null, key = '', target = 0;
     if ((c.phase === 'out' || c.phase === 'load') && c.src) {
       path = this.path(id, c.src); key = `o${c.src}`;
-      target = c.phase === 'load' || !path ? (path?.L ?? 0) : path.sAt(c.t / Math.max(0.01, cartLeg(id, c.src)));
+      target = c.phase === 'load' || !path ? (path?.L ?? 0) : path.sAt(c.t / Math.max(0.01, cartLeg(s, id, c.src)));
     } else if (c.phase === 'back' && c.src) {
       path = this.path(c.src, id); key = `b${c.src}`;
-      target = path ? path.sAt(c.t / Math.max(0.01, cartLeg(id, c.src))) : 0;
+      target = path ? path.sAt(c.t / Math.max(0.01, cartLeg(s, id, c.src))) : 0;
     }
     const offroad = c.phase !== 'idle' && c.phase !== 'unload' && !path;
     cart.visible = !offroad;
@@ -169,9 +172,9 @@ export class CartView {
       v.key = ''; v.path = null; v.s = 0;
     } else {
       if (v.key !== key) { v.key = key; v.path = path; v.s = f.dt >= 0.5 ? target : Math.min(target, 0.5); }
-      const vNom = path.L / Math.max(0.2, cartLeg(id, c.src!));
+      const vNom = path.L / Math.max(0.2, cartLeg(s, id, c.src!));
       // a second cart at the same source stops a cart length short
-      if (c.phase === 'load') target = Math.max(0, target - (this.rank.get(id) ?? 0) * 3.4);
+      if (c.phase === 'load') target = Math.max(0, target - (this.rank.get(id) ?? 0) * 4.6);
       let next = target > v.s ? Math.min(target, v.s + Math.max(vNom * 2.5, 6) * f.dt) : v.s;
       if (Math.abs(target - v.s) > 30) next = target;
       else if (next > v.s) {

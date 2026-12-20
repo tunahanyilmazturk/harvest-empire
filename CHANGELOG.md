@@ -2,6 +2,24 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.22.0] – 2026-12-20
+### Eklendi
+- **Araba geliştirmeleri:** her işleyen binanın arabası için iki ayrı geliştirme, beşer kademe. Panelde yeni "Araba" bölümünde satın alınır.
+  - **Motor** (hız): Eski traktör → Ayarlı motor → Turbo → Yeni traktör → Yol traktörü → Yarış motoru. Hız ×1,3 / 1,65 / 2,1 / 2,6 / 3,2.
+  - **Römork** (yük): Küçük römork → Yüksek kenar → Geniş römork → Çift römork → Büyük çift römork → Tır römorku. Yük ×1,5 / 2,1 / 3 / 4,2 / 6.
+  - Fiyat, binanın bir sonraki seviyesinin fiyatına bağlı (motor 2–75 katı, römork 1,5–60 katı); bina büyüdükçe geliştirme de pahalanır ama etkisi oransal kalır.
+  - Geliştirmeler miras sonrası binalarla birlikte sıfırlanır.
+- **Araba tedariki:** panelde arabanın binanın ihtiyacının yüzde kaçını getirebildiği gösteriliyor. %100'ün altındaysa çubuk turuncu olur ve ne yapılacağı yazar.
+  - Yakın kaynaklı binalar (değirmen, fırın, mandıra, şeker fabrikası...) temel arabayla %100.
+  - Uzak ya da çok girdili binalar geliştirme ister: dokuma %56, konserve %76, pastane %52, erişte evi %32, konak %36, dondurmacı %16.
+  - Böyle bir bina inşa edilince bir bildirim arabanın yetişemediğini söyler.
+- **3D:** römork kademeyle uzar, 3. kademeden itibaren ikinci römork takılır. Motor kademesiyle traktör büyür, ikinci egzoz (2), tepe lambası (3) ve beyaz şerit (4) gelir.
+- **Yeni hikâye görevi:** "Bir binanın arabasını geliştir" (pastaneden sonra, 15 elmas). Toplam 91 görev.
+### Değişti
+- Temel araba artık her yükte binanın 24 saniyelik tam tüketimini taşıyor (v0.21'de tur süresine göre kendini ayarlıyordu). Bu yüzden uzak kaynaklar gerçekten yavaşlatıyor, geliştirmeler bunu gideriyor.
+- Tempo botu araba geliştirmesi alıyor: Aşama 4 194 dk, 8 saatte 782 Tn (v0.21: 193 dk, 683 Tn); ikinci turda Aşama 5 2,0 sa.
+- Kayıt sürümü 17: arabalar temel kademeden başlar; hikâyedeki konum yeni görevin etrafında korunur.
+
 ## [0.21.0] – 2026-12-20
 ### Eklendi
 - **Her işleyen binanın kendi arabası var:** değirmen, fırın, inek ahırı, mandıra, meyve suyu fabrikası, iplik ve dokuma, konserve, şeker, pastane, kavurma evi, şekerci, erişte evi, yağhane, konak, çay fabrikası, tütsühane ve dondurmacı girdilerini artık depodan sihirle almıyor.

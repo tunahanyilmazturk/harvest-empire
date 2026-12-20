@@ -32,6 +32,7 @@ function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
     case 'achievements': return 'achievementsClaimed';
     case 'perks': return 'legacyPerks';
     case 'vehicleUpgrades': return 'vehicleUpgrades';
+    case 'cartUpgrades': return 'cartUpgrades';
     default: return undefined;
   }
 }

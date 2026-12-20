@@ -73,8 +73,9 @@ Nakliye artık soyut bir sayaç değil, oyuncunun izleyebildiği bir iş: kamyon
 ## Bina arabaları ve yol ağı (v0.21)
 Binalar birbirine gerçekten bağlı: her işleyen binanın bir arabası var. Araba girdiyi üreten binaya gider, yükler, geri getirir; bina yalnızca kapısındaki yığınla çalışır. Oyuncu bir binanın neden durduğunu yolda görebilir ("araba yolda", "stok yok"), haritanın düzeni de anlam kazanır: yakın binalar hızlı beslenir.
 - **Kaynak:** girdiyi üreten en yakın bina (yol mesafesiyle); yoksa ürünün durduğu depo (ham ürün Ambar, işlenmiş ürün Depo). İşçili üretici bitmiş ürününü doğrudan verir.
-- **Yük:** binanın tüketimi × kaynakların tam tur süresi × 1,6 (en az iki çevrimlik girdi); kapıdaki yığın iki yük alır. Bina büyüdükçe araba yükü de büyür, böylece araba normalde darboğaz olmaz ama uzak ve çok girdili binalarda hissedilir.
+- **Yük:** binanın 24 sn'lik tam tüketimi × römork çarpanı (en az iki çevrimlik girdi); kapıdaki yığın iki yük alır. Bina büyüdükçe yük de büyür.
 - **Yollar:** iki yönlü; araçlar sağdan gider, aynı yönde mesafe bırakır.
+- **Araba geliştirmeleri (v0.22):** temel araba her yükte binanın 24 sn'lik tüketimini taşır; tur bundan uzunsa bina bekler. Motor (hız) turu kısaltır, Römork (yük) yükü büyütür. Panel "tedarik %" gösterir. Böylece haritanın düzeni bir karar olur: uzaktaki pastane ya da konak, motor ve römork yatırımı ister; yakın binalar istemez.
 
 ## Harita ve bölgeler (v0.15)
 Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Amaç: "genişle" adımını görünür ve hissedilir kılmak, her aşamaya büyük bir altın harcama hedefi koymak ve gelecekteki zincirlere yer açmak.

@@ -13,6 +13,7 @@ import { BuildingPanel } from './BuildingPanel';
 import { HUD } from './HUD';
 import { Modals, type ModalHost } from './Modals';
 import { Overlay } from './Overlay';
+import { cartSupply } from '../game/systems/carts';
 import { Toasts } from './Toasts';
 
 /** Composes every UI module and wires them to the game, scene and audio. */
@@ -115,7 +116,13 @@ export class UI {
     });
     bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
     bus.on('stageUp', ({ stage }) => { this.sfx('fanfare'); setTimeout(() => this.modals.showStage(stage), 600); });
-    bus.on('built', ({ building }) => this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer'));
+    bus.on('built', ({ building }) => {
+      this.toasts.show(`${BUILDING_MAP[building].name} inşa edildi!`, 'good', 'hammer');
+      // v0.22: say so when the new building's cart cannot keep up with it
+      const sup = cartSupply(this.game.state, building);
+      if (sup < 0.8) this.toasts.show(`${BUILDING_MAP[building].name}'in arabası uzağa gidiyor ve ihtiyacın %${Math.round(sup * 100)}'ini getirebiliyor. Panelden motor ya da römork geliştir.`, 'info', 'truck');
+    });
+    bus.on('cartUpgraded', ({ building, name }) => this.toasts.show(`${BUILDING_MAP[building].name} arabası · ${name}`, 'good', 'truck'));
     bus.on('hired', ({ building, role }) => {
       const def = BUILDING_MAP[building];
       const st = role === 'worker' ? def.worker : def.manager;

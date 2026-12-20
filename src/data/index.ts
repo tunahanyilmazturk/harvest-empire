@@ -12,7 +12,8 @@ export type { VehicleClassDef, RouteId, RouteDef, CustomerDef } from './logistic
 export { REGIONS, REGION_MAP, HOME_REGION, WORLD } from './regions';
 export type { RegionDef, RegionScenery } from './regions';
 export { TRUCK_TRIP } from './logistics';
-export { CART } from './carts';
+export { CART, CART_UPGRADES } from './carts';
+export type { CartUpgradeId, CartUpgradeDef } from './carts';
 export type { DockId, LegFrom } from './logistics';
 export { STORAGE_MODULES, KEEP_STEPS } from './storage';
 export type { StorageModuleId, StorageModuleDef } from './storage';

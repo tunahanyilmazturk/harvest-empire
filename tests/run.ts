@@ -10,7 +10,7 @@ import {
   contractPayout, cycleTime, batchesPerCycle, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
   nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime,
 } from '../src/game/economy';
-import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, inputLimit } from '../src/game/simulation';
+import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
 import { advanceCart } from '../src/game/systems/carts';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
@@ -385,7 +385,7 @@ async function main() {
     advanceCart(ctx, 'mill', 0.01);
     assert(s.buildings.mill.cart.phase === 'idle', 'nothing to fetch while the harvest waits for a tap');
     s.buildings.wheat_field.worker = true;
-    advanceCart(ctx, 'mill', cartLeg('mill', 'wheat_field') + 0.05);
+    advanceCart(ctx, 'mill', cartLeg(s, 'mill', 'wheat_field') + 0.05);
     assert((s.buildings.mill.cart.cargo.wheat ?? 0) > 0 && (s.buildings.wheat_field.pending.wheat ?? 0) < 50, 'with a worker the cart loads the harvest');
   });
   await test('carts keep production running offline', () => {
@@ -402,6 +402,18 @@ async function main() {
     const a = live.g.state.stats.produced_bread ?? 0, b = off.g.state.stats.produced_bread ?? 0;
     assert(a > 0 && b > 0, `bread both ways (${a} / ${b})`);
     assert(Math.abs(a - b) / a < 0.2, `offline matches live within 20% (${a} vs ${b})`);
+  });
+  await test('migration v16 -> v17: base carts, story keeps its place around the new quest', () => {
+    const old: any = createNewState(1_700_000_000_000);
+    old.version = 16;
+    for (const k in old.buildings) delete old.buildings[k].cartUp;
+    const v16 = MAIN_QUESTS.map((q) => q.id).filter((id) => id !== 'q_cart1');
+    old.quests.mainIndex = v16.indexOf('q_cakes');
+    const s = normalize(migrate(old, 16));
+    assert(s.buildings.mill.cartUp.speed === 0 && s.buildings.mill.cartUp.cap === 0);
+    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_cakes', `still on q_cakes (${MAIN_QUESTS[s.quests.mainIndex].id})`);
+    const early: any = createNewState(1); early.version = 16; early.quests.mainIndex = v16.indexOf('q_patisserie');
+    assert(MAIN_QUESTS[normalize(migrate(early, 16)).quests.mainIndex].id === 'q_patisserie');
   });
   await test('migration v15 -> v16: buildings get an idle cart and an empty heap', () => {
     const old: any = createNewState(1_700_000_000_000);
@@ -1145,6 +1157,45 @@ async function main() {
     assert((s.stats.produced_breakfast ?? 0) >= 1, 'baskets produced');
     assert(s.inventory.honey < 20 && s.inventory.olive_oil < 10 && s.inventory.cheese < 40 && s.inventory.bread < 60, 'all four inputs consumed');
   });
+  await test('cart upgrades: engine shortens the round, wagon grows the load, supply rises', () => {
+    const { g } = valleyGame();
+    const s = g.state;
+    s.gold = 1e30;
+    const id = 'breakfast_house';
+    const sup0 = cartSupply(s, id), round0 = cartRound(s, id), load0 = cartCapacity(s, id, 'bread');
+    assert(sup0 < 0.6, `far konak cart falls behind (${sup0})`);
+    assert(cartSupply(s, 'mill') === 1, 'mill next to its field keeps up');
+    const n = nextCartUpgrade(s, id, 'speed')!;
+    const gold = s.gold;
+    assert(g.buyCartUpgrade(id, 'speed').ok && s.gold === gold - n.cost && s.buildings[id].cartUp.speed === 1);
+    assert(cartRound(s, id) < round0 && cartSupply(s, id) > sup0, 'engine: shorter round, more supply');
+    assert(g.buyCartUpgrade(id, 'cap').ok && cartCapacity(s, id, 'bread') > load0, 'wagon: bigger load');
+    assert((s.stats.cartUpgrades ?? 0) === 2);
+    for (let i = 0; i < 6; i++) { g.buyCartUpgrade(id, 'speed'); g.buyCartUpgrade(id, 'cap'); }
+    assert((s.buildings[id].cartUp.speed as number) === 5 && s.buildings[id].cartUp.cap === 5 && !g.buyCartUpgrade(id, 'cap').ok, 'top tier');
+    assert(cartSupply(s, id) === 1, 'fully upgraded konak cart keeps up');
+    assert(!g.buyCartUpgrade('wheat_field', 'speed').ok, 'producers without inputs have no cart');
+    s.gold = 0;
+    assert(!g.buyCartUpgrade('mill', 'speed').ok, 'needs gold');
+    // prestige resets the upgrades with the buildings
+    s.run.earned = 1e14;
+    assert(g.prestige().ok && (s.buildings[id].cartUp.speed as number) === 0);
+  });
+  await test('a slow cart really slows the building down', () => {
+    const run = (up: boolean) => {
+      const { g, advance } = valleyGame();
+      const s = g.state;
+      s.gold = 1e30;
+      g.hire('breakfast_house', 'worker');
+      if (up) for (let i = 0; i < 5; i++) { g.buyCartUpgrade('breakfast_house', 'speed'); g.buyCartUpgrade('breakfast_house', 'cap'); }
+      s.buildings.warehouse.level = 60; s.buildings.silo.level = 60;
+      const top = () => { s.inventory.honey = 300; s.inventory.olive_oil = 300; s.inventory.cheese = 300; s.inventory.bread = 300; s.inventory.breakfast = 0; };
+      for (let i = 0; i < 60; i++) { top(); advance(10, 0.5); }
+      return s.stats.produced_breakfast ?? 0;
+    };
+    const slow = run(false), fast = run(true);
+    assert(fast > slow * 1.6, `upgraded cart feeds the konak far better (${slow} vs ${fast})`);
+  });
   await test('building a consumer moves its inputs from "sell all" to "surplus"', () => {
     const m = makeGame();
     const s = m.g.state;
@@ -1394,6 +1445,12 @@ function botSpend(g: Game) {
     if (s.buildings.port?.built) for (const p of ['canned', 'juice', 'cheese', 'breakfast']) if (s.sell[p] === 'all') s.sell[p] = 'export';
     // goods the port does not take ride the freight train once the station exists
     if (s.buildings.rail_station?.built) for (const p of ['sweater', 'smoked_fish', 'cake']) if (s.sell[p] === 'all') s.sell[p] = 'rail';
+    // v0.22: give carts that cannot keep up a faster engine or a bigger wagon, cheapest first
+    for (const d of BUILDINGS) {
+      if (!s.buildings[d.id].built || !hasCart(d.id) || cartSupply(s, d.id) >= 1) continue;
+      const opts = (['speed', 'cap'] as const).map((k) => ({ k, n: nextCartUpgrade(s, d.id, k) })).filter((o) => o.n).sort((a, b) => a.n!.cost - b.n!.cost);
+      if (opts[0] && opts[0].n!.cost <= s.gold * 0.3) g.buyCartUpgrade(d.id, opts[0].k);
+    }
     // grow and upgrade the truck fleet like a player would: when it is cheap next to the bank
     const slot = nextFleetSlot(s);
     if (slot && s.buildings.truck_depot.level >= slot.depotLevel && slot.cost <= s.gold * 0.3) g.buyVehicle();

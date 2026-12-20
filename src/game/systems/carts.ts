@@ -1,6 +1,7 @@
-import { BUILDINGS, BUILDING_MAP, CART } from '../../data';
+import { BUILDINGS, BUILDING_MAP, CART, CART_UPGRADES } from '../../data';
 import type { GameState } from '../state';
-import { batchesPerCycle, cycleTime, dockOf } from '../economy';
+import { batchesPerCycle, cycleTime, dockOf, upgradeCost } from '../economy';
+import type { CartUpgradeId } from '../../data';
 import { routeBetween } from '../../render/world/roadGraph';
 import type { SimContext } from './context';
 import { addStat } from './context';
@@ -43,9 +44,14 @@ export function cartSource(state: GameState, id: string, product: string): strin
   return best ?? dockOf(product);
 }
 
+/** Driving speed of the building's cart (engine upgrades). */
+export function cartSpeed(state: GameState, id: string): number {
+  return CART.speed * CART_UPGRADES.speed.mult[state.buildings[id].cartUp?.speed ?? 0];
+}
+
 /** One-way driving time from `id` to `src`. */
-export function cartLeg(id: string, src: string): number {
-  return routeBetween(id, src).len / CART.speed;
+export function cartLeg(state: GameState, id: string, src: string): number {
+  return routeBetween(id, src).len / cartSpeed(state, id);
 }
 
 /** Distinct sources of the building's inputs, each with the inputs fetched there. */
@@ -63,7 +69,7 @@ export function cartSources(state: GameState, id: string): { src: string; produc
 /** Seconds for one cart round to every source. */
 export function cartRound(state: GameState, id: string): number {
   let t = 0;
-  for (const s of cartSources(state, id)) t += 2 * cartLeg(id, s.src) + CART.loadSeconds + CART.unloadSeconds;
+  for (const s of cartSources(state, id)) t += 2 * cartLeg(state, id, s.src) + CART.loadSeconds + CART.unloadSeconds;
   return t;
 }
 
@@ -72,12 +78,39 @@ export function cartCapacity(state: GameState, id: string, product: string): num
   const inp = BUILDING_MAP[id].recipe!.inputs.find((i) => i.product === product)!;
   const perCycle = inp.amount * batchesPerCycle(state, id);
   const demand = perCycle / cycleTime(state, id);
-  return Math.ceil(Math.max(perCycle * CART.minCycles, demand * cartRound(state, id) * CART.capacityFactor));
+  const cap = CART_UPGRADES.cap.mult[state.buildings[id].cartUp?.cap ?? 0];
+  return Math.ceil(Math.max(perCycle * CART.minCycles, demand * CART.refSeconds * cap));
+}
+
+/**
+ * Share of the building's full input demand the cart can bring (0..1): one load
+ * per round. Below 1 the building waits for its cart part of the time.
+ */
+export function cartSupply(state: GameState, id: string): number {
+  const def = BUILDING_MAP[id];
+  if (!def.recipe?.inputs.length) return 1;
+  const round = cartRound(state, id);
+  const ct = cycleTime(state, id);
+  let sup = Infinity;
+  for (const inp of def.recipe.inputs) {
+    const demand = (inp.amount * batchesPerCycle(state, id)) / ct;
+    sup = Math.min(sup, cartCapacity(state, id, inp.product) / Math.max(1e-9, demand * round));
+  }
+  return Math.min(1, sup);
 }
 
 /** Most of `product` the building's input heap holds. */
 export function inputLimit(state: GameState, id: string, product: string): number {
   return cartCapacity(state, id, product) * CART.bufferLoads;
+}
+
+/** The next engine or wagon tier of a building's cart and its price, or undefined at the top. */
+export function nextCartUpgrade(state: GameState, id: string, kind: CartUpgradeId): { tier: number; cost: number; mult: number } | undefined {
+  const def = CART_UPGRADES[kind];
+  const tier = state.buildings[id].cartUp?.[kind] ?? 0;
+  if (tier + 1 >= def.mult.length) return undefined;
+  const lv = Math.max(1, state.buildings[id].level);
+  return { tier: tier + 1, cost: upgradeCost(BUILDING_MAP[id], lv) * def.cost[tier], mult: def.mult[tier + 1] };
 }
 
 /** Units of `product` the cart can pick up at `src`. */
@@ -134,7 +167,7 @@ export function advanceCart(ctx: SimContext, id: string, dt: number): void {
       ctx.bus?.emit('cartDepart', { building: id, src: c.src });
       continue;
     }
-    const need = c.phase === 'out' || c.phase === 'back' ? cartLeg(id, c.src!) : c.phase === 'load' ? CART.loadSeconds : CART.unloadSeconds;
+    const need = c.phase === 'out' || c.phase === 'back' ? cartLeg(s, id, c.src!) : c.phase === 'load' ? CART.loadSeconds : CART.unloadSeconds;
     if (c.t + time < need) { c.t += time; return; }
     time -= need - c.t;
     c.t = 0;

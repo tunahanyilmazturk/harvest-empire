@@ -17,7 +17,7 @@ import { advanceTrain } from './systems/rail';
  */
 export * from './systems/context';
 export * from './systems/production';
-export { cartSource, cartSources, cartCapacity, cartRound, cartLeg, inputLimit, hasCart } from './systems/carts';
+export { cartSource, cartSources, cartCapacity, cartRound, cartLeg, cartSpeed, cartSupply, inputLimit, hasCart, nextCartUpgrade } from './systems/carts';
 export { dispatchVehicle, dispatchTruck, canServeDelivery, startDelivery, freeToShip } from './systems/fleet';
 export { dispatchShip, failContract } from './systems/port';
 export { dispatchTrain } from './systems/rail';

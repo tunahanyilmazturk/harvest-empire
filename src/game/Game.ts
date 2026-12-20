@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
-import type { RouteId, SellMode, StorageModuleId } from '../data';
+import type { CartUpgradeId, RouteId, SellMode, StorageModuleId } from '../data';
 import { EventBus } from '../core/EventBus';
 import { fmt, fmtTime } from '../core/format';
 import type { GameEvents } from './events';
@@ -15,6 +15,7 @@ import { OK, fail, type ActionResult } from './actions/host';
 import * as logistics from './actions/logistics';
 import * as regions from './actions/regions';
 import * as storage from './actions/storage';
+import * as carts from './actions/carts';
 
 export interface OfflineReport {
   seconds: number;
@@ -200,6 +201,7 @@ export class Game {
 
   // storage modules and reserve (actions/storage.ts)
   buyModule(dock: string, mod: StorageModuleId) { return storage.buyModule(this, dock, mod); }
+  buyCartUpgrade(id: string, kind: CartUpgradeId) { return carts.buyCartUpgrade(this, id, kind); }
   setKeep(product: string, share: number) { return storage.setKeep(this, product, share); }
 
   dispatchShip(): ActionResult {

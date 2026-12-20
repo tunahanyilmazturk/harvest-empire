@@ -687,3 +687,12 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
   .keep-row { grid-template-columns: 26px 1fr; }
   .keep-row .seg { grid-column: 1 / -1; justify-self: end; }
 }
+
+/* v0.22 building cart: supply bar */
+.cart-sup { display: grid; gap: 2px; margin-bottom: 8px; }
+.sup-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 4px 0 2px; font-weight: 700; }
+.sup-row .bar { height: 12px; }
+.sup-row .bar i { background: var(--meadow); }
+.sup-row.low .bar i { background: #e8a33d; }
+.sup-row.low b { color: #b5651d; }
+.mod-max { display: grid; place-items: center; width: 34px; height: 34px; }

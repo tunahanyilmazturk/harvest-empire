@@ -86,6 +86,7 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_beet', title: 'Şeker Pancarı Tarlası kur', goal: { type: 'build', target: 'beet_field', amount: 1 }, reward: { gems: 25 }, focus: 'beet_field' },
   { id: 'q_sugar', title: 'Şeker Fabrikası kur', goal: { type: 'build', target: 'sugar_mill', amount: 1 }, reward: { gems: 30 }, focus: 'sugar_mill' },
   { id: 'q_patisserie', title: 'Pastaneyi aç', goal: { type: 'build', target: 'patisserie', amount: 1 }, reward: { gems: 35 }, focus: 'patisserie', story: 'Pastane hem şeker hem süt ister. İki zinciri birden besle.' },
+  { id: 'q_cart1', title: 'Bir binanın arabasını geliştir', goal: { type: 'cartUpgrades', amount: 1 }, reward: { gems: 15 }, focus: 'patisserie', story: 'Pastanenin arabası hem şeker fabrikasına hem ahıra gidiyor, yetişemiyor. Motorunu ya da römorkunu büyütelim.', hint: 'Pastaneye dokun, paneldeki Araba bölümünde Motor ya da Römork geliştirmesini al.' },
   { id: 'q_cakes', title: '500 pasta üret', goal: { type: 'produce', target: 'cake', amount: 500 }, reward: { gems: 50 }, focus: 'patisserie' },
   { id: 'q_prestige', title: 'İlk Miras yatırımını yap', goal: { type: 'prestige', amount: 1 }, reward: { gems: 50 }, focus: 'farmhouse', story: 'Şükrü Dede de böyle yapmıştı: baştan başla ama Altın Başaklarla daha güçlü.' },
   { id: 'q_perk', title: 'Miras Mağazasından bir geliştirme al', goal: { type: 'perks', amount: 1 }, reward: { gems: 30 }, focus: 'farmhouse', hint: 'Çiftlik Evi\'ne dokun, Miras düğmesine bas ve Miras Mağazası sekmesinden bir geliştirme seç.' },

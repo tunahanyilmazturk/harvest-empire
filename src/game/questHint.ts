@@ -43,6 +43,7 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'orders': return 'Alttaki Siparişler düğmesine dokun. Ürünü depoda hazır olan siparişte Teslim et\'e bas.';
     case 'vehicles': return 'Nakliye Merkezi\'nde Filo sekmesinden yeni kamyonu satın al. Nakliye binasının seviyesi yetmezse önce onu geliştir.';
     case 'vehicleUpgrades': return 'Nakliye Merkezi\'nde kamyonun altındaki geliştirme düğmesine dokun.';
+    case 'cartUpgrades': return 'İşleyen bir binaya dokun; paneldeki Araba bölümünden Motor ya da Römork al.';
     case 'deliveries': return 'Nakliye Merkezi\'nin Teslimat sekmesinde istenen ürün depodaysa Gönder\'e bas.';
     case 'trainTrips': return 'Depoda ürünleri Tren moduna al, sonra istasyondan treni gönder.';
     case 'voyages': return 'Depoda ürünleri İhraç moduna al ve limandan gemiyi gönder.';

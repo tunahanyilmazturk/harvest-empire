@@ -16,6 +16,8 @@ export interface BuildingState {
   /** v0.21: inputs the building's cart has brought (processing buildings work only from this). */
   input: Record<ProductId, number>;
   cart: CartState;
+  /** v0.22: cart engine and wagon upgrade tiers (reset with the building each run). */
+  cartUp: { speed: number; cap: number };
 }
 
 export type CartPhase = 'idle' | 'out' | 'load' | 'back' | 'unload';
@@ -231,7 +233,7 @@ export function createStorageMods(): Record<DockId, Record<StorageModuleId, numb
 }
 
 export function createBuildingState(built: boolean): BuildingState {
-  return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {}, input: {}, cart: createCart() };
+  return { built, level: built ? 1 : 0, worker: false, manager: false, progress: 0, running: false, batches: 0, pending: {}, input: {}, cart: createCart(), cartUp: { speed: 0, cap: 0 } };
 }
 
 export function createCart(): CartState {

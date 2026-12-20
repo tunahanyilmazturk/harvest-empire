@@ -1,4 +1,7 @@
 import { MAIN_QUESTS } from '../data';
+
+/** Story order up to save version 16: today's story without the quests added since. */
+const V16_QUESTS = MAIN_QUESTS.map((q) => q.id).filter((id) => id !== 'q_cart1');
 /**
  * Save migrations, keyed by the version they upgrade FROM.
  * Each step must be pure and only reshape data; defaults for brand-new fields
@@ -122,7 +125,8 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     if (d.quests && typeof d.quests.mainIndex === 'number') {
       const i = d.quests.mainIndex;
       const id = V13_QUESTS[i];
-      d.quests.mainIndex = id ? MAIN_QUESTS.findIndex((q) => q.id === id) : MAIN_QUESTS.length;
+      // positions in the story as it was up to save version 16 (the v16 step maps them on)
+      d.quests.mainIndex = id ? V16_QUESTS.indexOf(id) : V16_QUESTS.length;
       if (i > 0 || (d.stats?.taps ?? 0) > 0) d.tutorial = { intro: true, step: 0, done: true };
     }
     return d;
@@ -153,6 +157,19 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
       const b = d.buildings[k];
       b.input = {};
       b.cart = { phase: 'idle', t: 0, src: null, cargo: {} };
+    }
+    return d;
+  },
+  /**
+   * v0.22 cart upgrades: every building starts with the base cart. One story quest
+   * ("upgrade a cart") was added after the patisserie, so the story position moves by id.
+   */
+  16: (d) => {
+    for (const k in d.buildings ?? {}) d.buildings[k].cartUp = { speed: 0, cap: 0 };
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const id = V16_QUESTS[d.quests.mainIndex];
+      if (id) d.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === id);
+      else if (d.quests.mainIndex >= V16_QUESTS.length) d.quests.mainIndex = MAIN_QUESTS.length;
     }
     return d;
   },

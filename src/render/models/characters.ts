@@ -267,50 +267,91 @@ export interface CartData {
   wheels: THREE.Object3D[];
   /** Load share 0..1 and the colour of what it carries. */
   setLoad(share: number, color: number): void;
+  /** Engine and wagon upgrade tiers (v0.22). */
+  setTier(speed: number, cap: number): void;
+}
+
+/** One wagon: floor, sides and a load heap that grows from the floor. */
+function makeWagon(len: number, wheelGeo: THREE.BufferGeometry, tire: THREE.Material, wheels: THREE.Object3D[]) {
+  const w = new THREE.Group();
+  w.add(box(1.06, 0.12, len, PAL.wood, 0, 0.5, 0));
+  for (const x of [-0.5, 0.5]) w.add(box(0.06, 0.32, len, PAL.woodDark, x, 0.62, 0));
+  w.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, -len / 2 + 0.03));
+  w.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, len / 2 - 0.03));
+  const load = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.5, len - 0.14).translate(0, 0.25, 0), mat(0xf2c14e));
+  load.position.set(0, 0.62, 0);
+  load.castShadow = true;
+  w.add(load);
+  for (const x of [-0.56, 0.56]) for (const z of len > 1.8 ? [-len / 2 + 0.45, len / 2 - 0.45] : [0]) {
+    const wh = new THREE.Mesh(wheelGeo, tire); wh.position.set(x, 0.26, z); wh.castShadow = true; w.add(wh); wheels.push(wh);
+  }
+  return { w, load };
 }
 
 /**
  * A building's own farm cart (v0.21): a small tractor towing a wagon. The load
  * heaps up in the wagon in the colour of the goods. Nose towards +z.
+ * Upgrades show (v0.22): the wagon grows, a second wagon joins from wagon tier 3;
+ * the engine gets twin exhausts, a roof beacon and a racing stripe.
  */
 export function makeCart(paint: number): THREE.Group & { userData: CartData } {
   const g = new THREE.Group() as THREE.Group & { userData: CartData };
-  // tractor
-  g.add(box(0.9, 0.5, 1.2, paint, 0, 0.42, 0.95));
-  g.add(box(0.8, 0.7, 0.62, paint, 0, 0.9, 0.62));
-  g.add(box(0.74, 0.42, 0.64, PAL.glass, 0, 1.05, 0.62));
-  g.add(box(0.86, 0.07, 0.72, PAL.white, 0, 1.6, 0.62));
-  g.add(cyl(0.04, 0.04, 0.42, PAL.black, 0.24, 0.92, 1.35, 6));
-  const driver = roundSphere(0.14, PAL.skin, 0, 1.22, 0.6, 8);
-  g.add(driver);
-  // drawbar and wagon
+  const tractor = new THREE.Group();
+  tractor.add(box(0.9, 0.5, 1.2, paint, 0, 0.42, 0.95));
+  tractor.add(box(0.8, 0.7, 0.62, paint, 0, 0.9, 0.62));
+  tractor.add(box(0.74, 0.42, 0.64, PAL.glass, 0, 1.05, 0.62));
+  tractor.add(box(0.86, 0.07, 0.72, PAL.white, 0, 1.6, 0.62));
+  tractor.add(cyl(0.04, 0.04, 0.42, PAL.black, 0.24, 0.92, 1.35, 6));
+  tractor.add(roundSphere(0.14, PAL.skin, 0, 1.22, 0.6, 8));
+  const exhaust2 = cyl(0.05, 0.05, 0.6, PAL.metal, -0.24, 0.92, 1.3, 6);
+  const beacon = new THREE.Group();
+  beacon.add(box(0.5, 0.08, 0.14, PAL.black, 0, 1.67, 0.62), box(0.16, 0.1, 0.12, 0xff8a1e, -0.15, 1.75, 0.62), box(0.16, 0.1, 0.12, 0xff8a1e, 0.15, 1.75, 0.62));
+  const stripe = new THREE.Group();
+  stripe.add(box(0.92, 0.08, 1.22, PAL.white, 0, 0.93, 0.95), box(0.2, 0.52, 0.02, PAL.white, 0, 0.42, 1.56));
+  tractor.add(exhaust2, beacon, stripe);
+  g.add(tractor);
   g.add(box(0.12, 0.08, 0.5, PAL.black, 0, 0.42, 0.15));
-  g.add(box(1.06, 0.12, 1.5, PAL.wood, 0, 0.5, -0.75));
-  for (const x of [-0.5, 0.5]) g.add(box(0.06, 0.32, 1.5, PAL.woodDark, x, 0.62, -0.75));
-  g.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, -1.47));
-  g.add(box(1.06, 0.32, 0.06, PAL.woodDark, 0, 0.62, -0.03));
-  const load = box(0.92, 0.5, 1.36, mat(0xf2c14e), 0, 0, 0);
-  load.position.set(0, 0.62, -0.75);
-  load.geometry = load.geometry.clone();
-  load.geometry.translate(0, 0.25, 0); // grow from the wagon floor
-  g.add(load);
   const wheels: THREE.Object3D[] = [];
   const big = new THREE.CylinderGeometry(0.4, 0.4, 0.26, 12); big.rotateZ(Math.PI / 2);
   const small = new THREE.CylinderGeometry(0.24, 0.24, 0.2, 10); small.rotateZ(Math.PI / 2);
   const tire = mat(PAL.black);
-  const wheel = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
-    const w = new THREE.Mesh(geo, tire); w.position.set(x, y, z); w.castShadow = true; g.add(w); wheels.push(w);
+  for (const x of [-0.52, 0.52]) {
+    for (const [geo, y, z] of [[big, 0.4, 0.62], [small, 0.24, 1.3]] as const) {
+      const w = new THREE.Mesh(geo, tire); w.position.set(x, y, z); w.castShadow = true; tractor.add(w); wheels.push(w);
+    }
+  }
+  // wagons for each look: [length, second wagon]
+  const wagons = [1.5, 1.8, 2.1].map((len) => makeWagon(len, small, tire, wheels));
+  const second = makeWagon(1.8, small, tire, wheels);
+  const bar2 = box(0.12, 0.08, 0.4, PAL.black, 0, 0.42, 0);
+  g.add(...wagons.map((x) => x.w), second.w, bar2);
+  let shown = -1, col = -1, look = 0, twin = false;
+  const place = () => {
+    const len = [1.5, 1.8, 2.1][look];
+    wagons.forEach((x, i) => { x.w.visible = i === look; x.w.position.z = -len / 2; });
+    second.w.visible = twin; bar2.visible = twin;
+    bar2.position.z = -len - 0.18;
+    second.w.position.z = -len - 0.36 - 0.9;
   };
-  for (const x of [-0.52, 0.52]) { wheel(big, x, 0.4, 0.62); wheel(small, x, 0.24, 1.3); wheel(small, x * 1.08, 0.26, -0.75); }
-  let shown = -1, col = -1;
+  const loads = () => [wagons[look].load, ...(twin ? [second.load] : [])];
   g.userData = {
     wheels,
     setLoad(share: number, color: number) {
       const s = Math.round(Math.max(0, Math.min(1, share)) * 8) / 8;
-      if (s !== shown) { shown = s; load.visible = s > 0; load.scale.set(1, Math.max(0.05, s), 1); }
-      if (color !== col) { col = color; load.material = mat(color); }
+      if (s !== shown) { shown = s; for (const l of [...wagons.map((x) => x.load), second.load]) { l.visible = s > 0; l.scale.set(1, Math.max(0.05, s), 1); } }
+      if (color !== col) { col = color; for (const l of loads()) l.material = mat(color); second.load.material = mat(color); for (const x of wagons) x.load.material = mat(color); }
+    },
+    setTier(speed: number, cap: number) {
+      look = cap >= 3 ? (cap >= 5 ? 2 : 1) : Math.min(2, cap);
+      twin = cap >= 3;
+      place();
+      exhaust2.visible = speed >= 2;
+      beacon.visible = speed >= 3;
+      stripe.visible = speed >= 4;
+      tractor.scale.setScalar(1 + 0.05 * speed);
     },
   };
+  g.userData.setTier(0, 0);
   g.userData.setLoad(0, 0xf2c14e);
   return g;
 }

@@ -1,5 +1,5 @@
-import { BUILDING_MAP, CONFIG, COUNTRY_MAP, DRIVERS, KEEP_STEPS, PRODUCT_MAP, STAGES, STORAGE_MODULES, VEHICLE_CLASSES } from '../data';
-import type { BuildingDef, DockId, StorageModuleId } from '../data';
+import { BUILDING_MAP, CART_UPGRADES, CONFIG, COUNTRY_MAP, DRIVERS, KEEP_STEPS, PRODUCT_MAP, STAGES, STORAGE_MODULES, VEHICLE_CLASSES } from '../data';
+import type { BuildingDef, CartUpgradeId, DockId, StorageModuleId } from '../data';
 import type { Game } from '../game/Game';
 import {
   categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
@@ -13,7 +13,7 @@ import { isUnlockable } from '../game/progression';
 import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
-import { cartCapacity, cartRound, inputLimit } from '../game/systems/carts';
+import { cartCapacity, cartRound, cartSupply, inputLimit, nextCartUpgrade } from '../game/systems/carts';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -160,6 +160,7 @@ export class BuildingPanel {
       case 'abandonContract': r = g.abandonContract(); if (r.ok) this.onSfx?.('error'); break;
       case 'prestige': this.onOpenPrestige?.(); return;
       case 'mod': r = g.buyModule(id, arg as StorageModuleId); if (r.ok) this.onSfx?.('upgrade'); break;
+      case 'cartup': r = g.buyCartUpgrade(id, arg as CartUpgradeId); if (r.ok) this.onSfx?.('upgrade'); break;
       case 'keep': { const [p, k] = arg!.split(':'); r = g.setKeep(p, Number(k)); if (r.ok) this.onSfx?.('click'); break; }
     }
     if (!r.ok) { this.onSfx?.('error'); g.toast(r.reason!, 'warn'); }
@@ -196,6 +197,7 @@ export class BuildingPanel {
         <div class="status-row"><span class="status" data-ref="status"></span><div class="bar"><i data-ref="bar"></i></div><span class="bar-text" data-ref="barText"></span></div>
         <div class="info" data-ref="info"></div>
         ${def.kind === 'producer' ? `<button class="btn btn-gold wide" data-act="collect" data-ref="collect">${icon('wheat')}<span>Topla</span></button>` : ''}
+        ${def.recipe?.inputs.length ? `<h3 class="sub">Araba</h3><div class="cart-sup" data-ref="cartSup"></div><div class="mods" data-ref="cartMods"></div>` : ''}
         ${def.kind === 'storage' ? `<h3 class="sub">Yükleme rampaları</h3><div class="ramps" data-ref="ramps"></div>
           <h3 class="sub">Geliştirme modülleri</h3><div class="mods" data-ref="mods"></div>
           <h3 class="sub">Ürünler ve rezerv</h3><p class="hint">Rezerv, deponun o kadarını hiçbir zaman satmaz: tesislerin hammaddesi bitmez.</p><div class="keep-list" data-ref="keep"></div>` : ''}
@@ -221,6 +223,35 @@ export class BuildingPanel {
   }
 
   /** Ramps, modules and the per-product reserve of the Ambar / Depo (v0.20). */
+  /** Cart section of a processing building (v0.22): what it does, how well it keeps up, upgrades. */
+  private updateCart(id: string) {
+    const g = this.game, s = g.state, b = s.buildings[id];
+    const ref = (n: string) => this.el.querySelector(`[data-ref="${n}"]`) as HTMLElement | null;
+    const sup = cartSupply(s, id);
+    const pct = Math.round(sup * 100);
+    const loads = BUILDING_MAP[id].recipe!.inputs.map((i) => `${icon(PRODUCT_MAP[i.product].icon, 'ic sm')}${fmt(cartCapacity(s, id, i.product))}`).join(' ');
+    setHTML(ref('cartSup')!, `<div class="kv"><span>${icon('truck', 'ic sm')} Durum</span><b>${cartStatus(s, id)}</b></div>
+      <div class="kv"><span>Yük · tur</span><b>${loads} · ~${Math.round(cartRound(s, id))}sn</b></div>
+      <div class="sup-row ${pct < 100 ? 'low' : ''}"><span>Tedarik</span><div class="bar"><i style="width:${pct}%"></i></div><b>%${pct}</b></div>
+      ${pct < 100 ? `<p class="hint">Araba binanın ihtiyacının %${pct}'ini getirebiliyor; bina zamanın bir kısmında girdi bekliyor. Motor ya da römork geliştir.</p>` : ''}`);
+    const rows = (['speed', 'cap'] as const).map((k) => {
+      const d = CART_UPGRADES[k];
+      const t = b.cartUp[k];
+      const next = nextCartUpgrade(s, id, k);
+      const dots = d.cost.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('');
+      const eff = (tier: number) => k === 'speed' ? `hız ×${d.mult[tier]}` : `yük ×${d.mult[tier]}`;
+      const btn = next
+        ? `<button class="btn btn-green sm ${s.gold < next.cost ? 'poor' : ''}" data-act="cartup" data-arg="${k}">${icon('coin', 'ic xs')}${fmt(next.cost)}</button>`
+        : `<span class="mod-max">${icon('check', 'ic sm')}</span>`;
+      return `<div class="mod ${t > 0 ? 'has' : ''}">
+        <div class="mod-ic">${icon(d.icon, 'ic')}</div>
+        <div class="mod-main"><b>${d.name} · ${d.tiers[t]}</b><span class="dots">${dots}</span><small>${t > 0 ? eff(t) : 'Temel'}${next ? ` → ${eff(next.tier)}` : ''}</small></div>
+        <div class="mod-side">${btn}</div>
+      </div>`;
+    });
+    setHTML(ref('cartMods')!, rows.join(''));
+  }
+
   private updateStorage(dock: DockId) {
     const g = this.game, s = g.state, ref = (n: string) => this.el.querySelector(`[data-ref="${n}"]`) as HTMLElement | null;
     const n = dockCount(s, dock);
@@ -345,10 +376,11 @@ export class BuildingPanel {
       info = `<div class="recipe">${r.inputs.map((i) => `<span class="chipp">${icon(PRODUCT_MAP[i.product].icon)}${fmt(i.amount * batches)}</span>`).join('')}${r.inputs.length ? '<span class="arrow">→</span>' : ''}${r.outputs.map((o) => `<span class="chipp out">${icon(PRODUCT_MAP[o.product].icon)}${fmt(o.amount * batches)}</span>`).join('')}<span class="cyc">${icon('clock', 'ic sm')}${ct.toFixed(ct < 10 ? 1 : 0)}sn</span></div>
         <div class="kv"><span>Üretim</span><b>${perMin(outputRate(s, id))}</b></div>
         ${r.inputs.map((i) => { const nm = PRODUCT_MAP[i.product].name.toLocaleLowerCase('tr'); const heap = b.input[i.product] ?? 0; const short = heap < i.amount * batches; return `<div class="kv"><span>Tüketim · ${nm}</span><b>${perMin(inputRate(s, id, i.product))} <small class="${short ? 'short' : ''}">(kapıda ${fmt(heap)}/${fmt(inputLimit(s, id, i.product))}, depoda ${fmt(s.inventory[i.product])})</small></b></div>`; }).join('')}
-        ${r.inputs.length ? `<div class="kv"><span>${icon('truck', 'ic sm')} Araba</span><b>${cartStatus(s, id)}</b></div><div class="kv"><span>Araba yükü · tur</span><b>${r.inputs.map((i) => `${icon(PRODUCT_MAP[i.product].icon, 'ic sm')}${fmt(cartCapacity(s, id, i.product))}`).join(' ')} · ~${Math.round(cartRound(s, id))}sn</b></div>` : ''}
+
         <div class="kv"><span>Değer</span><b>${icon('coin', 'ic sm')}${fmtRate(outputRate(s, id) * sellPrice(s, r.outputs[0].product, g.now()))}</b></div>`;
       const cb = ref('collect')!;
       toggle(cb, 'hidden', st !== 'ready');
+      if (r.inputs.length) this.updateCart(id);
     } else if (def.kind === 'storage') {
       const cat = def.storage!.categories[0];
       const cap = storageCapacityOf(s, id);
