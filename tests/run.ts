@@ -13,6 +13,8 @@ import {
 import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
 import { advanceCart } from '../src/game/systems/carts';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
+import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
+import { JunctionControl, MAX_WAIT } from '../src/render/scene/junctionControl';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
@@ -337,6 +339,99 @@ async function main() {
     assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
     assert(s.fleet.length === 1 && s.fleet[0].phase === 'out' && s.fleet[0].cargo.wheat === 5 && s.fleet[0].cls === 2 && s.fleet[0].route === 'market');
     assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
+  });
+  console.log('Junctions (v0.23)');
+  const depotJ = () => roadJunctions().find((j) => j.through.includes(2) && j.stems.includes(12))!;
+  await test('junctions: side roads end on through roads, hubs have no priority', () => {
+    const js = roadJunctions();
+    assert(js.length >= 10, `junctions found (${js.length})`);
+    const j = depotJ();
+    assert(!!j && Math.hypot(j.x - 13.4, j.z - 21.4) < 1, 'depot drive meets the south street');
+    assert(yields(j, 12) && !yields(j, 2), 'the depot drive gives way to the street');
+    const hub = js.find((h) => Math.hypot(h.x + 7.2, h.z + 4.5) < 1)!;
+    assert(!!hub && hub.through.length === 0 && [0, 1, 13].every((k) => hub.stems.includes(k)) && !yields(hub, 0), 'hub at the town square: first come, first served');
+    for (const a of js) for (const b of js) if (a !== b) assert(Math.hypot(a.x - b.x, a.z - b.z) > 2.5, 'junctions are distinct');
+  });
+  await test('give-way signs stand beside each side road, facing the traffic', () => {
+    const roads = resolveRoads();
+    const signs = yieldSigns();
+    const stems = roadJunctions().filter((j) => j.through.length).reduce((n, j) => n + j.stems.length, 0);
+    assert(signs.length === stems && signs.length > 5, `one sign per side road (${signs.length}/${stems})`);
+    for (const sg of signs) {
+      const j = roadJunctions().find((j) => j.stems.includes(sg.road) && j.through.length && Math.hypot(sg.x - j.x, sg.z - j.z) < j.r + 4)!;
+      assert(!!j, 'sign near its junction');
+      const d = Math.hypot(sg.x - j.x, sg.z - j.z);
+      assert(d > j.r, `sign outside the junction box (${d.toFixed(2)})`);
+      const off = polyDist(roads[sg.road].pts, sg.x, sg.z);
+      assert(off > roads[sg.road].w / 2 && off < roads[sg.road].w / 2 + 1, `sign at the roadside (${off.toFixed(2)})`);
+      assert(Math.sin(sg.yaw) * (j.x - sg.x) + Math.cos(sg.yaw) * (j.z - sg.z) < 0, 'sign faces the incoming traffic');
+    }
+  });
+  await test('a cart on the side road waits for a truck on the street, then crosses', () => {
+    const j = depotJ();
+    const jc = new JunctionControl();
+    const dt = 1 / 30;
+    const a = { x: 4, z: 21.4, yaw: Math.PI / 2 }; // truck heading east along the street
+    const dl = Math.hypot(13.4 - 12.4, 21.35 - 16.6);
+    const dir = [(13.4 - 12.4) / dl, (21.35 - 16.6) / dl];
+    const b = { x: 12.4, z: 16.6, yaw: Math.atan2(dir[0], dir[1]) }; // cart coming down the depot drive
+    let heldB = 0, both = 0, bIn = -1, aOut = -1;
+    for (let f = 0; f < 300; f++) {
+      jc.begin(dt);
+      if (jc.allow('A', a.x, a.z, a.x + 0.2, a.z, a.yaw)) a.x += 0.2;
+      const nx = b.x + dir[0] * 0.1, nz = b.z + dir[1] * 0.1;
+      if (jc.allow('B', b.x, b.z, nx, nz, b.yaw)) { b.x = nx; b.z = nz; } else heldB++;
+      jc.report('A', a.x, a.z, a.yaw, true);
+      jc.report('B', b.x, b.z, b.yaw, true);
+      const ai = Math.hypot(a.x - j.x, a.z - j.z) <= j.r, bi = Math.hypot(b.x - j.x, b.z - j.z) <= j.r;
+      if (ai && bi) both++;
+      if (bi && bIn < 0) bIn = f;
+      if (a.x > j.x + j.r && aOut < 0) aOut = f;
+    }
+    assert(heldB > 5, `the cart was held (${heldB} frames)`);
+    assert(both === 0, 'never both in the junction');
+    assert(bIn > aOut && aOut > 0, `cart entered after the truck left (${bIn} > ${aOut})`);
+    assert(heldB * dt < MAX_WAIT, 'no timeout needed');
+  });
+  await test('junction yielding never locks up', () => {
+    const j = depotJ();
+    const dt = 1 / 30;
+    const dir = [0.2, 0.98];
+    const start = { x: j.x - dir[0] * (j.r + 0.7), z: j.z - dir[1] * (j.r + 0.7) };
+    // a truck creeping towards the junction for ever: the cart goes after MAX_WAIT
+    let jc = new JunctionControl();
+    let held = 0, b = { ...start };
+    for (let f = 0; f < 200 && Math.hypot(b.x - j.x, b.z - j.z) > j.r; f++) {
+      jc.begin(dt);
+      const nx = b.x + dir[0] * 0.1, nz = b.z + dir[1] * 0.1;
+      if (jc.allow('B', b.x, b.z, nx, nz, Math.atan2(dir[0], dir[1]))) { b.x = nx; b.z = nz; } else held++;
+      jc.report('A', j.x - 5, j.z, Math.PI / 2, true);
+      jc.report('B', b.x, b.z, Math.atan2(dir[0], dir[1]), true);
+    }
+    assert(held > 0 && Math.abs(held * dt - MAX_WAIT) < 0.2, `held until the timeout (${(held * dt).toFixed(2)} s)`);
+    // a truck standing in the junction does not hold anyone
+    jc = new JunctionControl();
+    held = 0; b = { ...start };
+    for (let f = 0; f < 60; f++) {
+      jc.begin(dt);
+      const nx = b.x + dir[0] * 0.1, nz = b.z + dir[1] * 0.1;
+      if (jc.allow('B', b.x, b.z, nx, nz, Math.atan2(dir[0], dir[1]))) { b.x = nx; b.z = nz; } else held++;
+      jc.report('A', j.x + 0.5, j.z, Math.PI / 2, false);
+      jc.report('B', b.x, b.z, Math.atan2(dir[0], dir[1]), true);
+    }
+    assert(held === 0, 'a standing truck is ignored');
+    // vehicles on the same road going opposite ways pass each other
+    jc = new JunctionControl();
+    held = 0;
+    const e = { x: j.x - 5, z: j.z }, w = { x: j.x + 5, z: j.z - 0.3 };
+    for (let f = 0; f < 80; f++) {
+      jc.begin(dt);
+      if (jc.allow('E', e.x, e.z, e.x + 0.15, e.z, Math.PI / 2)) e.x += 0.15; else held++;
+      if (jc.allow('W', w.x, w.z, w.x - 0.15, w.z, -Math.PI / 2)) w.x -= 0.15; else held++;
+      jc.report('E', e.x, e.z, Math.PI / 2, true);
+      jc.report('W', w.x, w.z, -Math.PI / 2, true);
+    }
+    assert(held === 0, 'opposite lanes never block each other');
   });
   console.log('Building carts (v0.21)');
   await test('road graph links every processing building to its input producers', () => {

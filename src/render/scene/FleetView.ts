@@ -10,6 +10,7 @@ import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, slotPoint, type Leg
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
 import { LegPath } from './truckMotion';
+import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
 
 /** Cab colours of the pickups, so a fleet of them is easy to tell apart. */
@@ -66,8 +67,9 @@ export class FleetView {
   private bays: Record<DockId, Map<number, number>> = { silo: new Map(), warehouse: new Map() };
   private tmpV = new THREE.Vector3();
   private tmpT = new THREE.Vector3();
+  private tmpA = new THREE.Vector3();
 
-  constructor(private ctx: SceneContext) {}
+  constructor(private ctx: SceneContext, private junctions?: JunctionControl) {}
 
   /** Where a truck is (for its cargo tag), or null when it has no view yet. */
   worldPos(id: number): THREE.Vector3 | null {
@@ -262,12 +264,17 @@ export class FleetView {
         if (Math.abs(tg.s - view.s) > 30) next = tg.s; // after a long pause or a time warp
         // level crossing: wait at the stop line while the barriers are down
         if (crossingClosed > 0.05) for (const sc of tg.path.crossStops) if (view.s <= sc + 1e-3 && next > sc) next = sc;
-        // keep a gap to the truck ahead
+        // keep a gap to the truck ahead, and give way at junctions
         if (next > view.s) {
           const fr = tg.path.frameAt(next, this.tmpT);
           if (!fr.rev) {
             const q = tg.path.pointAt(next, this.tmpV);
-            if (this.blockedAhead(view, q.x, q.z, Math.atan2(fr.dir.x, fr.dir.z))) next = view.s;
+            const fy = Math.atan2(fr.dir.x, fr.dir.z);
+            if (this.blockedAhead(view, q.x, q.z, fy)) next = view.s;
+            else if (this.junctions && dt < 0.5 && next - view.s < 6) {
+              const a = tg.path.pointAt(view.s, this.tmpA);
+              if (!this.junctions.allow(`t${v.id}`, a.x, a.z, q.x, q.z, fy)) next = view.s;
+            }
           }
         }
         view.s = next;
@@ -307,6 +314,7 @@ export class FleetView {
     const o = view.odo;
     const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * go;
     truck.position.set(px, ground + bump, pz);
+    if (tg) this.junctions?.report(`t${v.id}`, px, pz, yaw, speed > 0.3);
     truck.rotation.set(0, 0, 0);
     truck.rotation.y = yaw;
     truck.rotateZ(view.roll + (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * go);

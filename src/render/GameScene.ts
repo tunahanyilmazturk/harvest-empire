@@ -18,6 +18,7 @@ import { padHeight } from './world/terrain';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { CartView } from './scene/CartView';
+import { JunctionControl } from './scene/junctionControl';
 import { RailView } from './scene/RailView';
 import { RiverTraffic } from './scene/RiverTraffic';
 
@@ -54,6 +55,8 @@ export class GameScene {
   private sun: THREE.DirectionalLight;
   private fleet: FleetView;
   private carts: CartView;
+  /** Right of way at road junctions, shared by trucks and carts (v0.23). */
+  readonly junctions = new JunctionControl();
   private rail: RailView;
   private river: RiverTraffic;
   /** Dust density by quality (fewer puffs on low). */
@@ -108,8 +111,8 @@ export class GameScene {
     this.scene.add(this.selectRing);
 
     const ctx: SceneContext = { scene: this.scene, game: this.game, effects: this.effects, dustRate: this.dustRate };
-    this.fleet = new FleetView(ctx);
-    this.carts = new CartView(ctx);
+    this.fleet = new FleetView(ctx, this.junctions);
+    this.carts = new CartView(ctx, this.junctions);
     this.rail = new RailView(ctx);
     this.river = new RiverTraffic(ctx);
 
@@ -228,7 +231,7 @@ export class GameScene {
     });
     bus.on('reset', () => {
       this.world.regions.setOwned(this.game.state.regions, false);
-      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.rail.reset(); this.river.reset(); });
+      this.controller.setBounds(this.game.cameraBounds()); for (const v of this.views.values()) v.key = ''; this.syncAll(); this.fleet.clear(); this.carts.clear(); this.junctions.clear(); this.rail.reset(); this.river.reset(); });
   }
 
   // ------------------------------------------------------------- picking ---
@@ -357,6 +360,7 @@ export class GameScene {
 
     const frame: FrameInfo = { time: this.time, dt, stage: s.stage, rain: this.atmosphere.rain };
     this.rail.update(frame);
+    this.junctions.begin(frame.dt);
     this.fleet.update(frame, this.rail.closed);
     this.carts.update(frame);
     this.updateDusters(dt);

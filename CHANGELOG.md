@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.23.0] – 2026-12-20
+### Eklendi
+- **Kavşakta yol verme:** kamyonlar ve bina arabaları kavşaklarda artık birbirinin içinden geçmiyor.
+  - Haritadaki 18 kavşak yol ağından kendiliğinden bulunur. Kavşaktan geçen yol ana yol, kavşakta biten yol yan yoldur.
+  - Yan yoldan gelen araç, ana yolda kavşağa yaklaşan araca yol verir ve kavşağın girişinde durur.
+  - Kavşağın içinde başka yönden geçen bir araç varsa herkes bekler. Tüm yolların bittiği kavşaklarda (kasaba meydanı, köprü başı) öncelik yoktur, önce gelen geçer.
+  - Aynı yolda karşılıklı ya da aynı yönde giden araçlar birbirini bekletmez; duran araçlar da kimseyi bekletmez. Bir araç en fazla 3,5 sn bekler, sonra yine girer; böylece kavşak kilitlenmez.
+  - Bekleyen araç sonra turuna yetişir. Yol verme yalnızca görüntüyü etkiler, ekonomi ve teslimat süreleri değişmez.
+- **"Yol ver" levhaları:** ana yola bağlanan her yan yolun sağında, kavşaktan biraz önce kırmızı kenarlı ters üçgen levha (17 levha).
+### Değişti
+- Testler: kavşak bulma, levha yerleşimi, yol verme sırası ve kilitlenmeme (99 test).
+
 ## [0.22.0] – 2026-12-20
 ### Eklendi
 - **Araba geliştirmeleri:** her işleyen binanın arabası için iki ayrı geliştirme, beşer kademe. Panelde yeni "Araba" bölümünde satın alınır.

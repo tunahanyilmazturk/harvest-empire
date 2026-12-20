@@ -75,6 +75,7 @@ Binalar birbirine gerçekten bağlı: her işleyen binanın bir arabası var. Ar
 - **Kaynak:** girdiyi üreten en yakın bina (yol mesafesiyle); yoksa ürünün durduğu depo (ham ürün Ambar, işlenmiş ürün Depo). İşçili üretici bitmiş ürününü doğrudan verir.
 - **Yük:** binanın 24 sn'lik tam tüketimi × römork çarpanı (en az iki çevrimlik girdi); kapıdaki yığın iki yük alır. Bina büyüdükçe yük de büyür.
 - **Yollar:** iki yönlü; araçlar sağdan gider, aynı yönde mesafe bırakır.
+- **Kavşakta yol verme (v0.23):** yan yoldan gelen araç ana yoldakine yol verir; kavşağın içinde başka yönden geçen varken herkes bekler; öncelik yoksa önce gelen geçer; en fazla 3,5 sn bekleme. Yan yollarda "Yol ver" levhası. Amaç canlılık ve inandırıcılık: araçlar birbirinin içinden geçmez. Yol verme yalnızca görüntüdür, bekleyen araç turuna yetişir; ekonomi değişmez.
 - **Araba geliştirmeleri (v0.22):** temel araba her yükte binanın 24 sn'lik tüketimini taşır; tur bundan uzunsa bina bekler. Motor (hız) turu kısaltır, Römork (yük) yükü büyütür. Panel "tedarik %" gösterir. Böylece haritanın düzeni bir karar olur: uzaktaki pastane ya da konak, motor ve römork yatırımı ister; yakın binalar istemez.
 
 ## Harita ve bölgeler (v0.15)

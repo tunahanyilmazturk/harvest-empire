@@ -8,6 +8,7 @@ import { makeCart } from '../models';
 import { box } from '../geom';
 import { routeBetween } from '../world/roadGraph';
 import { LegPath } from './truckMotion';
+import type { JunctionControl } from './junctionControl';
 import { roadGround } from './FleetView';
 import type { FrameInfo, SceneContext } from './context';
 
@@ -45,9 +46,10 @@ export class CartView {
   private paths = new Map<string, LegPath | null>();
   private tmpV = new THREE.Vector3();
   private tmpT = new THREE.Vector3();
+  private tmpA = new THREE.Vector3();
   private rank = new Map<string, number>();
 
-  constructor(private ctx: SceneContext) {}
+  constructor(private ctx: SceneContext, private junctions?: JunctionControl) {}
 
   clear(): void {
     for (const v of this.views.values()) { this.ctx.scene.remove(v.cart, v.heap); }
@@ -181,7 +183,13 @@ export class CartView {
         // keep a gap to a cart ahead going the same way
         const fr = path.frameAt(next, this.tmpT);
         const q = path.pointAt(next, this.tmpV);
-        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, Math.atan2(fr.dir.x, fr.dir.z))) next = v.s;
+        const fy = Math.atan2(fr.dir.x, fr.dir.z);
+        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy)) next = v.s;
+        else if (this.junctions && f.dt < 0.5) {
+          // give way at junctions
+          const a = path.pointAt(v.s, this.tmpA);
+          if (!this.junctions.allow(`c${id}`, a.x, a.z, q.x, q.z, fy)) next = v.s;
+        }
       }
       v.s = next;
       const p = path.pointAt(v.s, this.tmpV);
@@ -207,6 +215,7 @@ export class CartView {
     v.yaw += dyaw * Math.min(1, f.dt * 10);
     if (!go && !path) v.yaw = yaw;
     cart.position.set(px, roadGround(px, pz) + bump, pz);
+    if (path && cart.visible) this.junctions?.report(`c${id}`, px, pz, yaw, f.dt > 0 && moved / f.dt > 0.3);
     cart.rotation.set(0, v.yaw, 0);
     cart.rotateZ(Math.sin(v.odo * 2.3) * rough * 0.5 * go);
   }

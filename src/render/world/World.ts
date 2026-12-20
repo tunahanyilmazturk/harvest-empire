@@ -7,6 +7,7 @@ import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
 import { grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
+import { yieldSigns } from './junctions';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
 import { RegionLayer } from './regions';
@@ -180,6 +181,7 @@ export class World {
     this.roads = buildRoadNetwork(terrainHeight);
     this.group.add(this.roads.group);
     this.group.add(buildRailway(terrainHeight, this.quality));
+    this.group.add(buildYieldSigns());
   }
 
   private buildTown() {
@@ -526,3 +528,22 @@ function inHome(x: number, z: number, margin: number): boolean {
 const _seg = new THREE.Line3();
 const _tmp = new THREE.Vector3();
 
+/** "Give way" signs on the side roads of junctions (v0.23): a red-rimmed triangle, point down, on a post. */
+function buildYieldSigns(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'yield-signs';
+  for (const sg of yieldSigns()) {
+    const rim = cyl(0.42, 0.42, 0.05, PAL.red, 0, 0, 0, 3);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(0, 1.55, 0);
+    const face = cyl(0.27, 0.27, 0.06, PAL.white, 0, 0, 0, 3);
+    face.rotation.x = Math.PI / 2;
+    face.position.set(0, 1.55, 0.01);
+    const post = cyl(0.045, 0.05, 1.5, 0x9aa1a8, 0, 0.75, -0.04, 6);
+    const sign = group(post, rim, face);
+    sign.position.set(sg.x, Math.max(0, terrainHeight(sg.x, sg.z)), sg.z);
+    sign.rotation.y = sg.yaw;
+    g.add(sign);
+  }
+  return g;
+}
