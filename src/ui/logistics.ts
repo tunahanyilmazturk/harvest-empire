@@ -9,6 +9,7 @@ import { DOCK_LABEL, tripStatus } from '../game/trip';
 import { buildingProducing, questReached } from '../game/progression';
 import { fmt, fmtTime } from '../core/format';
 import { icon } from './icons';
+import { platformTotal } from '../game/systems/railFeed';
 
 /**
  * Nakliye Merkezi (v0.14): the truck fleet, customers' delivery requests and the
@@ -146,7 +147,8 @@ export function railHtml(g: Game): string {
   let u = 0;
   if (tr.phase === 'out') u = Math.min(1, tr.t / (trip / 2));
   else if (tr.phase === 'back') u = Math.max(0, 1 - (tr.t - trip / 2) / (trip / 2));
-  const ready = Object.keys(s.inventory).reduce((a, k) => a + railableAmount(s, k), 0);
+  const ready = platformTotal(s);
+  const busy = tr.feeders.filter((f) => f.phase !== 'idle').length;
   const cap = trainCapacity(s);
   const prods = PRODUCTS.filter((p) => (s.stats[`produced_${p.id}`] ?? 0) > 0 || s.inventory[p.id] > 0);
   prods.sort((a, b) => trainPrice(s, b.id, now) - trainPrice(s, a.id, now));
@@ -154,16 +156,17 @@ export function railHtml(g: Game): string {
     const on = s.sell[p.id] === 'rail';
     return `<div class="ex-row ${on ? '' : 'off'}">${icon(p.icon, 'ic lg')}<div><b>${p.name}</b><small>${on ? `${fmt(railableAmount(s, p.id))} hazır` : 'trene yüklenmiyor'}</small></div><div class="ex-price">${icon('coin', 'ic sm')}${fmt(trainPrice(s, p.id, now))}<small>pazar ${fmt(sellPrice(s, p.id, now))}</small></div><button class="switch ${on ? 'on' : ''}" data-act="rail" data-arg="${p.id}" aria-pressed="${on}" aria-label="${p.name} trene"><i></i></button></div>`;
   }).join('');
-  const send = tr.phase === 'idle' && !st.worker ? `<button class="btn btn-gold wide" data-act="tsend">${icon('train')}<span>Treni kaldır</span></button>` : '';
+  const send = tr.phase === 'idle' && !st.worker && ready >= 1 ? `<button class="btn btn-gold wide" data-act="tsend">${icon('train')}<span>Treni kaldır</span></button>` : '';
   return `<div class="train-card">
       <div class="rail-line"><span class="stop">${icon('train', 'ic sm')}</span><div class="track"><i style="left:${(u * 100).toFixed(1)}%"></i></div><span class="stop">${icon('city', 'ic sm')}</span></div>
       <div class="fleet-sum">
-        <div><b>${tr.phase === 'idle' ? 'Peronda' : tr.phase === 'out' ? 'Şehre' : 'Dönüyor'}</b><small>${tr.phase === 'idle' ? `${fmt(ready)}/${fmt(cap)} hazır` : `${fmtTime(tr.phase === 'out' ? trip / 2 - tr.t : trip - tr.t)} kaldı`}</small></div>
+        <div><b>${tr.phase === 'idle' ? 'Peronda' : tr.phase === 'loading' ? 'Yükleniyor' : tr.phase === 'out' ? 'Şehre' : 'Dönüyor'}</b><small>${tr.phase === 'idle' || tr.phase === 'loading' ? `peron ${fmt(ready)}/${fmt(cap)}` : `${fmtTime(tr.phase === 'out' ? trip / 2 - tr.t : trip - tr.t)} kaldı`}</small></div>
         <div><b>${fmt(cap)}</b><small>vagon kapasitesi</small></div>
         <div><b>×${railPriceMult(s).toFixed(2)}</b><small>şehir fiyatı</small></div>
         <div><b>${fmt(s.stats.trainTrips ?? 0)}</b><small>sefer</small></div>
       </div>
-      ${tr.phase === 'out' ? `<p class="hint">${icon('coin', 'ic xs')}${fmt(tr.cargoValue)} değerinde yük şehre gidiyor.</p>` : ''}
+      ${tr.phase === 'out' || tr.phase === 'loading' ? `<p class="hint">${icon('coin', 'ic xs')}${fmt(tr.cargoValue)} değerinde yük ${tr.phase === 'out' ? 'şehre gidiyor' : 'vagonlara yükleniyor'}.</p>` : ''}
+      <p class="hint">${icon('truck', 'ic xs')}${tr.feeders.length} kamyonet malı Ambar ve Depo'dan perona taşıyor${busy ? ` (${busy} yolda)` : ''}.</p>
       ${send}
       <p class="hint">${st.worker ? 'Makinist vagonlar dolunca treni kendisi kaldırır.' : 'Makinist işe alınana kadar treni elle kaldır.'} Trene yüklenen ürünleri kamyonlar almaz; yedek, binalar için bırakılır.</p>
     </div>

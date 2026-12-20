@@ -2,6 +2,21 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.27.0] – 2026-12-20
+### Eklendi
+- **Tren yükleme turu:** tren artık malı depodan sihirle almıyor.
+  - **Kamyonetler:** istasyonun kendi kamyonetleri var. 2 tane ile başlıyorsun; istasyon 25. seviyede 3, 50. seviyede 4 olur. Yol ağından Ambar'a ya da Depo'ya gidip "Tren" olarak işaretli ürünleri yüklüyorlar, sonra dönüp perona boşaltıyorlar. Önce şehirde en iyi fiyatı veren ürünü alıyorlar. Her biri bir tren yükünün %35'ini taşıyor.
+  - **Peron:** en fazla bir tren yükü alıyor. Tren yalnızca perondaki malı götürür. Kamyonetler tren seferdeyken de çalışıyor; tren döndüğünde bir sonraki yük genelde hazır oluyor.
+  - **Yükleme:** tren kalkmadan önce 3–7 sn peronda yükleniyor. Bu sırada iki forklift kasaları vagonlara taşıyor, vagonlar gözle görülür şekilde doluyor. Yükleme sürerken gelen kamyonetin malı da trene biniyor.
+  - **Yük rampası:** istasyonun kuzeyinde, rayın yanında yeni bir rampa var. Kasalar peronun doluluğuna göre üst üste diziliyor. Kamyonetler boşken istasyonun önünde sıra halinde park ediyor.
+- **İstasyon paneli:** peron doluluğu (n / kapasite ve çubuk) ve her kamyonetin durumu ("Depo'ya gidiyor", "Ambar'da yükleniyor", "Perona dönüyor · 120 ürün"). "Treni kaldır" düğmesi yalnızca peronda mal varken çıkar. Haritadaki balon peron doluluğunu yüzde olarak gösteriyor (örn. "Kaldır %62").
+- Nakliye Merkezi'nin tren kartı peronu, yükleme aşamasını ve yoldaki kamyonetleri gösteriyor.
+### Değişti
+- Hemzemin geçidin bariyerleri tren peronda yüklenirken kalkık kalıyor; yalnızca tren hareket ederken iniyor.
+- Kayıt sürümü 18: eski kayıtlarda peron boş başlıyor, kamyonetler istasyonda.
+- Tempo değişmedi: 8 saatte ≈ 792 Tn (önce 782), ikinci turda Aşama 5 121,2 dk (önce 121,3).
+- Testler: kamyonet sayısı ve kapasitesi, iki depodan taşıma, peronun taşmaması, yükleme sırasında binen mal, çevrimdışı seferler, kayıt göçü (109 test).
+
 ## [0.26.0] – 2026-12-20
 ### Eklendi
 - **Köylü sohbet balonları:** köylüler artık konuşuyor.

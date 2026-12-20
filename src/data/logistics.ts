@@ -104,3 +104,22 @@ export const TRUCK_TRIP = {
     out: { market: { silo: 1.73, warehouse: 1.05 }, city: { silo: 0.85, warehouse: 0.92 } } as Record<RouteId, Record<DockId, number>>,
   },
 };
+
+/**
+ * Rail yard (v0.27): small trucks carry the goods marked "Tren" from the
+ * Ambar and the Depo to the station platform; the train only takes what
+ * waits on the platform, loads it with forklifts and leaves.
+ */
+export const RAIL_FEED = {
+  /** Base number of yard trucks; one more at station tier 2 and at tier 3. */
+  baseTrucks: 2,
+  /** Units per second on the road (scaled like the train by station speed). */
+  speed: 8,
+  loadSeconds: 1,
+  unloadSeconds: 1,
+  /** One yard truck carries this share of a train. */
+  share: 0.35,
+  /** The train's own loading at the platform: a fixed part plus a part for a full train. */
+  trainLoadSeconds: 3,
+  trainLoadPerFill: 4,
+} as const;

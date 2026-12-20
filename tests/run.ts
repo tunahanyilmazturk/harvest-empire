@@ -8,10 +8,13 @@ import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
   contractPayout, cycleTime, batchesPerCycle, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
-  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime,
+  nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime, trainCapacity,
 } from '../src/game/economy';
 import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
 import { advanceCart } from '../src/game/systems/carts';
+import { trainLoading } from '../src/game/systems/rail';
+import { feederCapacity, feederCount, feederLeg, platformTotal } from '../src/game/systems/railFeed';
+import { buildingTier } from '../src/game/status';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
@@ -177,16 +180,87 @@ async function main() {
     s.inventory.cheese = 100;
     s.sell.cheese = 'rail';
     assert(!g.dispatchTruck().ok, 'trucks do not take rail goods');
+    const r0 = g.dispatchTrain();
+    assert(!r0.ok && /kamyonet/.test((r0 as { reason: string }).reason), `v0.27: nothing on the platform yet (${(r0 as { reason?: string }).reason})`);
+    // the yard trucks bring the cheese from the Depo to the platform
+    advance(25, 0.5);
+    assert(s.train.platform.cheese === 100 && s.inventory.cheese === 0, `on the platform (${s.train.platform.cheese})`);
     const expect = 100 * trainPrice(s, 'cheese', g.now());
     assert(expect > 100 * sellPrice(s, 'cheese', g.now()) * 1.39, 'train pays at least 40% more');
     const gold0 = s.gold;
-    assert(g.dispatchTrain().ok && s.train.phase === 'out');
+    assert(g.dispatchTrain().ok && s.train.phase === 'loading' && !s.train.platform.cheese, 'the train loads at the platform');
+    advance(trainLoading(s) + 0.5, 0.5);
+    assert((s.train.phase as string) === 'out', 'then leaves');
     advance(41, 0.5);
     assert(s.stats.trainTrips === 1 && Math.abs(s.gold - gold0 - expect) / expect < 0.01, 'sold in the city and back');
     g.hire('rail_station', 'worker');
     s.inventory.cheese = 400;
-    advance(15, 0.5);
+    advance(45, 0.5);
     assert((s.train.phase as string) !== 'idle', 'the driver leaves on his own');
+  });
+  console.log('Rail yard (v0.27)');
+  const railGame = () => { const r = makeGame(); r.g.state.stage = 3; r.g.state.gold = 1e9; assert(r.g.build('rail_station').ok); return r; };
+  await test('yard trucks: count grows with station tier, a truck carries a share of a train', () => {
+    const { g } = railGame();
+    const s = g.state;
+    assert(feederCount(s) === 2, `two at first (${feederCount(s)})`);
+    const st = s.buildings.rail_station;
+    let l2 = 0, l4 = 0;
+    for (let l = 1; l < 400 && !l4; l++) { st.level = l; const t = buildingTier(s, 'rail_station'); if (t >= 2 && !l2) l2 = l; if (t >= 3) l4 = l; }
+    st.level = l2; assert(feederCount(s) === 3, `three at tier 2 (level ${l2})`);
+    st.level = l4; assert(feederCount(s) === 4, `four at tier 3 (level ${l4})`);
+    st.level = 1;
+    assert(feederCapacity(s) === Math.ceil(trainCapacity(s) * 0.35), 'a truck carries 35% of a train');
+    assert(feederLeg(s, 'warehouse') > feederLeg(s, 'silo') && feederLeg(s, 'silo') > 1, 'the Depo is farther than the Ambar');
+  });
+  await test('yard trucks: fetch from both storages, never overfill the platform, keep going while the train is away', () => {
+    const { g, advance } = railGame();
+    const s = g.state;
+    const cap = trainCapacity(s);
+    s.inventory.wheat = cap; s.sell.wheat = 'rail';
+    s.inventory.cheese = cap; s.sell.cheese = 'rail';
+    assert(dockOf('wheat') === 'silo' && dockOf('cheese') === 'warehouse');
+    let max = 0;
+    for (let i = 0; i < 160; i++) {
+      advance(0.5, 0.5);
+      max = Math.max(max, platformTotal(s));
+    }
+    assert(max <= cap, `platform holds at most one train (${max} / ${cap})`);
+    assert(platformTotal(s) === cap, `the platform fills up (${platformTotal(s)})`);
+    assert(s.train.platform.cheese === cap, 'the better-paid cheese comes first');
+    assert(g.dispatchTrain().ok, 'train loads');
+    advance(trainLoading(s) + 0.5, 0.5);
+    assert(s.train.phase === 'out' && Object.values(s.train.cargo).reduce((a, b) => a + b, 0) === cap, 'full train leaves');
+    advance(20, 0.5);
+    assert((s.train.phase as string) !== 'idle' && s.train.platform.wheat === cap && s.inventory.wheat === 0, 'the trucks bring the wheat from the Ambar while the train is away');
+  });
+  await test('yard trucks: goods unloaded during loading still board; offline fast-forward runs the whole yard', () => {
+    const { g, advance } = railGame();
+    const s = g.state;
+    s.inventory.cheese = 30; s.sell.cheese = 'rail';
+    advance(25, 0.5);
+    assert(s.train.platform.cheese === 30);
+    s.inventory.cheese = 30;
+    assert(g.dispatchTrain().ok);
+    advance(trainLoading(s) + 0.2, 0.1);
+    for (let i = 0; i < 200 && s.train.phase === 'loading'; i++) advance(0.1, 0.1);
+    const aboard = s.train.cargo.cheese ?? 0;
+    assert(aboard >= 30, `cargo ${aboard}`);
+    const g2 = railGame().g;
+    const s2 = g2.state;
+    g2.hire('rail_station', 'worker');
+    s2.inventory.cheese = 2000; s2.sell.cheese = 'rail';
+    fastForward(s2, g2.now(), 600);
+    assert((s2.stats.trainTrips ?? 0) >= 5 && s2.inventory.cheese < 2000, `offline trips ${s2.stats.trainTrips}`);
+  });
+  await test('migration v17 -> v18: empty platform and no yard trucks yet', () => {
+    const old: any = createNewState(1_700_000_000_000);
+    old.version = 17;
+    delete old.train.platform; delete old.train.feeders;
+    old.train.phase = 'bogus';
+    const s = normalize(migrate(old, 17));
+    assert(s.train.platform && Object.keys(s.train.platform).length === 0 && Array.isArray(s.train.feeders) && s.train.feeders.length === 0);
+    assert(s.train.phase === 'idle', 'unknown phase falls back to idle');
   });
   console.log('Truck trip and storage (v0.20)');
   await test('trip: the truck drives to the dock, loads there, sells after unloading, then drives home', () => {
@@ -1508,7 +1582,7 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
-      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker) g.dispatchTrain();
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s) >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
       for (const d of s.deliveries.list) g.sendDelivery(d.id);
       if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);
@@ -1549,7 +1623,7 @@ async function main() {
       advance(tapEvery, 0.5);
       for (const id of Object.keys(s.buildings)) if (!s.buildings[id].worker) g.collect(id);
       if (!s.buildings.truck_depot.worker) for (const v of s.fleet) if (v.phase === 'idle') g.dispatchVehicle(v.id);
-      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker) g.dispatchTrain();
+      if (s.buildings.rail_station.built && s.train.phase === 'idle' && !s.buildings.rail_station.worker && (platformTotal(s) >= trainCapacity(s) * 0.6 || s.train.feeders.every((f) => f.phase === 'idle'))) g.dispatchTrain();
       for (const d of s.deliveries.list) g.sendDelivery(d.id);
       if (s.buildings.port.built && s.ship.phase === 'idle' && !s.buildings.port.worker) g.dispatchShip();
       if (!s.contracts.active && s.contracts.offers.length) g.acceptContract(s.contracts.offers[0].id);

@@ -2,6 +2,7 @@ import { CONFIG, CUSTOMERS, PRODUCT_MAP, ROUTES, VEHICLE_CLASSES } from '../../d
 import type { RouteId } from '../../data';
 import { nextFleetSlot, vehicleCapacity } from '../economy';
 import { makeDelivery, questReached } from '../progression';
+import { railableAmount } from '../economy';
 import { addStat, canServeDelivery, dispatchTrain as simDispatchTrain, dispatchTruck as simDispatchTruck, dispatchVehicle as simDispatchVehicle, startDelivery } from '../simulation';
 import { createVehicle, type VehicleState } from '../state';
 import { OK, fail, type ActionResult, type GameHost } from './host';
@@ -139,7 +140,11 @@ export function customerName(_g: GameHost, id: string): string {
 export function dispatchTrain(g: GameHost): ActionResult {
   const s = g.state;
   if (!s.buildings.rail_station?.built) return fail('İstasyon inşa edilmemiş');
+  if (s.train.phase === 'loading') return fail('Vagonlar yükleniyor');
   if (s.train.phase !== 'idle') return fail('Tren seferde');
-  if (!simDispatchTrain(g.ctx())) return fail('Trene yüklenecek ürün yok. Depo menüsünden ürünleri "Tren" olarak işaretle.');
+  if (!simDispatchTrain(g.ctx())) {
+    const coming = s.train.feeders.some((f) => f.phase !== 'idle') || Object.keys(s.inventory).some((p) => railableAmount(s, p) >= 1);
+    return fail(coming ? 'Peron boş: kamyonetler malı Ambar ve Depo\'dan perona taşıyor.' : 'Trene yüklenecek ürün yok. Depo menüsünden ürünleri "Tren" olarak işaretle.');
+  }
   return OK;
 }

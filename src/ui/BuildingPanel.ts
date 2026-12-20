@@ -4,7 +4,7 @@ import type { Game } from '../game/Game';
 import {
   categoryUsed, cycleTime, globalProfitMult, inputRate, marketMult, milestoneMults, nextMilestone, outputRate, outputRateAt,
   prevMilestoneLevel, sellPrice, storageCapacityOf, truckCapacity, upgradeCost, vehicleCapacity, vehicleRoundTrip,
-  railPriceMult, railableAmount, trainCapacity, trainPrice, trainTripTime, dockCount, isDock, keepAmount, loadSeconds, moduleTier, nextModule,
+  railPriceMult, trainCapacity, trainPrice, trainTripTime, dockCount, isDock, keepAmount, loadSeconds, moduleTier, nextModule,
   exportCountry, exportDemand, exportPrice, exportWindowRemaining, exportableAmount, portPriceMult, shipCapacity, shipTripTime,
 } from '../game/economy';
 import { buildingProgress, buildingStatus, buildingTier } from '../game/status';
@@ -14,6 +14,7 @@ import { fmt, fmtRate, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { cartCapacity, cartRound, cartSupply, inputLimit, nextCartUpgrade } from '../game/systems/carts';
+import { feederLabel, platformTotal } from '../game/systems/railFeed';
 import { flagHtml, icon } from './icons';
 
 const CHAIN_CLASS: Record<string, string> = { bread: 'chain-bread', dairy: 'chain-dairy', fruit: 'chain-fruit', core: 'chain-core', veggie: 'chain-veggie', export: 'chain-export', sugar: 'chain-sugar', wool: 'chain-wool', fish: 'chain-fish', breakfast: 'chain-breakfast', plains: 'chain-plains', forest: 'chain-forest', lake: 'chain-lake', highland: 'chain-highland', signature: 'chain-signature' };
@@ -409,17 +410,21 @@ export class BuildingPanel {
       const p = buildingProgress(s, id);
       bar.style.width = `${(p * 100).toFixed(1)}%`;
       const tr = s.train;
-      setText(barText, tr.phase === 'idle' ? 'Peronda yükleniyor' : tr.phase === 'out' ? 'Şehre gidiyor' : 'Dönüyor');
+      setText(barText, tr.phase === 'idle' ? 'Peronda bekliyor' : tr.phase === 'loading' ? 'Vagonlar yükleniyor' : tr.phase === 'out' ? 'Şehre gidiyor' : 'Dönüyor');
       const now = g.now();
-      const ready = Object.keys(s.inventory).reduce((a, k) => a + railableAmount(s, k), 0);
+      const cap = trainCapacity(s);
+      const onPlatform = platformTotal(s);
       const prods = Object.keys(PRODUCT_MAP).filter((pid) => s.sell[pid] === 'rail');
-      info = `<div class="kv"><span>Vagon kapasitesi</span><b>${fmt(trainCapacity(s))} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${trainTripTime(s).toFixed(0)}sn</b></div>
+      const yard = s.train.feeders.map((f, i) => `<div class="kv"><span>${icon('truck', 'ic sm')} Kamyonet ${i + 1}</span><b>${feederLabel(f)}</b></div>`).join('');
+      info = `<div class="kv"><span>Vagon kapasitesi</span><b>${fmt(cap)} ürün</b></div><div class="kv"><span>Sefer süresi</span><b>${trainTripTime(s).toFixed(0)}sn</b></div>
         <div class="kv"><span>Şehir fiyatı</span><b>pazar ×${railPriceMult(s).toFixed(2)}</b></div>
-        <div class="kv"><span>Yüklemeye hazır</span><b>${fmt(ready)} ürün</b></div>
-        ${tr.phase === 'out' ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(tr.cargoValue)}</b></div>` : ''}
-        ${prods.length ? `<div class="contents">${prods.map((pid) => `<span class="chipp">${icon(PRODUCT_MAP[pid].icon)}${fmt(trainPrice(s, pid, now))}</span>`).join('')}</div>` : '<p class="hint">Depo menüsünden ürünleri "Tren" olarak işaretle: tren onları şehre götürür.</p>'}`;
+        <div class="kv"><span>${icon('crate', 'ic sm')} Peron</span><b>${fmt(onPlatform)} / ${fmt(cap)}</b></div>
+        <div class="bar thin"><i style="width:${Math.min(100, onPlatform / Math.max(1, cap) * 100).toFixed(1)}%"></i></div>
+        ${tr.phase !== 'idle' && tr.cargoValue > 0 ? `<div class="kv"><span>Yük değeri</span><b>${icon('coin', 'ic sm')}${fmt(tr.cargoValue)}</b></div>` : ''}
+        <h3 class="sub">Kamyonetler</h3>${yard || '<p class="hint">Kamyonetler istasyonda.</p>'}
+        ${prods.length ? `<div class="contents">${prods.map((pid) => `<span class="chipp">${icon(PRODUCT_MAP[pid].icon)}${fmt(trainPrice(s, pid, now))}</span>`).join('')}</div>` : '<p class="hint">Depo menüsünden ürünleri "Tren" olarak işaretle: kamyonetler onları Ambar ve Depo\'dan perona taşır, tren şehre götürür.</p>'}`;
       const sb = ref('ship')!;
-      toggle(sb, 'hidden', b.worker || tr.phase !== 'idle');
+      toggle(sb, 'hidden', b.worker || tr.phase !== 'idle' || onPlatform < 1);
     } else if (def.kind === 'port') {
       const p = buildingProgress(s, id);
       bar.style.width = `${(p * 100).toFixed(1)}%`;

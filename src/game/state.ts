@@ -34,6 +34,32 @@ export interface CartState {
 
 export type TruckPhase = 'idle' | 'out' | 'back';
 
+/** Freight train (v0.27 adds loading at the platform). */
+export type TrainPhase = 'idle' | 'loading' | 'out' | 'back';
+
+/** A rail-yard truck carrying goods from a storage to the platform (v0.27). */
+export interface FeederState {
+  phase: 'idle' | 'out' | 'load' | 'back' | 'unload';
+  t: number;
+  src: DockId | null;
+  cargo: Record<ProductId, number>;
+}
+
+export interface TrainState {
+  phase: TrainPhase;
+  t: number;
+  waited: number;
+  cargo: Record<ProductId, number>;
+  cargoValue: number;
+  /** Goods waiting on the platform for the next train. */
+  platform: Record<ProductId, number>;
+  feeders: FeederState[];
+}
+
+export function createTrain(): TrainState {
+  return { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, platform: {}, feeders: [] };
+}
+
 export interface TruckState {
   phase: TruckPhase;
   t: number;
@@ -185,7 +211,7 @@ export interface GameState {
   fleet: VehicleState[];
   ship: ShipState;
   /** Freight train of the rail station (v0.14). */
-  train: TruckState;
+  train: TrainState;
   /** Delivery requests from town customers (v0.14). */
   deliveries: { list: DeliveryState[]; nextAt: number; seq: number };
   /** Map regions bought this run (v0.15), beyond the home valley. Reset by prestige. */
@@ -261,7 +287,7 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.buildings = Object.fromEntries(BUILDINGS.map((b) => [b.id, createBuildingState(b.buildCost === 0 && b.stageRequired <= 1)]));
   state.fleet = [createVehicle(1)];
   state.storage = createStorageMods();
-  state.train = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0 };
+  state.train = createTrain();
   state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
   state.regions = [];
   state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false };

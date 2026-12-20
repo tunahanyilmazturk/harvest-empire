@@ -285,16 +285,20 @@ require('fs').mkdirSync(out, { recursive: true });
     const g = window.__game, s = g.state;
     s.stage = Math.max(3, s.stage); s.gold = 1e12;
     g.build('rail_station');
-    s.inventory.cheese = 500; s.sell.cheese = 'rail';
+    s.sell.cheese = 'rail';
+    // v0.27: the yard trucks fill the platform; here the cheese is already on it
+    s.train.platform.cheese = 300;
     const r = g.dispatchTrain();
-    // slow (software-rendered) frames stretch the barrier animation: wait up to 8 s for it to close
-    for (let i = 0; i < 32 && !(window.__scene.crossingClosed > 0.5); i++) await new Promise((res) => setTimeout(res, 250));
-    return { ok: r.ok, phase: s.train.phase, closed: window.__scene.crossingClosed };
+    const loading = s.train.phase;
+    const barrierWhileLoading = window.__scene.crossingClosed;
+    // the forklifts load for a few seconds; slow (software-rendered) frames stretch the barrier animation
+    for (let i = 0; i < 64 && !(s.train.phase === 'out' && window.__scene.crossingClosed > 0.5); i++) await new Promise((res) => setTimeout(res, 250));
+    return { ok: r.ok, loading, barrierWhileLoading, phase: s.train.phase, closed: window.__scene.crossingClosed };
   });
   console.log('logistics:', JSON.stringify({ fleetN, job, rail }));
   if (fleetN < 2) errors.push('buying a truck from the Nakliye Merkezi failed');
   if (!job) errors.push('sending a delivery failed');
-  if (!rail.ok || rail.phase !== 'out' || !(rail.closed > 0.5)) errors.push('train departure / level crossing failed');
+  if (!rail.ok || rail.loading !== 'loading' || rail.barrierWhileLoading > 0.5 || rail.phase !== 'out' || !(rail.closed > 0.5)) errors.push('train loading / departure / level crossing failed');
   // 9) Map regions (v0.15): the "Harita" screen buys the plains, the veil lifts and the camera range widens
   await page.evaluate(() => { const s = window.__game.state; s.regions = []; s.gold = 1e6; s.stage = Math.max(2, s.stage); window.__game.bus.emit('reset', {}); window.__scene.controller.home(); });
   await page.keyboard.press('Escape');

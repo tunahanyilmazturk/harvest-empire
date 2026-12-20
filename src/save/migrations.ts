@@ -173,6 +173,17 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  /**
+   * v0.27 rail yard: the train loads from the platform, which yard trucks fill.
+   * A train out or coming back carries on; one waiting at the platform starts empty.
+   */
+  17: (d) => {
+    if (d.train && typeof d.train === 'object') {
+      d.train.platform = {};
+      d.train.feeders = [];
+    }
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */
