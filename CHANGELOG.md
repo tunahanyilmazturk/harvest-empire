@@ -2,6 +2,14 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.33.0] – 2026-12-21
+### Değişti
+- **Çayırlar canlandı:** Ana Vadi'nin çimenlerinde rüzgârda sallanan ot öbekleri ve sapı yapraklı çiçek kümeleri (beyaz, sarı, pembe, mor) var. Çiçekler rastgele serpilmiyor, yer yer öbek öbek açıyor. Düşük kalitede kapalı.
+- **Boş arsalar:** düz yeşil levha yerine biçilmiş çim şeritleri, kırmızı uçlu köşe kazıkları, ip çit, içinde birkaç kır çiçeği ve üstünde plan kâğıdı olan ahşap pano.
+- **Depo:** çelik depo artık krem duvarlı, tuğla kaideli, yüksek pencereli ve yeşil-mavi çatılı bir kooperatif ambarı; yan duvarında kasa resimli tabela, sundurma çatıyla aynı renkte.
+- **Nakliye garajı:** tuğla kaide, kapı üstünde sarı sundurma, çatıda kamyon resimli tabela ve yanında lastik yığını.
+- **Renkler:** bina avluları koyu asfalt yerine açık beton grisi; Aşama 4 asfalt yollar bir ton açık, vadi daha az gri görünüyor.
+
 ## [0.32.0] – 2026-12-21
 ### Eklendi
 - **Köylü istekleri:** Ara sıra (1,5–3 dk) bir köylü senden biraz ürün istiyor; başının üstünde kim olduğu, ne istediği, kaç tane ve bahşiş yazan bir balon çıkıyor. Ürün depoda yeterliyse balon yeşile dönüp zıplıyor: balona ya da köylüye dokununca teslim edersin, bahşişi alırsın (%25 ihtimalle 1–2 elmas). Ürün yetmezse dokunmak Siparişler'i açıyor.

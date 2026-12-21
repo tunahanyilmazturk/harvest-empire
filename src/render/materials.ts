@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const PAL = {
   grass: 0x7cc456, grassDark: 0x5ea83f, grassLight: 0x9bd66a,
   dirt: 0xb88a5a, dirtDark: 0x8e6640, soil: 0x7a5232, soilWet: 0x5e3d24,
-  road: 0xd8b98a, asphalt: 0x5d6168, stone: 0xb9b2a6, stoneDark: 0x8b857b,
+  road: 0xd8b98a, asphalt: 0x8e8b83, stone: 0xb9b2a6, stoneDark: 0x8b857b,
   wood: 0xa0673a, woodDark: 0x6e4325, woodLight: 0xd29a5f, plank: 0xc98a4f,
   red: 0xd2483a, redDark: 0xa3342b, white: 0xf7f3ea, cream: 0xf3e3c3,
   roofBlue: 0x4f7fb8, roofGreen: 0x5d9b50, roofOrange: 0xe0803a, roofGray: 0x6b7480,

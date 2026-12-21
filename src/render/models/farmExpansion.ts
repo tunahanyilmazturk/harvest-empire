@@ -200,10 +200,39 @@ export const juicer: ModelFactory = (tier) => {
 export function constructionSite(radius: number, locked: boolean) {
   const g = new THREE.Group();
   const r = Math.min(5, Math.max(2.6, radius * 0.5));
-  const ground = box(r * 1.8, 0.1, r * 1.6, locked ? 0x9bb86a : PAL.dirt, 0, 0, 0);
+  if (locked) {
+    // v0.33: a surveyed plot waiting for its owner: mown stripes, staked corners, a rope and a plan board
+    const n = Math.max(4, Math.round(r * 1.4));
+    for (let i = 0; i < n; i++) {
+      const s = box(r * 1.8 / n, 0.08, r * 1.6, i % 2 ? 0x84b552 : 0x96c260, -r * 0.9 + (i + 0.5) * (r * 1.8 / n), 0, 0);
+      s.castShadow = false; g.add(s);
+    }
+    for (const [x, z] of [[-r * 0.9, -r * 0.8], [r * 0.9, -r * 0.8], [-r * 0.9, r * 0.8], [r * 0.9, r * 0.8]]) {
+      g.add(box(0.14, 0.75, 0.14, PAL.woodLight, x, 0, z), box(0.16, 0.16, 0.16, PAL.red, x, 0.75, z));
+    }
+    for (const z of [-r * 0.8, r * 0.8]) { const rope = box(r * 1.8, 0.04, 0.04, 0xefe3c2, 0, 0.55, z); rope.castShadow = false; g.add(rope); }
+    for (const x of [-r * 0.9, r * 0.9]) { const rope = box(0.04, 0.04, r * 1.6, 0xefe3c2, x, 0.55, 0); rope.castShadow = false; g.add(rope); }
+    // a few wildflowers that have moved in meanwhile
+    const fc = [0xffffff, PAL.yellow, PAL.pink, 0xb18be0];
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4, rr = r * (0.25 + ((i * 37) % 10) / 16);
+      const fx = Math.cos(a) * rr * 0.8, fz = Math.sin(a) * rr * 0.6;
+      const stem = cyl(0.025, 0.03, 0.4, 0x5f9a45, fx, 0.04, fz, 4), leaf = box(0.18, 0.03, 0.07, 0x6fae4a, fx + 0.06, 0.16, fz);
+      const f = sphere(0.12, fc[i % fc.length], fx, 0.46, fz, 0);
+      for (const m of [stem, leaf, f]) { m.castShadow = false; g.add(m); }
+    }
+    const post = group(cyl(0.07, 0.07, 1.3, PAL.woodDark, -0.5, 0, 0, 6), cyl(0.07, 0.07, 1.3, PAL.woodDark, 0.5, 0, 0, 6));
+    const board = group(box(1.35, 0.75, 0.08, PAL.woodLight, 0, 0, 0), box(1.1, 0.55, 0.04, 0xf6eedb, 0, 0.1, 0.05), box(0.5, 0.06, 0.02, 0x6f8fb8, -0.1, 0.45, 0.08), box(0.7, 0.04, 0.02, 0xb8ac90, 0, 0.3, 0.08), box(0.55, 0.04, 0.02, 0xb8ac90, -0.07, 0.2, 0.08));
+    board.position.y = 0.85;
+    post.add(board);
+    post.position.set(r * 0.55, 0, r * 0.98);
+    g.add(post);
+    return g;
+  }
+  const ground = box(r * 1.8, 0.1, r * 1.6, PAL.dirt, 0, 0, 0);
   ground.castShadow = false;
   g.add(ground);
-  const c = locked ? PAL.stoneDark : PAL.orange;
+  const c = PAL.orange;
   for (const [x, z] of [[-r * 0.9, -r * 0.8], [r * 0.9, -r * 0.8], [-r * 0.9, r * 0.8], [r * 0.9, r * 0.8]]) g.add(box(0.15, 1, 0.15, PAL.woodLight, x, 0, z));
   for (const z of [-r * 0.8, r * 0.8]) { const tape = box(r * 1.8, 0.08, 0.04, c, 0, 0.8, z); tape.castShadow = false; g.add(tape); }
   for (const x of [-r * 0.9, r * 0.9]) { const tape = box(0.04, 0.08, r * 1.6, c, x, 0.8, 0); tape.castShadow = false; g.add(tape); }

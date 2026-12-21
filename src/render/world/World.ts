@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS, HOME_REGION, REGION_MAP, WORLD } from '../../data';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
@@ -324,6 +325,40 @@ export class World {
     add(bushGeo, makeSwayMaterial(PAL.leafDark, 0.03), bushes);
     add(rockGeo, mat(PAL.stone), rocks);
     [0xffffff, PAL.yellow, PAL.pink].forEach((c, k) => add(flowerGeo, mat(c), flowers[k], false));
+    // v0.33 meadow detail: grass tufts everywhere, flower clumps in drifts
+    const tufts: THREE.Matrix4[][] = [[], []], clumps: THREE.Matrix4[][] = [[], [], [], []];
+    const nTuft = q >= 2 ? 3200 : q === 1 ? 1700 : 0;
+    const e = new THREE.Euler(), qt = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < nTuft; i++) {
+      const x = -70 + Math.random() * 150, z = -66 + Math.random() * 140;
+      if (!inHome(x, z, 0.5) || this.blocked(x, z, 0.2, 0.9)) continue;
+      const s = 1.2 + Math.random() * 0.9;
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, terrainHeight(x, z), z), qt.setFromEuler(e.set(0, Math.random() * 6, 0)), sc.set(s, s * (0.8 + Math.random() * 0.5), s));
+      // flowers gather where the meadow noise is high, so they read as drifts, not confetti
+      const drift = vnoise(x * 0.07 + 3, z * 0.07 - 9);
+      if (drift > 0.62 && Math.random() < 0.7) clumps[Math.floor(drift * 97) % 4].push(m);
+      else tufts[i % 2].push(m);
+    }
+    const blade = (h: number, a: number, lean: number) => {
+      const c = new THREE.ConeGeometry(0.07, h, 3); c.translate(0, h / 2, 0); c.rotateZ(lean); c.rotateY(a); return c;
+    };
+    const tuftGeo = mergeGeometries([blade(0.55, 0, 0.15), blade(0.45, 2.1, -0.3), blade(0.5, 4.2, 0.35), blade(0.38, 1, 0.5), blade(0.42, 5, -0.45)]);
+    // stems and heads in one mesh, coloured by vertex so one draw call per flower colour
+    const clumpGeo = (head: number) => mergeGeometries(([
+      [blade(0.35, 0, 0.1), 0x5f9a45], [blade(0.3, 2, -0.3), 0x5f9a45], [blade(0.3, 4, 0.3), 0x5f9a45],
+      ...[[0.12, 0, 0.42], [-0.1, 0.1, 0.36], [0, -0.13, 0.32]].map(([fx, fz, fy]) => { const f = new THREE.IcosahedronGeometry(0.1, 0); f.translate(fx, fy, fz); return [f, head] as [THREE.BufferGeometry, number]; }),
+    ] as [THREE.BufferGeometry, number][]).map(([g0, c0]) => {
+      const g = g0.index ? g0.toNonIndexed() : g0;
+      const n = g.getAttribute('position').count, col = new Float32Array(n * 3), c = new THREE.Color(c0);
+      for (let v = 0; v < n; v++) col.set([c.r, c.g, c.b], v * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return g;
+    }));
+    const tuftG = tuftGeo.index ? tuftGeo.toNonIndexed() : tuftGeo;
+    add(tuftG, makeSwayMaterial(0x5a9a3a, 0.04), tufts[0], false);
+    add(tuftG, makeSwayMaterial(0x9ccc5a, 0.04), tufts[1], false);
+    const clumpMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, flatShading: true });
+    [0xffffff, PAL.yellow, 0xf08aa0, 0xa98ce0].forEach((c, k) => add(clumpGeo(c), clumpMat, clumps[k], false));
     const ts = treeShadows(blobs);
     if (ts) this.group.add(ts);
   }

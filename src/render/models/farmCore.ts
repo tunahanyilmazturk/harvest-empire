@@ -401,15 +401,29 @@ export const warehouse: ModelFactory = (tier) => {
   const metal = tier >= 2;
   // yard slab and the building
   g.add(box(11.2, 0.1, 8.0, metal ? PAL.asphalt : PAL.dirt, 0.3, 0, 0.6));
-  g.add(box(w, h, d, metal ? PAL.metal : PAL.plank, 0, 0.1, 0));
+  // v0.33: the steel shed is painted cream with a brick plinth and a teal roof, like a country co-op store
+  g.add(box(w, h, d, metal ? 0xeadfc8 : PAL.plank, 0, 0.1, 0));
   if (!metal) for (let x = -w / 2 + 0.4; x < w / 2; x += 0.5) g.add(box(0.05, h, d + 0.04, PAL.wood, x, 0.1, 0));
-  else for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) g.add(box(0.06, h, d + 0.04, PAL.metalDark, x, 0.1, 0));
-  g.add(gableRoof(w, metal ? 0.8 : 1.3, d, metal ? PAL.roofGray : PAL.roofGreen, 0, h + 0.1, 0));
+  else {
+    for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) g.add(box(0.06, h, d + 0.04, 0xd2c4a6, x, 0.1, 0));
+    g.add(box(w + 0.08, 0.7, d + 0.08, 0xa8553f, 0, 0.1, 0));
+    g.add(box(w + 0.1, 0.12, d + 0.1, 0x2f6b62, 0, h - 0.02, 0));
+    // high windows along the sides
+    for (let x = -w / 2 + 1; x < w / 2 - 0.6; x += 1.4) for (const z of [-d / 2 - 0.03, d / 2 + 0.03]) { const win = box(0.8, 0.35, 0.04, PAL.glass, x + 0.2, h - 0.75, z); win.castShadow = false; g.add(win); }
+  }
+  g.add(gableRoof(w, metal ? 0.8 : 1.3, d, metal ? 0x3f8577 : PAL.roofGreen, 0, h + 0.1, 0));
+  // name board on the gable end: a crate on cream
+  if (tier >= 1) {
+    const sx = w / 2 + 0.06, sy = h * 0.62;
+    const board = group(box(0.08, 0.9, 1.7, PAL.woodDark, 0, 0, 0), box(0.05, 0.72, 1.52, 0xf6eedb, 0.04, 0.09, 0), box(0.06, 0.42, 0.46, PAL.plank, 0.06, 0.24, 0), box(0.07, 0.05, 0.48, PAL.wood, 0.07, 0.44, 0));
+    board.position.set(sx, sy, 0);
+    g.add(board);
+  }
   // v0.20 loading dock: a raised platform along the front, a canopy, and a roller door per ramp
   const edge = 3.3, platH = 0.62, platD = edge - d / 2;
   g.add(box(Math.max(w, 6.3), platH, platD, PAL.stone, 0, 0.05, d / 2 + platD / 2));
   g.add(box(Math.max(w, 6.3) + 0.2, 0.08, platD + 0.4, PAL.stoneDark, 0, platH + 0.03, d / 2 + platD / 2));
-  g.add(box(Math.max(w, 6.3) + 0.3, 0.12, platD + 0.9, metal ? PAL.roofGray : PAL.woodDark, 0, h * 0.78, d / 2 + platD / 2 + 0.2));
+  g.add(box(Math.max(w, 6.3) + 0.3, 0.12, platD + 0.9, metal ? 0x2f6b62 : PAL.woodDark, 0, h * 0.78, d / 2 + platD / 2 + 0.2));
   const bayX = [0, -2.05, 2.05];
   const shutters: THREE.Mesh[] = [], lamps: THREE.Mesh[] = [], bumpers: THREE.Group[] = [];
   const lampOn = mat(0x8ee06a), lampOff = mat(0xc0504a);
@@ -524,6 +538,17 @@ export const truckDepot: ModelFactory = (tier) => {
   // garage
   g.add(box(w, 3, 3.2, tier >= 2 ? PAL.roofBlue : PAL.red, 0, 0.15, -1.8));
   g.add(box(w + 0.3, 0.3, 3.5, PAL.white, 0, 3.15, -1.8));
+  // v0.33: brick plinth, an awning over the door, a roof sign with a truck, a tyre stack
+  g.add(box(w + 0.06, 0.45, 3.26, 0x8d4a3a, 0, 0.15, -1.8));
+  const awn = box(1.3, 0.08, 0.7, PAL.yellow, w / 4 + 0.6, 2.05, 0.1); awn.rotation.x = 0.18; g.add(awn);
+  const sign = group(box(2.4, 0.8, 0.1, PAL.woodDark, 0, 0, 0), box(2.2, 0.62, 0.06, 0xf6eedb, 0, 0.09, 0.04),
+    box(0.9, 0.3, 0.04, PAL.red, -0.15, 0.25, 0.08), box(0.35, 0.22, 0.04, 0x4f7fb8, 0.45, 0.25, 0.08),
+    cyl(0.09, 0.09, 0.04, PAL.black, -0.4, 0.15, 0.1, 10), cyl(0.09, 0.09, 0.04, PAL.black, 0.4, 0.15, 0.1, 10));
+  (sign.children[4] as THREE.Mesh).rotation.x = Math.PI / 2; (sign.children[5] as THREE.Mesh).rotation.x = Math.PI / 2;
+  for (const x of [-0.9, 0.9]) sign.add(box(0.08, 0.5, 0.08, PAL.metalDark, x, -0.5, 0));
+  sign.position.set(-w / 4, 3.95, -0.6);
+  g.add(sign);
+  for (let i = 0; i < 3; i++) { const t = cyl(0.35, 0.35, 0.22, PAL.black, -w / 2 - 0.8, 0.15 + i * 0.23, -2.4, 12); g.add(t); }
   g.add(panel(2.2, 2.3, PAL.metal, -w / 4, 0.15, -0.18));
   for (let y = 0.5; y < 2.4; y += 0.35) g.add(panel(2.2, 0.04, PAL.metalDark, -w / 4, 0.15 + y, -0.14));
   g.add(panel(0.8, 1.7, PAL.white, w / 4 + 0.6, 0.15, -0.18));
