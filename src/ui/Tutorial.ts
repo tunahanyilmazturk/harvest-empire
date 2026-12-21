@@ -15,28 +15,40 @@ interface Step {
   target?: string;
   /** Info steps move on with this button. */
   button?: string;
+  /** Shorter line once the right panel or window is open: just the next tap. */
+  now?: string;
 }
 
 const STEPS: Step[] = [
-  { id: 'hello', text: 'Ben Bekir. Şükrü Dede\'nin yıllarca yanında çalıştım. Bu çiftliği birlikte yeniden ayağa kaldıralım!', button: 'Başlayalım' },
-  { id: 'harvest', quest: 'q_harvest1', text: 'Başaklar olgunlaştı. Tarlanın üstündeki buğday baloncuğuna dokun, üç kez topla.' },
-  { id: 'wallet', target: '.wallet', text: 'Sattıkça altın kazanırsın; burada görünür. Elmaslar da mağazadaki hızlandırmalar için.', button: 'Anladım' },
-  { id: 'ship', quest: 'q_ship1', text: 'Buğday ambarda birikti. Alttaki Nakliye düğmesini aç ve kamyonu gönder: garajdan çıkar, Ambar\'ın rampasında yüklenir, pazara gidip satar. Altın satışta gelir.' },
-  { id: 'field3', quest: 'q_field3', text: 'Kazandığın altınla tarlayı geliştir: tarlaya dokun, Geliştir\'e bas. Her seviye daha çok buğday demek.' },
-  { id: 'upgrades', quest: 'q_upgrades10', text: 'Geliştir düğmesini basılı tutarsan art arda geliştirir. Ambarı ve pazarı da büyütebilirsin.' },
-  { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır. Altın yetmezse biraz daha hasat et.' },
-  { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Değirmeni inşa et: kendi arabası tarladan buğdayı getirip öğütür.' },
-  { id: 'dock', target: '.dock', text: 'Alttaki menüden görevlere, siparişlere, depoya ve nakliyeye ulaşırsın. Rozetler hazır işleri gösterir.', button: 'Tamam' },
+  { id: 'hello', text: 'Ben Bekir, Şükrü Dede\'nin kâhyasıyım. Otuz yıl bu toprağı birlikte sürdük. Haydi, çiftliği yeniden ayağa kaldıralım!', button: 'Başlayalım' },
+  { id: 'harvest', quest: 'q_harvest1', text: 'Başaklar olgunlaştı! Tarlanın üstündeki buğday baloncuğuna üç kez dokun.', now: 'Paneldeki <b>Topla</b> düğmesi de olur. Üç kez topla.' },
+  { id: 'ship', quest: 'q_ship1', text: 'Buğday ambarda birikti. Alttaki <b>Nakliye</b> düğmesine dokun, kamyonu pazara gönderelim.', now: 'Şimdi <b>Gönder</b>\'e dokun. Kamyon Ambar\'ın rampasında yüklenir, pazarda satar; altın satışta gelir.' },
+  { id: 'wallet', target: '.wallet', text: 'İlk satışın hayırlı olsun! Altınların burada birikir. Elmaslar görevlerden gelir, mağazada işe yarar.', button: 'Anladım' },
+  { id: 'field3', quest: 'q_field3', text: 'Kazandığın altınla tarlayı geliştir: tarlaya dokun, <b>Geliştir</b>\'e bas. Her seviye daha çok buğday demek.', now: '<b>Geliştir</b>\'e bas. Tarla 3. seviyeye çıkınca görev tamam.' },
+  { id: 'upgrades', quest: 'q_upgrades10', text: 'On geliştirme daha! Ambar ve Kasaba Pazarı da geliştirilir; pazar her seviyede fiyatı artırır.', now: '<b>Geliştir</b>\'i basılı tutarsan art arda alır.' },
+  { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır.', now: 'Personel bölümünde <b>İşe al</b>\'a dokun. Altın yetmezse biraz daha hasat et.' },
+  { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Haritadaki <b>Değirmen</b> tabelasına dokun.', now: '<b>İnşa et</b>\'e dokun. Değirmenin arabası buğdayı tarladan kendisi getirir.' },
+  { id: 'dock', target: '.dock', text: 'Nakliye\'yi zaten kullandın. Alttaki menüde görevler, siparişler ve depo da var; kırmızı rozet hazır bir iş olduğunu gösterir.', button: 'Tamam' },
   { id: 'camera', target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Bu düğmeler kamerayı döndürür ve haritayı açar.', button: 'Tamam' },
-  { id: 'tracker', target: '.tracker', text: 'Görev kartı her zaman sıradaki işi söyler. Takılırsan karta dokun, nereye basacağını gösteririm. Gerisi sende!', button: 'Hadi bakalım' },
+  { id: 'tracker', target: '.tracker', text: 'Görev kartı her zaman sıradaki işi söyler. Takılırsan karttaki <b>Göster</b>\'e dokun, nereye basacağını gösteririm. Gerisi sende!', button: 'Hadi bakalım' },
 ];
+
+/** Bekir's praise when a story step is done, so the same line does not repeat. */
+const PRAISE = ['Aferin!', 'Eline sağlık!', 'İşte böyle!', 'Harika iş!', 'Dede görse gurur duyardı!'];
+
+/** Whether an element is on screen and not faded out (the tracker hides under phone panels). */
+function shown(el: Element | null): boolean {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(el).opacity !== '0';
+}
 
 /** Opening story pages. */
 const PAGES: { icon: string; art: string[]; title: string; text: string }[] = [
   { icon: 'scroll', art: [], title: 'Bir mektup', text: 'Sevgili torunum, vadideki küçük çiftliğimi sana bırakıyorum. Toprak cömerttir; emek verene karşılığını verir. Bekir Amca sana yol gösterecek.<br><i>Şükrü Dede</i>' },
   { icon: 'trophy', art: ['wheat', 'cow', 'factory', 'ship', 'map'], title: 'Amacın', text: 'Küçük bir tarlayla başla, <b>Tarım Hanedanı</b>\'na ulaş. Altı aşama, onlarca bina, uzak ülkelere uzanan ticaret ve on iki bölgelik bir harita seni bekliyor.' },
   { icon: 'chart', art: ['wheat', 'flour', 'bread', 'truck', 'coin'], title: 'Nasıl oynanır?', text: 'Tarlada <b>üret</b>, değirmende <b>işle</b>, ambarda <b>depola</b>, kamyonla <b>taşı</b> ve pazarda <b>sat</b>. Kazandığınla geliştir, işçi alıp <b>otomatikleştir</b>, yeni topraklara <b>genişle</b>.' },
-  { icon: 'worker', art: [], title: 'Yalnız değilsin', text: 'Bekir Amca dedenin en eski yardımcısı. İlk adımlarda yanında olacak. Sonra da görev kartı her zaman sıradaki işi gösterir.' },
+  { icon: 'bekir', art: [], title: 'Yalnız değilsin', text: 'Bekir Amca dedenin en eski yardımcısı. İlk adımlarda yanında olacak; sonra da sol üstteki görev kartı her zaman sıradaki işi gösterir.' },
 ];
 
 const ART_ICON: Record<string, string> = { cow: 'milk', factory: 'hammer' };
@@ -142,13 +154,23 @@ export class Tutorial {
     const step = STEPS[t.step];
     const s = this.game.state;
     const ready = !!step.quest && s.quests.mainIndex === this.questIndex(step.quest) && !!mainQuestProgress(s)?.done;
-    const text = ready ? 'Aferin! Görev kartındaki <b>Ödülü al</b>\'a dokun, sonra devam edelim.' : step.text;
-    const key = `${t.step}:${ready}`;
+    // a panel or window is open: keep the coach small and say only the next tap
+    const inside = !!document.querySelector('.sheet.open, .backdrop.open');
+    const tracker = shown(document.querySelector('.tracker'));
+    const praise = PRAISE[t.step % PRAISE.length];
+    const text = ready
+      ? (document.querySelector('.backdrop.open') ? `${praise} Pencereyi kapat, sonra görev kartındaki <b>Ödülü al</b>'a dokun.`
+        : tracker ? `${praise} Görev kartındaki <b>Ödülü al</b>'a dokun, sonra devam edelim.`
+        : `${praise} Paneli kapat, sonra görev kartındaki <b>Ödülü al</b>'a dokun.`)
+      : inside && step.now ? step.now : step.text;
+    const key = `${t.step}:${text}`;
+    toggle(this.coach, 'compact', inside);
     if (key !== this.coach.dataset.key) {
       this.coach.dataset.key = key;
-      setHTML(this.coach, `<div class="coach-face">${icon('worker')}</div>
+      const dots = STEPS.map((_, i) => `<i class="${i < t.step ? 'done' : i === t.step ? 'on' : ''}"></i>`).join('');
+      setHTML(this.coach, `<div class="coach-face">${icon('bekir')}</div>
         <div class="coach-body"><b>Bekir Amca</b><p>${text}</p>
-        <div class="coach-btns">${step.button && !ready ? `<button class="btn btn-green sm" data-act="next">${step.button}</button>` : ''}<button class="link" data-act="skip">Eğitimi atla</button><span class="coach-step">${t.step + 1}/${STEPS.length}</span></div></div>`);
+        <div class="coach-btns">${step.button && !ready ? `<button class="btn btn-green sm" data-act="next">${step.button}</button>` : ''}<button class="link" data-act="skip">Eğitimi atla</button><span class="coach-dots" role="img" aria-label="Adım ${t.step + 1} / ${STEPS.length}">${dots}</span></div></div>`);
       if (this.shownStep !== t.step) {
         this.shownStep = t.step;
         this.coach.classList.remove('pop'); void this.coach.offsetWidth; this.coach.classList.add('pop');

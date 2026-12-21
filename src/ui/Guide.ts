@@ -36,6 +36,8 @@ const visible = (el: Element | null): el is HTMLElement => {
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
 };
+/** Visible and not faded out: the tracker fades under phone panels but keeps its box. */
+const opaque = (el: Element | null): el is HTMLElement => visible(el) && getComputedStyle(el).opacity !== '0';
 
 /** First visible match, preferring enabled buttons. */
 function pick(root: ParentNode, sel: string): HTMLElement | null {
@@ -98,7 +100,12 @@ export class Guide {
     const q = currentMainQuest(s);
     if (!q) return null;
     const tracker = document.querySelector<HTMLElement>('.tracker');
-    if (mainQuestProgress(s)?.done) return this.modals.isOpen ? this.closeTarget() : tracker && visible(tracker) ? { el: tracker } : null;
+    if (mainQuestProgress(s)?.done) {
+      if (this.modals.isOpen) return this.closeTarget();
+      if (opaque(tracker)) return { el: tracker };
+      // phone: the panel hides the tracker; closing it brings the reward button back
+      return this.panel.openId && this.panel.isBottomSheet() ? this.elOrNull(pick(this.panel.el, '[data-act="close"]')) : null;
+    }
     const g = q.goal;
     const flow = MODAL_FLOWS[g.type];
     if (flow) return this.flowTarget(flow);
@@ -138,7 +145,7 @@ export class Guide {
 
   /** While another window is open: point at its close button, but only when asked to guide. */
   private closeTarget(): GuideTarget {
-    const explicit = this.override || this.shownFor === currentMainQuest(this.game.state)?.id;
+    const explicit = this.override || this.spotlight || this.shownFor === currentMainQuest(this.game.state)?.id;
     return explicit ? this.elOrNull(pick(document, '.backdrop.open .modal .x')) : null;
   }
   private elOrNull(el: HTMLElement | null): GuideTarget { return el ? { el } : null; }

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.30 (bu sürüm) ✅
+## v0.31 (bu sürüm) ✅
+Eğitim düzeltmeleri (adım sırası, bağlama göre kısa yönlendirme, kapatma oku, çift ipucu), Bekir Amca portresi, kompakt eğitim balonu, yeni animasyonlu yükleme ekranı ve ipuçları.
+
+## v0.30 ✅
 Tasarım cilası: "Nasıl çalışır?" ile sade pencereler, gruplu İstatistikler, telefonda bildirim ve görev kartı düzeni, yeşil sokak donatıları.
 
 ## v0.29 ✅

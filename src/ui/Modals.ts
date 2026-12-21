@@ -190,7 +190,7 @@ export class Modals {
             const p = mainQuestProgress(s);
             const now = q && p ? `<div class="quest-now${p.done ? ' done' : ''}">
                 <small class="qn-ch">Bölüm ${cur.id} · ${cur.title}</small>
-                ${q.story ? `<div class="coach-line"><div class="coach-face">${icon('worker')}</div><p><b>Bekir Amca</b>${escapeHtml(q.story)}</p></div>` : ''}
+                ${q.story ? `<div class="coach-line"><div class="coach-face">${icon('bekir')}</div><p><b>Bekir Amca</b>${escapeHtml(q.story)}</p></div>` : ''}
                 <h3>${escapeHtml(q.title)}</h3>
                 <div class="tracker-row"><div class="bar"><i style="width:${((p.value / p.target) * 100).toFixed(1)}%"></i></div><b class="tracker-num">${fmt(p.value)}/${fmt(p.target)}</b></div>
                 <p class="qn-hint">${icon('target', 'ic sm')}${escapeHtml(questHint(q, s))}</p>
@@ -518,7 +518,7 @@ export class Modals {
           if (!ch) return '';
           const first = MAIN_QUESTS[chapterRange(ch)[0]];
           return `<div class="stage-hero chapter-hero"><span class="num big">${ch.id}</span><small>Bölüm ${ch.id}</small><h3>${ch.title}</h3></div>
-            <div class="coach-line big"><div class="coach-face">${icon('worker')}</div><p><b>Bekir Amca</b>${escapeHtml(ch.story)}</p></div>
+            <div class="coach-line big"><div class="coach-face">${icon('bekir')}</div><p><b>Bekir Amca</b>${escapeHtml(ch.story)}</p></div>
             ${first ? `<div class="kv"><span>İlk görev</span><b>${escapeHtml(first.title)}</b></div>` : ''}
             <div class="btn-row center"><button class="btn btn-green" data-act="go">${icon('target', 'ic sm')}Başlayalım</button></div>`;
         },

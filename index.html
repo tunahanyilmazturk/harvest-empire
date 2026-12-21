@@ -14,13 +14,62 @@
     <div id="app">
       <canvas id="world" aria-label="3D çiftlik"></canvas>
       <div id="ui"></div>
-      <div id="loader">
+      <div id="loader" role="status" aria-live="polite">
+        <div class="ld-sky" aria-hidden="true">
+          <i class="ld-sun"></i>
+          <i class="ld-cloud ld-c1"></i><i class="ld-cloud ld-c2"></i><i class="ld-cloud ld-c3"></i>
+          <i class="ld-bird ld-b1"></i><i class="ld-bird ld-b2"></i>
+        </div>
+        <svg class="ld-land" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M0 170 C180 110 330 120 470 160 S760 120 900 140 1120 110 1200 130 V360 H0Z" fill="#9fd36e"/>
+          <path d="M0 230 C160 180 300 190 430 215 S700 170 860 200 1080 180 1200 195 V360 H0Z" fill="#7cc04f"/>
+          <g class="ld-barn" transform="translate(700 146)">
+            <path d="M0 38 V14 L24 0 L48 14 V38Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M-4 16 L24 -2 L52 16" fill="none" stroke="#f4f1ea" stroke-width="4" stroke-linecap="round"/>
+            <rect x="17" y="20" width="14" height="18" fill="#f4f1ea" stroke="#3b2a1e" stroke-width="2.5"/>
+            <rect x="56" y="2" width="14" height="36" rx="7" fill="#e8e2d4" stroke="#3b2a1e" stroke-width="3"/>
+          </g>
+          <g transform="translate(445 112)">
+            <path d="M-9 62 L-5 4 H5 L9 62Z" fill="#f2e4c4" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M-8 6 L0 -6 L8 6Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+            <g class="ld-blades"><path d="M0 0 L-4 -34 L4 -34Z M0 0 L34 -4 L34 4Z M0 0 L4 34 L-4 34Z M0 0 L-34 4 L-34 -4Z" fill="#fff8e6" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/><circle r="4" fill="#3b2a1e"/></g>
+          </g>
+          <path d="M0 290 C200 250 420 262 620 278 S1000 250 1200 262 V360 H0Z" fill="#5fae3c"/>
+          <g class="ld-rows" stroke="#3e8e28" stroke-width="5" stroke-linecap="round" opacity="0.55">
+            <path d="M80 330 L240 296 M150 344 L330 302 M230 356 L420 308 M860 306 L1040 342 M950 300 L1130 334"/>
+          </g>
+        </svg>
         <div class="loader-card">
           <div class="logo"><span class="logo-top">Harvest</span><span class="logo-bottom">Empire</span></div>
-          <div class="loader-bar"><i id="loader-fill"></i></div>
+          <div class="loader-bar"><i id="loader-fill"><b class="ld-tractor" aria-hidden="true"><svg viewBox="0 0 48 36"><path d="M6 24 V14 H22 L26 6 H36 V24Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="2.6" stroke-linejoin="round"/><rect x="27" y="9" width="7" height="7" fill="#bfe6f5" stroke="#3b2a1e" stroke-width="2"/><path d="M12 14 V7" stroke="#3b2a1e" stroke-width="2.6" stroke-linecap="round"/><circle cx="31" cy="26" r="7.5" fill="#3b2a1e"/><circle cx="31" cy="26" r="3" fill="#f5b82e"/><circle cx="11" cy="28" r="5" fill="#3b2a1e"/><circle cx="11" cy="28" r="2" fill="#f5b82e"/></svg></b></i></div>
           <p id="loader-text">Tohumlar ekiliyor…</p>
+          <div class="ld-tip"><b>İpucu</b><span id="loader-tip">Geliştir düğmesini basılı tutarsan art arda geliştirir.</span></div>
         </div>
       </div>
+      <script>
+        // rotating farm tips while the game downloads (main.ts stops it when the loader leaves)
+        (function () {
+          var tips = [
+            'Geliştir düğmesini basılı tutarsan art arda geliştirir.',
+            'İşçi alınca bina sen oyunda yokken de çalışır.',
+            'Ham ürünü işle, daha pahalıya sat: buğday › un › ekmek.',
+            'Ambar dolarsa tarla durur; kapasiteyi büyütmeyi unutma.',
+            'Nehirde akan sandığa dokun, içinden altın çıkar.',
+            'Görev kartındaki Göster, nereye basacağını gösterir.',
+            'Köylülere dokun; çiftlik için ipucu verirler.',
+            'Depo menüsünde ürün başına satış modunu seçebilirsin.',
+            'Sipariş ve sözleşmeler pazardan çok daha iyi öder.'
+          ];
+          var el = document.getElementById('loader-tip');
+          var i = Math.floor(Math.random() * tips.length);
+          el.textContent = tips[i];
+          window.__loaderTips = setInterval(function () {
+            i = (i + 1) % tips.length;
+            el.classList.add('swap');
+            setTimeout(function () { el.textContent = tips[i]; el.classList.remove('swap'); }, 220);
+          }, 3200);
+        })();
+      </script>
       <noscript>Bu oyun JavaScript gerektirir.</noscript>
     </div>
     <script type="module" src="/src/main.ts"></script>

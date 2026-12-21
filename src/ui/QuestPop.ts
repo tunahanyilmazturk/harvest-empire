@@ -18,7 +18,7 @@ export class QuestPop {
     const reward = `${r.gold ? `<span class="price">${icon('coin', 'ic sm')}+${fmt(r.gold)}</span>` : ''}${r.gems ? `<span class="price gem">${icon('gem', 'ic sm')}+${r.gems}</span>` : ''}`;
     this.el.innerHTML = `
       <div class="qp-head">${icon('check', 'ic')}<div><small>Görev tamamlandı</small><b>${escapeHtml(done.title)}</b></div><div class="qp-reward">${reward}</div></div>
-      ${next ? `<div class="qp-next"><div class="coach-face">${icon('worker')}</div><div><small>Sıradaki</small><b>${escapeHtml(next.title)}</b>${next.story ? `<p>${escapeHtml(next.story)}</p>` : ''}</div></div>` : ''}`;
+      ${next ? `<div class="qp-next"><div class="coach-face">${icon('bekir')}</div><div><small>Sıradaki</small><b>${escapeHtml(next.title)}</b>${next.story ? `<p>${escapeHtml(next.story)}</p>` : ''}</div></div>` : ''}`;
     this.el.classList.remove('in'); void this.el.offsetWidth; this.el.classList.add('in');
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.hide(), next?.story ? 5200 : 3200);

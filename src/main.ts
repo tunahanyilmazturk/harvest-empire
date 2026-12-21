@@ -39,7 +39,7 @@ function setLoader(p: number, text?: string) {
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 async function boot() {
-  setLoader(0.1, 'Kayıt okunuyor…');
+  setLoader(0.1, 'Çiftlik defteri açılıyor…');
   const persistent = storageAvailable();
   const saves = new SaveManager(persistent ? new LocalStorageAdapter() : new MemoryStorageAdapter());
   const { state, source } = await saves.load();
@@ -47,7 +47,7 @@ async function boot() {
   (window as any).__game = game; // handy for debugging & automated tests
 
   const q = state.settings.quality === 'auto' ? detectQuality() : QUALITY_LEVEL[state.settings.quality];
-  setLoader(0.3, 'Çiftlik inşa ediliyor…');
+  setLoader(0.3, source === 'new' ? 'Vadi hazırlanıyor…' : 'Çiftliğine dönülüyor…');
   await nextFrame();
 
   const canvas = document.getElementById('world') as HTMLCanvasElement;
@@ -60,7 +60,7 @@ async function boot() {
     return;
   }
   (window as any).__scene = scene;
-  setLoader(0.75, "İşçiler uyandırılıyor…");
+  setLoader(0.75, 'İşçiler uyandırılıyor…');
   await nextFrame();
 
   const audio = new AudioManager();
@@ -182,10 +182,10 @@ async function boot() {
     }
     requestAnimationFrame(loop);
   };
-  setLoader(1, 'Hazır!');
+  setLoader(1, source === 'new' ? 'Hoş geldin!' : 'Tekrar hoş geldin!');
   requestAnimationFrame(loop);
   setTimeout(() => document.getElementById('loader')?.classList.add('done'), 250);
-  setTimeout(() => document.getElementById('loader')?.remove(), 1200);
+  setTimeout(() => { document.getElementById('loader')?.remove(); clearInterval((window as any).__loaderTips); }, 1200);
   void scene;
 }
 

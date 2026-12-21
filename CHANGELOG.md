@@ -2,6 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.31.0] – 2026-12-21
+### Eklendi
+- **Yeni yükleme ekranı:** sabah gökyüzü, doğan güneş, kayan bulutlar ve kuşlar, dönen yel değirmeni, ahır ve tarla tepeleri. İlerleme çubuğu bir tarla: dolduğu yerde buğday olgunlaşıyor, ucunda küçük bir traktör ilerliyor. Altında oyunla ilgili ipuçları dönüyor (9 ipucu). Mesajlar yeni ve dönen oyuncuya göre değişiyor ("Hoş geldin!" / "Tekrar hoş geldin!"). Hareket azaltma ayarında animasyonlar duruyor.
+- **Bekir Amca'nın portresi:** kasketli, beyaz bıyıklı, yelekli kendi simgesi var; eğitimde, görev penceresinde ve bölüm kartlarında işçi simgesinin yerine kullanılıyor.
+### Değişti
+- **Eğitim tutarlılığı:**
+  - "Altınların burada görünür" adımı artık ilk satıştan sonra geliyor (önce satış olmadan çıkıyordu).
+  - Panel ya da pencere açıkken Bekir yalnızca sıradaki dokunuşu söylüyor (örn. Nakliye penceresinde "Şimdi Gönder'e dokun"); önceden pencere açıkken "Nakliye düğmesini aç" demeye devam ediyordu.
+  - Görev bitince, panel ya da pencere açıksa önce onu kapatmasını söylüyor; ok kapatma düğmesini gösteriyor. Telefonda panel görev kartını gizlediğinde ok artık görünmeyen karta işaret etmiyor.
+  - Bekir konuşurken görev kartındaki aynı ipucu gizleniyor (aynı cümle iki yerde yazmıyor).
+  - Alt menü adımı, oyuncunun Nakliye'yi zaten kullandığını biliyor.
+  - Tebrik cümleleri her görevde değişiyor.
+- **Eğitim tasarımı:** adım sayacı yerine ilerleme noktaları. Panel ya da pencere açıkken balon tek satıra küçülüyor. Telefonda panelin üstüne, masaüstünde bina kartının soluna geçiyor; artık panel başlığını ve kapatma düğmesini örtmüyor.
+
 ## [0.30.0] – 2026-12-20
 ### Değişti
 - **Sade pencereler:** Depo, Nakliye Merkezi (Filo, Teslimat), ihracat sözleşmeleri ve Ayarlar'daki kontroller artık tek satırlık bir ipucuyla açılıyor. Uzun açıklama "Nasıl çalışır?" bağlantısının arkasında; açtığın açıklama pencere yenilense de açık kalıyor.
