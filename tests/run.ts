@@ -1237,6 +1237,56 @@ async function main() {
     assert(normalize(old).river.crate === null, 'old saves get an empty river');
   });
 
+  console.log('Villager requests');
+  await test('villager request: waits for the story, asks for a little, pays a tip once', () => {
+    const real = Math.random; Math.random = () => 0.1;
+    try {
+      const m = makeGame();
+      const s = m.g.state;
+      m.advance(300, 1);
+      assert(!s.requests.active, 'no request before the story reaches it');
+      s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === CONFIG.requests.fromQuest);
+      m.advance(1, 1);
+      assert(!s.requests.active && s.requests.nextAt > m.time(), 'first one is scheduled');
+      for (let i = 0; i < CONFIG.requests.everySeconds[1] + 2 && !s.requests.active; i++) m.advance(1, 1);
+      const q = s.requests.active!;
+      assert(q, 'a villager asks');
+      assert(q.amount >= CONFIG.requests.minAmount && q.gold >= CONFIG.requests.minGold && q.name.length > 0, JSON.stringify(q));
+      s.inventory[q.product] = 0;
+      assert(!m.g.canDeliverRequest() && !m.g.deliverRequest().ok, 'needs the goods');
+      s.inventory[q.product] = q.amount + 1;
+      const g0 = s.gold, gems0 = s.gems;
+      assert(m.g.canDeliverRequest() && m.g.deliverRequest().ok, 'delivered');
+      assert(s.inventory[q.product] === 1, 'goods taken');
+      assert(s.gold - g0 >= q.gold && s.gems - gems0 === q.gems, `tip ${s.gold - g0}`);
+      assert(!s.requests.active && !m.g.deliverRequest().ok && (s.stats.requests ?? 0) === 1, 'only once, counted');
+      assert(s.requests.nextAt > m.time(), 'next one scheduled');
+    } finally { Math.random = real; }
+  });
+  await test('villager request expires, never appears offline, old saves get none', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === CONFIG.requests.fromQuest);
+    m.advance(1, 1);
+    for (let i = 0; i < CONFIG.requests.everySeconds[1] + 2 && !s.requests.active; i++) m.advance(1, 1);
+    assert(s.requests.active, 'spawned');
+    m.advance(CONFIG.requests.expireSeconds + 2, 1);
+    assert(!s.requests.active && s.requests.nextAt > m.time(), 'gave up, next one scheduled');
+    const before = s.requests.seq;
+    fastForward(s, m.time(), 3600);
+    assert(s.requests.seq === before && !s.requests.active, 'offline catch-up spawns none');
+    const v19: any = createNewState(1); delete v19.requests;
+    const n = normalize(migrate(v19, 19));
+    assert(n.requests.active === null && n.requests.seq === 0, 'migrated');
+    const bad: any = createNewState(1); bad.requests.active = { id: 1, name: 'x', style: 'farmer', product: 'nope', amount: 3, gold: 9, gems: 0, expiresAt: 5 };
+    assert(normalize(bad).requests.active === null, 'unknown product dropped');
+    const live: any = createNewState(1);
+    live.river.crate = { id: 1, spawnedAt: 1, gems: 0 };
+    live.requests.active = { id: 2, name: 'Elif', style: 'kid', product: 'wheat', amount: 3, gold: 40, gems: 0, expiresAt: 5 };
+    const ln = normalize(live);
+    assert(ln.river.crate?.id === 1 && ln.requests.active?.name === 'Elif', 'a save with a crate or a request in progress still loads');
+  });
+
   console.log('Wool chain');
   await test('wool chain unlocks in Stage 3 after the juicer, in order', () => {
     const m = makeGame();

@@ -46,6 +46,10 @@ interface Walker {
 /** A speech bubble for the overlay. */
 export interface Speech { key: string; pos: THREE.Vector3; text: string; focus?: string }
 
+/** What the asker says when the goods arrive, or when nobody brought them. */
+const THANKS = ['Eline sağlık, bereketli olsun!', 'Sağ ol evladım, Allah ne muradın varsa versin.', 'Tam da lazımdı, çok teşekkürler!', 'Helal olsun, bahşişin benden!'];
+const GAVE_UP = ['Neyse, başka zaman artık…', 'Pazardan alırım ben de.', 'Bugün de olmadı, hayırlısı.'];
+
 /** Seconds a bubble stays up: by length, longer when tapped. */
 const sayTime = (text: string, tap: boolean) => Math.min(7, 2.5 + text.length * 0.045) + (tap ? 1.5 : 0);
 /** Unprompted bubbles at once, and how close the camera has to be to hear them. */
@@ -70,6 +74,7 @@ export class PeopleView {
   private paths = new Map<string, LegPath | null>();
   private rand = rng(20251225);
   private tmpV = new THREE.Vector3();
+  private tmpH = new THREE.Vector3();
   private tmpT = new THREE.Vector3();
   private cam: THREE.Vector3 | null = null;
   /** The villager the player tapped last (stands still while talking). */
@@ -77,18 +82,70 @@ export class PeopleView {
   private chatT = 4;
   private rain = 0;
   private night = 0;
+  /** The villager carrying the current request (v0.32), by walker key. */
+  private asker = '';
+  /** Where the last asker stood when their request ended (for the reward float). */
+  lastAsk: THREE.Vector3 | null = null;
   /** A building finished a moment ago, for "congratulations" lines. */
   private recent: { id: string; t: number } | null = null;
 
   constructor(private ctx: SceneContext, private junctions: JunctionControl) {
     ctx.game.bus.on('built', ({ building }) => { this.recent = { id: building, t: 90 }; });
+    ctx.game.bus.on('requestDelivered', () => this.thank(THANKS));
+    ctx.game.bus.on('requestMissed', () => this.thank(GAVE_UP));
+  }
+
+  /** The asker's last words when the request ends, then someone else may ask next time. */
+  private thank(lines: string[]): void {
+    const w = this.walkers.find((x) => x.key === this.asker);
+    this.asker = '';
+    this.lastAsk = w && w.model.visible ? w.model.position.clone().setY(w.model.position.y + 1.75 * w.model.scale.y) : null;
+    if (!w || !w.model.visible) return;
+    const text = lines[Math.floor(this.rand() * lines.length)];
+    w.say = { text, t: sayTime(text, false) };
+  }
+
+  /**
+   * The villager asking for something now: one of the right look (so the name fits),
+   * near the camera if possible. Kept until the request ends or they leave the screen.
+   */
+  private askerWalker(onScreen?: (p: THREE.Vector3) => boolean): Walker | null {
+    const q = this.ctx.game.state.requests.active;
+    if (!q) { this.asker = ''; return null; }
+    const seen = (x: Walker) => x.model.visible && (!onScreen || onScreen(this.head(x)));
+    const cur = this.walkers.find((x) => x.key === this.asker);
+    if (cur && seen(cur)) return cur;
+    // the asker walked off screen (or there is none yet): someone in view takes the request over
+    const vis = this.walkers.filter(seen);
+    const same = vis.filter((x) => x.model.userData.style === q.style);
+    const cam = this.cam;
+    const dist = (x: Walker) => cam ? Math.hypot(x.model.position.x - cam.x, x.model.position.z - cam.z) : 0;
+    const w = (same.length ? same : vis).sort((a, b) => dist(a) - dist(b))[0] ?? (cur?.model.visible ? cur : undefined);
+    this.asker = w?.key ?? '';
+    if (w) w.say = null;
+    return w ?? null;
+  }
+
+  private head(w: Walker): THREE.Vector3 {
+    return this.tmpH.copy(w.model.position).setY(w.model.position.y + 1.75 * w.model.scale.y);
+  }
+
+  /** Above the head of the villager with a request, or null. */
+  requestPos(onScreen?: (p: THREE.Vector3) => boolean): THREE.Vector3 | null {
+    const w = this.askerWalker(onScreen);
+    return w ? w.model.position.clone().setY(w.model.position.y + 1.75 * w.model.scale.y) : null;
+  }
+
+  /** Whether villager `i` is the one with the request. */
+  isAsker(i: number): boolean {
+    return !!this.asker && this.walkers[i]?.key === this.asker && !!this.ctx.game.state.requests.active;
   }
 
   /** Villagers speaking now, with the point above their heads. */
   speeches(): Speech[] {
     const out: Speech[] = [];
     for (const w of this.walkers) {
-      if (!w.say || !w.model.visible) continue;
+      if (!w.say || !w.model.visible || (w.key === this.asker && this.ctx.game.state.requests.active)) continue;
       out.push({ key: w.key, pos: w.model.position.clone().setY(w.model.position.y + 1.75 * w.model.scale.y), text: w.say.text, focus: w.say.focus });
     }
     return out;
@@ -122,7 +179,7 @@ export class PeopleView {
     this.chatT = 5 + this.rand() * 7;
     if (this.walkers.filter((w) => w.say).length >= MAX_CHATTER || !this.cam) return;
     const cam = this.cam;
-    const near = this.walkers.map((w, i) => ({ w, i })).filter(({ w }) => w.model.visible && !w.say && Math.hypot(w.model.position.x - cam.x, w.model.position.z - cam.z, cam.y) < HEAR);
+    const near = this.walkers.map((w, i) => ({ w, i })).filter(({ w }) => w.model.visible && !w.say && w.key !== this.asker && Math.hypot(w.model.position.x - cam.x, w.model.position.z - cam.z, cam.y) < HEAR);
     if (!near.length) return;
     this.say(near[Math.floor(this.rand() * near.length)].i, false);
   }
@@ -185,7 +242,8 @@ export class PeopleView {
     if (!w.path) {
       // standing at a building (or at home when not active)
       if (!active) { m.visible = false; return; }
-      w.wait -= f.dt;
+      // the villager with a request waits where they are, so they are easy to find
+      w.wait = w.key === this.asker && this.ctx.game.state.requests.active ? Math.max(w.wait - f.dt, 0.5) : w.wait - f.dt;
       if (w.wait > 0 && m.visible) { poseIdle(m, f.time + w.phase); return; }
       if (w.wait > 0) return;
       this.nextStop(w, places);

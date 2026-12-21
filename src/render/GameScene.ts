@@ -266,6 +266,13 @@ export class GameScene {
 
   /** Speech bubbles to draw. */
   villagerSpeech() { return this.people.speeches(); }
+  /** Above the villager with a request (v0.32), or null. */
+  requestWorldPos() {
+    return this.people.requestPos((p) => { const q = this.project(p); return q.visible && q.x > 40 && q.y > 90 && q.x < innerWidth - 40 && q.y < innerHeight - 40; });
+  }
+  isRequestVillager(i: number) { return this.people.isAsker(i); }
+  /** Where the asker stood when their request ended. */
+  requestEndPos() { return this.people.lastAsk; }
 
   pick(clientX: number, clientY: number): string | null {
     const rect = this.canvas.getBoundingClientRect();

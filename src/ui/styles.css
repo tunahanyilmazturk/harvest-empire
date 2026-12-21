@@ -111,6 +111,17 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .bubble.offer { background: #FFE9B8; animation-duration: 1.8s; }
 .bubble.offer::after { background: #FFE9B8; }
 .bubble.chip { padding: 3px; border-radius: 50%; }
+/* v0.32 villager request: who asks, what and how much, and the tip */
+.bubble.request-tag { flex-direction: column; align-items: center; gap: 1px; padding: 4px 11px 5px; border-radius: 14px; background: #fff6e0; font-size: 15px; line-height: 1.1; cursor: pointer; }
+.bubble.request-tag::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; background: #fff6e0; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.bubble.request-tag small { font-size: 11px; font-weight: 600; color: #7a5a3a; }
+.bubble.request-tag span { display: flex; align-items: center; gap: 3px; }
+.bubble.request-tag span .ic { width: 26px; height: 26px; }
+.bubble.request-tag em { display: flex; align-items: center; gap: 2px; font-style: normal; font-size: 12px; color: #6b4a12; }
+.bubble.request-tag.ready { background: #e3f5d2; animation: bob 1.2s ease-in-out infinite; }
+.bubble.request-tag.ready::after { background: #e3f5d2; }
+.villager-req { background: #fff6e0; }
+.villager-req .req-who { display: flex; align-items: center; gap: 4px; font-weight: 600; color: #7a5a3a; }
 .bubble.chip .ic { width: 28px; height: 28px; }
 .bubble.chip.idle { opacity: 0.85; position: absolute; }
 .bubble.chip .badge { position: absolute; right: -6px; bottom: -4px; top: auto; display: inline-flex; width: 18px; height: 18px; min-width: 0; padding: 0; background: none; border: none; }

@@ -47,6 +47,7 @@ export class UI {
       if (this.modals.isOpen) return;
       // a villager answers when tapped (v0.26)
       const vi = scene.pickVillager(x, y);
+      if (vi >= 0 && scene.isRequestVillager(vi)) { this.answerRequest(); return; }
       if (vi >= 0) { scene.villagerSay(vi); this.sfx('click'); return; }
       const id = scene.pick(x, y);
       if (id) this.select(id);
@@ -54,6 +55,7 @@ export class UI {
     };
     this.overlay.onSelect = (id) => this.select(id);
     this.overlay.onCrate = () => { game.claimCrate(); };
+    this.overlay.onRequest = () => this.answerRequest();
     this.overlay.onRegion = (id) => { this.sfx('click'); this.modals.open('regions', id); };
     this.overlay.onAction = (id, kind) => {
       if (kind === 'ready') { if (game.collect(id).ok) this.sfx('collect', id); }
@@ -81,6 +83,11 @@ export class UI {
     bus.on('sold', () => this.sfx('coin'));
     bus.on('crateSpawned', () => { if ((game.state.stats.crates ?? 0) < 3) this.toasts.show('Nehirde bir sandık akıyor! Kaçmadan dokun', 'info', 'crate'); });
     bus.on('crateClaimed', ({ gold, gems }) => { this.sfx('reward'); this.toasts.show(`Nehir sandığı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'crate'); });
+    // v0.32 villager requests
+    const pname = (id: string) => PRODUCT_MAP[id].name.toLocaleLowerCase('tr');
+    bus.on('requestNew', ({ name, product, amount }) => this.toasts.show(`${name} senden ${fmt(amount)} ${pname(product)} istiyor · balonuna dokun`, 'info', 'gift'));
+    bus.on('requestDelivered', ({ name, gold, gems }) => { this.sfx('reward'); this.toasts.show(`${name} bahşiş verdi · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'gift'); });
+    bus.on('requestMissed', ({ name }) => this.toasts.show(`${name} beklemekten vazgeçti`, 'info', 'gift'));
     bus.on('shipDepart', () => this.sfx('horn'));
     bus.on('trainDepart', () => this.sfx('whistle', 'rail_station'));
     bus.on('trainSold', ({ revenue }) => { this.sfx('coin'); if (!game.state.buildings.rail_station.worker) this.toasts.show(`Yük treni şehirde satış yaptı · +${fmt(revenue)} altın`, 'good', 'train'); });
@@ -176,6 +183,13 @@ export class UI {
   }
 
   /** Steps to the previous/next building that is built or ready to build. */
+  /** The villager's request bubble or the villager was tapped: hand it over, or show what is missing. */
+  private answerRequest(): void {
+    if (this.game.canDeliverRequest()) { this.game.deliverRequest(); return; }
+    this.sfx('click');
+    this.modals.open('orders');
+  }
+
   private navigate(dir: number) {
     const s = this.game.state;
     const ids = BUILDINGS.map((b) => b.id).filter((id) => s.buildings[id].built || buildingStatus(s, id) === 'buildable');

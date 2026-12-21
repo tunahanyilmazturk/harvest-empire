@@ -1,6 +1,6 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
-  saveVersion: 19,
+  saveVersion: 20,
   saveKey: 'harvest-empire.save',
   autosaveSeconds: 15,
 
@@ -49,6 +49,8 @@ export const CONFIG = {
 
   /** River crate: appears every 2.5–5 min of play, drifts for 45 s, pays ~90 s of income (+ sometimes gems). */
   riverCrate: { everySeconds: [150, 300] as [number, number], driftSeconds: 60, goldSeconds: 90, minGold: 60, gemChance: 0.2, gems: [2, 5] as [number, number], fromQuest: 'q_flour' },
+  /** v0.32 villager requests: a little of one product (rate x amountSeconds), paid tipMult x the sale price. */
+  requests: { everySeconds: [90, 180] as [number, number], expireSeconds: 180, amountSeconds: [20, 40] as [number, number], minAmount: 3, tipMult: 3, minGold: 40, gemChance: 0.25, gems: [1, 2] as [number, number], fromQuest: 'q_flour' },
   orders: { slots: 3, expireSeconds: 600, refreshSeconds: 45, rewardMult: 2.4, gemChance: 0.25 },
 
   /**

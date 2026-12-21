@@ -50,6 +50,7 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
 
 ## Nehir (v0.13)
+- **Köylü istekleri (v0.32):** Ara sıra (1,5–3 dk) yürüyen köylülerden biri çiftliğin yaptığı bir üründen biraz ister: üreticinin 20–40 sn'lik üretimi (en az 3). Bahşiş satış fiyatının 3 katı (en az 40 altın), %25 ihtimalle 1–2 elmas. İstek 3 dk bekler. Siparişlerden küçük ama dünyada, bir yüze bağlı: oyuncuyu köylülere bakmaya ve stok tutmaya teşvik eder. Çevrimdışıyken gelmez; un görevinden sonra başlar.
 - **Nehir sandığı:** Ara sıra (2,5–5 dk) nehirde bir sandık akar ve 60 sn içinde çiftliğin önünden geçer. Dokunan oyuncu ≈ 90 sn'lik gelir kadar altın, %20 ihtimalle 2–5 elmas alır. Aktif oyuncuyu ödüllendiren, idle dengesini bozmayan küçük bir "şans anı"dır: çevrimdışıyken gelmez, kaçırılırsa kaybolur. İlk 5 hikâye görevi bitince başlar, ilk üç sandıkta bildirim gösterilir.
 - **Köprü** çiftliğin büyüdüğünü gösteren bir işarettir: ahşap (Aşama 1–2) → üç kemerli taş (Aşama 3) → fenerli, sancaklı büyük köprü (Aşama 4+).
 - **Yaşam:** ördek ailesi, sıçrayan balıklar, kıyıda balıkçı; nilüfer, saz ve kamışlar. Nehir artık vadinin en canlı yeri.

@@ -35,6 +35,8 @@ export class Overlay {
   private trainTag = h('div', 'truck-tag train-cargo ghost');
   private shipTag = h('div', 'truck-tag ship-cargo');
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
+  /** The villager request bubble (v0.32): what they want and the tip. */
+  private requestTag = h('button', 'bubble ghost request-tag') as HTMLButtonElement;
   /** Villager speech bubbles (v0.26). */
   private chatTags = Array.from({ length: 4 }, () => h('button', 'chat-tag ghost') as HTMLButtonElement);
   /** "For sale" signs over the locked map regions. */
@@ -48,6 +50,7 @@ export class Overlay {
   onSelect?: (id: string) => void;
   onAction?: (id: string, kind: string) => void;
   onCrate?: () => void;
+  onRequest?: () => void;
   onRegion?: (id: string) => void;
 
   constructor(root: HTMLElement, private game: Game, private scene: GameScene) {
@@ -62,6 +65,10 @@ export class Overlay {
     this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.crateTag.addEventListener('click', (e) => { e.stopPropagation(); this.onCrate?.(); });
     this.layer.appendChild(this.crateTag);
+    this.requestTag.type = 'button';
+    this.requestTag.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.requestTag.addEventListener('click', (e) => { e.stopPropagation(); this.onRequest?.(); });
+    this.layer.appendChild(this.requestTag);
     for (const el of this.chatTags) {
       el.type = 'button';
       el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -109,6 +116,10 @@ export class Overlay {
       }
     });
     game.bus.on('shipSold', ({ revenue }) => this.float(this.scene.anchor('port').setY(8), `+${fmt(revenue)}`, 'coin', true));
+    game.bus.on('requestDelivered', ({ gold }) => {
+      const p = this.scene.requestEndPos();
+      if (p) this.float(p, `+${fmt(gold)}`, 'coin', true);
+    });
     game.bus.on('crateClaimed', ({ gold }) => {
       const p = this.scene.crateWorldPos();
       if (p) this.float(p, `+${fmt(gold)}`, 'coin', true);
@@ -257,6 +268,17 @@ export class Overlay {
         : `${icon('lock')}<span>${r.name}</span><em>${s.stage < r.stageRequired ? `Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`}</em>`);
       placeAt(el, p.x, p.y);
     }
+    // villager request: product and amount over the asker; it bobs once the goods are in stock
+    const q = s.requests.active;
+    const rp = q ? this.scene.requestWorldPos() : null;
+    const rpp = rp ? this.scene.project(rp) : null;
+    if (q && rpp && rpp.visible) {
+      const ok = s.inventory[q.product] >= q.amount;
+      const cls = `bubble ghost request-tag show${ok ? ' ready' : ''}`;
+      if (this.requestTag.className !== cls) this.requestTag.className = cls;
+      setHTML(this.requestTag, `<small>${escapeHtml(q.name)}</small><span>${icon(PRODUCT_MAP[q.product].icon)}<b>${fmt(q.amount)}</b></span><em>${icon('coin', 'ic sm')}${fmt(q.gold)}${q.gems ? icon('gem', 'ic sm') : ''}</em>`);
+      placeAt(this.requestTag, rpp.x, rpp.y);
+    } else if (this.requestTag.className !== 'bubble ghost request-tag') this.requestTag.className = 'bubble ghost request-tag';
     // villager speech bubbles: one per speaking villager, a tip opens its building
     const talk = this.scene.villagerSpeech();
     this.chatTags.forEach((el, i) => {
@@ -302,7 +324,7 @@ export class Overlay {
   /** CSS-like idle motion, replayed on the canvas: bob for bubbles, shake for warnings. */
   private motion(el: HTMLElement): { dy: number; rot: number } {
     const c = el.classList;
-    if (c.contains('collect')) {
+    if (c.contains('collect') || (c.contains('request-tag') && c.contains('ready'))) {
       const period = c.contains('offer') ? 1.8 : 1.2;
       return { dy: -3 * (1 - Math.cos((this.time / period) * Math.PI * 2)), rot: 0 };
     }
@@ -331,7 +353,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values(), ...this.chatTags];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values(), ...this.chatTags, this.requestTag];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

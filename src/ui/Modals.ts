@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS, BUILDINGS, CHAPTERS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
+import type { GameState } from '../game/state';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
 import { achievementTier, buildingProducing, chapterOf, chapterRange, dailyProgress, mainQuestProgress } from '../game/progression';
 import { questHint } from '../game/questHint';
@@ -255,10 +256,11 @@ export class Modals {
           }).join('');
           const empty = CONFIG.orders.slots - s.orders.list.length;
           const wait = Math.max(0, (s.orders.nextRefreshAt - now) / 1000);
-          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}${s.buildings.port?.built ? contractsHtml(s, now) : ''}`;
+          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${requestHtml(s, now, rewardHtml)}${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}${s.buildings.port?.built ? contractsHtml(s, now) : ''}`;
         },
         act: (act, arg) => {
           if (act === 'deliver' && this.fail(G().deliverOrder(arg!))) host.sfx('reward');
+          if (act === 'request' && this.fail(G().deliverRequest())) host.sfx('reward');
           if (act === 'contract' && this.fail(G().acceptContract(arg!))) host.sfx('reward');
           if (act === 'abandonContract' && this.fail(G().abandonContract())) host.sfx('error');
           if (act === 'goto') { const b = buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
@@ -369,6 +371,7 @@ export class Modals {
               ${row('Bu turda kazanılan', fmt(s.run.earned))}
               ${row('Toplam kazanç', n('totalEarned'))}
               ${row('Teslim edilen sipariş', n('orders'))}
+              ${(st.requests ?? 0) > 0 ? row('Köylü isteği', n('requests')) : ''}
               ${(st.contracts ?? 0) > 0 ? row('Tamamlanan sözleşme', n('contracts')) : ''}
               ${row('Miras yatırımı', fmt(s.prestige.count))}
               ${row('Altın Başak (toplam / harcanabilir)', `${fmt(s.prestige.tokens)} / ${fmt(G().sheavesAvailable())}`)}`)}
@@ -548,3 +551,17 @@ export class Modals {
   }
 }
 
+
+/** v0.32: the villager waiting for a little of something, on top of the orders. */
+function requestHtml(s: GameState, now: number, rewardHtml: (gold: number, gems: number) => string): string {
+  const q = s.requests.active;
+  if (!q) return '';
+  const p = PRODUCT_MAP[q.product];
+  const have = s.inventory[q.product];
+  const ok = have >= q.amount;
+  return `<div class="row-card order villager-req">
+    <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
+    <div class="rc-main"><small class="req-who">${icon('gift', 'ic xs')}${escapeHtml(q.name)} istiyor</small><b>${fmt(q.amount)} ${p.name}</b><small>Elinde: ${fmt(have)} · ${icon('clock', 'ic xs')}${fmtTime(Math.max(0, (q.expiresAt - now) / 1000))}</small><div class="bar thin"><i style="width:${Math.min(100, (have / q.amount) * 100).toFixed(1)}%"></i></div></div>
+    <div class="rc-side">${rewardHtml(q.gold, q.gems)}<button class="btn btn-green sm" data-act="request" ${ok ? '' : 'disabled'}>Teslim et</button>${ok ? '' : `<button class="link" data-act="goto" data-arg="${q.product}">Üretime git</button>`}</div>
+  </div>`;
+}

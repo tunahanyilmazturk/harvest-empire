@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.31 (bu sürüm) ✅
+## v0.32 (bu sürüm) ✅
+Köylü istekleri: köylünün başında istek balonu, teslimde bahşiş, Siparişler'de istek kartı ve rozet, 3 dk bekleme. Sandıklı kayıtların yüklenememesi düzeltildi.
+Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri.
+
+## v0.31 ✅
 Eğitim düzeltmeleri (adım sırası, bağlama göre kısa yönlendirme, kapatma oku, çift ipucu), Bekir Amca portresi, kompakt eğitim balonu, yeni animasyonlu yükleme ekranı ve ipuçları.
 
 ## v0.30 ✅

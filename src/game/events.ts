@@ -43,6 +43,9 @@ export interface GameEvents extends Record<string, unknown> {
   crateSpawned: { id: number };
   crateClaimed: { gold: number; gems: number };
   crateMissed: Record<string, never>;
+  requestNew: { id: number; name: string; product: string; amount: number };
+  requestDelivered: { id: number; name: string; gold: number; gems: number };
+  requestMissed: { id: number; name: string };
   toast: { text: string; kind: 'info' | 'good' | 'warn' };
   /** Whole state replaced (load, prestige, reset). Views must rebuild. */
   reset: Record<string, never>;

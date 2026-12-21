@@ -9,7 +9,7 @@ import {
 } from './economy';
 import { addStat, collectPending, dispatchShip, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
-  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, questReached, refreshDailies,
+  achievementTier, baselineFor, currentMainQuest, dailyProgress, isUnlockable, mainQuestProgress, makeContract, makeOrder, makeRequest, questReached, refreshDailies,
 } from './progression';
 import { OK, fail, type ActionResult } from './actions/host';
 import * as logistics from './actions/logistics';
@@ -79,6 +79,7 @@ export class Game {
       }
     }
     this.riverCrate(now);
+    this.villagerRequest(now);
     logistics.deliveryBoard(this, now);
     refreshDailies(s, now);
     const mp = mainQuestProgress(s);
@@ -105,6 +106,46 @@ export class Game {
     const gems = Math.random() < C.gemChance ? C.gems[0] + Math.floor(Math.random() * (C.gems[1] - C.gems[0] + 1)) : 0;
     r.crate = { id: ++r.seq, spawnedAt: now, gems };
     this.bus.emit('crateSpawned', { id: r.crate.id });
+  }
+
+  /** Spawns and expires villager requests (only while playing, never offline). */
+  private villagerRequest(now: number): void {
+    const s = this.state, C = CONFIG.requests, r = s.requests;
+    const later = () => now + (C.everySeconds[0] + Math.random() * (C.everySeconds[1] - C.everySeconds[0])) * 1000;
+    if (r.active && now > r.active.expiresAt) {
+      const gone = r.active;
+      r.active = null;
+      r.nextAt = later();
+      this.bus.emit('requestMissed', { id: gone.id, name: gone.name });
+    }
+    if (r.active || !questReached(s, C.fromQuest)) return;
+    if (!r.nextAt || r.nextAt > now + C.everySeconds[1] * 1000) { r.nextAt = later(); return; }
+    if (now < r.nextAt) return;
+    const q = makeRequest(s, now);
+    if (!q) { r.nextAt = later(); return; }
+    r.active = q;
+    this.bus.emit('requestNew', { id: q.id, name: q.name, product: q.product, amount: q.amount });
+  }
+
+  /** Hands the villager what they asked for. */
+  deliverRequest(): ActionResult {
+    const s = this.state, q = s.requests.active, C = CONFIG.requests;
+    if (!q) return fail('Bekleyen köylü isteği yok');
+    if (s.inventory[q.product] < q.amount) return fail(`Yeterli ${PRODUCT_MAP[q.product].name.toLocaleLowerCase('tr')} yok`);
+    s.inventory[q.product] -= q.amount;
+    earnGold(this.ctx(), q.gold);
+    s.gems += q.gems;
+    s.requests.active = null;
+    s.requests.nextAt = this.now() + (C.everySeconds[0] + Math.random() * (C.everySeconds[1] - C.everySeconds[0])) * 1000;
+    addStat(s, 'requests', 1);
+    this.bus.emit('requestDelivered', { id: q.id, name: q.name, gold: q.gold, gems: q.gems });
+    return OK;
+  }
+
+  /** Whether the waiting request can be handed over now. */
+  canDeliverRequest(): boolean {
+    const q = this.state.requests.active;
+    return !!q && this.state.inventory[q.product] >= q.amount;
   }
 
   /** Where the crate is on its way downstream: 0 just appeared, 1 about to leave. Null when there is none. */

@@ -115,7 +115,7 @@ export function normalize(data: any): GameState {
   const fill = (target: any, def: any) => {
     for (const k of Object.keys(def)) {
       if (target[k] === undefined || target[k] === null) target[k] = structuredClone(def[k]);
-      else if (typeof def[k] === 'object' && !Array.isArray(def[k]) && typeof target[k] === 'object') fill(target[k], def[k]);
+      else if (def[k] !== null && typeof def[k] === 'object' && !Array.isArray(def[k]) && typeof target[k] === 'object') fill(target[k], def[k]);
     }
   };
   fill(data, fresh);
@@ -158,6 +158,8 @@ export function normalize(data: any): GameState {
     else if (sm === false) data.sell[p.id] = 'none';
     else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none' && sm !== 'export' && sm !== 'rail') data.sell[p.id] = p.defaultSell;
   }
+  const rq = data.requests.active;
+  if (rq && (!PRODUCT_MAP[rq.product] || !(rq.amount > 0) || !(rq.gold >= 0) || !(rq.expiresAt > 0) || !['farmer', 'scarf', 'elder', 'kid'].includes(rq.style))) data.requests.active = null;
   if (!isFinite(data.gold)) data.gold = 0;
   return data as GameState;
 }

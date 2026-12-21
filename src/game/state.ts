@@ -163,6 +163,18 @@ export interface ContractState {
   prevMode?: SellMode;
 }
 
+/** A villager asks for a small amount of one product (v0.32). */
+export interface VillagerRequest {
+  id: number;
+  name: string;
+  style: 'farmer' | 'scarf' | 'elder' | 'kid';
+  product: string;
+  amount: number;
+  gold: number;
+  gems: number;
+  expiresAt: number;
+}
+
 export interface OrderState {
   id: string;
   product: ProductId;
@@ -246,6 +258,8 @@ export interface GameState {
    * crate.gems is decided when it appears; gold is worth `goldSeconds` of income when claimed.
    */
   river: { nextCrateAt: number; crate: { id: number; spawnedAt: number; gems: number } | null; seq: number };
+  /** v0.32 villager requests: one villager at a time asks for a little of a product and tips on delivery. */
+  requests: { active: VillagerRequest | null; nextAt: number; seq: number };
   shop: { purchases: Record<string, number> };
   settings: Settings;
   flags: Record<string, boolean>;
@@ -318,6 +332,7 @@ export function createNewState(now: number = Date.now()): GameState {
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },
     river: { nextCrateAt: 0, crate: null, seq: 0 },
+    requests: { active: null, nextAt: 0, seq: 0 },
     shop: { purchases: {} },
     settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
     flags: {},

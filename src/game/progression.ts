@@ -1,7 +1,7 @@
 import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
 import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
-import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState } from './state';
+import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState, VillagerRequest } from './state';
 import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
 /** Buildings of the stage 6 regions (one signature product each). */
@@ -185,6 +185,37 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
   return { id: `o${state.orders.seq}`, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };
+}
+
+// ---- Villager requests (v0.32) -----------------------------------------------------
+
+/** Who asks, by the look of the villager who carries the request. */
+export const REQUEST_NAMES: Record<VillagerRequest['style'], string[]> = {
+  farmer: ['Rıza Amca', 'Osman Abi', 'Kemal Usta'],
+  scarf: ['Ayşe Teyze', 'Fatma Abla', 'Zehra Hanım'],
+  elder: ['Hüsnü Dede', 'Nuri Dede', 'Şükrü Dede'],
+  kid: ['Küçük Emre', 'Elif', 'Minik Can'],
+};
+const REQUEST_STYLES = Object.keys(REQUEST_NAMES) as VillagerRequest['style'][];
+
+/**
+ * A villager asks for a little of something the farm makes: half a minute or so
+ * of its producer's output. The tip is a few times the sale price, so it is worth
+ * a detour but never beats a big order.
+ */
+export function makeRequest(state: GameState, now: number, rand: () => number = Math.random): VillagerRequest | undefined {
+  const C = CONFIG.requests;
+  const products = builtProducts(state);
+  if (products.length === 0) return undefined;
+  const product = products[Math.floor(rand() * products.length)];
+  const rate = Math.max(0.05, outputRate(state, producerOf(product)!));
+  const amount = Math.max(C.minAmount, niceRound(rate * (C.amountSeconds[0] + rand() * (C.amountSeconds[1] - C.amountSeconds[0]))));
+  const gold = Math.max(C.minGold, niceRound(amount * sellPrice(state, product, now) * C.tipMult));
+  const gems = rand() < C.gemChance ? C.gems[0] + Math.floor(rand() * (C.gems[1] - C.gems[0] + 1)) : 0;
+  const style = REQUEST_STYLES[Math.floor(rand() * REQUEST_STYLES.length)];
+  const names = REQUEST_NAMES[style];
+  state.requests.seq += 1;
+  return { id: state.requests.seq, name: names[Math.floor(rand() * names.length)], style, product, amount, gold, gems, expiresAt: now + C.expireSeconds * 1000 };
 }
 
 // ---- Truck deliveries (v0.14) ---------------------------------------------------

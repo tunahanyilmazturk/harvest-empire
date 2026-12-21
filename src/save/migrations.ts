@@ -192,6 +192,11 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     }
     return d;
   },
+  // v0.32 villager requests: none waiting yet; normalize fills the defaults
+  19: (d) => {
+    d.requests = { active: null, nextAt: 0, seq: 0 };
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */

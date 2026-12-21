@@ -2,6 +2,16 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.32.0] – 2026-12-21
+### Eklendi
+- **Köylü istekleri:** Ara sıra (1,5–3 dk) bir köylü senden biraz ürün istiyor; başının üstünde kim olduğu, ne istediği, kaç tane ve bahşiş yazan bir balon çıkıyor. Ürün depoda yeterliyse balon yeşile dönüp zıplıyor: balona ya da köylüye dokununca teslim edersin, bahşişi alırsın (%25 ihtimalle 1–2 elmas). Ürün yetmezse dokunmak Siparişler'i açıyor.
+  - İstek 3 dakika bekliyor; kimse getirmezse köylü vazgeçiyor. Teslimde teşekkür ediyor, vazgeçince söyleniyor.
+  - Siparişler penceresinin en üstünde "… istiyor" kartı (kalan süre, elindeki miktar, Teslim et / Üretime git). Teslim edilebilir istek Siparişler rozetine sayılıyor.
+  - İsteyen köylü ekrandan çıkarsa istek ekrandaki başka bir köylüye geçiyor, böylece balon kaybolmuyor. İsteyen köylü beklediği yerde duruyor.
+  - İstekler un görevinden sonra başlıyor; çevrimdışıyken gelmiyor. İstatistiklerde "Köylü isteği" sayacı.
+### Düzeltildi
+- Nehirde sandık akarken kaydedilen oyun açılışta yüklenemiyordu (kayıt düzeltici boş varsayılan değerleri yanlış dolduruyordu). Artık sandık, sözleşme ve köylü isteği olan kayıtlar sorunsuz açılıyor.
+
 ## [0.31.0] – 2026-12-21
 ### Eklendi
 - **Yeni yükleme ekranı:** sabah gökyüzü, doğan güneş, kayan bulutlar ve kuşlar, dönen yel değirmeni, ahır ve tarla tepeleri. İlerleme çubuğu bir tarla: dolduğu yerde buğday olgunlaşıyor, ucunda küçük bir traktör ilerliyor. Altında oyunla ilgili ipuçları dönüyor (9 ipucu). Mesajlar yeni ve dönen oyuncuya göre değişiyor ("Hoş geldin!" / "Tekrar hoş geldin!"). Hareket azaltma ayarında animasyonlar duruyor.
