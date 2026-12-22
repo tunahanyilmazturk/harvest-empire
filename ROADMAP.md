@@ -6,9 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.33 (bu sürüm) ✅
-Görsel cila: ot öbekleri ve çiçek kümeleri, yeni boş arsa görünümü, depo ve nakliye garajı modelleri, açık beton avlular ve daha açık asfalt.
+## v0.34 (bu sürüm) ✅
+Grafik yenilemesi: shader'la hesaplanan yüzeyler (kiremit, tahta, taş, sıva, sac), pahlı kenarlar, kalın çatılar, öbekli ağaçlar ve katmanlı çamlar, bulut gölgeleri, gökyüzü yansıtan cam ve su, yumuşak gölge dolgusu.
 Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri.
+
+## v0.33 ✅
+Görsel cila: ot öbekleri ve çiçek kümeleri, yeni boş arsa görünümü, depo ve nakliye garajı modelleri, açık beton avlular ve daha açık asfalt.
 
 ## v0.32 ✅
 Köylü istekleri: köylünün başında istek balonu, teslimde bahşiş, Siparişler'de istek kartı ve rozet, 3 dk bekleme. Sandıklı kayıtların yüklenememesi düzeltildi.

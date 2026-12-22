@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchClouds } from '../surface';
 import { resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, type P, type ResolvedRoad } from './roads';
 
 /**
@@ -49,6 +50,7 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
   const matsLane = matsMain.clone();
   const matsPatch = matsMain.clone();
   const matsFill = matsMain.clone();
+  for (const m of [matsMain, matsLane, matsPatch, matsFill]) { m.onBeforeCompile = (s) => patchClouds(s); m.customProgramCacheKey = () => 'road'; }
 
   // How each road end meets the network. A "T" end lies on the middle of another
   // road: that road runs through and this one stops just past its edge line.

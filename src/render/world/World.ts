@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { crownGeometry, pineGeometry } from '../foliage';
 import { BUILDINGS, HOME_REGION, REGION_MAP, WORLD } from '../../data';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
+import { patchClouds } from '../surface';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
 import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
@@ -107,6 +109,8 @@ export class World {
     const map = grassTexture();
     map.repeat.set(1, 1);
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+    material.onBeforeCompile = (s) => patchClouds(s);
+    material.customProgramCacheKey = () => `ground:${this.quality}`;
     const terrain = new THREE.Group();
     terrain.name = 'ground';
     for (let tj = 0; tj < tiles; tj++) for (let ti = 0; ti < tiles; ti++) {
@@ -290,8 +294,9 @@ export class World {
       blobs.push([x, y, z, s * (isPine ? 0.9 : 1.25)]);
     }
     const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1.6, 6); trunkGeo.translate(0, 0.8, 0);
-    const roundGeo = new THREE.IcosahedronGeometry(1.5, 1); roundGeo.translate(0, 2.6, 0);
-    const pineGeo = new THREE.ConeGeometry(1.4, 3.6, 7); pineGeo.translate(0, 3.0, 0);
+    const roundGeos = [crownGeometry(1.75, 1, 3), crownGeometry(1.6, 1.22, 11), crownGeometry(1.85, 0.86, 29)];
+    roundGeos.forEach((x) => x.translate(0, 2.7, 0));
+    const pineGeo = pineGeometry(1.7, 4.4, 1.1);
     const add = (geo: THREE.BufferGeometry, material: THREE.Material, list: THREE.Matrix4[], cast = true) => {
       if (!list.length) return;
       const im = new THREE.InstancedMesh(geo, material, list.length);
@@ -303,7 +308,7 @@ export class World {
     add(trunkGeo, mat(PAL.trunk), trunks);
     const leafColors = [PAL.leaf, PAL.leafLight, PAL.leafDark];
     // split round trees into colour variants for a livelier canopy
-    leafColors.forEach((c, k) => add(roundGeo, makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k)));
+    leafColors.forEach((c, k) => add(roundGeos[k], makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k)));
     add(pineGeo, makeSwayMaterial(0x3d8a4a, 0.03), pine);
 
     // bushes, rocks and flowers
@@ -319,7 +324,7 @@ export class World {
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)), new THREE.Vector3(s, s * 0.8, s));
       if (r < 0.3) { bushes.push(m); blobs.push([x, y, z, s * 0.55]); } else if (r < 0.42) rocks.push(m); else flowers[i % 3].push(m);
     }
-    const bushGeo = new THREE.IcosahedronGeometry(0.8, 0); bushGeo.translate(0, 0.45, 0);
+    const bushGeo = crownGeometry(0.85, 0.85, 5); bushGeo.translate(0, 0.45, 0);
     const rockGeo = new THREE.DodecahedronGeometry(0.6, 0); rockGeo.translate(0, 0.2, 0);
     const flowerGeo = new THREE.IcosahedronGeometry(0.12, 0); flowerGeo.translate(0, 0.25, 0);
     add(bushGeo, makeSwayMaterial(PAL.leafDark, 0.03), bushes);

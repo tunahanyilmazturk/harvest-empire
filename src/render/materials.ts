@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applySurface, type Surface } from './surface';
 
 /** World palette – stylised, warm and saturated. Shared by all models. */
 export const PAL = {
@@ -18,9 +19,34 @@ export const PAL = {
 const cache = new Map<string, THREE.Material>();
 const sharedMats = new Set<THREE.Material>();
 
+/** What a colour is usually made of. Big wall-sized boxes ask for `wallSurface` instead. */
+const MATERIAL_OF = new Map<number, Surface>([
+  ...[PAL.wood, PAL.woodDark, PAL.woodLight, PAL.plank, PAL.trunk].map((c) => [c, 'wood'] as [number, Surface]),
+  ...[PAL.roofBlue, PAL.roofGreen, PAL.roofOrange, PAL.roofGray].map((c) => [c, 'roof'] as [number, Surface]),
+  ...[PAL.metal, PAL.metalDark].map((c) => [c, 'metal'] as [number, Surface]),
+  ...[PAL.stone, PAL.stoneDark].map((c) => [c, 'stone'] as [number, Surface]),
+  ...[PAL.grass, PAL.grassDark, PAL.grassLight].map((c) => [c, 'turf'] as [number, Surface]),
+  ...[PAL.dirt, PAL.dirtDark, PAL.soil, PAL.soilWet].map((c) => [c, 'soil'] as [number, Surface]),
+  [PAL.asphalt, 'concrete'], [PAL.glass, 'glass'], [PAL.cream, 'plaster'],
+]);
+
+/** Surface of a wall- or floor-sized box, by colour. */
+export function wallSurface(color: number, flat: boolean): Surface {
+  const s = MATERIAL_OF.get(color);
+  if (color === PAL.glass) return 'curtain';
+  if (flat) return s === 'stone' || color === PAL.cream || color === PAL.white ? 'paving' : s ?? 'plain';
+  if (s === 'wood' || color === PAL.red || color === PAL.redDark) return 'boards';
+  if (s === 'metal' || s === 'roof') return 'steel';
+  if (s === 'stone' || s === 'concrete') return 'stone';
+  if (s) return s;
+  // light, greyish or brownish paint is plaster
+  return ((color >> 8) & 255) > 170 ? 'plaster' : 'plain';
+}
+
 /** Shared Lambert material per colour (+flags). Keeps draw state small. */
-export function mat(color: number, opts: { flat?: boolean; emissive?: number; transparent?: boolean; opacity?: number; side?: THREE.Side } = {}): THREE.MeshLambertMaterial {
-  const key = `${color}|${opts.flat ? 1 : 0}|${opts.emissive ?? 0}|${opts.opacity ?? 1}|${opts.side ?? 0}`;
+export function mat(color: number, opts: { flat?: boolean; emissive?: number; transparent?: boolean; opacity?: number; side?: THREE.Side; surface?: Surface } = {}): THREE.MeshLambertMaterial {
+  const surface: Surface = opts.surface ?? MATERIAL_OF.get(color) ?? 'plain';
+  const key = `${color}|${opts.flat ? 1 : 0}|${opts.emissive ?? 0}|${opts.opacity ?? 1}|${opts.side ?? 0}|${surface}`;
   let m = cache.get(key) as THREE.MeshLambertMaterial | undefined;
   if (!m) {
     m = new THREE.MeshLambertMaterial({
@@ -31,6 +57,7 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
       opacity: opts.opacity ?? 1,
       side: opts.side ?? THREE.FrontSide,
     });
+    applySurface(m, surface);
     cache.set(key, m);
     sharedMats.add(m);
   }

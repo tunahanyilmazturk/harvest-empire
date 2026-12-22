@@ -46,7 +46,9 @@ async function boot() {
   const game = new Game(state);
   (window as any).__game = game; // handy for debugging & automated tests
 
-  const q = state.settings.quality === 'auto' ? detectQuality() : QUALITY_LEVEL[state.settings.quality];
+  // `?quality=low|medium|high` overrides the setting for one visit (screenshots, tests)
+  const forced = QUALITY_LEVEL[new URLSearchParams(location.search).get('quality') as keyof typeof QUALITY_LEVEL];
+  const q = forced ?? (state.settings.quality === 'auto' ? detectQuality() : QUALITY_LEVEL[state.settings.quality]);
   setLoader(0.3, source === 'new' ? 'Vadi hazırlanıyor…' : 'Çiftliğine dönülüyor…');
   await nextFrame();
 

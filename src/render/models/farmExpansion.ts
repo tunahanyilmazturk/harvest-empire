@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry } from '../foliage';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
@@ -102,7 +103,7 @@ export const orchard: ModelFactory = (tier) => {
   grass.castShadow = false;
   g.add(grass);
   const foliageMat = makeSwayMaterial(PAL.leafDark, 0.04);
-  const foliageGeo = new THREE.IcosahedronGeometry(1.3, 1);
+  const foliageGeo = crownGeometry(1.4);
   const appleMat = makeGrowMaterial(PAL.apple);
   const appleGeo = new THREE.SphereGeometry(0.17, 8, 6);
   const treeCount = cols * rows;

@@ -11,6 +11,7 @@ import { PostFX } from './PostFX';
 import { contactShadows, isContactGeometry, isContactMaterial } from './contact';
 import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
+import { setSurfaceQuality } from './surface';
 import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
@@ -77,6 +78,7 @@ export class GameScene {
   private tmpV = new THREE.Vector3();
 
   constructor(private canvas: HTMLCanvasElement, private game: Game, private quality: number) {
+    setSurfaceQuality(quality);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality >= 1, powerPreference: 'high-performance' });
     // `?renderScale=0.5` draws at a fraction of the pixel ratio: automated tests on a software GPU use it
     const scale = Number(new URLSearchParams(location.search).get('renderScale')) || 1;

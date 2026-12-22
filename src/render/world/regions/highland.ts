@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pineGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -67,7 +68,7 @@ export function buildHighland(ctx: SceneryContext): SceneryBuild {
   for (const [x, z, y] of scatter(ctx, 6, 99, { margin: 10, spacing: 20 })) for (let i = 0; i < 4; i++) cairns.push(placed(x, y + i * 0.42, z, r() * 6, 1 - i * 0.2));
   const rockGeo = new THREE.DodecahedronGeometry(0.8, 0); rockGeo.translate(0, 0.3, 0);
   const lavGeo = new THREE.IcosahedronGeometry(0.4, 0); lavGeo.scale(1, 0.8, 1); lavGeo.translate(0, 0.3, 0);
-  const pineGeo = new THREE.ConeGeometry(1.2, 3.6, 7); pineGeo.translate(0, 2.2, 0);
+  const pineGeo = pineGeometry(1.4, 4, 0.5);
   const cairnGeo = new THREE.DodecahedronGeometry(0.35, 0); cairnGeo.scale(1, 0.6, 1); cairnGeo.translate(0, 0.2, 0);
   addAll(g, instanced(rockGeo, mat(PAL.stone), rocks), instanced(lavGeo, makeSwayMaterial(0x9b7fcf, 0.05), lav, false), instanced(pineGeo, makeSwayMaterial(0x356f43, 0.03), pines), instanced(cairnGeo, mat(PAL.stoneDark), cairns));
 

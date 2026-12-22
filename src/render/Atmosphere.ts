@@ -19,10 +19,10 @@ interface Key {
   night: number;
 }
 
-const DAY: Omit<Key, 'p'> = { top: 0x5fb4e8, horizon: 0xd9f0f5, fog: 0xcfe9f2, sun: 0xfff0d8, sunI: 2.3, sunDir: [48, 58, -20], hemiSky: 0xd4ecff, hemiGround: 0x7d9a4c, hemiI: 1.0, night: 0 };
-const SUNSET: Omit<Key, 'p'> = { top: 0x4d78c0, horizon: 0xffbf86, fog: 0xf0c6a2, sun: 0xffa45c, sunI: 1.7, sunDir: [70, 24, -8], hemiSky: 0xffd8b8, hemiGround: 0x7a7448, hemiI: 0.85, night: 0.35 };
-const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xa9c0ff, sunI: 0.75, sunDir: [-36, 62, -30], hemiSky: 0x8a9fe0, hemiGround: 0x34463c, hemiI: 0.72, night: 1 };
-const DAWN: Omit<Key, 'p'> = { top: 0x6b90d2, horizon: 0xffd0ad, fog: 0xeed3c2, sun: 0xffc595, sunI: 1.6, sunDir: [-62, 26, -10], hemiSky: 0xffe0cf, hemiGround: 0x7b8a5a, hemiI: 0.82, night: 0.35 };
+const DAY: Omit<Key, 'p'> = { top: 0x5fb4e8, horizon: 0xd9f0f5, fog: 0xcfe9f2, sun: 0xfff0d8, sunI: 2.3, sunDir: [48, 58, -20], hemiSky: 0xd9ecff, hemiGround: 0xa9b27a, hemiI: 1.45, night: 0 };
+const SUNSET: Omit<Key, 'p'> = { top: 0x4d78c0, horizon: 0xffbf86, fog: 0xf0c6a2, sun: 0xffa866, sunI: 2.2, sunDir: [70, 24, -8], hemiSky: 0xffd8c4, hemiGround: 0x9a8c66, hemiI: 1.15, night: 0.35 };
+const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xb4c8ff, sunI: 1.05, sunDir: [-36, 62, -30], hemiSky: 0x9fb2ea, hemiGround: 0x4a5a66, hemiI: 1.25, night: 1 };
+const DAWN: Omit<Key, 'p'> = { top: 0x6b90d2, horizon: 0xffd0ad, fog: 0xeed3c2, sun: 0xffc595, sunI: 1.6, sunDir: [-62, 26, -10], hemiSky: 0xffe0cf, hemiGround: 0x98a078, hemiI: 1.12, night: 0.35 };
 
 /** Most of the cycle is daytime; the night is short and stays readable. */
 const KEYS: Key[] = [
@@ -155,6 +155,11 @@ export class Atmosphere {
     this.night = THREE.MathUtils.lerp(a.night, b.night, k);
     // unlit water: follow the ambient colour, darker at night and under rain
     globalUniforms.uLight.value.setRGB(1, 1, 1).lerp(ca.setHex(0x8fa6e0), this.night).multiplyScalar(THREE.MathUtils.lerp(1, 0.55, this.night) * (1 - r * 0.2));
+
+    // v0.34: cloud shadows only under a clear daytime sun; glass and water mirror the sky of the moment
+    globalUniforms.uCloud.value = (1 - this.night) * (1 - r);
+    globalUniforms.uSkyTop.value.copy(sky.uniforms.uTop.value);
+    globalUniforms.uSkyHor.value.copy(sky.uniforms.uHorizon.value);
 
     // stars
     const starOp = Math.max(0, this.night - 0.4) / 0.6 * (1 - r);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry, pineGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
@@ -93,9 +94,9 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
 
   // ---- willows and pines round the shore
   const trees = scatter(ctx, byQuality(q, [40, 70, 110]), 72, { spacing: 4.5, accept: (x, z) => { const e = lakeEdge(x, z); return e > 0.18 && e < 1.4 && Math.hypot(x - BEACH[0], z - BEACH[1]) > 9 && Math.hypot(x - bx, z - bz) > 5; } });
-  const willowCrown = new THREE.IcosahedronGeometry(1.7, 1); willowCrown.scale(1, 1.25, 1); willowCrown.translate(0, 2.9, 0);
+  const willowCrown = crownGeometry(1.8); willowCrown.scale(1, 1.25, 1); willowCrown.translate(0, 2.9, 0);
   const trunk = new THREE.CylinderGeometry(0.2, 0.32, 1.8, 6); trunk.translate(0, 0.9, 0);
-  const pine = new THREE.ConeGeometry(1.3, 3.8, 7); pine.translate(0, 3, 0);
+  const pine = pineGeometry(1.5, 4.2, 1);
   const wm: THREE.Matrix4[] = [], pm: THREE.Matrix4[] = [];
   for (const [x, z, y] of trees) { const s = 0.8 + r() * 0.6; (lakeEdge(x, z) < 0.6 && r() < 0.7 ? wm : pm).push(placed(x, y, z, r() * 6, s)); }
   addAll(g, instanced(trunk, mat(PAL.trunk), [...wm, ...pm]), instanced(willowCrown, makeSwayMaterial(0x86b84a, 0.07), wm), instanced(pine, makeSwayMaterial(0x3d8a4a, 0.03), pm));

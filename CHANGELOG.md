@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.34.0] – 2026-12-22
+### Değişti
+- **Malzemeler:** binalar artık düz boya değil. Çatılarda sıra sıra kiremit, ahır duvarlarında tahta, taş örgü, sıva, oluklu sac, ahşap damarı ve döşeli avlular var. Hepsi shader'da hesaplanıyor, doku dosyası yok.
+- **Kenarlar ve çatılar:** kutuların kenarları pahlı, ışığı yakalıyor. Beşik çatılar kalın, mahyalı ve altında tahta kaplı kalkan duvarı var.
+- **Ağaçlar:** yuvarlak ağaçlar tek top yerine öbekli taçlar (3 biçim), çamlar kat kat dallı. Yaprakların üstü aydınlık, altı serin gölge; her ağacın yeşili biraz farklı. Meyve bahçesi, zeytinlik ve bölgeler de yenilendi.
+- **Işık:** gölgede kalan yüzler artık simsiyah değil, gece ve gün batımı daha okunaklı. Gündüz bulut gölgeleri vadinin üzerinden geçiyor.
+- **Cam ve su:** camlar ve metal gökyüzünü yansıtıyor; cam cepheli binalarda gece yalnızca bazı odalar yanıyor. Suda gökyüzü yansıması ve güneş parıltısı var.
+- Düşük kalitede desenler, pahlar ve yeni ağaçlar kapalı; yeni ışık açık.
+### Eklendi
+- Adres çubuğunda `?quality=low|medium|high` o ziyaret için grafik kalitesini belirler (ekran görüntüsü ve test için).
+### Düzeltildi
+- Tarayıcı testi: tıklanacak düğme tek adımda bulunup ölçülüyor; yavaş karelerde liste yeniden çizilince "not clickable" hatası vermiyor. Test artık orta kalitede de geçiyor (`E2E_QUALITY=medium`).
+
 ## [0.33.0] – 2026-12-21
 ### Değişti
 - **Çayırlar canlandı:** Ana Vadi'nin çimenlerinde rüzgârda sallanan ot öbekleri ve sapı yapraklı çiçek kümeleri (beyaz, sarı, pembe, mor) var. Çiçekler rastgele serpilmiyor, yer yer öbek öbek açıyor. Düşük kalitede kapalı.

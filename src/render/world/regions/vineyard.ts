@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry } from '../../foliage';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
@@ -94,7 +95,7 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   }
   const cypGeo = new THREE.ConeGeometry(0.75, 6, 7); cypGeo.translate(0, 3.4, 0);
   const trunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1.6, 5); trunkGeo.translate(0, 0.8, 0);
-  const oliveGeo = new THREE.IcosahedronGeometry(1, 0); oliveGeo.scale(1, 0.75, 1);
+  const oliveGeo = crownGeometry(1.05); oliveGeo.scale(1, 0.75, 1);
   addAll(g, instanced(cypGeo, makeSwayMaterial(0x2c5a35, 0.015), cyp), instanced(trunkGeo, mat(PAL.trunk), trunks), instanced(oliveGeo, makeSwayMaterial(0x8aa25a, 0.03), olive));
 
   // ---- the vineyard house: stone, terracotta roof, barrels, pergola

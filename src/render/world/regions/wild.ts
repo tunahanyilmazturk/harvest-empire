@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pineGeometry } from '../../foliage';
 import { REGIONS, WORLD } from '../../../data';
 import { box } from '../../geom';
 import { PAL, mat } from '../../materials';
@@ -35,7 +36,7 @@ export function buildWild(quality: number): THREE.Group {
     else if (y < 30) { rocksQ[qd].push(placed(x, y - 0.3, z, r() * 6, 1 + r() * 2.2, 0.7 + r() * 1.2, 1 + r() * 2)); count++; }
   }
   const trunk = new THREE.CylinderGeometry(0.2, 0.3, 1.6, 5); trunk.translate(0, 0.8, 0);
-  const pine = new THREE.ConeGeometry(1.4, 4, 6); pine.translate(0, 3, 0);
+  const pine = pineGeometry(1.6, 4.4, 0.9, true);
   const rock = new THREE.DodecahedronGeometry(1, 0); rock.translate(0, 0.3, 0);
   const pineMat = makeSwayMaterial(0x2f6e3e, 0.02);
   for (let k = 0; k < 4; k++) addAll(g, instanced(trunk, mat(PAL.trunk), pinesQ[k], false), instanced(pine, pineMat, pinesQ[k], false), instanced(rock, mat(0x8d8a80), rocksQ[k], false));

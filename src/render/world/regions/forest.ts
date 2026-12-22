@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry, pineGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -30,14 +31,13 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
     trunks.push(m);
   }
   const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 1.8, 6); trunkGeo.translate(0, 0.9, 0);
-  const pineGeo = new THREE.ConeGeometry(1.5, 3.4, 7); pineGeo.translate(0, 2.6, 0);
-  const pineTop = new THREE.ConeGeometry(1.05, 2.6, 7); pineTop.translate(0, 4.4, 0);
-  const birchGeo = new THREE.IcosahedronGeometry(1.2, 1); birchGeo.translate(0, 3, 0);
+  const pineGeo = pineGeometry(1.75, 4.9, 0.9);
+  const birchGeo = crownGeometry(1.3, 1.25, 7); birchGeo.translate(0, 3, 0);
   const sway1 = makeSwayMaterial(0x2f7a3e, 0.025), sway2 = makeSwayMaterial(0x3d8a4a, 0.025);
   addAll(g,
     instanced(trunkGeo, mat(0x6a4426), trunks),
-    instanced(pineGeo, sway1, pine[0]), instanced(pineTop, sway1, pine[0]),
-    instanced(pineGeo, sway2, pine[1]), instanced(pineTop, sway2, pine[1]),
+    instanced(pineGeo, sway1, pine[0]),
+    instanced(pineGeo, sway2, pine[1]),
     instanced(birchGeo, makeSwayMaterial(0x9ccc5a, 0.05), birch),
   );
   // undergrowth: ferns and mushrooms

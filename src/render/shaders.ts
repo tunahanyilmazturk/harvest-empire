@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { patchClouds, surfaceQuality } from './surface';
 
 /** Shared time uniform – updated once per frame by the renderer. */
 /** uLight: overall light tint for unlit shaders (water) – driven by the day/night cycle. */
-export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight: { value: new THREE.Color(1, 1, 1) } };
+export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight: { value: new THREE.Color(1, 1, 1) },
+  /** v0.34: strength of the drifting cloud shadows, and the sky colours glass and water mirror. */
+  uCloud: { value: 1 }, uSkyTop: { value: new THREE.Color(0x5fb4e8) }, uSkyHor: { value: new THREE.Color(0xd9f0f5) } };
 
 /**
  * Wheat material: grows (scale Y), sways in the wind per instance and blends
@@ -13,6 +16,7 @@ export function makeWheatMaterial(): THREE.MeshLambertMaterial & { userData: { u
   const uGrowth = { value: 0 };
   m.userData.uGrowth = uGrowth;
   m.onBeforeCompile = (shader: any) => {
+    patchClouds(shader);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uWind = globalUniforms.uWind;
     shader.uniforms.uGrowth = uGrowth;
@@ -57,24 +61,52 @@ export function makeGrowMaterial(color: number): THREE.MeshLambertMaterial & { u
   return m;
 }
 
-/** Foliage sway for instanced trees and bushes. */
+/**
+ * Foliage sway for instanced trees and bushes. Greens (v0.34) are painted as
+ * leaves: lit yellow-green tops over cool dark undersides, leaf clusters picked
+ * out by noise, and every plant a slightly different hue.
+ */
 export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ color, flatShading: true });
+  const r = (color >> 16) & 255, gr = (color >> 8) & 255, b = color & 255;
+  const leafy = surfaceQuality() >= 1 && gr > r * 1.12 && gr > b * 1.12;
+  const m = new THREE.MeshLambertMaterial({ color, flatShading: !leafy });
   m.onBeforeCompile = (shader) => {
+    patchClouds(shader);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uWind = globalUniforms.uWind;
+    shader.uniforms.uSway = { value: strength };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;')
+      .replace('#include <common>', `#include <common>\nuniform float uTime; uniform float uWind; uniform float uSway; varying vec3 vLp; varying vec3 vLn; varying float vTint;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vec4 wp0 = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #else
           vec4 wp0 = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #endif
-        float sw = sin(uTime * 1.3 + wp0.x * 0.2 + wp0.z * 0.15) * ${strength.toFixed(3)} * uWind;
+        vLp = position; vLn = normal; vTint = fract(sin(wp0.x * 12.9 + wp0.z * 78.2) * 437.5);
+        float sw = sin(uTime * 1.3 + wp0.x * 0.2 + wp0.z * 0.15) * uSway * uWind;
         transformed.x += sw * max(0.0, position.y + 0.5);
         transformed.z += sw * 0.6 * max(0.0, position.y + 0.5);`);
+    if (!leafy) return;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLp; varying vec3 vLn; varying float vTint;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          vec3 n = normalize(vLn + 1e-5);
+          float leaf = sNoise3(vLp * 3.6 + vTint * 40.0), fine = sNoise3(vLp * 9.0);
+          float fade = 1.0 - smoothstep(0.3, 0.9, length(fwidth(vLp)) * 3.6);
+          float cl = smoothstep(0.38, 0.62, leaf * 0.62 + fine * 0.38);
+          float top = smoothstep(-0.55, 0.9, n.y);
+          vec3 c = diffuseColor.rgb;
+          c *= mix(vec3(0.62, 0.74, 0.80), vec3(1.16, 1.12, 0.86), top);
+          c *= mix(1.0, mix(0.76, 1.16, cl), 0.35 + 0.65 * fade);
+          c *= mix(vec3(0.90, 0.97, 1.0), vec3(1.14, 1.04, 0.84), vTint);
+          diffuseColor.rgb = c;
+        }`)
+      // light shining through the leaves: the shaded side never goes black
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * 0.10;\n#include <opaque_fragment>');
   };
+  m.customProgramCacheKey = () => `sway:${leafy ? 1 : 0}:${surfaceQuality()}`;
   return m;
 }
 
@@ -92,7 +124,7 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
   const obs = Array.from({ length: WATER_OBSTACLES }, () => new THREE.Vector3(0, -9999, 0));
   return new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWidth: { value: width }, uObs: { value: obs }, uLake: { value: new THREE.Vector4(0, 1e5, 1, 1) } },
+    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWidth: { value: width }, uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor, uCloud: globalUniforms.uCloud, uObs: { value: obs }, uLake: { value: new THREE.Vector4(0, 1e5, 1, 1) } },
     vertexShader: `
       varying vec2 vUv; varying vec3 vW;
       uniform float uTime;
@@ -105,7 +137,7 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
       }`,
     fragmentShader: `
       varying vec2 vUv; varying vec3 vW;
-      uniform float uTime; uniform vec3 uLight; uniform float uWidth; uniform vec4 uLake;
+      uniform float uTime; uniform vec3 uLight; uniform float uWidth; uniform vec4 uLake; uniform vec3 uSkyTop; uniform vec3 uSkyHor; uniform float uCloud;
       uniform vec3 uObs[${WATER_OBSTACLES}];
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -131,7 +163,7 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
         vec2 f1 = vec2(across * 2.6 + sin(along * 0.15) * 0.8, along * 0.16 - uTime * speed * 0.5);
         float n = noise(f1) * 0.6 + noise(f1 * vec2(2.1, 1.7) + 3.1) * 0.4;
         float lines = smoothstep(0.66, 0.7, n) * (1.0 - smoothstep(0.72, 0.78, n));
-        col += lines * 0.28 * (0.4 + depth);
+        col += lines * 0.20 * (0.4 + depth);
         // broad slow swells
         col *= 0.94 + 0.08 * noise(vec2(across * 0.5, along * 0.05 - uTime * 0.12));
         // soft caustic shimmer in the shallows
@@ -167,6 +199,17 @@ export function makeWaterMaterial(width: number): THREE.ShaderMaterial & { unifo
         float foam = max(shore, wake);
         col = mix(col, vec3(0.96, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
         col += spark * 0.9;
+        // v0.34: ripples tilt the surface, which mirrors the sky at grazing angles and flashes in the sun
+        vec2 rp = vW.xz * vec2(1.5, 0.8) + vec2(uTime * 0.25, -uTime * 0.7);
+        float r0 = noise(rp) + 0.5 * noise(rp * 2.3 + 5.0);
+        vec3 rn = normalize(vec3((noise(rp + vec2(0.35, 0.0)) + 0.5 * noise(rp * 2.3 + vec2(5.8, 5.0)) - r0) * 0.75, 1.0, (noise(rp + vec2(0.0, 0.35)) + 0.5 * noise(rp * 2.3 + vec2(5.0, 5.8)) - r0) * 0.75));
+        vec3 vdir = normalize(cameraPosition - vW);
+        float fres = 0.10 + 0.75 * pow(1.0 - clamp(dot(rn, vdir), 0.0, 1.0), 3.0);
+        vec3 rfl = reflect(-vdir, rn);
+        vec3 skyc = mix(uSkyHor, uSkyTop, clamp(rfl.y * 1.1, 0.0, 1.0));
+        col = mix(col, skyc / max(uLight, vec3(0.25)), fres * (1.0 - clamp(foam, 0.0, 1.0)) * 0.5);
+        float flash = pow(max(dot(rfl, normalize(vec3(48.0, 58.0, -20.0))), 0.0), 60.0);
+        col += vec3(1.0, 0.95, 0.8) * flash * 0.5 * smoothstep(0.6, 0.95, lum);
         float alpha = mix(0.7, 0.95, smoothstep(0.3, 2.2, edge));
         alpha = max(alpha, foam * 0.9);
         alpha *= smoothstep(0.0, 0.35, edge);

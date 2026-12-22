@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -91,7 +92,7 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
   const headGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 9);
   const ridgeGeo = new THREE.BoxGeometry(0.42, 0.22, 3.6); ridgeGeo.translate(0, 0.08, 0);
   const baleGeo = new THREE.CylinderGeometry(0.55, 0.55, 1.1, 10); baleGeo.rotateZ(Math.PI / 2); baleGeo.translate(0, 0.55, 0);
-  const hedgeGeo = new THREE.IcosahedronGeometry(0.75, 0); hedgeGeo.translate(0, 0.5, 0);
+  const hedgeGeo = crownGeometry(0.8); hedgeGeo.translate(0, 0.5, 0);
   addAll(g,
     instanced(tuftGeo, makeSwayMaterial(0xe0bd52, 0.06), tufts, false),
     instanced(greenGeo, makeSwayMaterial(0x6fae3c, 0.03), greens, false),
@@ -149,7 +150,7 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
   g.add(crow);
   const trees = scatter(ctx, byQuality(q, [25, 45, 70]), 77, { spacing: 6, accept: (x, z) => Math.hypot(x - WINDMILL[0], z - WINDMILL[1]) > 8 && Math.hypot(x - FARMSTEAD[0], z - FARMSTEAD[1]) > 13 && !TURBINES.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 5) && isFieldGap(x, z, x0, z0, fw, fd, gap) });
   const trunk = new THREE.CylinderGeometry(0.2, 0.3, 1.6, 6); trunk.translate(0, 0.8, 0);
-  const crown = new THREE.IcosahedronGeometry(1.6, 1); crown.translate(0, 2.7, 0);
+  const crown = crownGeometry(1.75); crown.translate(0, 2.7, 0);
   const tm = trees.map(([x, z, y]) => { const s = 0.8 + r() * 0.6; return placed(x, y, z, r() * 6, s); });
   addAll(g, instanced(trunk, mat(PAL.trunk), tm), instanced(crown, makeSwayMaterial(PAL.leafLight, 0.05), tm));
 

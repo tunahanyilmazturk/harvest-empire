@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
@@ -108,7 +109,7 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
     crowns.push(placed(x, y + 3.6, z, r() * 6, 1.6 + r() * 0.6, 0.7, 1.6 + r() * 0.6));
   }
   const trunkGeo = new THREE.CylinderGeometry(0.15, 0.24, 3.6, 5); trunkGeo.translate(0, 1.8, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1.2, 0); crownGeo.scale(1, 0.55, 1);
+  const crownGeo = crownGeometry(1.3); crownGeo.scale(1, 0.55, 1);
   const grassGeo = new THREE.ConeGeometry(0.35, 0.7, 5); grassGeo.translate(0, 0.35, 0);
   addAll(g, instanced(trunkGeo, mat(PAL.trunk), trunks), instanced(crownGeo, makeSwayMaterial(0x3f7a3c, 0.03), crowns), instanced(grassGeo, makeSwayMaterial(0xb9b86a, 0.07), grass, false));
 

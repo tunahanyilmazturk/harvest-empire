@@ -34,8 +34,13 @@ require('fs').mkdirSync(out, { recursive: true });
     for (let i = 0; ; i++) {
       const l = page.locator(sel).first();
       await l.waitFor({ state: 'visible', timeout: 30000 });
-      await l.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-      const bb = await l.boundingBox().catch(() => null);
+      // scroll and measure in one step inside the page: at slow frame rates a re-render always lands between two calls
+      const bb = await l.evaluate((el) => {
+        const r0 = el.getBoundingClientRect();
+        if (r0.top < 0 || r0.bottom > innerHeight) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }, null, { timeout: 5000 }).catch(() => null);
       if (bb && bb.width > 0) { await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return; }
       if (i >= 20) throw new Error('not clickable: ' + sel);
       await page.waitForTimeout(150);

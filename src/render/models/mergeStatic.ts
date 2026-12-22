@@ -81,7 +81,8 @@ function mergeable(m: THREE.Mesh): boolean {
   if (!mt || Array.isArray(mt)) return false;
   if (mt.transparent || (mt as THREE.ShaderMaterial).isShaderMaterial) return false;
   // sway/grow materials bend vertices in object space: merging would move the pivot
-  if (mt.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return false;
+  // (procedural surfaces only recolour by position, so they merge fine)
+  if (mt.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && !mt.userData.surface) return false;
   if (m.geometry.morphAttributes && Object.keys(m.geometry.morphAttributes).length) return false;
   if (m.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return false;
   if (m.renderOrder !== 0) return false;
