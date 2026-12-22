@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { P } from '../world/roads';
 import type { Leg } from '../world/truckPaths';
 import { CROSSING } from '../world/roads';
 
@@ -20,6 +21,23 @@ const STEP = 0.3;
 
 interface SegCurve { curve: THREE.CatmullRomCurve3; len: number; rev: boolean; s0: number }
 
+/**
+ * Extra points near both ends of long straights (v0.52): the smoothed curve then
+ * bends only at the corners. Without them it swung more than a metre off the road.
+ */
+function holdStraights(pts: P[]): P[] {
+  const out: P[] = [];
+  pts.forEach((p, i) => {
+    out.push(p);
+    const q = pts[i + 1];
+    if (!q) return;
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (l < 5) return;
+    for (const d of [1.7, l - 1.7]) out.push([p[0] + ((q[0] - p[0]) * d) / l, p[1] + ((q[1] - p[1]) * d) / l]);
+  });
+  return out;
+}
+
 export class LegPath {
   readonly segs: SegCurve[] = [];
   readonly L: number;
@@ -31,7 +49,7 @@ export class LegPath {
   constructor(leg: Leg) {
     let s0 = 0;
     for (const seg of leg) {
-      const pts = seg.pts.filter((p, i) => i === 0 || Math.hypot(p[0] - seg.pts[i - 1][0], p[1] - seg.pts[i - 1][1]) > 0.05);
+      const pts = holdStraights(seg.pts.filter((p, i) => i === 0 || Math.hypot(p[0] - seg.pts[i - 1][0], p[1] - seg.pts[i - 1][1]) > 0.05));
       if (pts.length < 2) continue;
       const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
       curve.arcLengthDivisions = Math.max(50, Math.ceil(curve.getLength() * 20));
@@ -91,6 +109,16 @@ export class LegPath {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= u) lo = m; else hi = m; }
     const k = (u - t[lo]) / Math.max(1e-9, t[hi] - t[lo]);
     return this.sArr[lo] + (this.sArr[hi] - this.sArr[lo]) * k;
+  }
+
+  /** Share of the leg's time that has passed at distance `s` (the reverse of `sAt`). */
+  uAt(s: number): number {
+    const S = this.sArr, t = this.tArr;
+    if (s <= 0) return 0;
+    if (s >= this.L) return 1;
+    let lo = 0, hi = S.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
+    return t[lo] + (t[hi] - t[lo]) * ((s - S[lo]) / Math.max(1e-9, S[hi] - S[lo]));
   }
 
   private segAt(s: number): { sg: SegCurve; u: number } {

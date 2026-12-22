@@ -58,7 +58,7 @@ export function walkOut(pts: P[], cx: number, cz: number, want: number): { x: nu
   return out;
 }
 
-function segDist(px: number, pz: number, a: P, b: P): number {
+export function segDist(px: number, pz: number, a: P, b: P): number {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const l2 = dx * dx + dz * dz || 1;
   const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2));
@@ -71,6 +71,9 @@ export function polyDist(pts: P[], x: number, z: number): number {
   for (let i = 1; i < pts.length; i++) d = Math.min(d, segDist(x, z, pts[i - 1], pts[i]));
   return d;
 }
+
+/** Garage drive and station forecourt (indices in ROADS). */
+const DRIVEWAYS = [11, 13];
 
 let cache: Junction[] | null = null;
 
@@ -114,6 +117,8 @@ export function junctions(): Junction[] {
       a.phase = phases++;
       for (const b of arms) if (b.phase < 0 && ((b.road === a.road && through.includes(a.road)) || Math.abs(a.dx * b.dx + a.dz * b.dz) > 0.7)) b.phase = a.phase;
     }
+    // a yard's own drive (v0.52): no lights or signs there, their posts would stand among the parked trucks
+    if (stems.length && stems.every((k) => DRIVEWAYS.includes(k))) { phases = 1; for (const a of arms) a.phase = 0; }
     return { x, z, r, through, stems, arms, phases };
   });
   return cache;
@@ -159,6 +164,7 @@ export function yieldSigns(): YieldSign[] {
   for (const j of junctions()) {
     if (!j.through.length) continue;
     for (const k of j.stems) {
+      if (DRIVEWAYS.includes(k)) continue;
       const w = walkOut(roads[k].pts, j.x, j.z, j.r + 1.2)[0];
       if (!w) continue; // stem shorter than the junction box
       const p: P = [w.x, w.z], dir: P = [w.dx, w.dz];

@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import { BUILDINGS } from '../../data';
+import { BUILDINGS, BUILDING_MAP } from '../../data';
 import { villagerLine, type ChatLine } from '../../game/chatter';
 import { makeVillager, poseIdle, poseTalk, poseWalk, poseWave, walkPhase, type VillagerStyle } from '../models';
-import { routeBetween } from '../world/roadGraph';
-import { onCarriageway, sidewalkOffset } from '../world/sidewalk';
-import { LegPath } from './truckMotion';
+import { doorSpots, onRoad, walkable, walkBetween, walkKnown, type Walk } from '../world/footpaths';
 import { roadGround } from './FleetView';
 import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
@@ -27,7 +25,7 @@ interface Walker {
   key: string;
   model: ReturnType<typeof makeVillager>;
   at: string;
-  path: LegPath | null;
+  path: Walk | null;
   to: string;
   s: number;
   speed: number;
@@ -35,10 +33,12 @@ interface Walker {
   kerb: number;
   phase: number;
   yaw: number;
-  /** Side offset now (eases between the sidewalk and the door). */
+  /** Sideways step to the right of the path now (keeps right, and steps round others). */
   side: number;
-  /** Where beside the door this villager stands (-1..1), so a crowd does not stack. */
+  /** Which place near the building they stand on or walk to, so a crowd does not stack. */
   spot: number;
+  /** Seconds they have been standing behind someone. */
+  stuck: number;
   /** Speech bubble shown now (v0.26) and how long it stays. */
   say: (ChatLine & { t: number }) | null;
 }
@@ -63,7 +63,8 @@ function rng(seed: number) {
 }
 
 /**
- * Villagers (v0.25): townsfolk walk on the sidewalks between the buildings of
+ * Villagers (v0.25, own footpaths since v0.52): townsfolk walk beside the roads
+ * and across the square, round everything that stands there, between the buildings of
  * the valley — to the market, the bakery, the mill — stop there a while and
  * walk on. Before stepping onto a road they wait at the kerb for an oncoming
  * vehicle; vehicles stop for anyone crossing. The crowd grows with the farm,
@@ -71,11 +72,10 @@ function rng(seed: number) {
  */
 export class PeopleView {
   private walkers: Walker[] = [];
-  private paths = new Map<string, LegPath | null>();
+  /** One new walk is worked out per frame at most. */
+  private planned = false;
   private rand = rng(20251225);
-  private tmpV = new THREE.Vector3();
   private tmpH = new THREE.Vector3();
-  private tmpT = new THREE.Vector3();
   private cam: THREE.Vector3 | null = null;
   /** The villager the player tapped last (stands still while talking). */
   private listening = '';
@@ -195,25 +195,31 @@ export class PeopleView {
     return BUILDINGS.filter((b) => !b.region && s.buildings[b.id]?.built).map((b) => b.id);
   }
 
-  private path(a: string, b: string): LegPath | null {
-    const k = `${a}>${b}`;
-    if (!this.paths.has(k)) {
-      const r = routeBetween(a, b);
-      this.paths.set(k, r.road && r.pts.length >= 2 ? new LegPath([{ pts: r.pts, rev: false }]) : null);
-    }
-    return this.paths.get(k)!;
+  /** A place near building `id` nobody stands on or heads for. */
+  private freeSpot(id: string): number {
+    const n = doorSpots(id).length;
+    const free = [...Array(n).keys()].filter((k) => !this.walkers.some((o) => (o.path ? o.to : o.at) === id && o.spot === k));
+    return free.length ? free[Math.floor(this.rand() * free.length)] : -1;
   }
 
   private nextStop(w: Walker, places: string[]): void {
+    w.path = null; w.wait = 2 + this.rand() * 3;
     for (let tries = 0; tries < 6; tries++) {
       const to = places[Math.floor(this.rand() * places.length)];
       if (to === w.at) continue;
-      const p = this.path(w.at, to);
-      if (!p || p.L < 6 || p.L > 140) continue;
-      w.to = to; w.path = p; w.s = 0;
+      const [ax, az] = BUILDING_MAP[w.at].position, [bx, bz] = BUILDING_MAP[to].position;
+      if (Math.hypot(ax - bx, az - bz) > 60) continue;
+      const spot = this.freeSpot(to);
+      if (spot < 0) continue;
+      if (!walkKnown(w.at, w.spot, to, spot)) {
+        if (this.planned) { w.wait = 0.05; return; }
+        this.planned = true;
+      }
+      const p = walkBetween(w.at, w.spot, to, spot);
+      if (!p || p.L < 3 || p.L > 140) continue;
+      w.to = to; w.spot = spot; w.path = p; w.s = 0; w.kerb = 0; w.stuck = 0;
       return;
     }
-    w.path = null; w.wait = 2 + this.rand() * 3;
   }
 
   update(f: FrameInfo, night: number, cam?: THREE.Vector3): void {
@@ -228,9 +234,9 @@ export class PeopleView {
       model.visible = false;
       this.ctx.scene.add(model);
       const at = places[Math.floor(this.rand() * places.length)];
-      this.walkers.push({ key: `v${i}`, model, at, path: null, to: at, s: 0, speed: (STYLES[i % STYLES.length] === 'elder' ? 0.9 : 1.25) + this.rand() * 0.35, wait: this.rand() * 4, kerb: 0, phase: 0, yaw: 0, side: 0, spot: this.rand() * 2 - 1, say: null });
+      this.walkers.push({ key: `v${i}`, model, at, path: null, to: at, s: 0, speed: (STYLES[i % STYLES.length] === 'elder' ? 0.9 : 1.25) + this.rand() * 0.35, wait: this.rand() * 4, kerb: 0, phase: 0, yaw: 0, side: 0, spot: Math.max(0, this.freeSpot(at)), stuck: 0, say: null });
     }
-    this.rain = f.rain; this.night = night;
+    this.rain = f.rain; this.night = night; this.planned = false;
     this.walkers.forEach((w, i) => this.step(w, i < want, places, f));
     this.chatter(f.dt);
   }
@@ -250,31 +256,49 @@ export class PeopleView {
       if (!w.path) return;
     }
     const path = w.path;
-    // a villager answering a tap stands still while the bubble is up
-    if (w.say && this.listening === w.key) { this.stand(w, f.time); return; }
-    // where the next step would land, on the sidewalk
-    const sNext = Math.min(path.L, w.s + w.speed * f.dt * (w.kerb < 0 ? 1.35 : 1));
-    const cur = this.place(path, w.s, w.side, w.spot);
-    const nxt = this.place(path, sNext, w.side, w.spot);
-    // near the doors the villager walks the yard drive itself: not a crossing
-    const wasOn = cur.kerbside && onCarriageway(cur.x, cur.z), willOn = nxt.kerbside && onCarriageway(nxt.x, nxt.z);
+    const cur = path.point(w.s);
+    const here = { x: w.model.position.x, z: w.model.position.z };
+    const wasOn = w.kerb < 0;
+    // a villager answering a tap stands still while the bubble is up (but never on the road)
+    if (w.say && this.listening === w.key && !wasOn && w.s > 0) { this.stand(w, f.time); return; }
+    // keep right, step round anyone in the way
+    const ahead = w.s > 0 ? this.ahead(w, here.x, here.z, cur.dx, cur.dz) : null;
+    let want = 0.28;
+    if (ahead) want = ahead.side > 0 ? w.side + ahead.side - 0.75 : w.side + ahead.side + 0.75;
+    const sNext = Math.min(path.L, w.s + w.speed * f.dt * (wasOn ? 1.35 : 1));
+    const nxt = path.point(sNext);
+    const ends = Math.min(1, sNext, path.L - sNext);
+    want *= Math.max(0, ends);
+    // the path itself keeps clear of everything: only step aside where there is room, never onto the road
+    const wx = nxt.x - nxt.dz * want, wz = nxt.z + nxt.dx * want;
+    if (!walkable(wx, wz) || (onRoad(wx, wz) && !onRoad(nxt.x, nxt.z))) want = 0;
+    const side = w.side + (want - w.side) * Math.min(1, f.dt * 6);
+    let nx = nxt.x - nxt.dz * side, nz = nxt.z + nxt.dx * side;
+    if (w.s > 0) {
+      // at a corner the side step turns with the path: walk it, don't jump
+      const d = Math.hypot(nx - here.x, nz - here.z), max = w.speed * f.dt * 2.2;
+      if (d > max) { nx = here.x + ((nx - here.x) * max) / d; nz = here.z + ((nz - here.z) * max) / d; }
+    }
+    const willOn = onRoad(nxt.x, nxt.z);
     let go = true;
-    if (!wasOn && willOn && w.kerb >= 0) {
-      // about to step onto a road: wait while a vehicle is coming
-      if (w.kerb < KERB_WAIT && this.junctions.vehicleComing(nxt.x, nxt.z, 9)) { w.kerb += f.dt; go = false; }
-    }
+    if (!wasOn && willOn) {
+      // about to step onto a road: let traffic pass, but not for ever (vehicles then stop)
+      if (this.junctions.vehicleComing(nx, nz, w.kerb < KERB_WAIT ? 9 : 3.4)) { w.kerb += f.dt; go = false; }
+    } else if (!wasOn && ahead && ahead.d < 0.6 && w.stuck < 1.5) { w.stuck += f.dt; go = false; }
+    // never into the side of a vehicle that stands or passes there
+    if (go && w.s > 0 && this.junctions.vehicleAt(nx, nz) && !this.junctions.vehicleAt(here.x, here.z) && (!wasOn || w.stuck < 2.5)) { w.stuck += f.dt; go = false; }
     if (go) {
-      w.s = sNext;
-      w.side = nxt.side;
+      w.s = sNext; w.side = side;
       w.kerb = willOn ? -1 : 0;
+      if (!ahead) w.stuck = 0;
     }
-    const p = go ? nxt : cur;
-    if (willOn && go) this.junctions.walker(p.x, p.z);
+    if (w.kerb < 0) this.junctions.walker(go ? nx : here.x, go ? nz : here.z, !go);
+    const px = go || w.s === 0 ? nx : here.x, pz = go || w.s === 0 ? nz : here.z;
     // too far away to make out: skip drawing (they keep walking)
-    m.visible = !this.cam || Math.hypot(p.x - this.cam.x, p.z - this.cam.z, this.cam.y) < FAR;
-    const dyaw = Math.atan2(Math.sin(p.yaw - w.yaw), Math.cos(p.yaw - w.yaw));
-    w.yaw += dyaw * Math.min(1, f.dt * 8);
-    m.position.set(p.x, roadGround(p.x, p.z) - 0.05, p.z);
+    m.visible = !this.cam || Math.hypot(px - this.cam.x, pz - this.cam.z, this.cam.y) < FAR;
+    const yaw = Math.atan2(nxt.dx, nxt.dz);
+    w.yaw += Math.atan2(Math.sin(yaw - w.yaw), Math.cos(yaw - w.yaw)) * Math.min(1, f.dt * 8);
+    m.position.set(px, roadGround(px, pz) - 0.05, pz);
     m.rotation.y = w.yaw;
     if (go) { w.phase += walkPhase(m, w.speed * f.dt); poseWalk(m, w.phase); }
     else this.stand(w, f.time);
@@ -285,22 +309,22 @@ export class PeopleView {
     }
   }
 
+  /** The nearest villager right in front (within 1.4 units), and how far to the right they are. */
+  private ahead(w: Walker, x: number, z: number, dx: number, dz: number): { d: number; side: number } | null {
+    let best: { d: number; side: number } | null = null;
+    for (const o of this.walkers) {
+      if (o === w || !o.model.visible) continue;
+      const ox = o.model.position.x - x, oz = o.model.position.z - z;
+      const fwd = ox * dx + oz * dz, side = oz * dx - ox * dz;
+      if (fwd > 0.05 && fwd < 1.4 && Math.abs(side) < 0.55 && (!best || fwd < best.d)) best = { d: fwd, side };
+    }
+    return best;
+  }
+
   /** Standing: talks with the hands while a bubble is up, waves when waiting with a request. */
   private stand(w: Walker, time: number): void {
     if (w.say) poseTalk(w.model, time);
     else if (w.key === this.asker && this.ctx.game.state.requests.active) poseWave(w.model, time);
     else poseIdle(w.model, time);
-  }
-
-  /** A point `s` along the route, moved to the right-hand sidewalk (to the door near the ends). */
-  private place(path: LegPath, s: number, prevSide: number, spot: number): { x: number; z: number; yaw: number; side: number; kerbside: boolean } {
-    const c = path.pointAt(s, this.tmpV);
-    const fr = path.frameAt(s, this.tmpT);
-    const ends = Math.min(1, s / 2.5, (path.L - s) / 2.5);
-    const e = Math.max(0, ends);
-    const target = sidewalkOffset(c.x, c.z) * e + spot * 1.1 * (1 - e);
-    // ease the offset so a change of road width does not make the villager jump
-    const side = prevSide + (target - prevSide) * 0.25;
-    return { x: c.x - fr.dir.z * side, z: c.z + fr.dir.x * side, yaw: Math.atan2(fr.dir.x, fr.dir.z), side, kerbside: ends >= 1 };
   }
 }

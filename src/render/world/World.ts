@@ -1,3 +1,4 @@
+import { fixedProps, setProps, type Prop } from './footpaths';
 import * as THREE from 'three';
 import { crownGeometry, pineGeometry, trunkGeometry } from '../foliage';
 import { BUILDINGS, DISTRICTS, HOME_REGION, REGION_MAP } from '../../data';
@@ -77,6 +78,9 @@ export class World {
   private cloudDay = new THREE.Color(0xffffff);
   private cloudStorm = new THREE.Color(0x8d97a3);
 
+  /** What people have to walk round (v0.52). */
+  private props: Prop[] = fixedProps(SQUARE);
+
   constructor(private quality: number) {
     this.group.add(buildGround(quality));
     this.buildRoads();
@@ -88,6 +92,7 @@ export class World {
     this.buildClouds();
     this.buildBirds();
     this.buildStageDecor();
+    setProps(this.props);
   }
 
   private buildWater() {
@@ -100,10 +105,12 @@ export class World {
     this.group.add(this.roads.group);
     this.group.add(buildRailway(terrainHeight, this.quality));
     this.yieldGroup = buildYieldSigns();
+    for (const sg of this.yieldGroup.children) this.props.push([sg.position.x, sg.position.z, 0.05]);
     this.group.add(this.yieldGroup);
     const sig = buildSignals();
     this.signalGroup = sig.group;
     this.lamps = sig.lamps;
+    for (const pole of this.signalGroup.children) if (pole.children.length) this.props.push([pole.position.x, pole.position.z, 0.07]);
     this.group.add(this.signalGroup);
   }
 
@@ -129,6 +136,7 @@ export class World {
       h.add(panel(0.9, 1.5, PAL.woodDark, 0, 0, 1.82));
       h.add(panel(0.7, 0.7, PAL.glass, -w / 3, 1.3, 1.82), panel(0.7, 0.7, PAL.glass, w / 3, 1.3, 1.82));
       h.add(box(0.5, 1.2, 0.5, PAL.redDark, w / 3, 3.4, -0.6));
+      this.props.push([x, z, 3.2]);
       h.position.set(x, terrainHeight(x, z), z);
       h.rotation.y = rot;
       this.group.add(h);
@@ -200,6 +208,7 @@ export class World {
       (isPine ? pine : round).push(m);
       trunks.push(m);
       blobs.push([x, y, z, s * (isPine ? 0.9 : 1.25)]);
+      this.props.push([x, z, s * 0.35]);
     }
     const trunkGeo = trunkGeometry(0.17, 0.27, 1.9, 3, 0.75);
     const roundGeos = [crownGeometry(1.75, 1, 3), crownGeometry(1.6, 1.22, 11), crownGeometry(1.85, 0.86, 29)];
@@ -232,6 +241,7 @@ export class World {
       const r = Math.random();
       const s = 0.4 + Math.random() * 0.6;
       const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * 6, 0)), new THREE.Vector3(s, s * 0.8, s));
+      if (r < 0.42) this.props.push([x, z, s * 0.7]);
       if (r < 0.3) { bushes.push(m); blobs.push([x, y, z, s * 0.55]); } else if (r < 0.42) rocks.push(m); else flowers[i % 3].push(m);
     }
     const bushGeo = crownGeometry(0.85, 0.85, 5); bushGeo.translate(0, 0.45, 0);
@@ -323,6 +333,7 @@ export class World {
         lamp.position.set(p.x, terrainHeight(p.x, p.z), p.z);
         lamp.rotation.y = Math.atan2(-p.nz, p.nx); // local +x (the arm) points at the road
         s2.add(lamp);
+        this.props.push([p.x, p.z, 0.08]);
         // pool of light on the road under the lamp head, shown at night
         const head = new THREE.Vector3(0.45, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), lamp.rotation.y);
         pools.push([p.x + head.x, terrainHeight(p.x + head.x, p.z + head.z), p.z + head.z]);
@@ -343,6 +354,7 @@ export class World {
       bed.position.set(p.x, terrainHeight(p.x, p.z), p.z);
       bed.rotation.y = Math.atan2(-p.tz, p.tx); // long side along the road
       s2.add(bed);
+      for (const u of [-0.8, 0, 0.8]) this.props.push([p.x + p.tx * u, p.z + p.tz * u, 0.5]);
     }
     // Stage 3: power line along the truck route
     const s3 = new THREE.Group();
@@ -356,6 +368,7 @@ export class World {
       pole.position.set(p.x, y, p.z);
       pole.rotation.y = Math.atan2(-p.nz, p.nx); // cross-arm across the line
       s3.add(pole);
+      this.props.push([p.x, p.z, 0.13]);
       const q = poles[i + 1];
       if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 16) return; // gap over the river: no wire
       const yq = terrainHeight(q.x, q.z);

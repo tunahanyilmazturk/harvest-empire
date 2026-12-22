@@ -6,7 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.51 (bu sürüm) ✅
+## v0.52 (bu sürüm) ✅
+- [x] Köylüler için yaya yolları; hiçbir şeyin içinden geçmeden yürüme
+- [x] Araçlar ışınlanmadan gecikmeyi kapatıyor
+- [x] Nakliye Merkezi, istasyon ve limanda düzgün park yerleri
+
+## v0.51 ✅
 - [x] Sipariş hazırlama; sipariş miktarları gerçek üretime göre
 - [x] Hikâyeyi izleyen oyuncunun temposu: tıkanan görevler açıldı, ilk yarım saat hızlandı
 - [ ] Tekstil Atölyesi ve Kestane Şekercisi öncesindeki uzun birikim (hikâye oyuncusunda 20–45 dk)

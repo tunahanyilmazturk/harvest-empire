@@ -545,8 +545,11 @@ export const truckDepot: ModelFactory = (tier) => {
   const g = new THREE.Group();
   const fx = new Machinery(g, true);
   const w = [4, 5, 6, 7][tier];
-  g.add(box(w + 3, 0.15, 7, PAL.asphalt, 0, 0, 0.5));
-  for (let i = 0; i < 3; i++) g.add(box(0.12, 0.02, 2.4, PAL.white, -w / 2 + 1 + i * 1.8, 0.15, 2.4));
+  // v0.52: a deeper apron with a marked bay per truck; everything else stands beside the garage
+  const bays = [2, 3, 4, 5][tier], apron = [6.4, 8, 9, 10.2][tier];
+  g.add(box(apron, 0.15, 8.1, PAL.asphalt, 0, 0, 0.6));
+  const lines = bays % 2 ? bays / 2 : bays / 2 + 0.5;
+  for (let x = -lines; x <= lines + 0.01; x++) if (Math.abs(x * 2) < apron / 2) g.add(box(0.1, 0.02, 3.9, PAL.white, x * 2, 0.15, 2.35));
   // garage
   g.add(box(w, 3, 3.2, tier >= 2 ? PAL.roofBlue : PAL.red, 0, 0.15, -1.8));
   // v0.35: a pitched tile roof with a name board on the gable, a roof vent and a wall lamp
@@ -554,10 +557,10 @@ export const truckDepot: ModelFactory = (tier) => {
   g.add(gableRoof(w, 1.35, 3.2, tier >= 2 ? PAL.roofGray : PAL.roofBlue, 0, 3.18, -1.8, 0.3));
   g.add(cyl(0.2, 0.2, 0.55, PAL.metal, w / 4, 3.75, -2.6, 10), cone(0.3, 0.2, PAL.metalDark, w / 4, 4.3, -2.6, 10));
   // tyre bumper posts at the mouth of the yard
-  for (const x of [-w / 2 - 1.2, w / 2 + 1.2]) g.add(cyl(0.12, 0.13, 0.6, PAL.yellow, x, 0.15, 3.6, 8), cyl(0.125, 0.125, 0.12, PAL.black, x, 0.45, 3.6, 8));
+  for (const x of [-apron / 2 + 0.15, apron / 2 - 0.15]) g.add(cyl(0.12, 0.13, 0.6, PAL.yellow, x, 0.15, 0.1, 8), cyl(0.125, 0.125, 0.12, PAL.black, x, 0.45, 0.1, 8));
   // v0.33: brick plinth, an awning over the door, a roof sign with a truck, a tyre stack
   g.add(box(w + 0.06, 0.45, 3.26, 0x8d4a3a, 0, 0.15, -1.8));
-  g.add(leanRoof(1.3, 0.8, 0.22, PAL.yellow, w / 4 + 0.6, 2.3, 0.18, 'steel'));
+  g.add(leanRoof(1.3, 0.8, 0.22, PAL.yellow, w / 4 + 0.6, 2.72, 0.18, 'steel'));
   const sign = group(box(2.4, 0.8, 0.1, PAL.woodDark, 0, 0, 0), box(2.2, 0.62, 0.06, 0xf6eedb, 0, 0.09, 0.04),
     box(0.9, 0.3, 0.04, PAL.red, -0.15, 0.25, 0.08), box(0.35, 0.22, 0.04, 0x4f7fb8, 0.45, 0.25, 0.08),
     cyl(0.09, 0.09, 0.04, PAL.black, -0.4, 0.15, 0.1, 10), cyl(0.09, 0.09, 0.04, PAL.black, 0.4, 0.15, 0.1, 10));
@@ -565,16 +568,16 @@ export const truckDepot: ModelFactory = (tier) => {
   sign.scale.setScalar(0.72);
   sign.position.set(0, 3.05, 0.16);
   g.add(sign);
-  for (let i = 0; i < 3; i++) { const t = cyl(0.35, 0.35, 0.22, PAL.black, -w / 2 - 0.8, 0.15 + i * 0.23, -2.4, 12); g.add(t); }
+  for (let i = 0; i < 3; i++) { const t = cyl(0.35, 0.35, 0.22, PAL.black, -w / 2 - 0.6, 0.15 + i * 0.23, -2.7, 12); g.add(t); }
   fx.door(2.2, 2.3, PAL.metal, -w / 4, 0.15, -0.18, 0, 'roll');
   fx.door(0.8, 1.7, PAL.white, w / 4 + 0.6, 0.15, -0.18);
   fx.vent(-w / 4, 4.1, -2.4);
-  fx.flag(0.9, 0.55, PAL.yellow, w / 2 + 1.24, 3.5, 3.6);
-  g.add(cyl(0.05, 0.05, 3.4, PAL.white, w / 2 + 1.2, 0.15, 3.6, 6));
+  fx.flag(0.9, 0.55, PAL.yellow, w / 2 + 0.44, 3.5, -3.2);
+  g.add(cyl(0.05, 0.05, 3.4, PAL.white, w / 2 + 0.4, 0.15, -3.2, 6));
   // fuel pump
-  g.add(box(0.6, 1.4, 0.4, PAL.red, w / 2 + 0.9, 0.15, 1), box(0.45, 0.35, 0.05, PAL.glass, w / 2 + 0.9, 1.0, 1.21));
+  g.add(box(0.6, 1.4, 0.4, PAL.red, w / 2 + 0.75, 0.15, -1.2), box(0.45, 0.35, 0.05, PAL.glass, w / 2 + 0.75, 1.0, -0.99));
   // traffic cones
-  for (let i = 0; i < 3; i++) g.add(cone(0.18, 0.5, PAL.orange, -w / 2 - 0.8, 0.15, 0.5 + i * 0.8, 8));
+  for (let i = 0; i < 3; i++) g.add(cone(0.18, 0.5, PAL.orange, -w / 2 - 0.6, 0.15, -1.7 + i * 0.6, 8));
   return { group: g, anchorY: 5, onCollect: fx.collect, update: (t, dt, info) => fx.update(t, dt, info) };
 };
 

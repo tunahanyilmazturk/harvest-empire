@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.52.0] – 2026-12-22
+### Değişti
+- **Köylülerin kendi yolları var:** yol kenarından ve meydandan yürürler, yolu yalnızca karşıya geçmek için kullanırlar; köprüde korkuluğun yanından geçerler.
+- Kamyonlar Nakliye Merkezi'nin önünde çizgili yerlerinde, garajın dışında park ediyor. Pompa, dubalar ve lastikler garajın yanına taşındı.
+- İstasyon ve liman kamyonetlerinin yol kenarında kendi park alanı var; geri geri çıkıp burundan giriyorlar.
+- Garaj ve istasyon girişindeki trafik lambaları ve levhalar kalktı (direkler park eden kamyonların arasında kalıyordu).
+### Düzeltildi
+- Araçlar köylülerin arkasında takılıp sonra ışınlanıyordu. Geciken araç artık kalan yolunu sürerek kapatıyor; çok gecikirse tur atlıyor.
+- Köylüler binaların, ağaçların, çeşmenin, bankların, direklerin ve araçların içinden geçiyordu.
+- Park halindeki bir kamyon önünden dönen kamyonu durdurup sokağı kilitleyebiliyordu.
+- Arabalar uzun düz yollarda yoldan bir metreden fazla taşıyordu.
+
 ## [0.51.0] – 2026-12-22
 ### Eklendi
 - **Sipariş hazırlama:** Siparişler penceresinde Hazırla'ya basınca ürün o sipariş için ayrılmaya başlar; satılmaz, binalara da gitmez. Aynı anda bir sipariş hazırlanır, yarım kalan ayrılmış malını korur. Hazır olunca haber verilir. Süresi dolan siparişin malı, yer varsa depoya döner.

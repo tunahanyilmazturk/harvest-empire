@@ -31,7 +31,9 @@ const PARALLEL = 0.85;
 export const SIGNAL = { minGreen: 4, maxGreen: 10, yellow: 1.2, allRed: 0.8, maxWait: 20 } as const;
 export type Light = 'green' | 'yellow' | 'red';
 
-interface Seen { x: number; z: number; yaw: number; moving: boolean }
+interface Seen { x: number; z: number; yaw: number; moving: boolean; half: number }
+/** Half the length of a vehicle, unless it reports its own. */
+const HALF = 1.6;
 interface Claim { j: number; in: boolean; since: number; pr: number; arm: number }
 interface Signal { phase: number; mode: 0 | 1 | 2; t: number }
 
@@ -43,8 +45,8 @@ export class JunctionControl {
   private time = 0;
   private signal: Signal[];
   /** Villagers on the carriageway this frame and last frame (v0.25): vehicles stop for them. */
-  private walkers: { x: number; z: number }[] = [];
-  private walkersPrev: { x: number; z: number }[] = [];
+  private walkers: { x: number; z: number; waits: boolean }[] = [];
+  private walkersPrev: { x: number; z: number; waits: boolean }[] = [];
   /** Vehicles held this frame (for tests and the debug overlay). */
   held = new Set<string>();
   /** Traffic lights on (Stage 4 asphalt); otherwise the give-way rules apply. */
@@ -132,18 +134,19 @@ export class JunctionControl {
     for (const sg of this.signal) { sg.phase = 0; sg.mode = 0; sg.t = 0; }
   }
 
-  /** A villager crossing the road at (x, z) this frame. */
-  walker(x: number, z: number): void {
-    this.walkers.push({ x, z });
+  /** A villager crossing the road at (x, z) this frame; `waits` while standing there for a vehicle to pass. */
+  walker(x: number, z: number, waits = false): void {
+    this.walkers.push({ x, z, waits });
   }
 
   /** Is a villager crossing the road just ahead of a vehicle at (x, z) heading `yaw`? */
-  walkerAhead(x: number, z: number, yaw: number): boolean {
+  walkerAhead(x: number, z: number, yaw: number, half = HALF): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     for (const w of this.walkersPrev) {
       const dx = w.x - x, dz = w.z - z;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead > 0.2 && ahead < 3.4 && side < 1.5) return true;
+      // someone beside the vehicle waits for it instead
+      if (((ahead > half && side < (w.waits ? 0.7 : 1.5)) || (ahead > 0.2 && side < 0.6)) && ahead < half + 1.8) return true;
     }
     return false;
   }
@@ -164,8 +167,17 @@ export class JunctionControl {
   }
 
   /** Where a vehicle ended up this frame. */
-  report(key: string, x: number, z: number, yaw: number, moving: boolean): void {
-    this.cur.set(key, { x, z, yaw, moving });
+  report(key: string, x: number, z: number, yaw: number, moving: boolean, half = HALF): void {
+    this.cur.set(key, { x, z, yaw, moving, half });
+  }
+
+  /** Is (x, z) inside a vehicle on the road? Nobody walks into its side (v0.52). */
+  vehicleAt(x: number, z: number): boolean {
+    for (const o of this.prev.values()) {
+      const dx = x - o.x, dz = z - o.z, fx = Math.sin(o.yaw), fz = Math.cos(o.yaw);
+      if (Math.abs(dx * fx + dz * fz) < o.half + 0.2 && Math.abs(dx * fz - dz * fx) < 0.85) return true;
+    }
+    return false;
   }
 
   private find(x: number, z: number, pad: number): number {

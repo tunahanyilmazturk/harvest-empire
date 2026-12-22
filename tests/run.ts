@@ -20,7 +20,11 @@ import { buildingTier } from '../src/game/status';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
-import { KERB, nearestRoad, onCarriageway, sidewalkOffset } from '../src/render/world/sidewalk';
+import { doorSpots, fixedProps, onRoad, setProps, walkable, walkBetween } from '../src/render/world/footpaths';
+import { bayIn, bayOut, bayPose } from '../src/render/world/bays';
+import { LegQueue } from '../src/render/scene/legQueue';
+import { LegPath } from '../src/render/scene/truckMotion';
+import { TRUCK_LENGTHS } from '../src/render/models/vehicles';
 import { V20_QUESTS, V21_QUESTS } from '../src/save/migrations';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
@@ -47,7 +51,7 @@ import { landState, nextLand } from '../src/ui/regions';
 import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
-import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
+import { arriveLeg, destLeg, homeLeg, legLength, slotPoint } from '../src/render/world/truckPaths';
 import { nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 import { BAY, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
@@ -419,7 +423,8 @@ async function main() {
   });
   await test('trip leg times match the drawn truck paths', () => {
     const L = TRUCK_TRIP.legs, len = 3;
-    const M = legLength(destLeg('depot', 'market', 0, len, 0)), C = legLength(destLeg('depot', 'city', 0, len, 0));
+    // the garage opens straight onto the street since v0.52; the timetable keeps its old yardstick
+    const M = legLength(destLeg('depot', 'market', 0, len, 0)) * 1.08, C = legLength(destLeg('depot', 'city', 0, len, 0));
     const near = (a: number, b: number, what: string) => assert(Math.abs(a / b - 1) < 0.12, `${what}: data ${b} vs path ${a.toFixed(2)}`);
     for (const d of ['silo', 'warehouse'] as const) {
       near(legLength(arriveLeg('depot', d, 0, len, 0)) / M, L.toDock[d], `garage → ${d}`);
@@ -477,7 +482,7 @@ async function main() {
   await test('give-way signs stand beside each side road, facing the traffic', () => {
     const roads = resolveRoads();
     const signs = yieldSigns();
-    const stems = roadJunctions().filter((j) => j.through.length).reduce((n, j) => n + j.stems.filter((k) => walkOut(roads[k].pts, j.x, j.z, j.r + 1.2).length).length, 0); // farm gates are too short for one
+    const stems = roadJunctions().filter((j) => j.through.length).reduce((n, j) => n + j.stems.filter((k) => k !== 11 && k !== 13 && walkOut(roads[k].pts, j.x, j.z, j.r + 1.2).length).length, 0); // farm gates are too short for one, yards have none
     assert(signs.length === stems && signs.length > 5, `one sign per side road (${signs.length}/${stems})`);
     for (const sg of signs) {
       const j = roadJunctions().find((j) => j.stems.includes(sg.road) && j.through.length && Math.hypot(sg.x - j.x, sg.z - j.z) < j.r + 4)!;
@@ -556,24 +561,27 @@ async function main() {
     }
     assert(held === 0, 'opposite lanes never block each other');
   });
+  /** The south-western T: a straight street with a side road from the north. */
+  const lightJ = () => roadJunctions().find((j) => j.through.includes(3) && j.stems.includes(1))!;
   await test('traffic lights: arms and phases', () => {
-    const j = depotJ();
+    const j = lightJ();
     assert(j.arms.length === 3 && j.phases === 2, `three arms, two phases (${j.arms.length}/${j.phases})`);
-    const street = j.arms.filter((a) => a.road === 2), drive = j.arms.find((a) => a.road === 11)!;
-    assert(street.length === 2 && street.every((a) => a.phase === 0) && drive.phase === 1, 'street both ways together, the drive on its own');
+    const street = j.arms.filter((a) => a.road === 3), drive = j.arms.find((a) => a.road === 1)!;
+    assert(street.length === 2 && street.every((a) => a.phase === 0) && drive.phase === 1, 'street both ways together, the side road on its own');
     for (const a of j.arms) {
       const d = Math.hypot(a.x - j.x, a.z - j.z);
       assert(Math.abs(d - j.r - 0.6) < 0.25, `arm just outside the box (${d.toFixed(2)})`);
       assert(a.dx * (j.x - a.x) + a.dz * (j.z - a.z) > 0, 'arm heads into the junction');
     }
-    for (const jn of roadJunctions()) assert(jn.phases >= 2 && jn.arms.length >= 3, `every junction can be signalled (${jn.arms.length} arms)`);
+    assert(depotJ().phases === 1, 'no lights at the garage drive: trucks park there');
+    for (const jn of roadJunctions()) assert((jn.phases >= 2 || jn.stems.every((k) => k === 11 || k === 13)) && jn.arms.length >= 3, `every junction can be signalled (${jn.arms.length} arms)`);
   });
   await test('traffic lights: green stays until someone waits, then the side road gets its turn', () => {
-    const js = roadJunctions(), j = depotJ(), ji = js.indexOf(j);
+    const js = roadJunctions(), j = lightJ(), ji = js.indexOf(j);
     const jc = new JunctionControl();
     jc.signals = true;
     const dt = 1 / 30;
-    const streetArm = j.arms.findIndex((a) => a.road === 2), driveArm = j.arms.findIndex((a) => a.road === 11);
+    const streetArm = j.arms.findIndex((a) => a.road === 3), driveArm = j.arms.findIndex((a) => a.road === 1);
     // nobody on the side road: the street keeps green
     for (let f = 0; f < 600; f++) jc.begin(dt);
     assert(jc.light(ji, streetArm) === 'green' && jc.light(ji, driveArm) === 'red', 'street green, drive red while idle');
@@ -622,35 +630,82 @@ async function main() {
     assert(villagerCount(6, 60, 0) === MAX_VILLAGERS, 'capped');
     assert(villagerCount(5, 20, 0.9) <= Math.ceil(villagerCount(5, 20, 0) / 4), 'few at night');
   });
-  await test('villagers walk on the sidewalk, off the carriageway', () => {
+  await test('villagers have a way between all buildings: through nothing, and across roads only to cross', () => {
+    setProps(fixedProps({ x: 9.6, z: 5.2, hx: 7.4, hz: 3 }));
+    const ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id);
     let on = 0, n = 0;
-    for (const [a, b] of [['mill', 'bakery'], ['market', 'mill'], ['bakery', 'market'], ['cow_barn', 'creamery']] as const) {
-      const r = routeBetween(a, b);
-      if (!r.road) continue;
-      let L = 0;
-      for (let i = 1; i < r.pts.length; i++) L += Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]);
-      // walk the route, offset to the right as the villagers do, away from the doors
-      let acc = 0;
-      for (let i = 1; i < r.pts.length; i++) {
-        const p0 = r.pts[i - 1], p1 = r.pts[i];
-        const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
-        const dx = (p1[0] - p0[0]) / (l || 1), dz = (p1[1] - p0[1]) / (l || 1);
-        for (let t = 0; t < l; t += 0.5) {
-          const s = acc + t;
-          if (s < 4 || s > L - 4) continue;
-          const cx = p0[0] + dx * t, cz = p0[1] + dz * t;
-          const side = sidewalkOffset(cx, cz);
-          const x = cx - dz * side, z = cz + dx * side;
+    for (const a of ids) {
+      assert(doorSpots(a).length >= 3, `${a}: places to stand`);
+      for (const b of ids) {
+        if (a === b) continue;
+        const w = walkBetween(a, 0, b, 0);
+        assert(w, `${a} → ${b}`);
+        let run = 0;
+        for (let s = 0; s <= w.L; s += 0.25) {
+          const p = w.point(s);
+          assert([0, 0.1, -0.1].some((k) => walkable(p.x + k, p.z) || walkable(p.x, p.z + k)), `${a} → ${b} walks through something at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+          for (const f of FOOTPRINTS) assert(footprintDistance(f, p.x, p.z) > 0, `${a} → ${b} walks through ${f.id}`);
           n++;
-          if (onCarriageway(x, z)) on++;
+          run = onRoad(p.x, p.z) ? run + 0.25 : 0;
+          if (run) on++;
+          assert(run < 7.5, `${a} → ${b} stays on the road at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
         }
-        acc += l;
       }
     }
-    assert(n > 50, `route samples (${n})`);
-    assert(on / n < 0.15, `mostly on the sidewalk (${((on / n) * 100).toFixed(0)}% on the road, at crossings)`);
-    const r = nearestRoad(13.4, 21.4);
-    assert(r.d < 0.5 && Math.abs(sidewalkOffset(10, 21.35) - (r.w / 2 + KERB)) < 1e-9, 'sidewalk just beyond the road edge');
+    assert(on / n < 0.13, `on the road only to cross (${((on / n) * 100).toFixed(0)}%)`);
+  });
+  await test('carts stay on the carriageway: the smoothed way swings out nowhere', () => {
+    const roads = resolveRoads(), ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id);
+    for (const a of ids) for (const b of ids) {
+      const r = routeBetween(a, b);
+      if (a === b || !r.road || r.len < 6) continue;
+      const p = new LegPath([{ pts: r.pts, rev: false }]);
+      for (let s = 0; s < p.L; s += 0.5) {
+        const q = p.pointAt(s);
+        const off = Math.min(polyDist(r.pts, q.x, q.z), ...roads.map((x) => polyDist(x.pts, q.x, q.z)));
+        assert(off < 0.5, `${a} → ${b} is ${off.toFixed(2)} off the road at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+      }
+    }
+  });
+  await test('a vehicle held up catches up by driving, never by jumping', () => {
+    const leg = (pts: [number, number][]) => new LegPath([{ pts, rev: false }]);
+    const out = leg([[0, 0], [20, 0], [40, 0]]), back = leg([[40, 0], [20, 0], [0, 0]]);
+    const q = new LegQueue(), dt = 1 / 30, dur = 8;
+    let x = 0, worst = 0, late = 0;
+    for (let f = 0; f < 60 / dt; f++) {
+      const t = f * dt, lap = Math.floor(t / dur), u = (t % dur) / dur;
+      const path = lap % 2 ? back : out;
+      q.follow(t > 47.9 ? null : { key: lap % 2 ? 'b' : 'o', path, s: path.sAt(u), u, dur }, false);
+      if (!q.path) { late = t - 48; break; }
+      const held = t > 5 && t < 32; // somebody stands in the road for three whole legs
+      const p = q.path, s = held ? q.s : q.next(dt);
+      const nx = p.pointAt(s).x;
+      if (f) worst = Math.max(worst, Math.abs(nx - x));
+      x = nx;
+      q.advance(s, dt);
+    }
+    assert(worst < 1.5, `largest step in a frame ${worst.toFixed(2)}`);
+    assert(late > -0.2 && late < 20 && x < 0.1, `home again ${late.toFixed(1)} s after the simulation, at ${x.toFixed(2)}`);
+  });
+  await test('parked trucks stand clear of the garage, the station and the port', () => {
+    const { position: [, dz] } = BUILDING_MAP.truck_depot;
+    TRUCK_LENGTHS.forEach((len) => {
+      for (let i = 0; i < 5; i++) {
+        const p = slotPoint(i, len);
+        assert(p[1] - len / 2 > dz - 0.2 + 0.3, `slot ${i}: nose out of the wall`);
+        assert(p[1] + len / 2 < 21 - 1.2, `slot ${i}: tail off the street`);
+        const home = homeLeg('market', i, len), end = home[home.length - 1].pts.at(-1)!;
+        assert(Math.hypot(end[0] - p[0], end[1] - p[1]) < 1e-9, 'drives right into its slot');
+      }
+    });
+    for (const id of ['rail_station', 'port'] as const) for (let i = 0; i < 4; i++) {
+      const b = bayPose(id, i);
+      const out = bayOut(id, i, 'silo'), back = bayIn(id, i, 'silo');
+      assert(Math.hypot(out[0].pts[0][0] - b.x, out[0].pts[0][1] - b.z) < 1e-9 && Math.hypot(back[0].pts.at(-1)![0] - b.x, back[0].pts.at(-1)![1] - b.z) < 1e-9, 'bay to bay');
+      const a = out.at(-1)!.pts.at(-1)!, c = back[0].pts[0];
+      assert(Math.hypot(a[0] - c[0], a[1] - c[1]) < 1e-9, 'loads where it turns back');
+      if (id === 'rail_station') assert(b.x - 0.85 > -44.75 && b.z - 1.8 > 6.5, 'beside the station, not in it');
+    }
   });
   await test('vehicles stop for villagers crossing, villagers wait for vehicles', () => {
     const jc = new JunctionControl();

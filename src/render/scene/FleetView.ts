@@ -10,6 +10,8 @@ import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, slotPoint, type Leg
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
 import { LegPath, steerAngle } from './truckMotion';
+import { STREET_Z } from '../world/roads';
+import { LegQueue } from './legQueue';
 import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
 
@@ -24,12 +26,14 @@ interface TruckView {
   model: number;
   odo: number;
   dust: number;
-  /** Leg shown now, its key, and the distance driven along it. */
-  key: string;
-  path: LegPath | null;
-  s: number;
-  /** Average speed of the shown leg (units/s), for catching up after a hold. */
-  vNom: number;
+  /** The trip as it is shown (it may lag behind the simulation after a hold). */
+  legs: LegQueue;
+  /** Leg kind shown now: a, i, o, d or h. */
+  kind: string;
+  /** Reversing out of the garage onto the street now. */
+  backing: boolean;
+  /** Seconds waited for the street to clear. */
+  held: number;
   /** Ramp the truck used last (its pull-out and next leg start there). */
   lastBay: number;
   yaw: number;
@@ -110,7 +114,7 @@ export class FleetView {
         if (view) this.ctx.scene.remove(view.group);
         const group = makeTruck(model, model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined);
         this.ctx.scene.add(group);
-        view = { group, model, odo: 0, dust: 0, key: '', path: null, s: 0, vNom: 1, lastBay: view?.lastBay ?? 0, yaw: Math.PI, speed: 0, accel: 0, roll: 0, pitch: 0 };
+        view = { group, model, odo: 0, dust: 0, legs: new LegQueue(), kind: '', backing: false, held: 0, lastBay: view?.lastBay ?? 0, yaw: Math.PI, speed: 0, accel: 0, roll: 0, pitch: 0 };
         this.trucks.set(veh.id, view);
       }
       this.updateTruck(veh, slot, view, f, crossingClosed);
@@ -154,7 +158,7 @@ export class FleetView {
   }
 
   /** The leg a truck is on now, how far along the simulation says it is, and the cap from queues. */
-  private target(v: VehicleState, slot: number, view: TruckView): { key: string; path: LegPath; s: number; dur: number; load: number; doors: number } | null {
+  private target(v: VehicleState, slot: number, view: TruckView): { key: string; path: LegPath; s: number; u: number; dur: number; load: number; doors: number } | null {
     const s = this.ctx.game.state, T = TRUCK_TRIP;
     const len = TRUCK_LENGTHS[view.model];
     const cap = Math.max(1, vehicleCapacity(s, v));
@@ -169,7 +173,7 @@ export class FleetView {
         const from = v.stop === 0 ? 'depot' : v.stops[v.stop - 1];
         const bay = this.bays[dock].get(v.id) ?? 0;
         const fromBay = view.lastBay;
-        const key = `a|${from}|${dock}|${bay}|${fromBay}|${slot}|${view.model}`;
+        const key = `a|${from}|${dock}#${bay}|${fromBay}|${slot}|${view.model}`;
         const path = this.path(key, () => arriveLeg(from, dock, bay, len, slot, fromBay));
         const dur = legTime(s, v, from, dock);
         // stop short of the ramp while it is taken: one truck length per truck waiting ahead
@@ -177,39 +181,39 @@ export class FleetView {
         const blocked = waiting > 0 || s.fleet.some((x) => x !== v && x.phase === 'loading' && x.stops[x.stop] === dock && this.bays[dock].get(x.id) === bay);
         let sT = v.phase === 'queue' ? path.L : path.sAt(v.t / Math.max(1e-6, dur));
         if (blocked) sT = Math.min(sT, path.L - QUEUE_GAP * (waiting + 1));
-        return { key, path, s: Math.max(0, sT), dur, load: loadNow, doors: 0 };
+        return { key, path, s: Math.max(0, sT), u: v.phase === 'queue' ? 1 : v.t / Math.max(1e-6, dur), dur, load: loadNow, doors: 0 };
       }
       case 'loading': {
         const bay = this.bays[dock].get(v.id) ?? 0;
         view.lastBay = bay;
         const from = v.stop === 0 ? 'depot' : v.stops[v.stop - 1];
         if (v.sub === 2) {
-          const key = `o|${dock}|${bay}|${view.model}`;
+          const key = `o|${dock}#${bay}|${view.model}`;
           const path = this.path(key, () => dockOutLeg(dock, bay, len));
-          return { key, path, s: path.sAt(v.t / T.dockOut), dur: T.dockOut, load: loadNow, doors: Math.max(0, 1 - v.t / 0.5) };
+          return { key, path, s: path.sAt(v.t / T.dockOut), u: v.t / T.dockOut, dur: T.dockOut, load: loadNow, doors: Math.max(0, 1 - v.t / 0.5) };
         }
         const dir = arrivalDir(dock, from);
-        const key = `i|${dock}|${bay}|${dir[0]}|${view.model}`;
+        const key = `i|${dock}#${bay}|${dir[0]}|${view.model}`;
         const path = this.path(key, () => dockInLeg(dock, bay, len, dir));
-        if (v.sub === 0) return { key, path, s: path.sAt(v.t / T.dockIn), dur: T.dockIn, load: loadNow, doors: Math.max(0, (v.t - T.dockIn + 0.5) / 0.5) };
-        return { key, path, s: path.L, dur: T.dockIn, load: loadNow, doors: 1 };
+        if (v.sub === 0) return { key, path, s: path.sAt(v.t / T.dockIn), u: v.t / T.dockIn, dur: T.dockIn, load: loadNow, doors: Math.max(0, (v.t - T.dockIn + 0.5) / 0.5) };
+        return { key, path, s: path.L, u: 1, dur: T.dockIn, load: loadNow, doors: 1 };
       }
       case 'out':
       case 'unloading': {
         const from = v.stops[v.stops.length - 1] ?? 'depot';
         const bay = view.lastBay;
-        const key = `d|${from}|${route}|${bay}|${slot}|${view.model}`;
+        const key = `d|${from}|${route}#${bay}|${slot}|${view.model}`;
         const path = this.path(key, () => destLeg(from, route, bay, len, slot));
         const dur = legTime(s, v, from, 'dest');
-        if (v.phase === 'out') return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), dur, load: loadNow, doors: 0 };
+        if (v.phase === 'out') return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), u: v.t / Math.max(1e-6, dur), dur, load: loadNow, doors: 0 };
         const k = Math.min(1, v.t / T.unloadSeconds);
-        return { key, path, s: path.L, dur, load: loadNow * (1 - k), doors: Math.min(1, k * 4, (1 - k) * 4) };
+        return { key, path, s: path.L, u: 1, dur, load: loadNow * (1 - k), doors: Math.min(1, k * 4, (1 - k) * 4) };
       }
       case 'back': {
-        const key = `h|${route}|${slot}`;
-        const path = this.path(key, () => homeLeg(route, slot));
+        const key = `h|${route}#${slot}|${view.model}`;
+        const path = this.path(key, () => homeLeg(route, slot, len));
         const dur = legTime(s, v, 'depot', 'home');
-        return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), dur, load: 0, doors: 0 };
+        return { key, path, s: path.sAt(v.t / Math.max(1e-6, dur)), u: v.t / Math.max(1e-6, dur), dur, load: 0, doors: 0 };
       }
     }
   }
@@ -219,12 +223,27 @@ export class FleetView {
   }
 
   /** Is another truck close ahead, driving the same way? */
+  /** Reversing out of the garage: wait until no other truck is near on the street (but not for ever). */
+  private streetBusy(self: TruckView, dt: number): boolean {
+    const legs = self.legs;
+    if (!/^[ad]\|depot/.test(legs.key) || legs.s > 0.5) return false;
+    const g = self.group.position;
+    for (const o of this.trucks.values()) {
+      if (o === self || !o.legs.path) continue;
+      if (Math.hypot(o.group.position.x - g.x, o.group.position.z - STREET_Z) < 8 && (o.legs.s > 0.5 || o.group.position.x < g.x) && self.held < 7) { self.held += dt; return true; }
+    }
+    self.held = 0;
+    return false;
+  }
+
   private blockedAhead(self: TruckView, x: number, z: number, yaw: number): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     for (const o of this.trucks.values()) {
-      if (o === self) continue;
+      if (o === self || !o.legs.path) continue; // parked trucks are not in the way
       const dx = o.group.position.x - x, dz = o.group.position.z - z;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      // one reversing out of the garage has the street
+      if (o.backing && ahead > 0.5 && ahead < FOLLOW_GAP && side < 2) return true;
       if (ahead > 0.5 && ahead < FOLLOW_GAP && side < 0.9 && Math.cos(o.yaw - yaw) > 0.5) return true;
     }
     return false;
@@ -235,58 +254,45 @@ export class FleetView {
     const truck = view.group;
     const prevX = truck.position.x, prevZ = truck.position.z;
     const tg = this.target(v, slot, view);
+    const legs = view.legs, half = TRUCK_LENGTHS[view.model] / 2;
+    legs.follow(tg, dt >= 0.5);
+    const path = legs.path;
     let px: number, pz: number, yaw: number, rev = false, lane = 0;
-    if (!tg) {
-      // parked nose-in in the garage
-      const p = slotPoint(slot);
+    if (!path) {
+      // parked nose-in in front of the garage
+      const p = slotPoint(slot, TRUCK_LENGTHS[view.model]);
       px = p[0]; pz = p[1]; yaw = Math.PI;
-      view.key = ''; view.path = null; view.s = 0;
+      view.kind = ''; view.backing = false; view.held = 0;
       truck.userData.setLoad(0);
       truck.userData.setDoors(0);
     } else {
-      // switch legs once the shown truck has finished the previous one (it may lag after a hold)
-      if (view.key !== tg.key) {
-        // the next leg starts where the last one ended; otherwise the truck was moved to another ramp
-        const sequential = !!view.path && view.path.pointAt(view.path.L, this.tmpV).distanceTo(tg.path.pointAt(0, this.tmpT)) < 2.5;
-        if (sequential && view.s < view.path!.L - 0.05 && dt < 0.5) view.s = Math.min(view.path!.L, view.s + Math.max(view.vNom * 2.5, 6) * dt);
-        else {
-          const s0 = !view.path || dt >= 0.5 ? tg.s : sequential ? 0 : Math.min(view.s, tg.path.L);
-          view.key = tg.key; view.path = tg.path; view.s = s0;
-          view.vNom = tg.path.L / Math.max(0.2, tg.dur);
+      let next = legs.next(dt);
+      // level crossing: wait at the stop line while the barriers are down
+      if (crossingClosed > 0.05) for (const sc of path.crossStops) if (legs.s <= sc + 1e-3 && next > sc) next = sc;
+      // keep a gap to the truck ahead, stop for villagers, and give way at junctions
+      if (next > legs.s && dt < 0.5) {
+        const fr = path.frameAt(next, this.tmpT);
+        const q = path.pointAt(next, this.tmpV);
+        const fy = Math.atan2(fr.dir.x, fr.dir.z);
+        if (fr.rev) { if (this.junctions?.walkerAhead(q.x, q.z, fy + Math.PI, half) || this.streetBusy(view, dt)) next = legs.s; }
+        else if (this.blockedAhead(view, q.x, q.z, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * 0.55, q.z + fr.dir.x * 0.55, fy, half)) next = legs.s;
+        else if (this.junctions) {
+          const a = path.pointAt(legs.s, this.tmpA);
+          if (!this.junctions.allow(`t${v.id}`, a.x, a.z, q.x, q.z, fy)) next = legs.s;
         }
       }
-      if (view.key === tg.key) {
-        view.vNom = tg.path.L / Math.max(0.2, tg.dur);
-        let next = tg.s;
-        if (next > view.s) next = Math.min(next, view.s + Math.max(view.vNom * 2.5, 6) * dt);
-        else next = view.s; // never roll backwards along the leg
-        if (Math.abs(tg.s - view.s) > 30) next = tg.s; // after a long pause or a time warp
-        // level crossing: wait at the stop line while the barriers are down
-        if (crossingClosed > 0.05) for (const sc of tg.path.crossStops) if (view.s <= sc + 1e-3 && next > sc) next = sc;
-        // keep a gap to the truck ahead, and give way at junctions
-        if (next > view.s) {
-          const fr = tg.path.frameAt(next, this.tmpT);
-          if (!fr.rev) {
-            const q = tg.path.pointAt(next, this.tmpV);
-            const fy = Math.atan2(fr.dir.x, fr.dir.z);
-            if (this.blockedAhead(view, q.x, q.z, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * 0.55, q.z + fr.dir.x * 0.55, fy)) next = view.s;
-            else if (this.junctions && dt < 0.5 && next - view.s < 6) {
-              const a = tg.path.pointAt(view.s, this.tmpA);
-              if (!this.junctions.allow(`t${v.id}`, a.x, a.z, q.x, q.z, fy)) next = view.s;
-            }
-          }
-        }
-        view.s = next;
-      }
-      const path = view.path!;
-      const p = path.pointAt(view.s, this.tmpV);
-      const fr = path.frameAt(view.s, this.tmpT);
+      const p = path.pointAt(next, this.tmpV);
+      const fr = path.frameAt(next, this.tmpT);
       rev = fr.rev;
       yaw = Math.atan2(fr.dir.x, fr.dir.z);
       // keep to the right-hand lane on the open road, centred near stops and on ramps
       lane = rev ? 0 : 0.55 * Math.min(1, fr.fromEnd / 3);
-      px = p.x - fr.dir.z * lane; pz = p.z + fr.dir.x * lane;
-      if (view.key === tg.key) { truck.userData.setLoad(tg.load); truck.userData.setDoors(tg.doors); }
+      [px, pz] = legs.offset(p.x, p.z, -fr.dir.z * lane, fr.dir.x * lane, prevX, prevZ, dt);
+      view.backing = rev && next > 0.5 && /^[ad]\|depot/.test(legs.key);
+      view.kind = rev ? 'i' : tg && legs.live ? tg.key.charAt(0) : 'd';
+      if (tg && legs.live) { truck.userData.setLoad(tg.load); truck.userData.setDoors(tg.doors); }
+      else if (!rev) { truck.userData.setLoad(legs.load); truck.userData.setDoors(0); }
+      legs.advance(next, dt);
     }
     const ground = this.ground(px, pz);
     const moved = Math.hypot(px - prevX, pz - prevZ);
@@ -294,7 +300,7 @@ export class FleetView {
     // body dynamics from the motion: lean out of bends, dip the nose when braking
     const speed = dt > 0 && go ? moved / dt : 0;
     const dyaw = Math.atan2(Math.sin(yaw - view.yaw), Math.cos(yaw - view.yaw));
-    truck.userData.drive(go ? steerAngle(rev ? -dyaw : dyaw, moved, truck.userData.len * 0.6) : 0, !!tg, f.time + v.id);
+    truck.userData.drive(go ? steerAngle(rev ? -dyaw : dyaw, moved, truck.userData.len * 0.6) : 0, !!path, f.time + v.id);
     const yawRate = dt > 0 ? dyaw / dt : 0;
     const k = Math.min(1, dt * 6);
     view.accel += ((dt > 0 ? (speed - view.speed) / dt : 0) - view.accel) * k;
@@ -314,14 +320,14 @@ export class FleetView {
     const o = view.odo;
     const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * go;
     truck.position.set(px, ground + bump, pz);
-    if (tg) this.junctions?.report(`t${v.id}`, px, pz, yaw, speed > 0.3);
+    if (path) this.junctions?.report(`t${v.id}`, px, pz, yaw, speed > 0.3, half);
     truck.rotation.set(0, 0, 0);
     truck.rotation.y = yaw;
     truck.rotateZ(view.roll + (Math.sin(o * 2.1 + 0.7) * 0.5 + Math.sin(o * 5.7) * 0.5) * rough * 0.6 * go);
     truck.rotateX(view.pitch + Math.sin(o * 3.4 + 2.1) * rough * 0.4 * go);
     // dust from the rear wheels on dirt (a little on cobbles), none when the road is wet
     // no dust while reversing or creeping about the loading yards
-    const yard = rev || view.key.charAt(0) === 'i' || view.key.charAt(0) === 'o';
+    const yard = rev || view.kind === 'i' || view.kind === 'o';
     const rate = yard ? 0 : [0, 0.35, 1][style] * (1 - f.rain) * this.ctx.dustRate;
     if (rate > 0 && speed > 0.8) {
       view.dust += speed * dt * rate * 0.9;

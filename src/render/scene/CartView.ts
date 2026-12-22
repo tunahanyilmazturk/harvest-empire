@@ -8,6 +8,7 @@ import { makeCart } from '../models';
 import { box } from '../geom';
 import { routeBetween } from '../world/roadGraph';
 import { LegPath, steerAngle, trail } from './truckMotion';
+import { LegQueue } from './legQueue';
 import type { JunctionControl } from './junctionControl';
 import { roadGround } from './FleetView';
 import type { FrameInfo, SceneContext } from './context';
@@ -23,9 +24,7 @@ interface View {
   cart: ReturnType<typeof makeCart>;
   heap: THREE.Group;
   stacks: { product: string; sacks: THREE.Mesh[] }[];
-  key: string;
-  path: LegPath | null;
-  s: number;
+  legs: LegQueue;
   yaw: number;
   /** Headings of the two wagons. */
   tow: number;
@@ -91,7 +90,7 @@ export class CartView {
     // a pallet under the sacks
     heap.add(box(Math.max(0.8, stacks.length * 0.62 + 0.2), 0.1, 0.8, PAL.wood, 0, -0.1, 0));
     this.ctx.scene.add(heap);
-    return { id, cart, heap, stacks, key: '', path: null, s: 0, yaw: 0, tow: 0, tow2: 0, odo: 0, tier: '' };
+    return { id, cart, heap, stacks, legs: new LegQueue(), yaw: 0, tow: 0, tow2: 0, odo: 0, tier: '' };
   }
 
   /** Where the cart parks at home: the start of a route out, facing the road. */
@@ -133,7 +132,7 @@ export class CartView {
   private blocked(self: View, x: number, z: number, yaw: number): boolean {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     for (const o of this.views.values()) {
-      if (o === self || !o.path || !o.cart.visible) continue;
+      if (o === self || !o.legs.path || !o.cart.visible) continue;
       const dx = o.cart.position.x - x, dz = o.cart.position.z - z;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
       if (ahead > 0.4 && ahead < 4.2 && side < 0.8 && Math.cos(o.yaw - yaw) > 0.5) return true;
@@ -162,6 +161,7 @@ export class CartView {
     v.heap.visible = v.stacks.some((st) => st.sacks[0].visible);
     // the trip
     let path: LegPath | null = null, key = '', target = 0;
+    const legs = v.legs;
     if ((c.phase === 'out' || c.phase === 'load') && c.src) {
       path = this.path(id, c.src); key = `o${c.src}`;
       target = c.phase === 'load' || !path ? (path?.L ?? 0) : path.sAt(c.t / Math.max(0.01, cartLeg(s, id, c.src)));
@@ -172,34 +172,29 @@ export class CartView {
     const offroad = c.phase !== 'idle' && c.phase !== 'unload' && !path;
     cart.visible = !offroad;
     let px: number, pz: number, yaw: number, lane = 0;
+    // a second cart at the same source stops a cart length short
+    if (c.phase === 'load') target = Math.max(0, target - (this.rank.get(id) ?? 0) * 4.6);
+    legs.follow(path ? { key, path, s: target, u: c.phase === 'load' ? 1 : c.t / Math.max(0.01, cartLeg(s, id, c.src!)), dur: cartLeg(s, id, c.src!) } : null, f.dt >= 0.5 || offroad);
+    path = legs.path;
     if (!path) {
       px = park.x; pz = park.z; yaw = park.yaw;
-      v.key = ''; v.path = null; v.s = 0;
     } else {
-      if (v.key !== key) { v.key = key; v.path = path; v.s = f.dt >= 0.5 ? target : Math.min(target, 0.5); }
-      const vNom = path.L / Math.max(0.2, cartLeg(s, id, c.src!));
-      // a second cart at the same source stops a cart length short
-      if (c.phase === 'load') target = Math.max(0, target - (this.rank.get(id) ?? 0) * 4.6);
-      let next = target > v.s ? Math.min(target, v.s + Math.max(vNom * 2.5, 6) * f.dt) : v.s;
-      if (Math.abs(target - v.s) > 30) next = target;
-      else if (next > v.s) {
-        // keep a gap to a cart ahead going the same way
+      let next = legs.next(f.dt);
+      if (next > legs.s && f.dt < 0.5) {
+        // keep a gap to a cart ahead going the same way, stop for villagers, give way at junctions
         const fr = path.frameAt(next, this.tmpT);
         const q = path.pointAt(next, this.tmpV);
         const fy = Math.atan2(fr.dir.x, fr.dir.z);
-        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy)) next = v.s;
-        else if (this.junctions && f.dt < 0.5) {
-          // give way at junctions
-          const a = path.pointAt(v.s, this.tmpA);
-          if (!this.junctions.allow(`c${id}`, a.x, a.z, q.x, q.z, fy)) next = v.s;
-        }
+        const a = path.pointAt(legs.s, this.tmpA);
+        if (this.blocked(v, q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy) || this.junctions?.walkerAhead(q.x - fr.dir.z * LANE, q.z + fr.dir.x * LANE, fy)
+          || (this.junctions && !this.junctions.allow(`c${id}`, a.x, a.z, q.x, q.z, fy))) next = legs.s;
       }
-      v.s = next;
-      const p = path.pointAt(v.s, this.tmpV);
-      const fr = path.frameAt(v.s, this.tmpT);
+      const p = path.pointAt(next, this.tmpV);
+      const fr = path.frameAt(next, this.tmpT);
       yaw = Math.atan2(fr.dir.x, fr.dir.z);
       lane = LANE * Math.min(1, fr.fromEnd / 3);
-      px = p.x - fr.dir.z * lane; pz = p.z + fr.dir.x * lane;
+      [px, pz] = legs.offset(p.x, p.z, -fr.dir.z * lane, fr.dir.x * lane, prevX, prevZ, f.dt);
+      legs.advance(next, f.dt);
     }
     // load in the wagon
     let n = 0, cap = 0, col = 0xf2c14e;
@@ -215,9 +210,8 @@ export class CartView {
     const bump = Math.sin(v.odo * 3.1) * rough * go;
     // ease the heading so turns at the ends of a leg don't snap
     const dyaw = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
-    const turned = dyaw * Math.min(1, f.dt * 10);
+    const turned = dyaw * Math.min(1, f.dt * (go ? 10 : 4));
     v.yaw += turned;
-    if (!go && !path) v.yaw = yaw;
     cart.userData.drive(go ? steerAngle(turned, moved, 1.1) : 0, !!path, f.time + v.odo);
     // wagons follow the tractor round the bend
     if (moved >= 5 || (!path && !go)) v.tow = v.tow2 = v.yaw;
