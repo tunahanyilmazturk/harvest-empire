@@ -1,6 +1,7 @@
 import { BUILDINGS, BUILDING_MAP, type QuestDef } from '../data';
 import type { Game } from '../game/Game';
 import type { GameState } from '../game/state';
+import { earnStep, questCost } from '../game/nextStep';
 import { currentMainQuest, mainQuestProgress } from '../game/progression';
 import type { GameScene } from '../render/GameScene';
 import type { BuildingPanel } from './BuildingPanel';
@@ -12,14 +13,13 @@ export type GuideTarget = { world: string } | { el: HTMLElement } | null;
 
 /** Modal flows: which window and tab hold the button, and how to open the window. */
 const MODAL_FLOWS: Partial<Record<string, { modal: string; tab?: string; sel: string; opener?: string }>> = {
-  trips: { modal: 'logistics', tab: 'fleet', sel: '[data-act="vsend"]' },
   vehicles: { modal: 'logistics', tab: 'fleet', sel: '[data-act="vbuy"]' },
   vehicleUpgrades: { modal: 'logistics', tab: 'fleet', sel: '[data-act="vup"]' },
   deliveries: { modal: 'logistics', tab: 'deliveries', sel: '[data-act="dsend"]' },
   orders: { modal: 'orders', sel: '[data-act="deliver"]' },
   contracts: { modal: 'orders', sel: '[data-act="contract"]' },
   regions: { modal: 'regions', sel: '[data-act="rbuy"]' },
-  sellModes: { modal: 'inventory', sel: '[data-act="sell"]:not(.on)' },
+  sellModes: { modal: 'inventory', sel: '[data-act="sell"][data-arg$=":train"]:not(.on)' },
   dailies: { modal: 'quests', tab: 'daily', sel: '[data-act="daily"]' },
   achievements: { modal: 'quests', tab: 'ach', sel: '[data-act="ach"]' },
 };
@@ -28,7 +28,7 @@ const MODAL_FLOWS: Partial<Record<string, { modal: string; tab?: string; sel: st
 const PANEL_BUTTON: Partial<Record<string, string>> = {
   build: '[data-act="build"]', level: '[data-act="upgrade"]', upgrades: '[data-act="upgrade"]', hire: '[data-act="worker"]',
   hireManager: '[data-act="manager"]', prestige: '[data-act="prestige"]', perks: '[data-act="prestige"]',
-  voyages: '[data-act="ship"]', trainTrips: '[data-act="train"]', cartUpgrades: '[data-act="cartup"]',
+  voyages: '[data-act="ship"]', trainTrips: '[data-act="train"]', cartUpgrades: '[data-act="cartup"]', taps: '[data-act="collect"]', trips: '[data-act="ship"]',
 };
 
 const visible = (el: Element | null): el is HTMLElement => {
@@ -57,13 +57,14 @@ export function questBuilding(q: QuestDef, s: GameState): string | undefined {
   if (g.type === 'trainTrips') return 'rail_station';
   if ((g.type === 'build' || g.type === 'level' || g.type === 'hire') && g.target) return g.target;
   if (g.type === 'taps') return 'wheat_field';
+  if (g.type === 'trips') return 'truck_depot';
   return q.focus && BUILDING_MAP[q.focus] ? q.focus : undefined;
 }
 
 /**
  * Points at the next thing to tap for the current story quest: the building, then the
  * right button in its panel; or the dock button, the tab and the button in a window.
- * Always on during the first chapter and the tutorial; afterwards after "Göster".
+ * Always on for the first story quests and in the tutorial; afterwards after "Göster".
  */
 export class Guide {
   private arrow = h('div', 'guide-arrow', '<span></span>');
@@ -120,13 +121,30 @@ export class Guide {
     }
     if (this.modals.openName === 'prestige' && g.type === 'prestige') return this.elOrNull(pick(document.querySelector('.backdrop.open .modal')!, '[data-act="prestige"]'));
     if (this.modals.isOpen) return this.closeTarget();
-    const btn = PANEL_BUTTON[g.type];
-    if (this.panel.openId === b && btn) {
-      const el = pick(this.panel.el, btn);
-      if (el) { if (this.panel.isBottomSheet()) el.scrollIntoView({ block: 'nearest' }); return { el }; }
+    // too expensive yet: a new player is shown how to earn it instead of a button that does nothing
+    if (s.quests.mainIndex < this.autoUntil && questCost(q, s) > s.gold) {
+      const earn = earnStep(s);
+      return earn === 'harvest' ? this.buildingTarget('wheat_field', PANEL_BUTTON.taps) : earn === 'ship' ? this.buildingTarget('truck_depot', PANEL_BUTTON.trips) : null;
     }
-    if (this.panel.openId === b) return null;
-    return { world: b };
+    if (g.type === 'taps' && !Object.keys(s.buildings.wheat_field.pending).length) return null;
+    if (g.type === 'trips') { const earn = earnStep(s); if (earn !== 'ship') return earn ? this.buildingTarget('wheat_field', PANEL_BUTTON.taps) : null; }
+    return this.buildingTarget(b, PANEL_BUTTON[g.type]);
+  }
+
+  /** The button in the building's panel if that is open, else the building itself. */
+  private buildingTarget(id: string, btn?: string): GuideTarget {
+    if (this.panel.openId === id) {
+      const el = btn ? pick(this.panel.el, btn) : null;
+      if (el) {
+        // it may lie under the panel's fixed upgrade bar: the arrow would then point at the wrong button
+        const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (!top || !(el.contains(top) || top.closest('.coach, .toast'))) el.scrollIntoView({ block: 'center' });
+      }
+      return this.elOrNull(el);
+    }
+    // a phone panel covers the farm: close it first
+    if (this.spotlight && this.panel.openId && this.panel.isBottomSheet()) return this.elOrNull(pick(this.panel.el, '[data-act="close"]'));
+    return { world: id };
   }
 
   private flowTarget(flow: { modal: string; tab?: string; sel: string; opener?: string }): GuideTarget {

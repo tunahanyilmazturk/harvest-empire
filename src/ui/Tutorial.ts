@@ -1,9 +1,14 @@
 import { MAIN_QUESTS } from '../data';
 import type { Game } from '../game/Game';
+import { earnStep, questCost } from '../game/nextStep';
 import { mainQuestProgress } from '../game/progression';
+import { fmt } from '../core/format';
 import type { Guide, GuideTarget } from './Guide';
-import { h, onTapAction, setHTML, toggle } from './dom';
+import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { icon } from './icons';
+
+/** Parts of the screen that join one by one while Bekir Amca introduces them. */
+export type HudPart = 'gold' | 'gems' | 'dock' | 'camera' | 'season' | 'tracker';
 
 interface Step {
   id: string;
@@ -17,72 +22,91 @@ interface Step {
   button?: string;
   /** Shorter line once the right panel or window is open: just the next tap. */
   now?: string;
+  /** Line while the player can only wait. */
+  wait?: string;
+  /** Parts of the HUD that appear with this step. */
+  opens?: HudPart[];
 }
 
+/** One new thing per step: first the hands, then the screen around them. */
 const STEPS: Step[] = [
-  { id: 'hello', text: 'Ben Bekir, Şükrü Dede\'nin kâhyasıyım. Otuz yıl bu toprağı birlikte sürdük. Haydi, çiftliği yeniden ayağa kaldıralım!', button: 'Başlayalım' },
-  { id: 'harvest', quest: 'q_harvest1', text: 'Başaklar olgunlaştı! Tarlanın üstündeki buğday baloncuğuna üç kez dokun.', now: 'Paneldeki <b>Topla</b> düğmesi de olur. Üç kez topla.' },
-  { id: 'ship', quest: 'q_ship1', text: 'Buğday ambarda birikti. Alttaki <b>Nakliye</b> düğmesine dokun, kamyonu pazara gönderelim.', now: 'Şimdi <b>Gönder</b>\'e dokun. Kamyon Ambar\'ın rampasında yüklenir, pazarda satar; altın satışta gelir.' },
-  { id: 'wallet', target: '.wallet', text: 'İlk satışın hayırlı olsun! Altınların burada birikir. Elmaslar görevlerden gelir, mağazada işe yarar.', button: 'Anladım' },
-  { id: 'field3', quest: 'q_field3', text: 'Kazandığın altınla tarlayı geliştir: tarlaya dokun, <b>Geliştir</b>\'e bas. Her seviye daha çok buğday demek.', now: '<b>Geliştir</b>\'e bas. Tarla 3. seviyeye çıkınca görev tamam.' },
-  { id: 'upgrades', quest: 'q_upgrades10', text: 'On geliştirme daha! Ambar ve Kasaba Pazarı da geliştirilir; pazar her seviyede fiyatı artırır.', now: '<b>Geliştir</b>\'i basılı tutarsan art arda alır.' },
-  { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır.', now: 'Personel bölümünde <b>İşe al</b>\'a dokun. Altın yetmezse biraz daha hasat et.' },
-  { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Haritadaki <b>Değirmen</b> tabelasına dokun.', now: '<b>İnşa et</b>\'e dokun. Değirmenin arabası buğdayı tarladan kendisi getirir.' },
-  { id: 'dock', target: '.dock', text: 'Nakliye\'yi zaten kullandın. <b>Çiftlik</b> bütün binalarını sokak sokak gösterir, <b>Depo</b> satışı yönetir. Çiftlik büyüdükçe menüye Siparişler ve Harita da eklenir.', button: 'Tamam' },
-  { id: 'camera', target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Bu düğmeler kamerayı döndürür, sonuncusu bütün çiftliği gösterir.', button: 'Tamam' },
-  { id: 'tracker', target: '.tracker', text: 'Görev kartı her zaman sıradaki işi söyler. Takılırsan karttaki <b>Göster</b>\'e dokun, nereye basacağını gösteririm. Gerisi sende!', button: 'Hadi bakalım' },
+  { id: 'hello', text: 'Hoş geldin evlat! Ben Bekir, dedenin otuz yıllık kâhyasıyım. Tarla tam hasatlık, gel beraber başlayalım.', button: 'Başlayalım' },
+  { id: 'harvest', quest: 'q_harvest1', text: 'Buğday baloncuğuna dokun, başakları topla.', now: '<b>Topla</b> düğmesine dokun.', wait: 'Yenisi büyüyor, birkaç saniyeye hazır olur.' },
+  { id: 'ship', quest: 'q_ship1', opens: ['gold'], text: 'Buğday ambara girdi. Kamyonun üstündeki <b>Gönder</b>\'e dokun, pazara yollayalım.', now: '<b>Gönder</b>\'e dokun.', wait: 'Kamyon yola çıktı. Pazara varıp satınca altını gelir.' },
+  { id: 'field3', quest: 'q_field3', text: 'İlk altınlar geldi! Tarlaya dokun ve geliştir, her hasatta daha çok buğday çıksın.', now: '<b>Geliştir</b>\'e bas. 3. seviyeye kadar gidelim.' },
+  { id: 'hire', quest: 'q_hire_field', text: 'Hep elle toplanmaz. Tarlaya bir işçi al; sen oyunda yokken bile çalışır.', now: 'Personel bölümünde <b>İşe al</b>\'a dokun.' },
+  { id: 'mill', quest: 'q_mill', opens: ['gems'], text: 'Unun parası buğdaydan iyidir. Haritadaki <b>Değirmen</b> tabelasına dokun.', now: '<b>İnşa et</b>\'e dokun. Buğdayı arabası kendisi taşır.' },
+  { id: 'dock', opens: ['dock'], target: '.dock', text: 'Çiftlik büyüdü, menün de geldi: <b>Çiftlik</b>\'te binaların, <b>Depo</b>\'da satışın, <b>Nakliye</b>\'de kamyonların var.', button: 'Tamam' },
+  { id: 'camera', opens: ['camera', 'season'], target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Yolunu kaybedersen alttaki düğme bütün çiftliği gösterir.', button: 'Tamam' },
+  { id: 'tracker', opens: ['tracker'], target: '.tracker', text: 'Bundan sonra ne yapacağın bu kartta yazar. Dokunursan yerini gösteririm, iş bitince ödülünü de buradan alırsın.', button: 'Gerisi bende!' },
 ];
+const OPENS = new Map(STEPS.flatMap((s, i) => (s.opens ?? []).map((p) => [p, i] as const)));
+const stepAt = (id: string) => STEPS.findIndex((s) => s.id === id);
 
 /** Bekir's praise when a story step is done, so the same line does not repeat. */
 const PRAISE = ['Aferin!', 'Eline sağlık!', 'İşte böyle!', 'Harika iş!', 'Dede görse gurur duyardı!'];
 
-/** Whether an element is on screen and not faded out (the tracker hides under phone panels). */
-function shown(el: Element | null): boolean {
-  if (!el) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && getComputedStyle(el).opacity !== '0';
-}
-
-/** Opening story pages. */
-const PAGES: { icon: string; art: string[]; title: string; text: string }[] = [
-  { icon: 'scroll', art: [], title: 'Bir mektup', text: 'Sevgili torunum, vadideki küçük çiftliğimi sana bırakıyorum. Toprak cömerttir; emek verene karşılığını verir. Bekir Amca sana yol gösterecek.<br><i>Şükrü Dede</i>' },
-  { icon: 'trophy', art: ['wheat', 'cow', 'factory', 'ship', 'map'], title: 'Amacın', text: 'Küçük bir tarlayla başla, <b>Tarım Hanedanı</b>\'na ulaş. Altı aşama, onlarca bina, uzak ülkelere uzanan ticaret ve on iki bölgelik bir harita seni bekliyor.' },
-  { icon: 'chart', art: ['wheat', 'flour', 'bread', 'truck', 'coin'], title: 'Nasıl oynanır?', text: 'Tarlada <b>üret</b>, değirmende <b>işle</b>, ambarda <b>depola</b>, kamyonla <b>taşı</b> ve pazarda <b>sat</b>. Kazandığınla geliştir, işçi alıp <b>otomatikleştir</b>, yeni topraklara <b>genişle</b>.' },
-  { icon: 'bekir', art: [], title: 'Yalnız değilsin', text: 'Bekir Amca dedenin en eski yardımcısı. İlk adımlarda yanında olacak; sonra da sol üstteki görev kartı her zaman sıradaki işi gösterir.' },
-];
-
-const ART_ICON: Record<string, string> = { cow: 'milk', factory: 'hammer' };
+/** Şükrü Dede's letter: the whole opening story on one page. */
+const LETTER = `<div class="letter" role="dialog" aria-label="Şükrü Dede'nin mektubu">
+  <div class="letter-stamp">${icon('sheaf')}</div>
+  <h2>Sevgili torunum,</h2>
+  <p>Vadideki küçük çiftliğim artık senin. Ben bir tarla, bir ambar ve eski bir kamyonla başladım, gerisi sabırdı.</p>
+  <p>Sen daha ileri götür: değirmen kur, fırın aç, malını denizin ötesine yolla. Kâhyam Bekir kapıda bekliyor, sözüne kulak ver.</p>
+  <p class="letter-sign">Şükrü Dede</p>
+  <button class="btn btn-green" data-act="istart">Çiftliğe git</button>
+  <button class="link small" data-act="iskip">Eğitimi atla</button>
+</div>`;
 
 /**
- * First-run guidance: the opening story, then Bekir Amca walks the player through the
- * first story quests with a spotlight on the next tap. Skippable; Settings restarts it.
+ * First-run guidance: the letter, then Bekir Amca walks the player through the first story
+ * quests with a light on the next tap. He pays each reward himself, and the screen starts
+ * almost empty: parts join as he introduces them. Skippable; Settings restarts it.
  */
 export class Tutorial {
-  private intro = h('div', 'intro');
+  private intro = h('div', 'intro', LETTER);
   private coach = h('div', 'coach');
-  private page = 0;
   private shownStep = -1;
+  private aimed = '';
+  private aimedAt = 0;
+  private readySince = 0;
+  /** Restarted on a grown farm: nothing is hidden, only the tour runs. */
+  private replay = false;
   onSfx?: (n: string) => void;
-  /** Frames a building when a step about it begins. */
+  /** Brings a building into view when it is the next tap. */
   onFocus?: (id: string) => void;
+  /** Pays the finished quest. */
+  onClaim?: () => void;
 
   constructor(root: HTMLElement, private game: Game, private guide: Guide) {
     root.append(this.coach, this.intro);
-    onTapAction(this.intro, (act) => this.introAction(act));
+    onTapAction(this.intro, (act) => {
+      this.onSfx?.('click');
+      this.game.state.tutorial.intro = true;
+      toggle(this.intro, 'show', false);
+      if (act === 'iskip') this.finish(); else this.update();
+    });
     onTapAction(this.coach, (act) => {
-      if (act === 'next') { this.onSfx?.('click'); this.advance(); }
-      if (act === 'skip') { this.onSfx?.('click'); this.finish(); }
+      this.onSfx?.('click');
+      if (act === 'next') this.advance();
+      if (act === 'skip') this.finish();
     });
     for (const el of [this.intro, this.coach]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
 
   get running() { return !this.game.state.tutorial.done; }
+  /** The world is still kept quiet: no signs but the one Bekir talks about. */
+  get quiet() { return this.running && !this.replay; }
+  /** Whether a part of the screen has been introduced. */
+  shows(part: HudPart) { return !this.quiet || this.game.state.tutorial.step >= OPENS.get(part)!; }
+  /** Whether a building may show its sign. */
+  showsSign(id: string) { return !this.quiet || (id === 'mill' && this.game.state.tutorial.step >= stepAt('mill')); }
 
   /** Starts (or resumes) the tutorial if the player has not finished it. */
   begin() {
-    const t = this.game.state.tutorial;
+    const s = this.game.state, t = s.tutorial;
     if (t.done) return;
-    if (!t.intro) { this.page = 0; this.renderIntro(); toggle(this.intro, 'show', true); }
+    this.replay = t.step === 0 && s.quests.mainIndex > this.questIndex('q_mill') || s.prestige.count > 0;
+    if (!t.intro) toggle(this.intro, 'show', true);
     this.update();
   }
 
@@ -90,37 +114,6 @@ export class Tutorial {
     this.game.state.tutorial = { intro: false, step: 0, done: false };
     this.shownStep = -1;
     this.begin();
-  }
-
-  private introAction(act: string) {
-    this.onSfx?.('click');
-    if (act === 'inext') { this.page = Math.min(PAGES.length - 1, this.page + 1); this.renderIntro(); }
-    if (act === 'iprev') { this.page = Math.max(0, this.page - 1); this.renderIntro(); }
-    if (act === 'istart' || act === 'iskip') {
-      this.game.state.tutorial.intro = true;
-      toggle(this.intro, 'show', false);
-      if (act === 'iskip') this.finish();
-      else this.update();
-    }
-  }
-
-  private renderIntro() {
-    const p = PAGES[this.page];
-    const last = this.page === PAGES.length - 1;
-    const art = p.art.length
-      ? `<div class="intro-chain">${p.art.map((a, i) => `${i ? '<span class="arrow">›</span>' : ''}<span class="intro-chip">${icon(ART_ICON[a] ?? a)}</span>`).join('')}</div>`
-      : `<div class="intro-icon">${icon(p.icon)}</div>`;
-    setHTML(this.intro, `<div class="intro-card" role="dialog" aria-label="${p.title}">
-      <div class="intro-art">${art}</div>
-      <h2>${p.title}</h2>
-      <p>${p.text}</p>
-      <div class="intro-dots">${PAGES.map((_, i) => `<i class="${i === this.page ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="intro-btns">
-        ${this.page > 0 ? '<button class="btn btn-blue" data-act="iprev">Geri</button>' : '<button class="link" data-act="iskip">Eğitimi atla</button>'}
-        ${last ? '<button class="btn btn-green" data-act="istart">Eğitimle başla</button>' : '<button class="btn btn-green" data-act="inext">İleri</button>'}
-      </div>
-      ${last ? '<button class="link small" data-act="iskip">Eğitimi atla, kendim keşfedeceğim</button>' : ''}
-    </div>`);
   }
 
   private questIndex(id: string) { return MAIN_QUESTS.findIndex((q) => q.id === id); }
@@ -145,37 +138,55 @@ export class Tutorial {
     this.guide.spotlight = false;
   }
 
+  /** What Bekir says now, and how far along the player is. */
+  private line(step: Step): { text: string; value: number; target: number } {
+    const s = this.game.state, q = step.quest ? MAIN_QUESTS[s.quests.mainIndex] : undefined;
+    const p = q ? mainQuestProgress(s)! : { value: 0, target: 0, done: false };
+    // a panel or window is open: say only the next tap
+    const inside = !!document.querySelector('.sheet.open, .backdrop.open');
+    if (p.done) return { text: `${PRAISE[this.game.state.tutorial.step % PRAISE.length]}`, value: p.target, target: p.target };
+    const cost = q ? questCost(q, s) : 0;
+    if (cost > s.gold) {
+      const earn = earnStep(s);
+      const how = earn === 'harvest' ? 'Başakları topla.' : earn === 'ship' ? 'Ambardaki buğdayı pazara gönder.' : s.fleet.some((v) => v.phase !== 'idle') ? 'Kamyon yolda, altın gelmek üzere.' : 'Yeni başaklar büyüyor.';
+      return { text: `Bunun için ${fmt(cost)} altın gerek. ${how}`, value: s.gold, target: cost };
+    }
+    if (step.id === 'harvest' && !Object.keys(s.buildings.wheat_field.pending).length) return { text: step.wait!, ...p };
+    if (step.id === 'ship' && s.fleet.every((v) => v.phase !== 'idle')) return { text: step.wait!, ...p };
+    return { text: inside && step.now ? step.now : step.text, value: p.value, target: p.target };
+  }
+
   /** Called a few times a second. */
   update() {
     const t = this.game.state.tutorial;
     if (t.done || !t.intro) { toggle(this.coach, 'show', false); this.guide.spotlight = false; return; }
     while (t.step < STEPS.length && this.stepDone(STEPS[t.step])) t.step += 1;
     if (t.step >= STEPS.length) { this.finish(); return; }
-    const step = STEPS[t.step];
-    const s = this.game.state;
-    const ready = !!step.quest && s.quests.mainIndex === this.questIndex(step.quest) && !!mainQuestProgress(s)?.done;
-    // a panel or window is open: keep the coach small and say only the next tap
-    const inside = !!document.querySelector('.sheet.open, .backdrop.open');
-    const tracker = shown(document.querySelector('.tracker'));
-    const praise = PRAISE[t.step % PRAISE.length];
-    const text = ready
-      ? (document.querySelector('.backdrop.open') ? `${praise} Pencereyi kapat, sonra görev kartındaki <b>Ödülü al</b>'a dokun.`
-        : tracker ? `${praise} Görev kartındaki <b>Ödülü al</b>'a dokun, sonra devam edelim.`
-        : `${praise} Paneli kapat, sonra görev kartındaki <b>Ödülü al</b>'a dokun.`)
-      : inside && step.now ? step.now : step.text;
-    const key = `${t.step}:${text}`;
-    toggle(this.coach, 'compact', inside);
+    const step = STEPS[t.step], s = this.game.state;
+    // Bekir hands over the reward himself after a moment of praise
+    if (step.quest && s.quests.mainIndex === this.questIndex(step.quest) && mainQuestProgress(s)?.done) {
+      const now = performance.now();
+      this.readySince ||= now;
+      if (now - this.readySince > 1100) { this.readySince = 0; this.onClaim?.(); return; }
+    } else this.readySince = 0;
+
+    const { text, value, target } = this.line(step);
+    toggle(this.coach, 'compact', !!document.querySelector('.sheet.open, .backdrop.open'));
+    const bar = target > 1, key = `${t.step}:${bar}:${text}`;
     if (key !== this.coach.dataset.key) {
       this.coach.dataset.key = key;
-      const dots = STEPS.map((_, i) => `<i class="${i < t.step ? 'done' : i === t.step ? 'on' : ''}"></i>`).join('');
       setHTML(this.coach, `<div class="coach-face">${icon('bekir')}</div>
         <div class="coach-body"><b>Bekir Amca</b><p>${text}</p>
-        <div class="coach-btns">${step.button && !ready ? `<button class="btn btn-green sm" data-act="next">${step.button}</button>` : ''}<button class="link" data-act="skip">Eğitimi atla</button><span class="coach-dots" role="img" aria-label="Adım ${t.step + 1} / ${STEPS.length}">${dots}</span></div></div>`);
+        ${bar ? '<div class="tracker-row"><div class="bar thin"><i></i></div><b class="tracker-num"></b></div>' : ''}
+        <div class="coach-btns">${step.button ? `<button class="btn btn-green sm" data-act="next">${step.button}</button>` : ''}${t.step < STEPS.length - 1 ? '<button class="link" data-act="skip">Eğitimi atla</button>' : ''}<small class="coach-step">Adım ${t.step + 1}/${STEPS.length}</small></div></div>`);
       if (this.shownStep !== t.step) {
         this.shownStep = t.step;
         this.coach.classList.remove('pop'); void this.coach.offsetWidth; this.coach.classList.add('pop');
-        if (step.quest) { const g = this.guide.resolve(); if (g && 'world' in g) this.onFocus?.(g.world); }
       }
+    }
+    if (bar) {
+      this.coach.querySelector<HTMLElement>('.bar i')!.style.width = `${Math.min(100, (value / target) * 100).toFixed(1)}%`;
+      setText(this.coach.querySelector('.tracker-num')!, `${fmt(value)}/${fmt(target)}`);
     }
     toggle(this.coach, 'show', true);
     this.guide.spotlight = true;
@@ -185,5 +196,12 @@ export class Tutorial {
       const el = sel ? document.querySelector<HTMLElement>(sel) : null;
       return el ? { el } : null;
     };
+    // the camera follows the next building to tap, unless the player has something open
+    const g = step.quest ? this.guide.resolve() : null, world = g && 'world' in g ? g.world : '';
+    if (!world || document.querySelector('.backdrop.open')) { if (!g) this.aimed = ''; return; }
+    // once per target, and again when it has slipped out of view
+    const p = this.guide.worldPoint(world), now = performance.now();
+    const away = !p.visible || p.x < 40 || p.x > innerWidth - 40 || p.y < 60 || p.y > innerHeight - 200;
+    if (world !== this.aimed || (away && now - this.aimedAt > 4000)) { this.aimed = world; this.aimedAt = now; this.onFocus?.(world); }
   }
 }

@@ -64,6 +64,9 @@ interface Screen {
   static?: boolean;
 }
 
+/** Windows that sell something: they show the purse in their header. */
+const SPENDS = new Set(['shop', 'logistics', 'regions', 'orders', 'inventory', 'farm']);
+
 /** Modal window manager + every full-screen menu of the game. */
 export class Modals {
   private backdrop = h('div', 'backdrop');
@@ -133,7 +136,7 @@ export class Modals {
     this.box.innerHTML = `
       <header class="packet tone-${sc.tone}">
         <div class="packet-art">${icon(sc.icon, 'ic xl')}</div>
-        <div class="packet-title"><h2>${sc.title}</h2></div>
+        <div class="packet-title"><h2>${sc.title}</h2></div>${SPENDS.has(this.current!) ? '<div class="purse"></div>' : ''}
         <button class="x" data-act="close" aria-label="Kapat">${icon('close')}</button>
       </header>
       ${sc.tabs ? `<div class="tabs">${sc.tabs.map(([k, l]) => `<button data-act="tab" data-arg="${k}" class="${k === this.tab ? 'on' : ''}">${l}<i class="badge"></i></button>`).join('')}</div>` : ''}
@@ -148,6 +151,8 @@ export class Modals {
     const body = this.box.querySelector('[data-ref="body"]');
     if (!body) return;
     setHTML(body, sc.body(this.tab));
+    const purse = this.box.querySelector('.purse'), s = this.host.game.state;
+    if (purse) setHTML(purse, `<span>${icon('coin', 'ic sm')}${fmt(s.gold)}</span><span>${icon('gem', 'ic sm')}${fmt(s.gems)}</span>`);
     if (sc.tabCount) for (const b of this.box.querySelectorAll<HTMLElement>('.tabs [data-act="tab"]')) {
       const n = sc.tabCount(b.dataset.arg!), i = b.querySelector('.badge')!;
       setHTML(i, n ? String(n) : ''); toggle(i, 'show', n > 0);

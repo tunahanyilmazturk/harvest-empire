@@ -1,4 +1,4 @@
-import { BUILDING_MAP, CHAPTERS, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
+import { BUILDING_MAP, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -37,11 +37,16 @@ export class UI {
     this.toasts = new Toasts(root);
     this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart() });
 
-    this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === CHAPTERS[1].from));
+    this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);
     this.tutorial = new Tutorial(root, game, this.guide);
     this.tutorial.onSfx = (n) => this.sfx(n as Sfx);
     this.tutorial.onFocus = (id) => { if (this.panel.openId === id) return; this.deselect(); scene.lookAt(id); };
+
+    this.tutorial.onClaim = () => this.claimQuest(true);
+    this.hud.shows = (p) => this.tutorial.shows(p);
+    this.hud.openWindow = () => this.modals.openName;
+    this.overlay.showsSign = (id) => this.tutorial.showsSign(id);
 
     scene.controller.onTap = (x, y) => {
       if (this.modals.isOpen) return;
@@ -80,6 +85,8 @@ export class UI {
 
     const bus = game.bus;
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
+    // the first trips are worth watching: clear the view and follow the loading at the silo ramp
+    bus.on('truckDepart', () => { if (this.tutorial.quiet && currentMainQuest(game.state)?.goal.type === 'trips') { this.modals.close(); this.deselect(); scene.lookAt('silo'); } });
     bus.on('sold', () => this.sfx('coin'));
     bus.on('crateSpawned', () => { if ((game.state.stats.crates ?? 0) < 3) this.toasts.show('Nehirde bir sandık akıyor! Kaçmadan dokun', 'info', 'crate'); });
     bus.on('crateClaimed', ({ gold, gems }) => { this.sfx('reward'); this.toasts.show(`Nehir sandığı · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', 'crate'); });
@@ -143,7 +150,7 @@ export class UI {
     let lastFullWarn = 0;
     bus.on('storageFull', ({ category }) => {
       const now = performance.now();
-      if (now - lastFullWarn > 20000 && this.game.state.buildings.wheat_field.worker) {
+      if (!this.tutorial.running && now - lastFullWarn > 20000 && this.game.state.buildings.wheat_field.worker) {
         lastFullWarn = now;
         this.toasts.show(`${category === 'raw' ? 'Ambar' : 'Depo'} doldu, üretim yavaşladı. Depoyu geliştir veya daha çok sat.`, 'warn');
       }
@@ -231,6 +238,8 @@ export class UI {
       this.showQuest();
       return;
     }
+    // the menu bar stays in reach under its windows: tapping the open one closes it
+    if (this.modals.openName === act && !arg) { this.modals.close(); return; }
     this.sfx('click');
     this.modals.open(act, arg);
   }
@@ -252,16 +261,17 @@ export class UI {
   }
 
   /** Claims the story reward; opens the chapter card when a new chapter begins. */
-  claimQuest() {
+  claimQuest(quiet = false) {
     const s = this.game.state;
     const q = currentMainQuest(s);
     const before = chapterOf(s.quests.mainIndex);
-    this.quietReward = true;
+    this.quietReward = !quiet;
     const ok = !!q && this.game.claimMainQuest().ok;
     this.quietReward = false;
     if (!q || !ok) return;
     this.sfx('reward');
     this.guide.stop();
+    if (quiet) return; // Bekir introduces the next step himself
     const next = currentMainQuest(s);
     const ch = chapterOf(s.quests.mainIndex);
     if (next && ch !== before) setTimeout(() => this.modals.showChapter(ch.id), 500);

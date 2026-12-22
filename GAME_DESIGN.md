@@ -141,11 +141,13 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
 - **Görev sırası (v0.44):** bölüm içinde binalar maliyet sırasıyla istenir ve hiçbir görev girdisi olmayan bir binayı istemez (test bunu denetler).
-- **Ana görevler (hikâye):** 90 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Görevlerin çoğunda Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var. "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
-- **Eğitim ve yönlendirme (v0.19):**
-  - *Açılış hikâyesi:* Şükrü Dede'nin mektubu, amaç (Tarım Hanedanı), döngü (üret → işle → depola → taşı → sat → geliştir → otomatikleştir → genişle) ve rehber Bekir Amca. Dört kart, atlanabilir.
-  - *Adım adım eğitim:* ilk altı hikâye göreviyle örülü 11 adım. Ekran kararır, hedef spot ışığıyla açılır; oyuncu gerçekten yapar (kendi kendine ilerleyen bir slayt gösterisi değil). Atlanabilir, Ayarlar'dan yeniden başlatılır.
-  - *Yönlendirme:* ilk bölümde hep açık, sonra "Göster" ile. Hedefi her karede yeniden çözer: bina dünyada mı, paneli açık mı, doğru pencere ve sekme mi? Böylece oyuncu yanlış yere dokunsa da ok bir sonraki doğru adımı gösterir.
+- **Ana görevler (hikâye):** 87 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Her görevde Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var (v0.49). "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
+- **Eğitim ve yönlendirme (v0.19, v0.49'da yenilendi):**
+  - *Açılış:* Şükrü Dede'nin tek sayfalık mektubu; atlanabilir. Uzun anlatım yok, oyuncu hemen oynar.
+  - *Adım adım eğitim:* ilk beş hikâye göreviyle örülü 9 adım: önce eller (hasat, gönder, geliştir, işe al, değirmen), sonra ekran (menü, harita, görev kartı). Ödülleri Bekir Amca verir. Ekran kararır, hedef spot ışığıyla açılır; oyuncu gerçekten yapar (kendi kendine ilerleyen bir slayt gösterisi değil). Atlanabilir, Ayarlar'dan yeniden başlatılır.
+  - *Adım adım açılan ekran:* bir parça ancak tanıtılınca görünür; yeni gelen parça birkaç saniye parlar.
+  - *Çıkmaz sokak yok:* altın yetmiyorsa ok basılamayan düğmeye değil, altını kazandıracak dokunuşa (hasat ya da kamyon) gider. Hiçbir hikâye görevi şans beklemez.
+  - *Yönlendirme:* ilk hikâye görevlerinde hep açık, sonra "Göster" ile. Hedefi her karede yeniden çözer: bina dünyada mı, paneli açık mı, doğru pencere ve sekme mi? Böylece oyuncu yanlış yere dokunsa da ok bir sonraki doğru adımı gösterir.
   - *İlke:* oyuncuyu kilitlemeyiz. Karartma tıklamayı engellemez; oyuncu istediği an başka bir şey yapabilir.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.

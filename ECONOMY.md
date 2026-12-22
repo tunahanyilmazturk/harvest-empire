@@ -170,6 +170,7 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - **v0.34:** yalnızca görsel; ekonomi sayıları değişmedi.
 - **v0.35, v0.36, v0.37, v0.38, v0.39, v0.40, v0.41, v0.42, v0.43:** yalnızca görsel; ekonomi sayıları değişmedi.
 - **v0.44 (yeni vadi düzeni):** fiyatlar ve süre formülleri değişmedi, ama araba ve kamyonet yolları yeni yol uzunluklarını kullanır. Tek yön: istasyon Ambar 46,3 / Depo 46,7 birim (önce 46,8 / 54,7), liman Ambar 69,4 / Depo 69,8 (önce 63,1 / 39). Mandıranın süt yolu uzadı (5 → 23), dokuma atölyesininki kısaldı (101 → 20). Tempo botu: ilk tur Aşama 2 47,4 dk, Aşama 3 80,7 dk, Aşama 4 194,5 dk (önce 47,4 / 80,6 / 194,4); ikinci turda Aşama 5 130,4 dk (önce 120,8), 8 saatlik kazanç ≈ 636 Tn (önce 779). İkinci turdaki fark sözleşme rastgeleliğini de içerir. Hikâye sırası maliyete göre düzenlendi; ödüller aynı.
+- **v0.49:** ilk bölümün görev sırası değişti, `q_sellmode` 3. bölüme taşındı (ödül 10 elmas). Yalnızca eğitimin önerdiği dokunuşlarla değirmen parası (120 altın) sıfırdan, görev ödülleri sayılmadan yaklaşık 3,5 dakikada birikir. Bina ve ürün fiyatları aynı.
 - **v0.47:** mevsimler yalnızca görsel ve ses; ekonomi sayıları değişmedi.
 - **v0.46:** yalnızca görsel ve ses; ekonomi sayıları değişmedi.
 - **v0.45:** yalnızca ses; ekonomi sayıları değişmedi.

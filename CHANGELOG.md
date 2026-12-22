@@ -2,6 +2,25 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.49.0] – 2026-12-22
+### Eklendi
+- **Dede'nin mektubu:** dört sayfalık açılışın yerini tek sayfalık bir mektup aldı.
+- **Adım adım açılan ekran:** yeni oyuncu neredeyse boş bir ekranla başlıyor. Altın, elmas, menü çubuğu, harita düğmeleri ve görev kartı, Bekir Amca tanıttıkça geliyor. Eğitim sürerken yalnızca konuşulan binanın tabelası görünüyor.
+- **Altın yetmeyince yol gösterme:** ok artık basılamayan düğmeyi göstermiyor; Bekir Amca kaç altın gerektiğini söyleyip oyuncuyu hasada ya da kamyona yönlendiriyor.
+- Her hikâye görevinde Bekir Amca'nın bir cümlesi var. Görev kartında hedefin simgesi ve ödülü görünüyor.
+- Satın alma yapılan pencerelerin başlığında altın ve elmas yazıyor.
+### Değişti
+- **Ekran tasarımı:** ahşap tabelada seviye, aşama adı ve sonraki aşamaya ilerleme; altta ahşap raf üstünde menü. Depo düğmesi depo doldukça doluyor.
+- **Menüler:** pencere açıkken alt menü elinin altında kalıyor; diğer pencereye doğrudan geçiliyor, aynı düğmeye basınca kapanıyor (yatay telefonda yer olmadığı için gizli). Sekmeler yenilendi.
+- **Eğitim 9 adım:** ödülleri Bekir Amca kendisi veriyor; son adım görev kartını anlatıyor.
+- **Görev sırası:** ilk bölüm yeniden dizildi. Satış modu görevi tren kurulduktan sonraya alındı ve artık tren modunu öğretiyor.
+- Dokunmatik ekranda yakınlaştırma düğmeleri kaldırıldı (iki parmakla yapılıyor).
+- Kayıt sürümü 22. Eski kayıtlarda alınmış görevler alınmış, açık görevler açık kalıyor.
+### Düzeltildi
+- İlk hasat adımında tarla paneli açılınca ok kayboluyordu.
+- Ok, panelin altında kalan bir düğmeyi göstermeye çalışınca yanlış yere işaret ediyordu.
+- Nehir sandığı görevi şansa bağlı beklemiyor; sandık birkaç saniyede geliyor.
+
 ## [0.48.0] – 2026-12-22
 ### Eklendi
 - **Yeni yükleme ekranı:** ilerleme çubuğunun yerinde bir buğday tarlası var. Biçerdöver soldan sağa ilerledikçe tarla biçiliyor, arkasında anız ve balyalar kalıyor.

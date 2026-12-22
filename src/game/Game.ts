@@ -102,6 +102,8 @@ export class Game {
     if (r.crate || !questReached(s, C.fromQuest)) return;
     // first time (or a save from before crates): schedule instead of spawning at once
     if (!r.nextCrateAt || r.nextCrateAt > now + C.everySeconds[1] * 1000) { r.nextCrateAt = later(); return; }
+    // the story waits for a crate: send one at once instead of leaving the player to luck
+    if (currentMainQuest(s)?.goal.type === 'crates') r.nextCrateAt = Math.min(r.nextCrateAt, now + 5000);
     if (now < r.nextCrateAt) return;
     const gems = Math.random() < C.gemChance ? C.gems[0] + Math.floor(Math.random() * (C.gems[1] - C.gems[0] + 1)) : 0;
     r.crate = { id: ++r.seq, spawnedAt: now, gems };

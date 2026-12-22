@@ -21,12 +21,13 @@ import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
 import { KERB, nearestRoad, onCarriageway, sidewalkOffset } from '../src/render/world/sidewalk';
-import { V20_QUESTS } from '../src/save/migrations';
+import { V20_QUESTS, V21_QUESTS } from '../src/save/migrations';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
 import { buildingProducing, chapterOf, chapterRange, dockOpen, questDone, isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 import { questHint } from '../src/game/questHint';
+import { earnStep, questCost } from '../src/game/nextStep';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { MAX_VOICES, REPEAT, VOICE_OF, workshopMix, type WorkSource } from '../src/audio/workshop';
@@ -780,6 +781,40 @@ async function main() {
       assert(left.slice().sort().join() === V20_QUESTS.slice(i).sort().join(), `old index ${i}: ${left.length} quests left`);
       assert(i === V20_QUESTS.length || !questDone(s, s.quests.mainIndex), `old index ${i} stands on an open quest`);
     }
+  });
+  await test('migration v21 -> v22: the new story order keeps claimed quests claimed and open ones open', () => {
+    assert([...V21_QUESTS].sort().join() === MAIN_QUESTS.map((q) => q.id).sort().join(), 'same quests, new order');
+    for (let i = 0; i <= V21_QUESTS.length; i++) {
+      const old: any = createNewState(1); old.version = 21; old.quests.mainIndex = i;
+      // one later quest was already claimed under an even older order
+      const extra = V21_QUESTS[i + 5]; old.quests.skip = extra ? [extra] : [];
+      const s = normalize(migrate(old, 21));
+      const left = MAIN_QUESTS.filter((_, k) => !questDone(s, k)).map((q) => q.id).sort().join();
+      assert(left === V21_QUESTS.slice(i).filter((id) => id !== extra).sort().join(), `old index ${i}`);
+    }
+  });
+  await test('every story quest has a line from Bekir and never waits for luck', () => {
+    for (const q of MAIN_QUESTS) assert(!!q.story && q.story.length < 130, `story of ${q.id}`);
+    assert(new Set(MAIN_QUESTS.map((q) => q.story)).size === MAIN_QUESTS.length, 'no line twice');
+    const { g, advance } = makeGame(), s = g.state;
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === 'q_crate');
+    advance(8, 0.5);
+    assert(!!s.river.crate, 'the crate quest sends a crate at once');
+  });
+  await test('first steps: a poor player is told how to earn, never sent to a dead button', () => {
+    const { g, advance } = makeGame(), s = g.state, quest = (id: string) => MAIN_QUESTS.find((q) => q.id === id)!;
+    assert(questCost(quest('q_mill'), s) === BUILDING_MAP.mill.buildCost && questCost(quest('q_hire_field'), s) === BUILDING_MAP.wheat_field.worker!.cost, 'costs');
+    assert(questCost(quest('q_harvest1'), s) === 0, 'harvesting is free');
+    // follow the advice alone from zero gold: it must reach the mill
+    let t = 0;
+    for (; t < 600 && s.gold < BUILDING_MAP.mill.buildCost; t++) {
+      const e = earnStep(s);
+      if (e === 'harvest') assert(g.collect('wheat_field').ok, 'harvest works');
+      if (e === 'ship') assert(g.dispatchTruck().ok, 'truck leaves');
+      advance(1, 0.5);
+    }
+    assert(t < 600, 'the advice pays for the mill');
+    console.log(`    mill money after ${t}s of following the advice`);
   });
   await test('story order: nothing asks for a building before its inputs or its stage', () => {
     const built = new Set(BUILDINGS.filter((b) => createNewState(1).buildings[b.id].built).map((b) => b.id));

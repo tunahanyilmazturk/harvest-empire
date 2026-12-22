@@ -150,6 +150,7 @@ export class Overlay {
     const def = BUILDING_MAP[id];
     const st = buildingStatus(s, id);
     const b = s.buildings[id];
+    if ((st === 'buildable' || st === 'locked') && !this.showsSign(id)) return { kind: '', html: '', cls: '' };
     if (st === 'buildable') {
       const afford = s.gold >= def.buildCost;
       return { kind: 'build', html: `${icon('hammer')}<span>${def.name}</span><em>${icon('coin', 'ic sm')}${fmt(def.buildCost)}</em>`, cls: `sign${afford ? ' afford' : ''}` };
@@ -254,7 +255,7 @@ export class Overlay {
     // region "for sale" signs: name + price, or the stage lock
     for (const [id, el] of this.regionTags) {
       const r = REGIONS.find((x) => x.id === id)!;
-      if (s.regions.includes(id) || r.stageRequired > s.stage + 1) { if (el.className !== 'bubble ghost region-tag') el.className = 'bubble ghost region-tag'; continue; }
+      if (s.regions.includes(id) || r.stageRequired > s.stage + 1 || !this.showsSign(id)) { if (el.className !== 'bubble ghost region-tag') el.className = 'bubble ghost region-tag'; continue; }
       const p = this.scene.project(this.scene.regionAnchor(id));
       // v0.16: corner and outer lands also wait for their neighbours
       const need = r.requires?.find((n) => !s.regions.includes(n));
@@ -304,6 +305,8 @@ export class Overlay {
   private ptr: { x: number; y: number } | null = null;
   /** Building the guide points at, drawn as a bobbing arrow. */
   guideTarget: string | null = null;
+  /** The tutorial keeps the signs of other plots away. */
+  showsSign: (id: string) => boolean = () => true;
 
   /** Bitmap for a ghost label, repainted when its class, content, scale or fonts change. */
   private bitmap(el: HTMLElement, dpr: number): LabelBitmap | null {

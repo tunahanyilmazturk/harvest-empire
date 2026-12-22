@@ -6,7 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.48 (bu sürüm) ✅
+## v0.49 (bu sürüm) ✅
+- [x] İlk açılış: mektup, 9 adımlı eğitim, adım adım açılan ekran, altın yetmeyince yönlendirme
+- [x] Görevler: yeni ilk bölüm sırası, her göreve hikâye cümlesi
+- [x] Yeni ekran tasarımı ve menüler: ahşap tabela, raf menü, pencereler arası doğrudan geçiş
+
+## v0.48 ✅
 - [x] Yükleme ekranı: biçerdöverli ilerleme tarlası, mevsime ve aşamaya göre manzara, Bekir Amca'nın öğütleri, hata mesajları
 
 ## v0.47 ✅

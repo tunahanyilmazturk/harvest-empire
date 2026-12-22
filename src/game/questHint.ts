@@ -33,7 +33,7 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'level': return `${b?.name ?? 'Binaya'} binasına dokun ve Geliştir'e bas. Basılı tutarsan art arda geliştirir; ×10 ya da MAKS da seçebilirsin.`;
     case 'hire': return `${b?.name ?? 'Binaya'} binasına dokun, Personel bölümünde İşe al'a bas.`;
     case 'hireManager': return 'Yöneticisi açılan bir binaya dokun (gereken seviye panelde yazar), Personel bölümünde yöneticiyi işe al.';
-    case 'trips': return 'Alttaki Nakliye düğmesine, sonra kamyonun Gönder düğmesine dokun. Kamyon Ambar ya da Depo rampasında yüklenir, pazarda satar. Şoför varsa kendisi gider.';
+    case 'trips': return 'Kamyonun üstündeki Gönder etiketine dokun. Kamyon Ambar ya da Depo rampasında yüklenir, pazarda satar. Şoför varsa kendisi gider.';
     case 'produce':
     case 'collect': return `${producerName(g.target ?? '') ?? 'Bina'} çalıştıkça ${p ? lower(p.name) : 'ürün'} üretir. Girdisi bitmesin, depo dolmasın; geliştirmek hızlandırır.`;
     case 'sell': return `${p ? p.name : 'Ürünler'} kamyonla pazara gider. Depoda satış modu Sat ya da Fazlası olsun.`;
@@ -48,7 +48,7 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'trainTrips': return 'Depoda ürünleri Tren moduna al, sonra istasyondan treni gönder.';
     case 'voyages': return 'Depoda ürünleri İhraç moduna al ve limandan gemiyi gönder.';
     case 'contracts': return 'Siparişler penceresindeki İhracat sözleşmelerinden birini kabul et ve istenen miktarı süresinde gönder.';
-    case 'regions': return 'Sağdaki harita düğmesine dokun ve sıradaki bölgeyi satın al.';
+    case 'regions': return 'Alttaki Harita düğmesine dokun ve sıradaki bölgeyi satın al.';
     case 'signatures': return 'Uzak bölgelerdeki imza binalarını inşa et.';
     case 'taps': return 'Binaların üstündeki ürün baloncuklarına dokun.';
     case 'prestige': return 'Çiftlik Evi\'ne dokun ve Miras düğmesine bas. Yeterince kazandıysan Altın Başak alırsın.';

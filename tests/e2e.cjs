@@ -49,25 +49,24 @@ require('fs').mkdirSync(out, { recursive: true });
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 0) opening story and Bekir Amca's tutorial (v0.19)
   await page.locator('.intro.show').waitFor({ timeout: 30000 });
-  for (let i = 0; i < 3; i++) await tap('[data-act="inext"]');
   await tap('[data-act="istart"]');
   await page.locator('.coach.show').waitFor({ timeout: 5000 });
   console.log('tutorial:', await page.evaluate(() => ({ t: window.__game.state.tutorial, coach: document.querySelector('.coach-body p')?.textContent.slice(0, 30) })));
   await tap('.coach [data-act="next"]');
   await page.locator('.guide-spot.show.round').waitFor({ timeout: 6000 }).catch(() => {}); // slow machines need a moment
-  const guided = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, spot: !!document.querySelector('.guide-spot.show.round'), hint: document.querySelector('.tracker.guiding .tracker-hint')?.textContent || '' }));
+  const guided = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, spot: !!document.querySelector('.guide-spot.show.round'), quiet: ['.dock', '.tracker', '.cam-ctl', '.pill.gem'].every((q) => !document.querySelector(q).offsetWidth) && !document.querySelector('.bubble.sign.show') }));
   console.log('guided harvest:', JSON.stringify(guided));
-  if (guided.step !== 1 || !guided.spot || !guided.hint) { errors.push('tutorial does not light up the field ' + JSON.stringify(guided)); }
+  if (guided.step !== 1 || !guided.spot || !guided.quiet) { errors.push('tutorial does not light up the field ' + JSON.stringify(guided)); }
   // 1) harvest 3 times via the in-world bubble
   for (let i = 0; i < 3; i++) { await clickBubble('.bubble.collect:not(.ship)'); await page.waitForTimeout(300); if (i < 2) await page.waitForTimeout(5200); }
   console.log('after harvest', await st());
-  // 2) claim quest via tracker
-  await page.locator('.tracker.done').click({ force: true });
-  await page.waitForTimeout(400);
+  // 2) Bekir Amca pays the reward himself in the tutorial (v0.49)
+  await page.waitForFunction(() => window.__game.state.quests.mainIndex === 1, null, { timeout: 15000 }).catch(() => errors.push('tutorial did not pay the first reward'));
+  await page.waitForTimeout(1500);
   console.log('after claim', await st());
-  // the tutorial moves on to the wallet; skip the rest so it stays out of the way of later taps
-  const wallet = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, ring: !!document.querySelector('.guide-ring.show') }));
-  if (wallet.step !== 2 || !wallet.ring) { errors.push('tutorial wallet step ' + JSON.stringify(wallet)); }
+  // the tutorial moves on to the truck and shows the gold; skip the rest so it stays out of the way of later taps
+  const wallet = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, ring: !!document.querySelector('.pill.gold').offsetWidth && window.__ui.guide.target?.world === 'truck_depot' }));
+  if (wallet.step !== 2 || !wallet.ring) { errors.push('tutorial truck step ' + JSON.stringify(wallet)); }
   await tap('.coach [data-act="skip"]');
   await page.waitForTimeout(300);
   if (!(await page.evaluate(() => window.__game.state.tutorial.done))) { errors.push('tutorial skip failed'); }
@@ -127,7 +126,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(1200);
   const grown = await dockShown();
   console.log('dock:', early, '->', grown);
-  if ((stage < 2 && early.includes('regions')) || grown !== 'farm,quests,orders,inventory,logistics,regions') errors.push('dock buttons wrong');
+  if ((stage < 2 && early.includes('regions')) || grown !== 'farm,inventory,logistics,orders,regions,quests') errors.push('dock buttons wrong');
   for (const m of ['farm', 'quests', 'orders', 'inventory', 'logistics', 'regions', 'shop', 'settings']) {
     await tap(m === 'settings' ? '.round-btn[data-act="settings"]' : m === 'shop' ? '.pill.gem' : `.dock [data-act="${m}"]`);
     await page.waitForTimeout(450);
