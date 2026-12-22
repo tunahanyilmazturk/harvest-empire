@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.45 (bu sürüm) ✅
+## v0.46 (bu sürüm) ✅
+- [x] Yağmur: yeni damlalar, ıslak zemin ve birikintiler, su halkaları, gök gürültüsü, gökkuşağı
+
+## v0.45 ✅
 - [x] Çalışan binaların sesleri ve dokunma sesleri
 
 ## v0.44 ✅

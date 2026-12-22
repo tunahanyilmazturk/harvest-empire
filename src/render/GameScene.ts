@@ -375,7 +375,8 @@ export class GameScene {
     const cam = this.sun.shadow.camera;
     if (cam.right !== ext) { cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 220; cam.updateProjectionMatrix(); }
     this.atmosphere.enabled = s.settings.dayNight !== false;
-    this.atmosphere.update(dt, tgt);
+    const pixels = this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+    this.atmosphere.update(dt, tgt, this.camera.position, this.controller.distance, pixels);
     this.world.setWeather(this.atmosphere.rain, this.atmosphere.night);
     const so = this.atmosphere.sunOffset;
     this.sun.position.set(tgt.x + so.x, so.y, tgt.z + so.z);
@@ -427,7 +428,7 @@ export class GameScene {
     this.post.watch();
     this.post.setMood(this.atmosphere.night, this.atmosphere.rain);
     const { night, rain } = this.atmosphere;
-    this.fireflies.update(tgt, Math.max(0, night - 0.5) * 2 * (1 - rain), this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))));
+    this.fireflies.update(tgt, Math.max(0, night - 0.5) * 2 * (1 - rain), pixels);
     this.lights?.render(this.renderer, tgt, this.controller.distance, Math.max(night, rain * 0.35) * 1.55, dt);
     this.post.render();
   }

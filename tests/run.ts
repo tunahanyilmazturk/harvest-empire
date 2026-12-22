@@ -34,6 +34,7 @@ import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineG
 import { PAL } from '../src/render/materials';
 import { makeCart, makeShip, makeTrain, makeTruck } from '../src/render/models';
 import { meshGlows } from '../src/render/lightField';
+import { wetStep } from '../src/render/rain';
 import { stillWaterGeometry } from '../src/render/water';
 import { groundAt } from '../src/render/world/ground';
 import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
@@ -2099,6 +2100,13 @@ async function main() {
     assert(ambienceMix(L({ x: 18, z: -47, night: 1 }), cows).critters.bee === 0, 'bees sleep at night');
     assert(ambienceMix(L({ distance: 110 }), []).wind > ambienceMix(L({ distance: 15 }), []).wind, 'more wind when zoomed out');
     for (const m of [day, night, wet, byRiver, nearCow]) for (const v of [m.wind, m.river, m.birds, m.crickets, ...Object.values(m.critters)]) assert(v >= 0 && v <= 1, 'levels 0..1');
+  });
+  await test('ground soaks in a shower and dries slowly after it', () => {
+    const run = (wet: number, rain: number, night: number, seconds: number) => { for (let i = 0; i < seconds * 10; i++) wet = wetStep(wet, rain, night, 0.1); return wet; };
+    assert(run(0, 1, 0, 5) > 0.2 && run(0, 1, 0, 5) < 0.6 && run(0, 1, 0, 20) === 1, 'soaks in some seconds');
+    assert(run(0, 0.6, 0, 60) <= 0.6, 'a drizzle does not flood');
+    assert(run(1, 0, 0, 30) > 0.4 && run(1, 0, 0, 80) === 0, 'puddles outlast the rain, then dry');
+    assert(run(1, 0, 1, 80) > 0.2, 'slower at night');
   });
   await test('building voices: near working machines, a few at a time, softer at night', () => {
     for (const b of BUILDINGS) assert(VOICE_OF[b.id], `${b.id} has a voice`);

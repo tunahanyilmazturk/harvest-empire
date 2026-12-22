@@ -7,7 +7,9 @@ export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight
   /** v0.34: strength of the drifting cloud shadows, and the sky colours glass and water mirror. */
   uCloud: { value: 1 }, uSkyTop: { value: new THREE.Color(0x5fb4e8) }, uSkyHor: { value: new THREE.Color(0xd9f0f5) },
   // v0.43: the lamplight map (see lightField.ts) and its corner x, z, 1/size and strength (0 = off)
-  uLf: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) as THREE.Texture }, uLfRect: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  uLf: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) as THREE.Texture }, uLfRect: { value: new THREE.Vector4(0, 0, 1, 0) },
+  // v0.46: rain falling now, and how soaked the ground is (0..1)
+  uRain: { value: 0 }, uWet: { value: 0 } };
 
 /**
  * Wheat material: grows (scale Y), sways in the wind per instance and blends
@@ -112,6 +114,7 @@ export function makeSwayMaterial(color: number, strength = 0.08, leaves = false)
             if (vLeaf.y > 1.5) snow = smoothstep(0.50, 0.60, vLeaf.y - 2.0 + (leaf - 0.5) * 0.5) * step(-0.2, n.y);
           } else c *= mix(1.0, mix(0.76, 1.16, cl), 0.35 + 0.65 * fade);
           c *= mix(vec3(0.90, 0.97, 1.0), vec3(1.14, 1.04, 0.84), vTint);
+          c *= 1.0 - 0.12 * uWet;
           diffuseColor.rgb = mix(c, vec3(0.88, 0.93, 1.0) * (0.86 + 0.14 * fine), snow);
         }`)
       // light shining through the leaves: the shaded side never goes black

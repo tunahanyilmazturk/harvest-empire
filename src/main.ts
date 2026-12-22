@@ -152,7 +152,7 @@ async function boot() {
     }
     const working = BUILDINGS.filter((b) => game.state.buildings[b.id].running).map((b) => ({ id: b.id, x: b.position[0], z: b.position[1] }));
     return {
-      night: scene.atmosphere.night, rain: scene.atmosphere.rain, stage: game.state.stage,
+      night: scene.atmosphere.night, rain: scene.atmosphere.rain, strikes: scene.atmosphere.strikes, stage: game.state.stage,
       listener: { x: c.target.x, z: c.target.z, distance: c.distance, night: scene.atmosphere.night, rain: scene.atmosphere.rain },
       sources, working, panOf,
     };

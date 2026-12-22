@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../data';
 import { PAL, cachedMaterials } from './materials';
+import { Rainbow, Splashes, Streaks, wetStep } from './rain';
 import { globalUniforms } from './shaders';
 
 /**
@@ -61,10 +62,17 @@ export class Atmosphere {
   private rainTarget = 0;
   private nextWeather: number;
   private stars: THREE.Points;
-  private rainLines: THREE.LineSegments;
-  private rainPos: Float32Array;
-  private rainSpeed: Float32Array;
-  private rainArea = { w: 90, h: 46 };
+  private streaks: Streaks;
+  private splashes: Splashes;
+  private bow = new Rainbow();
+  /** A shower has soaked the farm and its rainbow is still to come. */
+  private bowDue = false;
+  private wet = 0;
+  /** Counts lightning; the audio answers each with thunder. */
+  strikes = 0;
+  private nextStrike = 12;
+  private flash = 0;
+  private calmMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private scanTimer = 0;
   private fog: THREE.Fog;
 
@@ -86,26 +94,12 @@ export class Atmosphere {
     this.stars.visible = false;
     t.scene.add(this.stars);
 
-    // rain: short line segments recycled in a box that follows the camera target
-    const drops = t.quality >= 2 ? 1800 : t.quality === 1 ? 1100 : 500;
-    this.rainPos = new Float32Array(drops * 6);
-    this.rainSpeed = new Float32Array(drops);
-    for (let i = 0; i < drops; i++) { this.resetDrop(i, Math.random() * this.rainArea.h, 0, 0); this.rainSpeed[i] = 38 + Math.random() * 14; }
-    const rg = new THREE.BufferGeometry();
-    rg.setAttribute('position', new THREE.BufferAttribute(this.rainPos, 3));
-    this.rainLines = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xc8dcf0, transparent: true, opacity: 0, depthWrite: false }));
-    this.rainLines.frustumCulled = false;
-    this.rainLines.visible = false;
-    t.scene.add(this.rainLines);
+    this.streaks = new Streaks(t.quality);
+    this.splashes = new Splashes(t.quality);
+    t.scene.add(this.streaks.mesh, this.splashes.points, this.bow.mesh);
   }
 
   private randomBetween([a, b]: [number, number]) { return a + Math.random() * (b - a); }
-
-  private resetDrop(i: number, y: number, cx: number, cz: number) {
-    const { w } = this.rainArea;
-    const x = cx + (Math.random() - 0.5) * w, z = cz + (Math.random() - 0.5) * w;
-    this.rainPos.set([x, y, z, x + 0.35, y + 1.4, z + 0.12], i * 6);
-  }
 
   /** Jump to a phase (0..1) – used by tests and the debug console. */
   setPhase(p: number) { this.phase = ((p % 1) + 1) % 1; }
@@ -113,7 +107,8 @@ export class Atmosphere {
   /** Force rain on/off (debug); the weather timer takes over again afterwards. */
   setRain(on: boolean) { this.rainTarget = on ? 1 : 0; this.nextWeather = on ? this.randomBetween(CONFIG.dayNight.rainSeconds) : this.randomBetween(CONFIG.dayNight.rainEverySeconds); }
 
-  update(dt: number, target: THREE.Vector3) {
+  /** `pixels` = height of the drawing in pixels over 2·tan(fov/2). */
+  update(dt: number, target: THREE.Vector3, camera: THREE.Vector3, distance: number, pixels: number) {
     if (this.enabled) {
       this.phase = (this.phase + dt / CONFIG.dayNight.cycleSeconds) % 1;
       this.nextWeather -= dt;
@@ -128,6 +123,17 @@ export class Atmosphere {
     }
     this.rain += (this.rainTarget - this.rain) * Math.min(1, dt * 0.35);
     if (this.rain < 0.002) this.rain = 0;
+
+    this.wet = wetStep(this.wet, this.rain, this.night, dt);
+    globalUniforms.uRain.value = this.rain;
+    globalUniforms.uWet.value = this.wet;
+    // heavy showers bring a distant storm: one soft flash, never a flicker
+    this.flash = Math.max(0, this.flash - dt * 1.6);
+    if (this.rainTarget > 0.8 && this.rain > 0.7 && (this.nextStrike -= dt) <= 0) {
+      this.nextStrike = this.randomBetween([14, 34]);
+      this.strikes++;
+      if (!this.calmMotion) this.flash = 1;
+    }
 
     // find surrounding keyframes
     let i = 0;
@@ -146,7 +152,7 @@ export class Atmosphere {
     sun.intensity = THREE.MathUtils.lerp(a.sunI, b.sunI, k) * (1 - r * 0.62);
     mix(a.hemiSky, b.hemiSky, k, hemi.color);
     mix(a.hemiGround, b.hemiGround, k, hemi.groundColor);
-    hemi.intensity = THREE.MathUtils.lerp(a.hemiI, b.hemiI, k) * (1 - r * 0.22);
+    hemi.intensity = THREE.MathUtils.lerp(a.hemiI, b.hemiI, k) * (1 - r * 0.22) * (1 + this.flash * this.flash * 0.45);
     this.sunOffset.set(
       THREE.MathUtils.lerp(a.sunDir[0], b.sunDir[0], k),
       THREE.MathUtils.lerp(a.sunDir[1], b.sunDir[1], k),
@@ -172,7 +178,14 @@ export class Atmosphere {
     this.scanTimer -= dt;
     if (this.scanTimer <= 0) { this.scanTimer = 0.25; this.applyGlow(Math.max(this.night, r * 0.35)); }
 
-    this.updateRain(dt, target);
+    this.streaks.update(target, distance, pixels);
+    this.splashes.update(dt, target, distance, pixels);
+    if (this.rain > 0.5) this.bowDue = true;
+    if (this.bowDue && this.rainTarget === 0 && this.rain < 0.3) {
+      this.bowDue = false;
+      if (this.enabled && this.night < 0.2) this.bow.show(target, camera, distance);
+    }
+    this.bow.update(dt, camera, (1 - this.night) * (1 - r));
   }
 
   private applyGlow(g: number) {
@@ -189,21 +202,5 @@ export class Atmosphere {
         if (lm.userData.lamp) lm.emissive.copy(LAMP_DAY).lerp(LAMP_NIGHT, g);
       }
     }
-  }
-
-  private updateRain(dt: number, target: THREE.Vector3) {
-    const mat = this.rainLines.material as THREE.LineBasicMaterial;
-    mat.opacity = this.rain * 0.65;
-    this.rainLines.visible = this.rain > 0.01;
-    if (!this.rainLines.visible) return;
-    const p = this.rainPos, n = this.rainSpeed.length, half = this.rainArea.w / 2;
-    for (let i = 0; i < n; i++) {
-      const o = i * 6;
-      const dy = this.rainSpeed[i] * dt;
-      p[o + 1] -= dy; p[o + 4] -= dy;
-      p[o] -= dy * 0.25; p[o + 3] -= dy * 0.25;
-      if (p[o + 1] < 0 || Math.abs(p[o] - target.x) > half || Math.abs(p[o + 2] - target.z) > half) this.resetDrop(i, this.rainArea.h * (0.6 + Math.random() * 0.4), target.x, target.z);
-    }
-    (this.rainLines.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
   }
 }

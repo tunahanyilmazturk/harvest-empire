@@ -198,8 +198,15 @@ require('fs').mkdirSync(out, { recursive: true });
     g.bus.emit('reset', {});
     window.__scene.controller.flyTo(24, 37, 30);
   });
-  await page.waitForTimeout(1500);
-  const pp = await page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
+  // the flight takes a number of frames, not a fixed time: click only once the port stands still on screen
+  const portAt = () => page.evaluate(() => { const s = window.__scene; return s.project(s.anchor('port').setY(1)); });
+  let pp = await portAt();
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(700);
+    const q = await portAt(), moved = Math.hypot(q.x - pp.x, q.y - pp.y);
+    pp = q;
+    if (i > 0 && moved < 1) break;
+  }
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(800);
   console.log('port panel:', await page.locator('.sheet.open h2').textContent());
@@ -319,6 +326,18 @@ require('fs').mkdirSync(out, { recursive: true });
   if (fleetN < 2) errors.push('buying a truck from the Nakliye Merkezi failed');
   if (!job) errors.push('sending a delivery failed');
   if (!rail.ok || rail.loading !== 'loading' || rail.barrierWhileLoading > 0.5 || rail.phase !== 'out' || !(rail.closed > 0.5)) errors.push('train loading / departure / level crossing failed');
+  // 8b) weather (v0.46): a shower wets the ground, its end brings the rainbow; shader errors would surface in the console check
+  const weather = await page.evaluate(async () => {
+    const a = window.__scene.atmosphere, frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
+    a.setPhase(0.2); a.setRain(true); a.rain = 1; a.wet = 0.8;
+    await frames(4);
+    const wet = { streaks: a.streaks.mesh.visible, splashes: a.splashes.points.visible, wet: a.wet };
+    a.setRain(false); a.rain = 0.25; await frames(3); a.bow.t = 12; await frames(3);
+    const bow = a.bow.mesh.visible; a.bow.t = 1e9; a.rain = 0; a.wet = 0;
+    return { ...wet, bow };
+  });
+  console.log('weather:', JSON.stringify(weather));
+  if (!weather.streaks || !weather.splashes || !(weather.wet > 0.7) || !weather.bow) errors.push('rain or rainbow missing');
   // 9) Map regions (v0.15): the "Harita" screen buys the plains, the veil lifts and the camera range widens
   await page.evaluate(() => { const s = window.__game.state; s.regions = []; s.gold = 1e6; s.stage = Math.max(2, s.stage); window.__game.bus.emit('reset', {}); window.__scene.controller.home(); });
   await page.keyboard.press('Escape');

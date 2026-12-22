@@ -353,6 +353,29 @@ export class Synth {
     }
   }
 
+  /** A distant storm: a dull crack, then a long roll that comes and goes. */
+  thunder(t: number, vol: number, dest: AudioNode) {
+    const dur = 3.4 + Math.random() * 1.6, g = this.ctx.createGain();
+    g.gain.value = E;
+    g.gain.setValueAtTime(E, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.12);
+    for (let s = 0.45; s < dur - 0.5; s += 0.35 + Math.random() * 0.35) g.gain.linearRampToValueAtTime(vol * (1 - s / dur) * (0.35 + Math.random() * 0.65), t + s);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    g.connect(dest);
+    const f = this.filter('lowpass', 420, 0.6, g);
+    f.frequency.setValueAtTime(420, t);
+    f.frequency.exponentialRampToValueAtTime(90, t + dur * 0.7);
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.g.noise; src.loop = true;
+    src.connect(f); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+  }
+
+  /** One raindrop on a leaf or a roof. */
+  drip(t: number, vol: number, dest: AudioNode) {
+    const hz = 1500 + Math.random() * 3200;
+    this.noise(t, 0.02, this.filter('bandpass', hz, 3, this.env(t, vol, 0.001, 0.02, dest)));
+  }
+
   /** A looping noise bed through a chain of filters; returns its gain. */
   bed(chain: [BiquadFilterType, number, number][], dest: AudioNode): { gain: GainNode; filters: BiquadFilterNode[] } {
     const gain = this.ctx.createGain();

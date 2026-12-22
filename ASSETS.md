@@ -11,6 +11,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Sis perdesi (bulut shader'ı), "SATILIK" tabelası, göl/deniz/havuz suyu ve şelale shader'ları | `src/render/world/regions/veil.ts`, `lake.ts`, `water.ts`, `falls.ts` – kodla üretilir, tabela yazısı canvas'ta çizilir | Proje kodu |
 | Su, köpük, şelale ve su buğusu (v0.42) | `src/render/water.ts` – shader | Proje kodu |
 | Çiftlik meydanı, sokak tabelaları (v0.44) | `src/render/world/village.ts` – prosedürel | Proje kodu |
+| Yağmur, sıçrama, su birikintisi, gökkuşağı (v0.46) | `src/render/rain.ts`, `surface.ts` – shader | Proje kodu |
 | Gece ışık haritası, farlar, ateş böcekleri (v0.43) | `src/render/lightField.ts`, `fireflies.ts` – shader | Proje kodu |
 | Ağaç, çalı ve eğrelti modelleri (v0.41) | `src/render/foliage.ts` – kodla üretilen geometri | Proje kodu |
 | Zemin malzemeleri: kaya, kum, kar, toprak, traverten, çeltik (v0.40) | `src/render/world/ground.ts` – shader ile prosedürel | Proje kodu |

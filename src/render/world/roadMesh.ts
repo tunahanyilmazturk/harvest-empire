@@ -312,6 +312,7 @@ const SURFACE: Record<Style, string> = {
 
 function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, style: Style) {
   patchClouds(shader);
+  const wet = surfaceQuality() >= 1;
   if (!shader.vertexShader.includes('varying vec3 vWp;')) { // low quality: no cloud shadows to provide these
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}`);
@@ -323,6 +324,7 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
     .replace('#include <common>', '#include <common>\nvarying vec4 vField; varying vec4 vInfo; varying float vZebra;\nfloat rutAt(float x, float at, float w) { float k = (x - at) / w; return exp(-k * k); }')
     // colour, opacity and relief together, before the lights use the normal
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float rPud = 0.0, rFilm = 0.0;
       {
         if (vField.w < 0.0) discard;
         float d = vField.x, S = vInfo.x, ax = abs(vInfo.y), fade = vInfo.z, alpha = 1.0, slope = 0.0;
@@ -331,10 +333,24 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
         vec3 c;
         ${SURFACE[style]}
         if (alpha < 0.01) discard;
+        ${wet ? `if (uWet > 0.0) {
+          // water gathers along the gutters and stays off the crown of the road
+          rFilm = uWet * step(d, 0.24) * alpha;
+          c *= 1.0 - uWet * ${style === 'dirt' ? '0.30' : '0.36'};
+          rPud = puddle(p, 0.10 * smoothstep(-1.0, -0.2, d) - 0.07) * step(d, 0.0) * alpha;
+          slope *= 1.0 - rPud; bump *= 1.0 - rPud;
+        }` : ''}
         diffuseColor = vec4(c, alpha);
         vec2 tilt = -vField.yz * slope + bump;
         normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.55);
       }`);
+  if (wet) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      if (rFilm > 0.0) {
+        float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        outgoingLight += uRainSky * rFilm * (0.04 + 0.5 * fr) + nightLight(vWp) * rFilm * 0.16;
+        outgoingLight = puddleLight(outgoingLight, rPud);
+      }
+      #include <opaque_fragment>`);
 }
 
 export type { P };

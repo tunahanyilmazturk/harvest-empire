@@ -68,6 +68,40 @@ export const LIGHT_GLSL = /* glsl */ `
   }
 `;
 
+/** Rings of falling drops: `p` in metres, needs uTime and NOISE_GLSL. */
+export const RINGS_GLSL = /* glsl */ `
+  uniform float uRain;
+  float rainRings(vec2 p) {
+    float r = 0.0, vis = 1.0 - smoothstep(0.10, 0.32, fwidth(p.x) + fwidth(p.y));
+    if (uRain < 0.02 || vis <= 0.0) return 0.0;
+    for (int i = 0; i < 2; i++) {
+      float s = float(i);
+      vec2 q = p * (1.15 + s * 0.6) + s * 3.7, c = floor(q);
+      float t = uTime * 1.25 + sHash(c + s * 17.0) * 7.0, k = fract(t), n = mod(floor(t), 61.0);
+      vec2 o = 0.27 + 0.46 * vec2(sHash(c + n * 1.7), sHash(c + n * 2.3 + 5.0));
+      r += smoothstep(0.055, 0.0, abs(length(fract(q) - o) - k * 0.26)) * (1.0 - k) * step(sHash(c + n * 3.1 + 9.0), uRain);
+    }
+    return r * vis;
+  }
+`;
+
+/** Wet ground: puddles that grow as it soaks, mirroring the sky and the lamps. */
+export const RAIN_GLSL = /* glsl */ `
+  ${RINGS_GLSL}
+  uniform float uWet; uniform vec3 uRainSky;
+  float puddle(vec2 p, float bias) {
+    float t = mix(1.0, 0.64, uWet);
+    return smoothstep(t, t + 0.07, sNoise(p * 0.42 + 31.0) * 0.72 + sNoise(p * 1.5) * 0.28 + bias);
+  }
+  vec3 puddleLight(vec3 lit, float k) {
+    if (k < 0.01) return lit;
+    // clouds drift across the mirror; the shallow rim is just dark, wet ground
+    vec3 m = lit * 0.45 + uRainSky * (0.08 + 0.32 * smoothstep(0.25, 0.75, sNoise(vWp.xz * 0.55 + uTime * 0.12))) + nightLight(vWp) * 0.6;
+    lit = mix(lit * (1.0 - 0.35 * smoothstep(0.0, 0.4, k)), m, smoothstep(0.35, 1.0, k) * 0.85);
+    return lit + rainRings(vWp.xz) * (0.03 + 0.34 * uRainSky) * k;
+  }
+`;
+
 /** Adds lamplight and the drifting cloud shadows to a Lambert shader. Chains with other patches. */
 export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) {
   if (level < 1) return;
@@ -75,6 +109,9 @@ export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexS
   shader.uniforms.uCloud = globalUniforms.uCloud;
   shader.uniforms.uLf = globalUniforms.uLf;
   shader.uniforms.uLfRect = globalUniforms.uLfRect;
+  shader.uniforms.uRain = globalUniforms.uRain;
+  shader.uniforms.uWet = globalUniforms.uWet;
+  shader.uniforms.uRainSky = globalUniforms.uSkyHor;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
     .replace('#include <project_vertex>', `#include <project_vertex>
@@ -84,7 +121,7 @@ export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexS
         #endif
         vWp = (modelMatrix * cw).xyz; }`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}\n${LIGHT_GLSL}`)
+    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}\n${LIGHT_GLSL}\n${RAIN_GLSL}`)
     .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= cloudShade(vWp);\nif (uLfRect.w > 0.0) reflectedLight.directDiffuse += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) + 0.07), 0.62) * nightLight(vWp);\n#include <aomap_fragment>');
 }
 
@@ -181,7 +218,7 @@ export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vOp; varying vec3 vOn; uniform vec3 uSkyTop; uniform vec3 uSkyHor;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float sGlow = 1.0;
+        float sGlow = 1.0, sPud = 0.0, sUp = 0.0;
         {
           float glow = 1.0;
           vec3 P = vOp, N = normalize(vOn + 1e-5), aN = abs(N);
@@ -189,6 +226,11 @@ export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE
           vec2 uv = side < 0.5 ? P.xz : (aN.x > aN.z ? P.zy : P.xy);
           vec3 c = diffuseColor.rgb;
           ${PATTERN[kind]}
+          if (uWet > 0.0) {
+            sUp = clamp(N.y, 0.0, 1.0);
+            c *= 1.0 - uWet * (0.08 + 0.20 * sUp);
+            ${kind === 'paving' || kind === 'concrete' ? 'if (side < 0.5) sPud = puddle(vWp.xz, -0.06);' : ''}
+          }
           diffuseColor.rgb = c;
           sGlow = glow;
         }`)
@@ -199,6 +241,9 @@ export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE
           float fr = pow(1.0 - clamp(dot(normal, Vv), 0.0, 1.0), 3.0);
           vec3 wn = inverseTransformDirection(normal, viewMatrix);
           outgoingLight += uSkyHor * fr * 0.10 * (0.6 + 0.4 * wn.y);
+          // a film of water: roofs and paving shine
+          outgoingLight += uSkyHor * uWet * sUp * (0.05 + 0.35 * fr);
+          outgoingLight = puddleLight(outgoingLight, sPud);
           ${shiny > 0 ? `
           vec3 rf = inverseTransformDirection(reflect(-Vv, normal), viewMatrix);
           vec3 env = mix(uSkyHor, uSkyTop, clamp(rf.y * 1.4, 0.0, 1.0)) * (rf.y < 0.0 ? 0.35 : 1.0);

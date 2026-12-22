@@ -24,6 +24,8 @@ export interface Volumes { music: number; sfx: number; ambience: number }
 export interface AudioFrame {
   night: number;
   rain: number;
+  /** Lightning so far; a new one is answered by thunder. */
+  strikes: number;
   listener: Listener;
   sources: AmbienceSource[];
   /** Buildings with their machines running. */
@@ -52,7 +54,8 @@ export class AudioManager {
   private intensity = 1;
   private combo = { coin: 0, coinAt: 0, up: 0, upAt: 0 };
   private beds?: { wind: ReturnType<Synth['bed']>; river: ReturnType<Synth['bed']>; babble: ReturnType<Synth['bed']>; rain: ReturnType<Synth['bed']> };
-  private ambT = { bird: 1.5, cricket: 0, cow: 4, sheep: 3, bee: 2, gull: 3, wind: 0, babble: 0 };
+  private ambT = { bird: 1.5, cricket: 0, cow: 4, sheep: 3, bee: 2, gull: 3, wind: 0, babble: 0, drip: 0 };
+  private strikes = -1;
   /** When each working building may play its next phrase (audio clock). */
   private workAt = new Map<string, number>();
   sfxOn = true;
@@ -156,10 +159,17 @@ export class AudioManager {
     }
     beds.river.gain.gain.setTargetAtTime(m.river * 0.05, now, 0.5);
     beds.rain.gain.gain.setTargetAtTime(Math.min(1, f.rain) * 0.1, now, 0.6);
-    if (!amb) return;
+    if (!amb) { this.strikes = f.strikes; return; }
 
     const t = now + 0.05;
     const dest = (pan: number) => s.panned(pan, g.ambBus);
+    if (this.strikes >= 0 && f.strikes > this.strikes) s.thunder(t + 1.2 + Math.random() * 1.8, 0.2, dest(Math.random() - 0.5));
+    this.strikes = f.strikes;
+    const near = 1 - Math.min(1, f.listener.distance / 115);
+    if (f.rain > 0.1 && (T.drip -= dt) < 0) {
+      T.drip = (0.04 + Math.random() * 0.12) / f.rain;
+      s.drip(t + Math.random() * 0.04, (0.012 + 0.03 * near) * f.rain, dest(Math.random() * 1.6 - 0.8));
+    }
     if (m.birds > 0.02 && (T.bird -= dt) < 0) {
       T.bird = (1.2 + Math.random() * 4) / (0.4 + m.birds);
       s.birdChirp(t, 0.03 * m.birds, dest(Math.random() * 1.4 - 0.7));
@@ -272,7 +282,7 @@ export class AudioManager {
     }
     const all: Sfx[] = ['click', 'collect', 'coin', 'coin', 'coin', 'upgrade', 'build', 'hire', 'levelUp', 'fanfare', 'error', 'open', 'close', 'truck', 'reward', 'horn', 'whistle'];
     all.forEach((n, i) => playSfx(s, n, 0.3 + i * (seconds - 1.5) / all.length, g.sfxBus, n === 'coin' ? i * 2 : 0));
-    s.moo(1, 0.07, g.ambBus); s.baa(2, 0.05, g.ambBus); s.birdChirp(3, 0.03, g.ambBus); s.buzz(4, 0.035, g.ambBus); s.gull(5, 0.03, g.ambBus); s.cricket(6, 0.012, g.ambBus);
+    s.moo(1, 0.07, g.ambBus); s.baa(2, 0.05, g.ambBus); s.birdChirp(3, 0.03, g.ambBus); s.buzz(4, 0.035, g.ambBus); s.gull(5, 0.03, g.ambBus); s.cricket(6, 0.012, g.ambBus); s.thunder(1.5, 0.2, g.ambBus); for (let i = 0; i < 40; i++) s.drip(0.5 + i * 0.1, 0.03, g.ambBus);
     (Object.keys(REPEAT) as Voice[]).forEach((v, i) => playVoice(s, v, 0.4 + i * 0.4, WORK_VOL, g.ambBus));
     const buf = await ctx.startRendering();
     let peak = 0, sum = 0, clipped = 0, n = 0;

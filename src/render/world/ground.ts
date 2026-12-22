@@ -171,7 +171,7 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vBare; varying vec3 vKind; varying vec3 vStep; varying vec3 vGp; varying vec3 vGn; uniform sampler2D uGrass; uniform vec3 uSky;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float gFacet = 0.0, gWet = 0.0;
+        float gFacet = 0.0, gWet = 0.0, gPud = 0.0;
         {
           vec2 p = vGp.xz;
           vec3 gr = diffuseColor.rgb, ba = vBare.rgb;
@@ -181,6 +181,11 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
           vec3 c = mix(gr, ba, amt);
           gFacet = amt * vKind.x;
           ${POOLS}
+          ${rich ? `if (uWet > 0.0) {
+            float bareK = amt * (1.0 - vKind.z), flatK = smoothstep(0.985, 0.998, vGn.y);
+            c *= 1.0 - uWet * mix(0.13, 0.30, bareK) * (1.0 - vKind.z * amt);
+            gPud = puddle(p, mix(-0.17, -0.02, bareK)) * flatK * (1.0 - gWet) * (1.0 - vKind.z * amt) * smoothstep(0.1, 0.35, vGp.y + 0.3);
+          }` : ''}
           diffuseColor.rgb = c;
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -190,6 +195,7 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
         }`)
       .replace('#include <opaque_fragment>', `
         outgoingLight = mix(outgoingLight, uSky * (0.55 + 0.45 * diffuseColor.rgb), gWet * 0.22);
+        ${quality >= 1 ? 'outgoingLight = puddleLight(outgoingLight, gPud);' : ''}
         #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `ground:${quality}`;

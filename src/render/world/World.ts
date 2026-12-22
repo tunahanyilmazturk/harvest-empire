@@ -495,7 +495,7 @@ export class World {
     }
     this.river.update(t, dt);
     this.regions.update(t, dt);
-    globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25;
+    globalUniforms.uWind.value = 0.85 + Math.sin(t * 0.25) * 0.25 + globalUniforms.uRain.value * 0.6;
   }
 }
 

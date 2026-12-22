@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.46.0] – 2026-12-22
+### Eklendi
+- **Islanan çiftlik (Orta ve Yüksek kalite):** yağmur başlayınca toprak, yollar ve çatılar yavaşça koyulaşıp parlıyor; su birikintileri büyüyor, gökyüzünü ve lambaları yansıtıyor. Yağmur dinince bir dakikadan biraz uzun sürede kuruyor, gece daha yavaş.
+- **Sıçramalar ve halkalar:** damlalar yere çarpınca sıçrıyor; nehirde, gölde ve birikintilerde halka bırakıyor.
+- **Gökkuşağı:** gündüz yağmuru dinerken çiftliğin üstünde belirip yaklaşık 45 saniye kalıyor.
+- **Uzak fırtına:** kuvvetli yağmurda ara sıra yumuşak bir şimşek ve arkasından gök gürültüsü. Cihazda hareket azaltma açıksa ışık parlamaz, yalnızca ses gelir.
+- Yağmurun sesine tek tek damla tıkırtıları eklendi.
+### Değişti
+- **Damlalar yeniden yazıldı:** parlak uçlu, kuyruğu solan, rüzgârla eğik damlalar; gece lambaların önünden geçerken aydınlanıyorlar. Sayıları arttı, hareketleri ekran kartında hesaplanıyor.
+- Yağmurda ağaçlar ve ekinler daha çok sallanıyor, su grileşiyor.
+
 ## [0.45.0] – 2026-12-22
 ### Eklendi
 - **Bina sesleri:** kamera yaklaşınca çalışan binalar duyuluyor. Değirmenin taşı dönüyor, fırının közü çıtırdıyor, tezgâh tıkırdıyor, pres pompalıyor, şeker fabrikası buhar atıyor, tarlada tırpan sallanıyor. Üretim durunca bina susar.

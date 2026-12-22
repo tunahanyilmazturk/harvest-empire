@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { globalUniforms } from './shaders';
-import { CLOUD_GLSL, LIGHT_GLSL, NOISE_GLSL, surfaceQuality } from './surface';
+import { CLOUD_GLSL, LIGHT_GLSL, NOISE_GLSL, RINGS_GLSL, surfaceQuality } from './surface';
 
 /**
  * Water (v0.42): the river, the lake, the bay and the pool under the falls
@@ -29,7 +29,7 @@ export const WATER_TONES = {
 const common = () => ({
   uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uCloud: globalUniforms.uCloud,
   uLf: globalUniforms.uLf, uLfRect: globalUniforms.uLfRect,
-  uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor,
+  uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor, uRain: globalUniforms.uRain,
 });
 const toneUniforms = (t: WaterTones) => ({ uA: { value: new THREE.Vector3(...t[0]) }, uB: { value: new THREE.Vector3(...t[1]) }, uD: { value: new THREE.Vector3(...t[2]) } });
 const noObstacles = (n: number) => Array.from({ length: n }, () => new THREE.Vector3());
@@ -40,6 +40,7 @@ const water = (obstacles: number) => /* glsl */ `
   ${NOISE_GLSL}
   ${CLOUD_GLSL}
   ${LIGHT_GLSL}
+  ${RINGS_GLSL}
   vec3 depthTone(float d) { return mix(mix(uA, uB, smoothstep(0.0, 0.42, d)), uD, smoothstep(0.42, 1.0, d)); }
   /** 0 on the threads of a net of drifting cells, growing towards their middles. */
   float web(vec2 p, float t) {
@@ -108,6 +109,9 @@ const water = (obstacles: number) => /* glsl */ `
       col = mix(col, sky / max(uLight, vec3(0.25)), fres * calm * (0.25 + 0.4 * depth));
       float flash = pow(max(dot(rf, normalize(vec3(48.0, 58.0, -20.0))), 0.0), 60.0);
       col += vec3(1.0, 0.95, 0.8) * flash * 0.5 * smoothstep(0.6, 0.95, lum);
+      // rain roughens and greys the water; every drop leaves a ring
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.80, 1.0, 1.08), uRain * 0.28);
+      col += rainRings(vW.xz) * vec3(0.42, 0.50, 0.52) * calm;
       if (night > 0.0) {
         // the moon lays a broken silver path; lamps on the bank are drawn out towards the viewer
         // (on a calmer surface than the sky's, or its glitter would spill over the whole lake)
