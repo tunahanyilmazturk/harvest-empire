@@ -26,7 +26,7 @@ const MATERIAL_OF = new Map<number, Surface>([
   ...[PAL.metal, PAL.metalDark].map((c) => [c, 'metal'] as [number, Surface]),
   ...[PAL.stone, PAL.stoneDark].map((c) => [c, 'stone'] as [number, Surface]),
   ...[PAL.grass, PAL.grassDark, PAL.grassLight].map((c) => [c, 'turf'] as [number, Surface]),
-  ...[PAL.dirt, PAL.dirtDark, PAL.soil, PAL.soilWet].map((c) => [c, 'soil'] as [number, Surface]),
+  ...[PAL.road, PAL.dirt, PAL.dirtDark, PAL.soil, PAL.soilWet].map((c) => [c, 'soil'] as [number, Surface]),
   [PAL.asphalt, 'concrete'], [PAL.glass, 'glass'], [PAL.cream, 'plaster'],
 ]);
 

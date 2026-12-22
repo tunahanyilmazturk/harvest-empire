@@ -108,7 +108,8 @@ export class World {
     const c = new THREE.Color();
     const map = grassTexture();
     map.repeat.set(1, 1);
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+    // pushed back a little in depth, so roads and yards lying on it never flicker
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     material.onBeforeCompile = (s) => patchClouds(s);
     material.customProgramCacheKey = () => `ground:${this.quality}`;
     const terrain = new THREE.Group();

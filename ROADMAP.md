@@ -6,9 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.34 (bu sürüm) ✅
+## v0.35 (bu sürüm) ✅
+Yollar tek parça ağ olarak yeniden çizildi (yuvarlak kavşaklar, kabartmalı iz ve bordür), yaya geçitleri, bordürlü ve düzensiz kenarlı avlular, yeni garaj çatısı ve depo sundurması.
+Sıradaki: Miras Mağazası'na araba perki.
+
+## v0.34 ✅
 Grafik yenilemesi: shader'la hesaplanan yüzeyler (kiremit, tahta, taş, sıva, sac), pahlı kenarlar, kalın çatılar, öbekli ağaçlar ve katmanlı çamlar, bulut gölgeleri, gökyüzü yansıtan cam ve su, yumuşak gölge dolgusu.
-Sıradaki: Miras Mağazası'na araba perki, yaya geçitleri.
 
 ## v0.33 ✅
 Görsel cila: ot öbekleri ve çiçek kümeleri, yeni boş arsa görünümü, depo ve nakliye garajı modelleri, açık beton avlular ve daha açık asfalt.

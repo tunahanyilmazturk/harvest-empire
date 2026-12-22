@@ -50,6 +50,7 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
 
 ## Nehir (v0.13)
+- **Yollar ve avlular (v0.35):** yol, vadinin gelişimini anlatır: toprak iz → taş döşeme → çizgili asfalt ve yaya geçitleri. Hiçbir zemin çimin üstünde kesilmiş kâğıt gibi durmaz; bordürle ya da düzensiz kenarla biter.
 - **Görsel dil (v0.34):** elde boyanmış maket havası. Her yüzey neden yapıldığını belli eder (kiremit, tahta, taş, sıva, sac, cam), ama desen renkten baskın çıkmaz ve uzaktan kaybolur. Gölgeler renkli ve okunaklıdır, hiçbir yüz simsiyah kalmaz.
 - **Görsel dil (v0.33):** boş alanlar bile "yaşıyor": çayırda ot ve çiçek öbekleri, satın alınmayı bekleyen arsalar ölçülüp kazıklanmış. Endüstriyel binalar gri kutu değil, köy kooperatifi havasında: krem duvar, tuğla kaide, renkli çatı ve resimli tabela.
 - **Köylü istekleri (v0.32):** Ara sıra (1,5–3 dk) yürüyen köylülerden biri çiftliğin yaptığı bir üründen biraz ister: üreticinin 20–40 sn'lik üretimi (en az 3). Bahşiş satış fiyatının 3 katı (en az 40 altın), %25 ihtimalle 1–2 elmas. İstek 3 dk bekler. Siparişlerden küçük ama dünyada, bir yüze bağlı: oyuncuyu köylülere bakmaya ve stok tutmaya teşvik eder. Çevrimdışıyken gelmez; un görevinden sonra başlar.

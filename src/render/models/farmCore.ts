@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere } from '../geom';
+import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere, leanRoof } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeWheatMaterial } from '../shaders';
 import { makeTractor, makeWorker, patrol, poseWork } from './characters';
@@ -235,7 +235,7 @@ export const silo: ModelFactory = (tier) => {
   }
   if (tier >= 3) g.add(box(0.4, 0.3, 4.4, PAL.metalDark, 3.3, 6.8, 0.2));
   // v0.20 loading yard: gravel apron, a low ramp edge and a grain chute over each loading bay
-  g.add(box(6.5, 0.06, 3.5, PAL.road, -0.95, 0.01, 3.65));
+  g.add(box(6.5, 0.1, 3.5, PAL.road, -0.95, 0, 3.65));
   g.add(box(5.2, 0.45, 0.7, PAL.stone, -1.6, 0.02, 2.25));
   const bays = [0, -1.85, -3.65];
   const chutes: THREE.Group[] = [];
@@ -423,7 +423,11 @@ export const warehouse: ModelFactory = (tier) => {
   const edge = 3.3, platH = 0.62, platD = edge - d / 2;
   g.add(box(Math.max(w, 6.3), platH, platD, PAL.stone, 0, 0.05, d / 2 + platD / 2));
   g.add(box(Math.max(w, 6.3) + 0.2, 0.08, platD + 0.4, PAL.stoneDark, 0, platH + 0.03, d / 2 + platD / 2));
-  g.add(box(Math.max(w, 6.3) + 0.3, 0.12, platD + 0.9, metal ? 0x2f6b62 : PAL.woodDark, 0, h * 0.78, d / 2 + platD / 2 + 0.2));
+  // v0.35: a tiled lean-to on timber posts instead of a flat board
+  const canW = Math.max(w, 6.3) + 0.3, canY = Math.min(h + 0.02, h * 0.78 + 0.5);
+  g.add(leanRoof(canW, platD + 1.0, 0.42, metal ? 0x3f8577 : PAL.roofGreen, 0, canY, d / 2 + platD / 2 + 0.24));
+  g.add(box(canW - 0.2, 0.14, 0.12, metal ? 0x2f6b62 : PAL.wood, 0, canY - 0.62, d / 2 + platD - 0.1));
+  for (const x of [-canW / 2 + 0.2, canW / 2 - 0.2]) g.add(box(0.16, canY - 0.6 - platH, 0.16, metal ? 0x2f6b62 : PAL.wood, x, platH + 0.08, d / 2 + platD - 0.1));
   const bayX = [0, -2.05, 2.05];
   const shutters: THREE.Mesh[] = [], lamps: THREE.Mesh[] = [], bumpers: THREE.Group[] = [];
   const lampOn = mat(0x8ee06a), lampOff = mat(0xc0504a);
@@ -537,16 +541,21 @@ export const truckDepot: ModelFactory = (tier) => {
   for (let i = 0; i < 3; i++) g.add(box(0.12, 0.02, 2.4, PAL.white, -w / 2 + 1 + i * 1.8, 0.15, 2.4));
   // garage
   g.add(box(w, 3, 3.2, tier >= 2 ? PAL.roofBlue : PAL.red, 0, 0.15, -1.8));
-  g.add(box(w + 0.3, 0.3, 3.5, PAL.white, 0, 3.15, -1.8));
+  // v0.35: a pitched tile roof with a name board on the gable, a roof vent and a wall lamp
+  g.add(box(w + 0.14, 0.2, 3.34, PAL.white, 0, 3.0, -1.8));
+  g.add(gableRoof(w, 1.35, 3.2, tier >= 2 ? PAL.roofGray : PAL.roofBlue, 0, 3.18, -1.8, 0.3));
+  g.add(cyl(0.2, 0.2, 0.55, PAL.metal, w / 4, 3.75, -2.6, 10), cone(0.3, 0.2, PAL.metalDark, w / 4, 4.3, -2.6, 10));
+  // tyre bumper posts at the mouth of the yard
+  for (const x of [-w / 2 - 1.2, w / 2 + 1.2]) g.add(cyl(0.12, 0.13, 0.6, PAL.yellow, x, 0.15, 3.6, 8), cyl(0.125, 0.125, 0.12, PAL.black, x, 0.45, 3.6, 8));
   // v0.33: brick plinth, an awning over the door, a roof sign with a truck, a tyre stack
   g.add(box(w + 0.06, 0.45, 3.26, 0x8d4a3a, 0, 0.15, -1.8));
-  const awn = box(1.3, 0.08, 0.7, PAL.yellow, w / 4 + 0.6, 2.05, 0.1); awn.rotation.x = 0.18; g.add(awn);
+  g.add(leanRoof(1.3, 0.8, 0.22, PAL.yellow, w / 4 + 0.6, 2.3, 0.18, 'steel'));
   const sign = group(box(2.4, 0.8, 0.1, PAL.woodDark, 0, 0, 0), box(2.2, 0.62, 0.06, 0xf6eedb, 0, 0.09, 0.04),
     box(0.9, 0.3, 0.04, PAL.red, -0.15, 0.25, 0.08), box(0.35, 0.22, 0.04, 0x4f7fb8, 0.45, 0.25, 0.08),
     cyl(0.09, 0.09, 0.04, PAL.black, -0.4, 0.15, 0.1, 10), cyl(0.09, 0.09, 0.04, PAL.black, 0.4, 0.15, 0.1, 10));
   (sign.children[4] as THREE.Mesh).rotation.x = Math.PI / 2; (sign.children[5] as THREE.Mesh).rotation.x = Math.PI / 2;
-  for (const x of [-0.9, 0.9]) sign.add(box(0.08, 0.5, 0.08, PAL.metalDark, x, -0.5, 0));
-  sign.position.set(-w / 4, 3.95, -0.6);
+  sign.scale.setScalar(0.72);
+  sign.position.set(0, 3.05, 0.16);
   g.add(sign);
   for (let i = 0; i < 3; i++) { const t = cyl(0.35, 0.35, 0.22, PAL.black, -w / 2 - 0.8, 0.15 + i * 0.23, -2.4, 12); g.add(t); }
   g.add(panel(2.2, 2.3, PAL.metal, -w / 4, 0.15, -0.18));

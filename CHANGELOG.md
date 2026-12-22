@@ -2,6 +2,21 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.35.0] – 2026-12-22
+### Eklendi
+- **Yaya geçitleri:** asfalt yollarda (Aşama 4+) kavşak kollarında beyaz çizgili geçitler.
+### Değişti
+- **Yollar baştan çizildi:** üst üste binen şeritler yerine tek parça yol ağı. Kavşak köşeleri yuvarlak, bordür ve yol kenarı kesintisiz dönüyor.
+  - Toprak yol: oyuk tekerlek izleri, çakıl, şerit ortasında ot, çime karışan düzensiz kenar.
+  - Taş yol: düzensiz kaldırım taşları, ortada açık renk taş dizisi, kabartmalı bordür.
+  - Asfalt: aşınmış boya, lastik izi, yama; kenar çizgisi köşeleri takip ediyor.
+- **Avlular:** beton ve taş avluların köşeleri yuvarlak, çevresinde bordür var. Toprak ve çim avlular düzensiz kenarla çime karışıyor.
+- **Nakliye garajı:** düz beyaz çatı yerine kiremitli beşik çatı, alınlıkta tabela, baca ve avlu girişinde sarı babalar.
+- **Depo:** rampanın üstündeki düz levha yerine direkli, kiremitli sundurma.
+### Düzeltildi
+- Yol artık bina avlularının üstüne taşıp betonu yamuk kesmiyor.
+- Tali yolların ana yola bağlandığı yerdeki dikiş izi kalktı.
+
 ## [0.34.0] – 2026-12-22
 ### Değişti
 - **Malzemeler:** binalar artık düz boya değil. Çatılarda sıra sıra kiremit, ahır duvarlarında tahta, taş örgü, sıva, oluklu sac, ahşap damarı ve döşeli avlular var. Hepsi shader'da hesaplanıyor, doku dosyası yok.

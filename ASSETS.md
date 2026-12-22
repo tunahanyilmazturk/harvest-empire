@@ -9,7 +9,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Çimen detay dokusu, lamba ışık halkası | `src/render/World.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
 | Görüntü sonrası işleme (renk düzenleme shader'ı, temas gölgesi shader'ı) | `src/render/PostFX.ts`, `src/render/contact.ts` – projeye özgü; bloom/AO/çıktı geçişleri Three.js örneklerinden (MIT) | Proje kodu / MIT |
 | Sis perdesi (bulut shader'ı), "SATILIK" tabelası, göl/deniz/havuz suyu ve şelale shader'ları | `src/render/world/regions/veil.ts`, `lake.ts`, `water.ts`, `falls.ts` – kodla üretilir, tabela yazısı canvas'ta çizilir | Proje kodu |
-| Yol dokuları (toprak, parke taşı, asfalt) | `src/render/world/roadMesh.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
+| Yol ağı ve yol yüzeyleri (v0.35) | `src/render/world/roadMesh.ts` – shader'da hesaplanır, doku dosyası yok | Proje kodu |
 | Yüzey desenleri ve ağaç biçimleri (v0.34) | `src/render/surface.ts`, `src/render/foliage.ts` – kodla üretilir, doku dosyası yok | Proje kodu |
 | Shader'lar (başak, su ve akıntı izi, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
 | UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
