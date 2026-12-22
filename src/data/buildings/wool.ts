@@ -16,7 +16,7 @@ export const WOOL: BuildingDef[] = [
   {
     id: 'spinning_mill', name: 'İplik Fabrikası', chain: 'wool', kind: 'producer',
     description: 'Yünü tarar, büker ve renkli iplik bobinlerine sarar.',
-    stageRequired: 3, requires: ['sheep_farm'], buildCost: 2_000_000_000,
+    stageRequired: 3, requires: ['sheep_farm'], buildCost: 1_200_000_000,
     upgrade: { baseCost: 6_000_000, growth: 1.2, maxLevel: 300 },
     recipe: { inputs: [{ product: 'wool', amount: 2 }], outputs: [{ product: 'yarn', amount: 1 }], cycleTime: 8 },
     worker: { name: 'Fadime', title: 'İplikçi', cost: 1_500_000_000, description: 'Eğirme makinelerini otomatik çalıştırır.' },
@@ -26,7 +26,7 @@ export const WOOL: BuildingDef[] = [
   {
     id: 'textile', name: 'Tekstil Atölyesi', chain: 'wool', kind: 'producer',
     description: 'İplikleri örgü makinelerinde sıcacık, pahalı kazaklara dönüştürür.',
-    stageRequired: 3, requires: ['spinning_mill'], buildCost: 8_000_000_000,
+    stageRequired: 3, requires: ['spinning_mill'], buildCost: 5_000_000_000,
     upgrade: { baseCost: 20_000_000, growth: 1.2, maxLevel: 300 },
     recipe: { inputs: [{ product: 'yarn', amount: 3 }], outputs: [{ product: 'sweater', amount: 1 }], cycleTime: 12 },
     worker: { name: 'Gülsüm', title: 'Örgü Ustası', cost: 6_000_000_000, description: 'Örgü makinelerini otomatik çalıştırır.' },

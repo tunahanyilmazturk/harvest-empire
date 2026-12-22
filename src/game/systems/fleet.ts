@@ -24,9 +24,12 @@ function committed(state: GameState, productId: string, except?: VehicleState): 
   return n;
 }
 
+/** v0.51: goods an open customer request asks for stay in the store until a truck takes that job. */
+const promised = (s: GameState, p: string) => s.deliveries.list.reduce((n, d) => n + (d.product === p ? d.amount : 0), 0);
+
 /** Units a truck may plan for now: sellable stock no other truck is on its way to fetch. */
 export function freeToShip(state: GameState, productId: string): number {
-  return Math.max(0, sellableAmount(state, productId) - committed(state, productId));
+  return Math.max(0, sellableAmount(state, productId) - committed(state, productId) - promised(state, productId));
 }
 
 function begin(ctx: SimContext, v: VehicleState, plan: Record<string, number>, value: number): void {
@@ -102,7 +105,7 @@ function loadable(ctx: SimContext, v: VehicleState, dock: DockId): [string, numb
       continue;
     }
     // On the last stop a truck tops up with whatever else is for sale here.
-    const avail = Math.max(0, sellableAmount(s, p) - committed(s, p, v));
+    const avail = Math.max(0, sellableAmount(s, p) - committed(s, p, v) - promised(s, p));
     const n = last ? avail : Math.min(planned, avail);
     if (n > 0) out.push([p, n]);
   }

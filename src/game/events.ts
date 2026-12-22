@@ -39,6 +39,8 @@ export interface GameEvents extends Record<string, unknown> {
   questReady: { id: string; title: string };
   rewardClaimed: { title: string; gold: number; gems: number };
   achievement: { id: string; title: string; tier: number; gems: number };
+  /** v0.51: the order being prepared is complete. */
+  orderReady: { id: string; product: ProductId; amount: number };
   orderDelivered: { id: string; gold: number; gems: number };
   crateSpawned: { id: number };
   crateClaimed: { gold: number; gems: number };

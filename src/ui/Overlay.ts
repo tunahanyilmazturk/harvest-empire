@@ -274,7 +274,7 @@ export class Overlay {
     const rp = q ? this.scene.requestWorldPos() : null;
     const rpp = rp ? this.scene.project(rp) : null;
     if (q && rpp && rpp.visible) {
-      const ok = s.inventory[q.product] >= q.amount;
+      const ok = this.game.canDeliverRequest();
       const cls = `bubble ghost request-tag show${ok ? ' ready' : ''}`;
       if (this.requestTag.className !== cls) this.requestTag.className = cls;
       setHTML(this.requestTag, `<small>${escapeHtml(q.name)}</small><span>${icon(PRODUCT_MAP[q.product].icon)}<b>${fmt(q.amount)}</b></span><em>${icon('coin', 'ic sm')}${fmt(q.gold)}${q.gems ? icon('gem', 'ic sm') : ''}</em>`);

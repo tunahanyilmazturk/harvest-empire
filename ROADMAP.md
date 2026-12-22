@@ -6,7 +6,12 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.50 (bu sürüm) ✅
+## v0.51 (bu sürüm) ✅
+- [x] Sipariş hazırlama; sipariş miktarları gerçek üretime göre
+- [x] Hikâyeyi izleyen oyuncunun temposu: tıkanan görevler açıldı, ilk yarım saat hızlandı
+- [ ] Tekstil Atölyesi ve Kestane Şekercisi öncesindeki uzun birikim (hikâye oyuncusunda 20–45 dk)
+
+## v0.50 ✅
 - [x] Oyunun Türkçe adı: Bereket Vadisi
 - [x] Çiftliğe isim verme: mektup, isim penceresi, avlu tabelası, plaka ve açılış ekranı
 

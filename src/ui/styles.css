@@ -696,3 +696,7 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .farm-land > .ic { width: 34px; height: 34px; flex: none; }
 .farm-land > span:nth-of-type(1) { flex: 1; display: flex; flex-direction: column; }
 .farm-land small { color: var(--ink-soft); font-size: 12px; }
+
+/* v0.51: an order being put aside, and one waiting to be handed over */
+.row-card.packing { background: #eef8e4; }
+.row-card.order.ready { background: #fff3c4; }

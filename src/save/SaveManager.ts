@@ -159,6 +159,8 @@ export function normalize(data: any): GameState {
     else if (sm === false) data.sell[p.id] = 'none';
     else if (sm !== 'all' && sm !== 'surplus' && sm !== 'none' && sm !== 'export' && sm !== 'rail') data.sell[p.id] = p.defaultSell;
   }
+  // v0.51: goods put aside for orders and requests
+  for (const o of [...data.orders.list, ...(data.requests.active ? [data.requests.active] : [])]) if (!(o.packed >= 0 && o.packed <= o.amount)) o.packed = 0;
   const rq = data.requests.active;
   if (rq && (!PRODUCT_MAP[rq.product] || !(rq.amount > 0) || !(rq.gold >= 0) || !(rq.expiresAt > 0) || !['farmer', 'scarf', 'elder', 'kid'].includes(rq.style))) data.requests.active = null;
   data.farmName = cleanFarmName(data.farmName);

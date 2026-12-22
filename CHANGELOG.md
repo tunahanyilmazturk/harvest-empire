@@ -2,6 +2,21 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.51.0] – 2026-12-22
+### Eklendi
+- **Sipariş hazırlama:** Siparişler penceresinde Hazırla'ya basınca ürün o sipariş için ayrılmaya başlar; satılmaz, binalara da gitmez. Aynı anda bir sipariş hazırlanır, yarım kalan ayrılmış malını korur. Hazır olunca haber verilir. Süresi dolan siparişin malı, yer varsa depoya döner.
+- Köylü istekleri ve müşteri teslimatları için gereken mal da kamyonlara verilmez.
+### Değişti
+- Sipariş miktarları çiftliğin gerçekten ayırabileceği üretime göre (30–70 saniyelik). Yeni sipariş 60 saniyede bir gelir.
+- **Daha akıcı başlangıç:** un ve ekmek görevleri kısaldı, ilk görevlerin altın ödülleri arttı.
+- Yün ve kestane görevleri artık altın da veriyor. İplik Fabrikası 1,2 milyar, Tekstil Atölyesi 5 milyar altın.
+- İlk günlük, başarım, kamyon, yönetici ve araba görevleri daha önce yapılanı da sayıyor.
+### Düzeltildi
+- Kamyonlar malı sürekli sattığı için büyük siparişler dolmuyor, "3 sipariş teslim et" görevi saatlerce tıkanabiliyordu.
+- O günün ödülleri önceden alındıysa "Bir günlük görevin ödülünü al" görevi ertesi güne kalıyordu.
+- Çiftlik penceresindeki isim düğmesi isim penceresini açmıyordu.
+- Satış modu görevinde ok tren düğmesini bulamıyordu.
+
 ## [0.50.0] – 2026-12-22
 ### Eklendi
 - **Çiftliğine isim ver:** Şükrü Dede'nin mektubunda, Çiftlik penceresinde ve Ayarlar'da. Zar düğmesi isim öneriyor. Ad 22 karaktere kadar olabiliyor ve istendiği zaman değişiyor.

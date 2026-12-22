@@ -152,7 +152,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
   - *İlke:* oyuncuyu kilitlemeyiz. Karartma tıklamayı engellemez; oyuncu istediği an başka bir şey yapabilir.
 - **Günlük görevler:** Her gün 3 görev, oyuncunun ekonomisine göre ölçeklenir.
 - **Başarımlar:** Kademeli (örn. 1B/100B/10Mn altın), elmas ödüllü.
-- **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. Depodan doğrudan teslim edilir.
+- **Siparişler:** 3 slot, süreli; pazar fiyatının 2,4 katı ödül, bazen elmas. *Hazırla (v0.51):* oyuncu bir siparişi seçer, o ürün önce siparişe ayrılır (satış ve binalar bekler). Seçim gerçek bir takas: hemen satmak mı, biraz bekleyip 2,4 katını almak mı?
 - **Oyuncu seviyesi:** Satılan ürünlerden XP; seviye başına elmas.
 - **Miras (prestij):** Bu turda ≥20Mr kazanınca açılır. Altın Başak = ⌊8·√(kazanç/1e12)⌋; her başak +%2 kalıcı kâr. 8 saatlik ilk tur ≈ 200 başak (≈ ×5) verir; ikinci tur ilkinin aşamalarını hızla geçer ve Aşama 5'e yaklaşık 3 saatte ulaşır (v0.7 dengesi).
 - **Miras Mağazası (v0.2):** Başaklar kalıcı geliştirmelere de harcanır. Harcamak kâr bonusunu **düşürmez**: bonus kazanılmış tüm başaklardan hesaplanır, mağaza ayrı bir bütçeden (kazanılan − harcanan) çalışır. Böylece "harca mı, sakla mı" ikilemi yerine her yatırım net bir kazanç olur. Geliştirmeler: Usta Eller (+%10 üretim hızı/sv, v0.7), Dünya Markası (+%15 ihracat/sv, v0.7), Başlangıç Sermayesi (5 sv), Sadık Çalışanlar (inşa edilen binanın işçisi bedava), Geniş Ambarlar (+%50 kapasite/sv), Büyük Kasalar (+%50 kamyon/sv), Sadık Müşteriler (+%30 sipariş ödülü/sv), Gece Bekçisi (+2 sa çevrimdışı sınır/sv). Veriler `src/data/legacy.ts`.

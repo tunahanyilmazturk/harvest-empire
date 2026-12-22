@@ -40,7 +40,7 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'earn': return 'Üretim ve satış sürdükçe kazanç birikir. Geliştirmek ve işçi almak hızlandırır.';
     case 'stage': return 'Kazandıkça çiftlik bir sonraki aşamaya geçer.';
     case 'upgrades': return 'Herhangi bir binaya dokun ve Geliştir\'e bas.';
-    case 'orders': return 'Alttaki Siparişler düğmesine dokun. Ürünü depoda hazır olan siparişte Teslim et\'e bas.';
+    case 'orders': return 'Alttaki Siparişler düğmesine dokun ve Hazırla\'ya bas. Ürünler ayrılınca Teslim et çıkar.';
     case 'vehicles': return 'Nakliye Merkezi\'nde Filo sekmesinden yeni kamyonu satın al. Nakliye binasının seviyesi yetmezse önce onu geliştir.';
     case 'vehicleUpgrades': return 'Nakliye Merkezi\'nde kamyonun altındaki geliştirme düğmesine dokun.';
     case 'cartUpgrades': return 'İşleyen bir binaya dokun; paneldeki Araba bölümünden Motor ya da Römork al.';

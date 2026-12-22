@@ -131,6 +131,7 @@ export class UI {
       this.sfx('fanfare');
       this.toasts.show(`${r.name} artık senin! Kâr +%${Math.round((r.profitMult - 1) * 100)}, +${r.gems} elmas`, 'good', 'map');
     });
+    bus.on('orderReady', ({ product, amount }) => { this.sfx('reward'); this.toasts.show(`Sipariş hazır: ${fmt(amount)} ${pname(product)}. Teslim etmeyi unutma!`, 'good', 'orders'); });
     bus.on('orderDelivered', ({ gold }) => this.toasts.show(`Sipariş teslim edildi · +${fmt(gold)} altın`, 'good', 'orders'));
     bus.on('stageUp', ({ stage }) => { this.sfx('fanfare'); setTimeout(() => this.modals.showStage(stage), 600); });
     bus.on('built', ({ building }) => {

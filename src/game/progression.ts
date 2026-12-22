@@ -2,7 +2,7 @@ import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUS
 import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState, VillagerRequest } from './state';
-import { legacyOrderMult, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
+import { legacyOrderMult, inputRate, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
 /** Buildings of the stage 6 regions (one signature product each). */
 const SIGNATURE_IDS = BUILDINGS.filter((b) => b.chain === 'signature').map((b) => b.id);
@@ -99,7 +99,7 @@ export function chapterRange(ch: ChapterDef): [number, number] {
 export function mainQuestProgress(state: GameState): { value: number; target: number; done: boolean } | undefined {
   const q = currentMainQuest(state);
   if (!q) return undefined;
-  const value = goalProgress(state, q.goal, state.quests.mainBaseline);
+  const value = goalProgress(state, q.goal, q.goal.total ? 0 : state.quests.mainBaseline);
   return { value: Math.min(value, q.goal.amount), target: q.goal.amount, done: value >= q.goal.amount };
 }
 
@@ -192,12 +192,14 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   if (pick.length === 0) return undefined;
   const product = pick[Math.floor(rand() * pick.length)];
   const producer = producerOf(product)!;
-  const rate = Math.max(0.05, outputRate(state, producer));
-  const amount = Math.max(5, niceRound(rate * (45 + rand() * 90)));
+  // what is left after the farm's own buildings take their share (at least a third, so raw goods are asked for too)
+  const made = outputRate(state, producer), used = BUILDINGS.reduce((a, d) => a + (state.buildings[d.id].built && d.recipe?.inputs.some((i) => i.product === product) ? inputRate(state, d.id, product) : 0), 0);
+  const rate = Math.max(0.05, made / 3, made - used), [lo, hi] = CONFIG.orders.amountSeconds;
+  const amount = Math.max(5, niceRound(rate * (lo + rand() * (hi - lo))));
   const gold = niceRound(amount * sellPrice(state, product, now) * CONFIG.orders.rewardMult * legacyOrderMult(state));
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
-  return { id: `o${state.orders.seq}`, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };
+  return { id: `o${state.orders.seq}`, packed: 0, packing: false, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };
 }
 
 // ---- Villager requests (v0.32) -----------------------------------------------------
@@ -228,7 +230,7 @@ export function makeRequest(state: GameState, now: number, rand: () => number = 
   const style = REQUEST_STYLES[Math.floor(rand() * REQUEST_STYLES.length)];
   const names = REQUEST_NAMES[style];
   state.requests.seq += 1;
-  return { id: state.requests.seq, name: names[Math.floor(rand() * names.length)], style, product, amount, gold, gems, expiresAt: now + C.expireSeconds * 1000 };
+  return { id: state.requests.seq, name: names[Math.floor(rand() * names.length)], style, product, amount, gold, gems, packed: 0, expiresAt: now + C.expireSeconds * 1000 };
 }
 
 // ---- Truck deliveries (v0.14) ---------------------------------------------------

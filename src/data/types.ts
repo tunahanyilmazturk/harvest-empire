@@ -167,6 +167,8 @@ export type GoalType =
 
 export interface Goal {
   type: GoalType;
+  /** Story quests: what the player did before the quest came up counts too. For one-off firsts that may already be used up. */
+  total?: boolean;
   target?: string;
   amount: number;
 }

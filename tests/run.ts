@@ -1354,6 +1354,56 @@ async function main() {
       assert(s.requests.nextAt > m.time(), 'next one scheduled');
     } finally { Math.random = real; }
   });
+  await test('orders: preparing puts goods aside before the trucks sell them, one at a time', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.buildings.wheat_field.worker = true; s.buildings.truck_depot.worker = true;
+    s.buildings.wheat_field.level = 10;
+    const mk = (id: string, amount: number) => ({ id, product: 'wheat' as const, amount, gold: 100, gems: 0, expiresAt: m.time() + 600_000, packed: 0, packing: false });
+    s.orders.list = [mk('a', 60), mk('b', 60)];
+    s.orders.nextRefreshAt = m.time() + 1e9;
+    assert(!m.g.deliverOrder('a').ok && !m.g.prepareOrder('nope').ok, 'nothing to hand over yet');
+    assert(m.g.prepareOrder('a').ok, 'prepare');
+    for (let i = 0; i < 400 && s.orders.list[0].packing; i++) m.advance(1, 1);
+    const [a, b] = s.orders.list;
+    assert(a.packed === 60 && !a.packing && b.packed === 0, `packed ${a.packed} / ${b.packed}`);
+    s.inventory.wheat = 7;
+    assert(m.g.canDeliverOrder(a) && m.g.deliverOrder('a').ok && s.inventory.wheat === 7, 'handed over from the box alone');
+    assert(!m.g.canDeliverOrder(b), 'the other one is not ready');
+    b.packed = 20; b.expiresAt = m.time() - 1; s.inventory.wheat = 0;
+    s.buildings.wheat_field.worker = false;
+    m.advance(0.1, 0.1);
+    assert(!s.orders.list.some((o) => o.id === 'b') && s.inventory.wheat >= 19, `expired order gives goods back (${s.inventory.wheat})`);
+    const old: any = createNewState(1);
+    old.orders.list = [{ id: 'x', product: 'wheat', amount: 5, gold: 1, gems: 0, expiresAt: 5 }];
+    assert(normalize(old).orders.list[0].packed === 0, 'orders from older saves load');
+  });
+  await test('orders from a running farm can be filled before they expire', () => {
+    const m = makeGame();
+    const s = m.g.state;
+    s.gold = 1e9;
+    for (const id of ['mill', 'bakery'] as const) { m.g.build(id); s.buildings[id].worker = true; }
+    s.buildings.wheat_field.worker = true; s.buildings.truck_depot.worker = true;
+    for (const id of ['wheat_field', 'mill', 'bakery', 'silo', 'warehouse', 'truck_depot'] as const) s.buildings[id].level = 25;
+    m.advance(300, 0.5);
+    for (const r of [0.1, 0.5, 0.9]) {
+      const o = makeOrder(s, m.time(), () => r)!;
+      s.orders.list = [o];
+      m.g.prepareOrder(o.id);
+      for (let t = 0; t < CONFIG.orders.expireSeconds - 5 && !m.g.canDeliverOrder(o); t++) m.advance(1, 0.5);
+      assert(m.g.deliverOrder(o.id).ok, `${o.product} ${o.packed}/${o.amount}`);
+    }
+  });
+  await test('one-off story firsts count what was done before the quest', () => {
+    const { g } = makeGame();
+    const s = g.state;
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === 'q_daily1');
+    s.stats.dailiesClaimed = 3; s.quests.mainBaseline = 3;
+    assert(mainQuestProgress(s)!.done, 'dailies already claimed count');
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === 'q_orders3');
+    s.stats.orders = 3; s.quests.mainBaseline = 3;
+    assert(!mainQuestProgress(s)!.done, 'counters still start at the quest');
+  });
   await test('villager request expires, never appears offline, old saves get none', () => {
     const m = makeGame();
     const s = m.g.state;

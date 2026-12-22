@@ -59,8 +59,8 @@ Tüm sayılar veri dosyalarındadır; mantık dosyalarında sabit değer yoktur.
 | Elma Bahçesi (A3) | 3Mn | 50B | 1,19 | → 2 elma | 8 sn | 5Mn | 200Mn |
 | Meyve Suyu (A3) | 10Mn | 120B | 1,20 | 3 elma → 1 su | 10 sn | 20Mn | 800Mn |
 | Koyun Çiftliği (A3) | 400Mn | 1,5Mn | 1,19 | → 2 yün | 9 sn | 400Mn | 15Mr |
-| İplik Fabrikası (A3) | 2Mr | 6Mn | 1,20 | 2 yün → 1 iplik | 8 sn | 1,5Mr | 60Mr |
-| Tekstil Atölyesi (A3) | 8Mr | 20Mn | 1,20 | 3 iplik → 1 kazak | 12 sn | 6Mr | 250Mr |
+| İplik Fabrikası (A3) | 1,2Mr | 6Mn | 1,20 | 2 yün → 1 iplik | 8 sn | 1,5Mr | 60Mr |
+| Tekstil Atölyesi (A3) | 5Mr | 20Mn | 1,20 | 3 iplik → 1 kazak | 12 sn | 6Mr | 250Mr |
 | Sera (A4) | 25Mr | 2Mn | 1,19 | → 2 domates | 10 sn | 40Mr | 1,5Tn |
 | Konserve Fabrikası (A4) | 80Mr | 5Mn | 1,20 | 3 domates → 1 konserve | 12 sn | 150Mr | 6Tn |
 | Şeker Pancarı Tarlası (A4) | 5Tn | 400Mn | 1,20 | → 2 pancar | 10 sn | 8Tn | 40Tn |
@@ -88,7 +88,8 @@ Depo, kamyon ve pazarın kendi merdivenleri vardır (buildings.ts).
 
 ## Tempo hedefleri (test botu ile doğrulanır)
 `npm test` içindeki açgözlü bot sürekli aktif oynar (her saniye dokunur, en ucuz geliştirmeyi alır). Güncel sonuç:
-- Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 607 Tn, Aşama 4 ≈ 3,0 sa (v0.5: 595 Tn, v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ≈ 210 Tn sözleşmelerle · v0.5: şeker zinciriyle). Bot sabit bir rastgele tohumla çalışır, sipariş ve sözleşme teklifleri her koşuda aynıdır. Tohum değişince sonuç ≈ 440–750 Tn arasında oynar.
+- v0.51: Aşama 2 ≈ 47 dk · Aşama 3 ≈ 81 dk · Aşama 4 ≈ 3,2 sa; ikinci turda Aşama 5 ≈ 2 sa; üçüncü turda Aşama 6 ≈ 2 sa. (Bot hikâye ödüllerini almaz; görevleri izleyen oyuncu daha hızlıdır.)
+- Eski sürümler: Aşama 2 ≈ 29 dk · Aşama 3 ≈ 59 dk · Aşama 4 ≈ 3,4 sa · Aşama 5: 8 saatte ulaşılamaz (prestij şart); 8 saatte tur kazancı ≈ 607 Tn, Aşama 4 ≈ 3,0 sa (v0.5: 595 Tn, v0.1: 1,5 Tn · v0.2: 48 Tn sebze zinciriyle · v0.3: 159 Tn liman ve ihracatla · v0.4: ≈ 210 Tn sözleşmelerle · v0.5: şeker zinciriyle). Bot sabit bir rastgele tohumla çalışır, sipariş ve sözleşme teklifleri her koşuda aynıdır. Tohum değişince sonuç ≈ 440–750 Tn arasında oynar.
 - v0.2'den itibaren bot, açılmış ve "erişilebilir" (fiyatı tur kazancının yarısından az) bir bina varsa ona para biriktirir; gerçek oyuncu davranışına daha yakın.
 Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, Aşama 2'nin 5–60 dk, Aşama 3'ün 4 saat içinde olmasını ve sebze zincirinin kurulmasını zorunlu tutar — dengelemeyi değiştirirken testleri çalıştırın.
 
@@ -244,7 +245,8 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 - Panel her binada üretim/tüketim hızını ve stoğu gösterir; oyuncu darboğazı görebilir.
 
 ## Siparişler ve görev ödülleri
-- Sipariş miktarı ≈ üretici binanın 45–135 sn'lik üretimi; ödül = miktar × güncel fiyat × 2,4; %25 şansla 2–4 elmas; 10 dk süre; boş slot 45 sn'de dolar.
+- Sipariş miktarı (v0.51) = ayrılabilir üretimin 30–70 sn'si; ayrılabilir üretim = üretim − çiftlikteki binaların tükettiği, en az üretimin üçte biri. Ödül = miktar × güncel fiyat × 2,4; %25 şansla 2–4 elmas; 10 dk süre; boş slot 60 sn'de dolar.
+- **Hikâye temposu (v0.51):** görevleri sırayla izleyen, 3 sn'de bir hamle yapan benzetimde (3 tohum) siparişler görevi ≈ 16–17 dk, Aşama 2 görevi ≈ 17–18 dk, peynir ≈ 27–29 dk, Aşama 3 görevi ≈ 42–45 dk, Tekstil ≈ 86–100 dk, Aşama 4 görevi ≈ 153 dk. Aynı benzetim sipariş boyu düzeltilmeden önce "3 sipariş" görevinde 40 dk – 4 sa takılıyordu.
 - Günlük görev altın ödülü ≈ en iyi binanın 4 dakikalık değeri; elmas 5–10. "Ürün sat" günlüğü üretimin 200 sn'sini ister (üretim günlüğünün üçte biri), çünkü ürünün bir kısmı zincirdeki binalara gider.
 - Yeni hikâye görevleri (v0.19) çoğunlukla davranış öğretir (satış modu, sandık, günlük, başarım, kamyon geliştirme); ödülleri çevrelerindeki görevlerle aynı ölçekte, ekonomi temposunu değiştirmez (tempo botu hikâye ödüllerini almaz).
 

@@ -173,6 +173,8 @@ export interface VillagerRequest {
   gold: number;
   gems: number;
   expiresAt: number;
+  /** v0.51: units already put aside for them. */
+  packed: number;
 }
 
 export interface OrderState {
@@ -182,6 +184,9 @@ export interface OrderState {
   gold: number;
   gems: number;
   expiresAt: number;
+  /** v0.51: units put aside, and whether goods are being put aside now (one order at a time). */
+  packed: number;
+  packing: boolean;
 }
 
 export interface DailyQuestState {

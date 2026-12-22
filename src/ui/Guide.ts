@@ -16,10 +16,10 @@ const MODAL_FLOWS: Partial<Record<string, { modal: string; tab?: string; sel: st
   vehicles: { modal: 'logistics', tab: 'fleet', sel: '[data-act="vbuy"]' },
   vehicleUpgrades: { modal: 'logistics', tab: 'fleet', sel: '[data-act="vup"]' },
   deliveries: { modal: 'logistics', tab: 'deliveries', sel: '[data-act="dsend"]' },
-  orders: { modal: 'orders', sel: '[data-act="deliver"]' },
+  orders: { modal: 'orders', sel: '[data-act="deliver"], [data-act="prepare"]' },
   contracts: { modal: 'orders', sel: '[data-act="contract"]' },
   regions: { modal: 'regions', sel: '[data-act="rbuy"]' },
-  sellModes: { modal: 'inventory', sel: '[data-act="sell"][data-arg$=":train"]:not(.on)' },
+  sellModes: { modal: 'inventory', sel: '[data-act="sell"][data-arg$=":rail"]:not(.on)' },
   dailies: { modal: 'quests', tab: 'daily', sel: '[data-act="daily"]' },
   achievements: { modal: 'quests', tab: 'ach', sel: '[data-act="ach"]' },
 };

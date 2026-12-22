@@ -284,24 +284,26 @@ export class Modals {
           const s = S(), now = G().now();
           const cards = s.orders.list.map((o) => {
             const p = PRODUCT_MAP[o.product];
-            const have = s.inventory[o.product];
-            const ok = have >= o.amount;
-            return `<div class="row-card order">
+            const ok = G().canDeliverOrder(o), got = Math.min(o.amount, o.packed + (ok ? s.inventory[o.product] : 0));
+            const note = ok ? 'Hazır, teslim edebilirsin' : o.packing ? `${fmt(o.packed)} / ${fmt(o.amount)} ayrıldı` : o.packed ? `${fmt(o.packed)} ayrıldı, bekliyor` : `Depoda ${fmt(s.inventory[o.product])}`;
+            return `<div class="row-card order${o.packing ? ' packing' : ''}${ok ? ' ready' : ''}">
               <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>
-              <div class="rc-main"><b>${fmt(o.amount)} ${p.name}</b><small>Elinde: ${fmt(have)} · ${icon('clock', 'ic xs')}${fmtTime((o.expiresAt - now) / 1000)}</small><div class="bar thin"><i style="width:${Math.min(100, (have / o.amount) * 100).toFixed(1)}%"></i></div></div>
-              <div class="rc-side">${rewardHtml(o.gold, o.gems)}<button class="btn btn-green sm" data-act="deliver" data-arg="${o.id}" ${ok ? '' : 'disabled'}>Teslim et</button>${ok ? '' : `<button class="link" data-act="goto" data-arg="${o.product}">Üretime git</button>`}</div>
+              <div class="rc-main"><b>${fmt(o.amount)} ${p.name}</b><small>${note} · ${icon('clock', 'ic xs')}${fmtTime((o.expiresAt - now) / 1000)}</small><div class="bar thin"><i style="width:${((got / o.amount) * 100).toFixed(1)}%"></i></div></div>
+              <div class="rc-side">${rewardHtml(o.gold, o.gems)}${ok ? `<button class="btn btn-gold sm" data-act="deliver" data-arg="${o.id}">Teslim et</button>`
+                : o.packing ? `<button class="link" data-act="goto" data-arg="${o.product}">Üretime git</button>`
+                : `<button class="btn btn-green sm" data-act="prepare" data-arg="${o.id}">Hazırla</button>`}</div>
             </div>`;
           }).join('');
           const empty = CONFIG.orders.slots - s.orders.list.length;
           const wait = Math.max(0, (s.orders.nextRefreshAt - now) / 1000);
-          return `<p class="hint">Kasaba halkının özel siparişleri, pazar fiyatının ${CONFIG.orders.rewardMult} katı öder. Ürünler doğrudan depodan teslim edilir.</p>${requestHtml(s, now, rewardHtml)}${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}${s.buildings.port?.built ? contractsHtml(s, now) : ''}`;
+          return `<p class="hint">Siparişler pazar fiyatının ${CONFIG.orders.rewardMult.toLocaleString('tr-TR')} katını öder. <b>Hazırla</b> dersen o ürün satılmaz, binalara da gitmez, önce siparişe ayrılır. Aynı anda bir sipariş hazırlanır.</p>${requestHtml(s, now, rewardHtml)}${cards}${empty > 0 ? `<div class="row-card ghost">${icon('clock')}<span>Yeni sipariş ${fmtTime(wait)} içinde</span></div>` : ''}${s.buildings.port?.built ? contractsHtml(s, now) : ''}`;
         },
         act: (act, arg) => {
           if (act === 'deliver' && this.fail(G().deliverOrder(arg!))) host.sfx('reward');
           if (act === 'request' && this.fail(G().deliverRequest())) host.sfx('reward');
           if (act === 'contract' && this.fail(G().acceptContract(arg!))) host.sfx('reward');
           if (act === 'abandonContract' && this.fail(G().abandonContract())) host.sfx('error');
-          if (act === 'name') this.open('name');
+          if (act === 'prepare' && this.fail(G().prepareOrder(arg!))) host.sfx('click');
           if (act === 'goto') { const b = buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
         },
       },
@@ -403,6 +405,7 @@ export class Modals {
         title: 'Çiftlik', icon: 'home', tone: 'gold',
         tabs: [['build', 'Binalar'], ['stats', 'İstatistik']],
         act: (act, arg) => {
+          if (act === 'name') { this.open('name'); return; }
           if (act === 'goto') { this.close(); host.focusBuilding(arg!); }
           if (act === 'land') this.open('regions', arg);
         },
@@ -621,7 +624,7 @@ function requestHtml(s: GameState, now: number, rewardHtml: (gold: number, gems:
   const q = s.requests.active;
   if (!q) return '';
   const p = PRODUCT_MAP[q.product];
-  const have = s.inventory[q.product];
+  const have = q.packed + s.inventory[q.product];
   const ok = have >= q.amount;
   return `<div class="row-card order villager-req">
     <div class="rc-ic">${icon(p.icon, 'ic lg')}</div>

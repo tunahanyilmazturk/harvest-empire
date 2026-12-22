@@ -1,3 +1,5 @@
+import type { OrderState } from './state';
+import { missingFor, takeGoods, unpack } from './systems/orders';
 import { cleanFarmName } from './farmName';
 import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { CartUpgradeId, RouteId, SellMode, StorageModuleId } from '../data';
@@ -64,6 +66,7 @@ export class Game {
   /** Low-frequency checks: orders, dailies, quest readiness. Cheap enough per frame. */
   private housekeeping(now: number): void {
     const s = this.state;
+    for (const o of s.orders.list) if (o.expiresAt <= now) unpack(s, o);
     s.orders.list = s.orders.list.filter((o) => o.expiresAt > now);
     if (s.orders.list.length < CONFIG.orders.slots && now >= s.orders.nextRefreshAt) {
       const o = makeOrder(s, now);
@@ -117,6 +120,7 @@ export class Game {
     const later = () => now + (C.everySeconds[0] + Math.random() * (C.everySeconds[1] - C.everySeconds[0])) * 1000;
     if (r.active && now > r.active.expiresAt) {
       const gone = r.active;
+      unpack(s, gone);
       r.active = null;
       r.nextAt = later();
       this.bus.emit('requestMissed', { id: gone.id, name: gone.name });
@@ -134,8 +138,7 @@ export class Game {
   deliverRequest(): ActionResult {
     const s = this.state, q = s.requests.active, C = CONFIG.requests;
     if (!q) return fail('Bekleyen köylü isteği yok');
-    if (s.inventory[q.product] < q.amount) return fail(`Yeterli ${PRODUCT_MAP[q.product].name.toLocaleLowerCase('tr')} yok`);
-    s.inventory[q.product] -= q.amount;
+    if (!takeGoods(s, q)) return fail(`Yeterli ${PRODUCT_MAP[q.product].name.toLocaleLowerCase('tr')} yok`);
     earnGold(this.ctx(), q.gold);
     s.gems += q.gems;
     s.requests.active = null;
@@ -148,7 +151,7 @@ export class Game {
   /** Whether the waiting request can be handed over now. */
   canDeliverRequest(): boolean {
     const q = this.state.requests.active;
-    return !!q && this.state.inventory[q.product] >= q.amount;
+    return !!q && missingFor(this.state, q) === 0;
   }
 
   /** Where the crate is on its way downstream: 0 just appeared, 1 about to leave. Null when there is none. */
@@ -333,12 +336,21 @@ export class Game {
     this.state.sell[product] = mode;
   }
 
+  /** Starts putting goods aside for an order; the one prepared before pauses and keeps its goods. */
+  prepareOrder(orderId: string): ActionResult {
+    const list = this.state.orders.list;
+    if (!list.some((o) => o.id === orderId)) return fail('Sipariş bulunamadı');
+    for (const o of list) o.packing = o.id === orderId && o.packed < o.amount;
+    return OK;
+  }
+
+  canDeliverOrder(o: OrderState): boolean { return missingFor(this.state, o) === 0; }
+
   deliverOrder(orderId: string): ActionResult {
     const s = this.state;
     const o = s.orders.list.find((x) => x.id === orderId);
     if (!o) return fail('Sipariş bulunamadı');
-    if (s.inventory[o.product] < o.amount) return fail(`Yeterli ${PRODUCT_MAP[o.product].name.toLocaleLowerCase('tr')} yok`);
-    s.inventory[o.product] -= o.amount;
+    if (!takeGoods(s, o)) return fail(`Yeterli ${PRODUCT_MAP[o.product].name.toLocaleLowerCase('tr')} yok`);
     earnGold(this.ctx(), o.gold);
     s.gems += o.gems;
     s.orders.list = s.orders.list.filter((x) => x.id !== orderId);

@@ -6,6 +6,7 @@ import { advanceCart, hasCart } from './systems/carts';
 import { advanceVehicle } from './systems/fleet';
 import { advanceShip, failContract } from './systems/port';
 import { advanceTrain } from './systems/rail';
+import { advanceOrders } from './systems/orders';
 
 /**
  * Deterministic simulation orchestrator. Each feature lives in its own system
@@ -29,6 +30,7 @@ export function simulate(ctx: SimContext, dt: number): void {
     if (hasCart(def.id)) advanceCart(ctx, def.id, dt);
     advanceProducer(ctx, def.id, dt);
   }
+  advanceOrders(ctx); // before the trucks, which sell whatever is left
   for (const v of ctx.state.fleet) advanceVehicle(ctx, v, dt);
   advanceShip(ctx, dt);
   advanceTrain(ctx, dt);
