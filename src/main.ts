@@ -4,7 +4,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/styles.css';
 import * as THREE from 'three';
-import { BUILDING_MAP, CONFIG } from './data';
+import { BUILDINGS, BUILDING_MAP, CONFIG } from './data';
 import { Game } from './game/Game';
 import { createNewState, type Quality } from './game/state';
 import { SaveManager } from './save/SaveManager';
@@ -150,10 +150,11 @@ async function boot() {
       const [x, z] = BUILDING_MAP[id].position;
       sources.push({ kind, x, z });
     }
+    const working = BUILDINGS.filter((b) => game.state.buildings[b.id].running).map((b) => ({ id: b.id, x: b.position[0], z: b.position[1] }));
     return {
       night: scene.atmosphere.night, rain: scene.atmosphere.rain, stage: game.state.stage,
       listener: { x: c.target.x, z: c.target.z, distance: c.distance, night: scene.atmosphere.night, rain: scene.atmosphere.rain },
-      sources, panOf,
+      sources, working, panOf,
     };
   };
 

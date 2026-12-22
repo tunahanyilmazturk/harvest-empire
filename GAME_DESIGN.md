@@ -177,4 +177,5 @@ Yalnızca oynayarak kazanılır (görev, başarım, sipariş, seviye). Harcama: 
 - Dünyada: toplama baloncukları, inşaat tabelaları, uyarılar (depo dolu / girdi yok), kamyon yük etiketi, uçan "+N" yazıları.
 
 ## Hissiyat (juice)
+- **Bina sesleri (v0.45):** çalışan bina duyulur, duran susar; oyuncu yaklaşınca hangi tesisin beklediğini kulağıyla da anlar. En fazla üç ses, müziğin altında kalacak düzeyde.
 Toplama/satışta parçacıklar (tahıl, altın sikke), geliştirmede halka ve binanın esneme animasyonu, görsel kademe değişiminde toz bulutu + ışıltı, aşama atlamada konfeti; müziğin tonunda sentezlenmiş, ekrandaki konuma göre duyulan ses efektleri (art arda altın toplamada yükselen ton); çiftlik büyüdükçe katmanlanan, gündüz/gece/yağmura göre değişen müzik; kameranın baktığı yere göre rüzgâr, nehir, kuş, gece böceği ve hayvan sesleri; rüzgârda sallanan başak/ağaçlar, akan nehir, dönen değirmen, tüten baca, dolaşan işçiler ve inekler, hareket eden traktör ve kamyon, kuşlar ve bulutlar.

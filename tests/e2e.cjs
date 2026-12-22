@@ -166,6 +166,8 @@ require('fs').mkdirSync(out, { recursive: true });
   // render music, every effect and the ambience offline: not silent, never clipping
   const mix = await page.evaluate(() => window.__audio.selfTest(8));
   console.log('audio mix:', JSON.stringify({ peak: +mix.peak.toFixed(3), rms: +mix.rms.toFixed(4), clipped: mix.clipped }));
+  const quiet = await page.evaluate(async () => { const bad = []; for (const v of ['millstone', 'oven', 'kitchen', 'loom', 'wheel', 'press', 'boiler', 'bubbles', 'bottles', 'chisel', 'harvest', 'leaves', 'splash', 'duck', 'crates', 'door', 'till', 'engine', 'rails']) { const m = await window.__audio.measureVoice(v); if (!(m.peak > 0.004 && m.peak < 0.2)) bad.push(v + ' ' + m.peak.toFixed(4)); } return bad; });
+  if (quiet.length) errors.push('building voices out of range: ' + quiet);
   if (!(mix.rms > 0.005)) errors.push('audio mix is (nearly) silent');
   if (mix.clipped > 0 || mix.peak > 0.98) errors.push('audio mix clips');
   console.log('day/night toggle:', dn === false ? 'ok' : 'FAILED');

@@ -7,11 +7,14 @@
  *   day/night/rain moods); a look-ahead scheduler plays them sample-accurately.
  * - Ambience: wind, river, rain beds and bird/cricket/animal one-shots, mixed
  *   by `ambience.ts` from where the camera looks.
+ * - Buildings: `workshop.ts` picks the nearest few working buildings and plays
+ *   short phrases of their voices; a tap plays the building's voice as an effect.
  * - Effects: panned, with a reverb send; repeated coins and held upgrades rise
  *   in pitch along the scale; big moments duck the music.
  */
 import { BEATS_PER_BAR, PHRASE_BARS, TONIC, composeBar, degree, midiToHz, moodFor, tempo, type Mood } from './music';
 import { ambienceMix, type AmbienceSource, type Listener } from './ambience';
+import { MAX_VOICES, REPEAT, VOICE_OF, playVoice, workshopMix, type Voice, type WorkSource } from './workshop';
 import { Synth, buildGraph, type Graph } from './synth';
 
 export type Sfx = 'click' | 'collect' | 'coin' | 'upgrade' | 'build' | 'hire' | 'levelUp' | 'fanfare' | 'error' | 'open' | 'close' | 'truck' | 'reward' | 'horn' | 'whistle';
@@ -23,6 +26,8 @@ export interface AudioFrame {
   rain: number;
   listener: Listener;
   sources: AmbienceSource[];
+  /** Buildings with their machines running. */
+  working: WorkSource[];
   /** Stereo position (-1..1) of a world point on screen. */
   panOf: (x: number, z: number) => number;
   /** 1..5: more musical layers as the farm grows. */
@@ -30,6 +35,8 @@ export interface AudioFrame {
 }
 
 const LOOKAHEAD = 0.7;
+/** Peak loudness of building voices: at work, and on a tap. */
+const WORK_VOL = 0.03, TAP_VOL = 0.045;
 const PENTA_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 export class AudioManager {
@@ -46,6 +53,8 @@ export class AudioManager {
   private combo = { coin: 0, coinAt: 0, up: 0, upAt: 0 };
   private beds?: { wind: ReturnType<Synth['bed']>; river: ReturnType<Synth['bed']>; babble: ReturnType<Synth['bed']>; rain: ReturnType<Synth['bed']> };
   private ambT = { bird: 1.5, cricket: 0, cow: 4, sheep: 3, bee: 2, gull: 3, wind: 0, babble: 0 };
+  /** When each working building may play its next phrase (audio clock). */
+  private workAt = new Map<string, number>();
   sfxOn = true;
   musicOn = true;
   volumes: Volumes = { music: 0.7, sfx: 0.8, ambience: 0.6 };
@@ -170,6 +179,18 @@ export class AudioManager {
     critter('sheep', [5, 12], (a, b, c) => s.baa(a, b, c), 0.05);
     critter('bee', [2.5, 5], (a, b, c) => s.buzz(a, b, c), 0.035);
     critter('gull', [6, 14], (a, b, c) => s.gull(a, b, c), 0.03);
+
+    const mix = workshopMix(f.listener, f.working);
+    for (const [i, w] of mix.entries()) {
+      const at = this.workAt.get(w.source.id);
+      // the first phrase waits a moment, so buildings coming into view do not start in chorus
+      if (at === undefined) { this.workAt.set(w.source.id, now + 0.2 + i * 0.5 + Math.random() * 0.6); continue; }
+      if (now < at) continue;
+      const [a, b] = REPEAT[w.voice]!;
+      this.workAt.set(w.source.id, now + a + Math.random() * (b - a));
+      playVoice(s, w.voice, t, WORK_VOL * w.level, dest(f.panOf(w.source.x, w.source.z)));
+    }
+    if (this.workAt.size > MAX_VOICES * 4) for (const [id, at] of this.workAt) if (now > at + 6) this.workAt.delete(id);
   }
 
   // ---------------------------------------------------------------- effects
@@ -186,6 +207,24 @@ export class AudioManager {
     if (name === 'fanfare') this.duck(0.75, 1.8);
     if (name === 'horn') this.duck(0.3, 1.2);
     if (name === 'whistle') this.duck(0.25, 1.4);
+  }
+
+  /** The voice of a tapped building. */
+  playBuilding(id: string, pan = 0) {
+    const voice = VOICE_OF[id];
+    if (!voice || !this.ctx || !this.s || !this.sfxOn || this.ctx.state !== 'running') return;
+    playVoice(this.s, voice, this.ctx.currentTime + 0.06, TAP_VOL, this.s.panned(pan, this.g!.sfxBus));
+  }
+
+  /** Renders one phrase of a building voice offline and measures it (level check). */
+  async measureVoice(voice: Voice): Promise<{ peak: number; rms: number }> {
+    const ctx = new OfflineAudioContext(1, 22050 * 2.5, 22050);
+    const g = buildGraph(ctx);
+    playVoice(new Synth(g), voice, 0.05, WORK_VOL, g.ambBus);
+    const d = (await ctx.startRendering()).getChannelData(0);
+    let peak = 0, sum = 0;
+    for (const x of d) { peak = Math.max(peak, Math.abs(x)); sum += x * x; }
+    return { peak, rms: Math.sqrt(sum / d.length) };
   }
 
   /** Pitch step for repeated effects: coins and held upgrades climb the scale, then reset after a pause. */
@@ -234,6 +273,7 @@ export class AudioManager {
     const all: Sfx[] = ['click', 'collect', 'coin', 'coin', 'coin', 'upgrade', 'build', 'hire', 'levelUp', 'fanfare', 'error', 'open', 'close', 'truck', 'reward', 'horn', 'whistle'];
     all.forEach((n, i) => playSfx(s, n, 0.3 + i * (seconds - 1.5) / all.length, g.sfxBus, n === 'coin' ? i * 2 : 0));
     s.moo(1, 0.07, g.ambBus); s.baa(2, 0.05, g.ambBus); s.birdChirp(3, 0.03, g.ambBus); s.buzz(4, 0.035, g.ambBus); s.gull(5, 0.03, g.ambBus); s.cricket(6, 0.012, g.ambBus);
+    (Object.keys(REPEAT) as Voice[]).forEach((v, i) => playVoice(s, v, 0.4 + i * 0.4, WORK_VOL, g.ambBus));
     const buf = await ctx.startRendering();
     let peak = 0, sum = 0, clipped = 0, n = 0;
     for (let c = 0; c < buf.numberOfChannels; c++) {
@@ -324,6 +364,7 @@ function playSfx(s: Synth, name: Sfx, t: number, out: AudioNode, step: number) {
       // distant ship horn: two detuned low saws, slow swell, lots of room
       for (const hz of [98, 123.5]) {
         const g = s.ctx.createGain();
+        g.gain.value = 0.0001; // silent until t: a source starting a sample early would click at full gain
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(0.045, t + 0.25);
         g.gain.setValueAtTime(0.045, t + 1);
@@ -351,6 +392,7 @@ function playSfx(s: Synth, name: Sfx, t: number, out: AudioNode, step: number) {
     case 'truck': {
       // engine turns over, then two short honks
       const g = s.ctx.createGain();
+      g.gain.value = 0.0001; // silent until t: a source starting a sample early would click at full gain
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.06, t + 0.1);
       g.gain.linearRampToValueAtTime(0, t + 0.75);

@@ -2,6 +2,15 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.45.0] – 2026-12-22
+### Eklendi
+- **Bina sesleri:** kamera yaklaşınca çalışan binalar duyuluyor. Değirmenin taşı dönüyor, fırının közü çıtırdıyor, tezgâh tıkırdıyor, pres pompalıyor, şeker fabrikası buhar atıyor, tarlada tırpan sallanıyor. Üretim durunca bina susar.
+- **Dokunma sesi:** her bina dokununca kendi sesiyle karşılık veriyor (ahır möler, pazarın kasası çınlar, garajda motor çalışır).
+### Değişti
+- Aynı anda en yakın üç farklı bina sesi duyulur; ses binanın ekrandaki yönünden gelir, uzaklaşınca, gece ve yağmurda kısılır. Ayarlardaki "Doğa sesleri" düzeyi bunları da kapsadığı için adı "Çevre sesleri" oldu.
+### Düzeltildi
+- Efektlerin ve doğa seslerinin başında ara sıra duyulabilen kısa çıtlama giderildi.
+
 ## [0.44.0] – 2026-12-22
 ### Eklendi
 - **Çiftlik menüsü:** bütün binalar sokak sokak; her birinin seviyesi ya da eksiği (topla, depo dolu, hammadde bekliyor), sıradaki aşamaya kalan yol ve açacağı yerler. Dokununca kamera binaya gider. İstatistikler bu pencerenin ikinci sekmesi.

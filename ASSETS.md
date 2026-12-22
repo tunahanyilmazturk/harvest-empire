@@ -22,7 +22,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Yüzey desenleri ve ağaç biçimleri (v0.34) | `src/render/surface.ts`, `src/render/foliage.ts` – kodla üretilir, doku dosyası yok | Proje kodu |
 | Shader'lar (başak, su ve akıntı izi, gökyüzü, yaprak) | `src/render/shaders.ts` – projeye özgü | Proje kodu |
 | UI ikonları | `src/ui/icons.ts` – elle yazılmış SVG | Proje kodu |
-| Ses efektleri, müzik ve doğa sesleri (kuş, böcek, inek, koyun, arı, martı, rüzgâr, nehir, yağmur) | `src/audio/` – besteci `music.ts`, karışım `ambience.ts`, enstrümanlar `synth.ts`; WebAudio ile çalışma anında sentezlenir | Proje kodu |
+| Ses efektleri, müzik ve doğa sesleri (kuş, böcek, inek, koyun, arı, martı, rüzgâr, nehir, yağmur), bina sesleri `workshop.ts` | `src/audio/` – besteci `music.ts`, karışım `ambience.ts`, enstrümanlar `synth.ts`; WebAudio ile çalışma anında sentezlenir | Proje kodu |
 | Favicon / manifest ikonu | `public/favicon.svg` – elle yazılmış SVG | Proje kodu |
 | Ülke bayrakları (ihracat) | `src/data/countries.ts` – üç renkli soyut şeritler, resmi bayrak tasarımı/simgesi kullanılmaz | Proje kodu |
 | Yazı tipi: Fredoka | [@fontsource/fredoka](https://fontsource.org/fonts/fredoka) (npm), tasarım: Milena Brandão | SIL Open Font License 1.1 |

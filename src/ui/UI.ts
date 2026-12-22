@@ -152,18 +152,19 @@ export class UI {
 
   /** Plays an effect; with a building id it comes from that building's side of the screen. */
   sfx(n: Sfx, id?: string | null) {
-    let pan = 0;
-    if (id) {
-      const p = this.scene.project(this.scene.anchor(id));
-      pan = Math.max(-1, Math.min(1, (p.x / window.innerWidth) * 2 - 1)) * 0.7;
-    }
-    this.audio.play(n, pan);
+    this.audio.play(n, id ? this.panOf(id) : 0);
+  }
+
+  private panOf(id: string): number {
+    const p = this.scene.project(this.scene.anchor(id));
+    return Math.max(-1, Math.min(1, (p.x / window.innerWidth) * 2 - 1)) * 0.7;
   }
 
   select(id: string) {
     // open first so the panel can be measured, then frame the building in the space it leaves free
     this.panel.open(id);
     const f = this.freeArea();
+    if (this.game.state.buildings[id].built) this.audio.playBuilding(id, this.panOf(id));
     this.scene.select(id, true, f.offset, f.zoom);
     this.sfx('open');
   }

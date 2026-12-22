@@ -101,6 +101,7 @@ export class Synth {
   /** A gain envelope: attack to `peak`, then exponential decay to silence at t + dur. */
   env(t: number, peak: number, attack: number, dur: number, dest: AudioNode): GainNode {
     const g = this.ctx.createGain();
+    g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
     g.gain.setValueAtTime(E, t);
     g.gain.exponentialRampToValueAtTime(Math.max(peak, E * 2), t + attack);
     g.gain.exponentialRampToValueAtTime(E, t + Math.max(dur, attack + 0.01));
@@ -154,6 +155,7 @@ export class Synth {
     switch (e.voice) {
       case 'pad': {
         const g = this.ctx.createGain();
+        g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
         g.gain.setValueAtTime(E, t);
         g.gain.linearRampToValueAtTime(0.035 * e.vel, t + Math.min(0.6, dur * 0.4));
         g.gain.setValueAtTime(0.035 * e.vel, t + dur);
@@ -235,6 +237,7 @@ export class Synth {
 
   whoosh(t: number, from: number, to: number, dur: number, vol: number, dest: AudioNode) {
     const g = this.ctx.createGain();
+    g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
     g.gain.setValueAtTime(E, t);
     g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
     g.gain.linearRampToValueAtTime(0, t + dur);
@@ -254,6 +257,7 @@ export class Synth {
 
   brass(t: number, hz: number, dur: number, vol: number, dest: AudioNode) {
     const g = this.ctx.createGain();
+    g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
     g.gain.setValueAtTime(E, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.05);
     g.gain.setTargetAtTime(vol * 0.7, t + 0.05, 0.1);
@@ -293,6 +297,7 @@ export class Synth {
   moo(t: number, vol: number, dest: AudioNode) {
     const dur = 1.1 + Math.random() * 0.4;
     const g = this.ctx.createGain();
+    g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
     g.gain.setValueAtTime(E, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.25);
     g.gain.setValueAtTime(vol, t + dur - 0.35);
@@ -323,6 +328,7 @@ export class Synth {
   buzz(t: number, vol: number, dest: AudioNode) {
     const dur = 1.2 + Math.random();
     const g = this.ctx.createGain();
+    g.gain.value = E; // silent until t: a source starting a sample early would click at full gain
     g.gain.setValueAtTime(E, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.3);
     g.gain.linearRampToValueAtTime(vol * 0.4, t + dur * 0.6);

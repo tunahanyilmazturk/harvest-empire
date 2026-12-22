@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.44 (bu sürüm) ✅
+## v0.45 (bu sürüm) ✅
+- [x] Çalışan binaların sesleri ve dokunma sesleri
+
+## v0.44 ✅
 - [x] Düzenli vadi: cadde ve sokak ızgarası, zincir başına bir sokak, meydan, sokak tabelaları
 - [x] Maliyet sıralı hikâye, Çiftlik menüsü, yeni alt menü
 

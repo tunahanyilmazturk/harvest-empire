@@ -426,8 +426,8 @@ export class Modals {
           return `
             <div class="set-row"><span>${icon('sound')}Ses efektleri</span><button class="switch ${s.sfx ? 'on' : ''}" data-act="sfx" aria-pressed="${s.sfx}"><i></i></button></div>
             <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
-            ${vol('musicVol', 'music', 'Müzik sesi')}${vol('sfxVol', 'sound', 'Efekt sesi')}${vol('ambVol', 'wheat', 'Doğa sesleri')}
-            <p class="hint">Doğa sesleri: rüzgâr, nehir, kuşlar, gece böcekleri; yakınlaşınca hayvanlar. Kameranın baktığı yere göre değişir.</p>
+            ${vol('musicVol', 'music', 'Müzik sesi')}${vol('sfxVol', 'sound', 'Efekt sesi')}${vol('ambVol', 'wheat', 'Çevre sesleri')}
+            <p class="hint">Çevre sesleri: rüzgâr, nehir, kuşlar, gece böcekleri; yakınlaşınca hayvanlar ve çalışan binalar. Kameranın baktığı yere göre değişir.</p>
             <div class="set-row"><span>${icon('sun')}Gün-gece ve hava durumu</span><button class="switch ${s.dayNight ? 'on' : ''}" data-act="dayNight" aria-pressed="${s.dayNight}"><i></i></button></div>
             <p class="hint">Yalnızca görseldir; üretimi etkilemez.</p>
             <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Orta: renk düzenleme ve gece ışık parlaması. Yüksek: ayrıca ortam gölgesi. Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>

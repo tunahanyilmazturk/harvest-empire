@@ -28,6 +28,7 @@ import { buildingProducing, chapterOf, chapterRange, dockOpen, questDone, isUnlo
 import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
+import { MAX_VOICES, REPEAT, VOICE_OF, workshopMix, type WorkSource } from '../src/audio/workshop';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
 import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineGeometry, trunkGeometry, willowGeometry } from '../src/render/foliage';
 import { PAL } from '../src/render/materials';
@@ -2098,6 +2099,22 @@ async function main() {
     assert(ambienceMix(L({ x: 18, z: -47, night: 1 }), cows).critters.bee === 0, 'bees sleep at night');
     assert(ambienceMix(L({ distance: 110 }), []).wind > ambienceMix(L({ distance: 15 }), []).wind, 'more wind when zoomed out');
     for (const m of [day, night, wet, byRiver, nearCow]) for (const v of [m.wind, m.river, m.birds, m.crickets, ...Object.values(m.critters)]) assert(v >= 0 && v <= 1, 'levels 0..1');
+  });
+  await test('building voices: near working machines, a few at a time, softer at night', () => {
+    for (const b of BUILDINGS) assert(VOICE_OF[b.id], `${b.id} has a voice`);
+    const at = (id: string): WorkSource => ({ id, x: BUILDING_MAP[id].position[0], z: BUILDING_MAP[id].position[1] });
+    const L = (id: string, o = {}) => ({ x: at(id).x, z: at(id).z, distance: 25, night: 0, rain: 0, ...o });
+    const all = BUILDINGS.map((b) => at(b.id));
+    for (const b of BUILDINGS) {
+      const mix = workshopMix(L(b.id), all);
+      assert(mix.length <= MAX_VOICES && new Set(mix.map((m) => m.voice)).size === mix.length, 'few and distinct');
+      assert(mix.every((m) => REPEAT[m.voice] && m.level > 0 && m.level <= 1), 'only voices with a rhythm');
+      if (REPEAT[VOICE_OF[b.id]]) assert(mix[0]?.source.id === b.id, `${b.id} is the loudest in front of it`);
+    }
+    const mill = [at('mill')], lv = (o = {}) => workshopMix(L('mill', o), mill)[0]?.level ?? 0;
+    assert(lv() > 0.7 && lv({ distance: 110 }) < 0.25 && lv({ x: 60 }) === 0, 'fades with distance and zoom');
+    assert(lv({ night: 1 }) < lv() && lv({ rain: 1 }) < lv(), 'softer at night and in the rain');
+    assert(workshopMix(L('mill'), []).length === 0, 'silent when nothing runs');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);
