@@ -272,6 +272,8 @@ export interface GameState {
    * current tutorial step, `done` once it finished or was skipped. Survives prestige.
    */
   tutorial: { intro: boolean; step: number; done: boolean };
+  /** The player's name for the farm (v0.50); empty until they choose one. Survives prestige. */
+  farmName: string;
   /** Storage modules bought this run (v0.20): storage → module → tier. Reset by prestige. */
   storage: Record<DockId, Record<StorageModuleId, number>>;
   /** Manual reserve per product (v0.20): share of its storage never sold. Survives prestige. */
@@ -341,6 +343,7 @@ export function createNewState(now: number = Date.now()): GameState {
     settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true, seasons: true },
     flags: {},
     tutorial: { intro: false, step: 0, done: false },
+    farmName: '',
     keep: {},
   } as unknown as GameState;
   createRunState(s, now);

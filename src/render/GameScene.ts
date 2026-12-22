@@ -1,6 +1,6 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
+import { DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -369,6 +369,7 @@ export class GameScene {
     globalUniforms.uTime.value = this.time;
     const s = this.game.state;
     if (s.stage !== this.stage) this.syncAll();
+    this.world.setFarmName(s.farmName);
     this.controller.update(dt);
 
     // sun follows the view so shadows stay crisp where the player looks
@@ -444,6 +445,12 @@ export class GameScene {
   lookAt(id: string) {
     const v = this.views.get(id);
     if (v) this.controller.flyTo(v.def.position[0], v.def.position[1], Math.max(34, v.def.radius * 6));
+  }
+
+  /** The board in the yard with the farm's name on it. */
+  lookAtSign() {
+    const [x, z] = DISTRICTS.find((d) => d.id === 'center')!.sign!;
+    this.controller.flyTo(x, z, 30);
   }
 
   lookAtRegion(id: string) {

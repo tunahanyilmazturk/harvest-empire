@@ -1,3 +1,4 @@
+import { cleanFarmName } from '../game/farmName';
 import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
@@ -160,6 +161,7 @@ export function normalize(data: any): GameState {
   }
   const rq = data.requests.active;
   if (rq && (!PRODUCT_MAP[rq.product] || !(rq.amount > 0) || !(rq.gold >= 0) || !(rq.expiresAt > 0) || !['farmer', 'scarf', 'elder', 'kid'].includes(rq.style))) data.requests.active = null;
+  data.farmName = cleanFarmName(data.farmName);
   if (!isFinite(data.gold)) data.gold = 0;
   return data as GameState;
 }

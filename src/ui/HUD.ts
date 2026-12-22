@@ -115,7 +115,11 @@ export class HUD {
     // the farm's name and how far it is from its next stage
     const cur = STAGES[s.stage - 1], next = STAGES[s.stage];
     const pct = next ? Math.max(0, Math.min(1, (s.run.earned - cur.earningsRequired) / (next.earningsRequired - cur.earningsRequired))) : 1;
-    setText(this.ref('stage'), cur.name);
+    // the plate carries the farm's name; an unnamed farm invites to choose one once the tutorial is over
+    const ask = !s.farmName && s.tutorial.done, plate = q(this.el, '.plate');
+    setText(this.ref('stage'), s.farmName || (ask ? 'Çiftliğine isim ver' : cur.name));
+    plate.dataset.act = ask ? 'name' : 'farm';
+    toggle(plate, 'ask', ask);
     this.ref('stageBar').style.setProperty('--p', `${(pct * 100).toFixed(1)}%`);
     this.ref('stageBar').title = next ? `Sonraki aşama: ${next.name}, %${Math.floor(pct * 100)}` : 'En yüksek aşama';
     // the storage button fills like a barrel

@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#6FBF4B" />
-    <meta name="description" content="Harvest Empire – küçük bir tarladan dünya çapında bir tarım imparatorluğuna uzanan 3D idle çiftlik tycoon oyunu." />
+    <meta name="description" content="Bereket Vadisi – küçük bir tarladan dünya çapında bir tarım imparatorluğuna uzanan 3D idle çiftlik tycoon oyunu." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Harvest Empire</title>
-    <meta name="claude:search" content="Harvest Empire, tarayıcıda oynanan 3D stilize bir idle çiftlik tycoon oyunu. Oyuncu buğday hasat eder, değirmen, fırın, ahır ve fabrikalar kurar, kamyonla ürünleri pazara taşıyıp satar, işçi alarak üretimi otomatikleştirir. Low-poly çizgi film görünümlü bir vadi, nehir ve kasaba içerir. Çiftlik simülasyonu, işletme yönetimi ve üretim zinciri türünde." />
+    <title>Bereket Vadisi</title>
+    <meta name="claude:search" content="Bereket Vadisi, tarayıcıda oynanan 3D stilize bir idle çiftlik tycoon oyunu. Oyuncu buğday hasat eder, değirmen, fırın, ahır ve fabrikalar kurar, kamyonla ürünleri pazara taşıyıp satar, işçi alarak üretimi otomatikleştirir. Low-poly çizgi film görünümlü bir vadi, nehir ve kasaba içerir. Çiftlik simülasyonu, işletme yönetimi ve üretim zinciri türünde." />
   </head>
   <body>
     <div id="app">
@@ -64,7 +64,7 @@
         </div>
         <div class="ld-flakes" aria-hidden="true"></div>
         <div class="ld-top">
-          <div class="logo"><span class="logo-top">Harvest</span><span class="logo-bottom">Empire</span></div>
+          <div class="logo"><span class="logo-top">Bereket</span><span class="logo-bottom">Vadisi</span></div>
           <div class="ld-sign"><b id="ld-hello">Dedenin çiftliği seni bekliyor</b><span id="ld-sub">Küçük bir tarladan koca bir imparatorluğa</span></div>
         </div>
         <div class="ld-soil">
@@ -86,8 +86,9 @@
               var env = JSON.parse(raw), d = env.data, stage = Math.min(6, Math.max(1, d.stage | 0));
               var on = !(d.settings && d.settings.seasons === false), t = d.stats && d.stats.playSeconds > 0 ? d.stats.playSeconds : 0;
               var k = on ? Math.floor(t / SEASON_SECONDS) % 4 : 1, min = Math.floor((now - (d.lastSaved || env.savedAt)) / 60000);
+              var own = typeof d.farmName === 'string' ? d.farmName.slice(0, 40) : '';
               var ago = !(min >= 2) ? '' : min < 60 ? min + ' dakika' : min < 1440 ? Math.floor(min / 60) + ' saat' : Math.floor(min / 1440) + ' gün';
-              return { known: true, stage: stage, season: seasons[k], hello: names[stage - 1], sub: 'Seviye ' + (d.level | 0 || 1) + (on ? ', mevsim ' + tr[k] : '') + (ago ? '. ' + ago + ' önce buradaydın' : '') };
+              return { known: true, stage: stage, season: seasons[k], hello: own || names[stage - 1], sub: (own ? names[stage - 1] + ', seviye ' : 'Seviye ') + (d.level | 0 || 1) + (on ? ', mevsim ' + tr[k] : '') + (ago ? '. ' + ago + ' önce buradaydın' : '') };
             } catch (e) { return { known: false, stage: 1, season: 'spring' }; }
           }
           /*/guess*/

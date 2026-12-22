@@ -28,6 +28,7 @@ import { fmt } from '../src/core/format';
 import { buildingProducing, chapterOf, chapterRange, dockOpen, questDone, isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 import { questHint } from '../src/game/questHint';
 import { earnStep, questCost } from '../src/game/nextStep';
+import { FARM_NAMES, cleanFarmName, suggestFarmName } from '../src/game/farmName';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { MAX_VOICES, REPEAT, VOICE_OF, workshopMix, type WorkSource } from '../src/audio/workshop';
@@ -2157,6 +2158,24 @@ async function main() {
     const off = createNewState(); off.settings.seasons = false;
     assert(guess(saves.serialize(off, now), now).season === 'summer', 'seasons switched off');
     for (const bad of [null, '', '{', '{}', '{"data":null}']) assert(!guess(bad, now).known, 'unreadable save: ' + bad);
+  });
+  await test('farm name: cleaned, saved, kept through prestige, shown while loading', async () => {
+    assert(cleanFarmName('  Ayşe\'nin\n  Çiftliği ') === "Ayşe'nin Çiftliği", 'one line');
+    assert(cleanFarmName('<img src=x onerror="a()">').search(/[<>"&]/) < 0 && cleanFarmName(7) === '' && cleanFarmName(' \u200b ') === '', 'no markup, no blanks');
+    assert([...cleanFarmName('ğ'.repeat(60))].length === CONFIG.farmNameMax, 'length limit');
+    assert(FARM_NAMES.every((n) => cleanFarmName(n) === n) && suggestFarmName(FARM_NAMES[0], () => 0) !== FARM_NAMES[0], 'suggestions fit');
+    const { g } = makeGame(), s = g.state;
+    assert(s.farmName === '' && !g.renameFarm('   ').ok && g.renameFarm('Turna Çiftliği').ok, 'rename');
+    s.run.earned = 1e15;
+    assert(g.prestige().ok && g.state.farmName === 'Turna Çiftliği', 'survives prestige');
+    const saves = new SaveManager(new MemoryStorageAdapter()), raw = saves.serialize(g.state, 1e12);
+    assert(saves.parse(raw)!.farmName === 'Turna Çiftliği', 'saved');
+    const old: any = JSON.parse(JSON.stringify(createNewState(1))); delete old.farmName;
+    assert(normalize(old).farmName === '', 'older saves have no name yet');
+    old.farmName = '<b>x</b>'; assert(!normalize(old).farmName.includes('<'), 'imported saves are cleaned');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const guess = new Function(html.slice(html.indexOf('/*guess*/'), html.indexOf('/*/guess*/')) + '; return farmGuess;')() as (raw: string, now: number) => { hello: string; sub: string };
+    const hi = guess(raw, 1e12); assert(hi.hello === 'Turna Çiftliği' && hi.sub.startsWith(`${STAGES[g.state.stage - 1].name}, seviye`), JSON.stringify(hi));
   });
   await test('seasons follow play time and flow into each other without a jump', () => {
     const L = CONFIG.seasons.seconds;

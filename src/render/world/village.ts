@@ -62,6 +62,9 @@ function signTexture(name: string, color: string): THREE.CanvasTexture {
 export class DistrictSigns {
   readonly group = new THREE.Group();
   private signs: { g: THREE.Group; stage: number }[] = [];
+  /** The yard's board carries the farm's own name once it has one. */
+  private yard!: { m: THREE.MeshLambertMaterial; name: string; color: string };
+  private farmName = '';
 
   constructor() {
     for (const d of DISTRICTS) {
@@ -74,6 +77,7 @@ export class DistrictSigns {
       head.position.set(0, 2.05, 0.16); head.rotation.x = -0.42; // leans back, so it reads from above
       g.add(head);
       const [x, z] = d.sign;
+      if (d.id === 'center') { this.yard = { m, name: d.name, color: d.color }; g.scale.setScalar(1.3); }
       g.position.set(x, terrainHeight(x, z), z);
       g.rotation.y = Math.PI / 4; // towards the resting camera
       mergeParts(g, new Set());
@@ -81,6 +85,14 @@ export class DistrictSigns {
       this.signs.push({ g, stage: Math.min(...d.buildings.map((b) => BUILDING_MAP[b].stageRequired)) });
       this.group.add(g);
     }
+  }
+
+  setFarmName(name: string): void {
+    if (name === this.farmName) return;
+    this.farmName = name;
+    const { m } = this.yard;
+    m.map?.dispose();
+    m.map = signTexture(name || this.yard.name, this.yard.color);
   }
 
   setStage(stage: number): void { for (const s of this.signs) s.g.visible = stage >= s.stage; }

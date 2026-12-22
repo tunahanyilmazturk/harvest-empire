@@ -49,7 +49,11 @@ require('fs').mkdirSync(out, { recursive: true });
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 0) opening story and Bekir Amca's tutorial (v0.19)
   await page.locator('.intro.show').waitFor({ timeout: 30000 });
+  await page.fill('.intro .name-in', 'Turna Çiftliği');
   await tap('[data-act="istart"]');
+  await page.waitForTimeout(400);
+  const named = await page.evaluate(() => [window.__game.state.farmName, document.querySelector('.plate-body b').textContent, document.title]);
+  if (named.join() !== 'Turna Çiftliği,Turna Çiftliği,Bereket Vadisi') errors.push('farm name ' + named);
   await page.locator('.coach.show').waitFor({ timeout: 5000 });
   console.log('tutorial:', await page.evaluate(() => ({ t: window.__game.state.tutorial, coach: document.querySelector('.coach-body p')?.textContent.slice(0, 30) })));
   await tap('.coach [data-act="next"]');

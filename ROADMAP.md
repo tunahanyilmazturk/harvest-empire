@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.49 (bu sürüm) ✅
+## v0.50 (bu sürüm) ✅
+- [x] Oyunun Türkçe adı: Bereket Vadisi
+- [x] Çiftliğe isim verme: mektup, isim penceresi, avlu tabelası, plaka ve açılış ekranı
+
+## v0.49 ✅
 - [x] İlk açılış: mektup, 9 adımlı eğitim, adım adım açılan ekran, altın yetmeyince yönlendirme
 - [x] Görevler: yeni ilk bölüm sırası, her göreve hikâye cümlesi
 - [x] Yeni ekran tasarımı ve menüler: ahşap tabela, raf menü, pencereler arası doğrudan geçiş

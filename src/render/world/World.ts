@@ -439,6 +439,8 @@ export class World {
     this.regions.setTint(this.cloudMat.color);
   }
 
+  setFarmName(name: string) { this.signs.setFarmName(name); }
+
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
     // traffic lights come with the asphalt; before that, give-way signs

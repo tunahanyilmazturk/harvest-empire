@@ -64,6 +64,8 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
 - Veri: `data/districts.ts` → `DISTRICTS` (ad, renk, binalar, tabela noktası; bölgeler de birer mahalle). Çiftlik penceresi (`ui/farm.ts`), panelin önceki/sonraki sırası ve dünyadaki tabelalar aynı listeyi kullanır. Yeni bina eklerken buraya da yazılmalı (test eksik binayı yakalar).
 - Yollar: `render/world/roads.ts` cadde ve sokak sabitlerini (`WEST_X`, `EAST_X`, `STREET_Z`...) ve adlandırılmış yolları dışa verir; kamyon rotaları, lambalar ve elektrik hattı bunlardan türetilir.
 - Dünya: `render/world/village.ts` → meydan (`buildSquare`, `SQUARE`) ve `DistrictSigns`.
+- Çiftliğin adı (v0.50): `state.farmName` (boş: henüz yok). `game/farmName.ts` → `cleanFarmName` tek temizleme noktasıdır (`renameFarm`, `normalize`, önizleme); HTML'de anlamı olan karakterleri attığı için ad arayüzde doğrudan basılabilir. Kayıt sürümü değişmedi, eksik alanı `normalize` doldurur. Avlu tabelası: `World.setFarmName`.
+- `CONFIG.saveKey` oyunun ilk adını taşır (`harvest-empire.save`) ve değişmemelidir; değişirse bütün kayıtlar kaybolur.
 - Kayıt v22 (v0.49): görev sırası yine değişti; `V21_QUESTS` dondurulmuş sıradır, iki geçiş de `reorderStory` kullanır.
 - Kayıt v21: görev sırası değişti. `migrations.ts` eski sırayı `V20_QUESTS` olarak dondurur; ilk alınmamış görevden devam edilir, ileride kalan alınmış görevler `quests.skip` listesine yazılır ve `claimMainQuest` onları atlar (`questDone`). Sıra yeniden değişirse aynı yol izlenir: eldeki sıra dondurulur, yeni göç eklenir.
 - `progression.dockOpen` alt menüde hangi düğmelerin göründüğüne karar verir.

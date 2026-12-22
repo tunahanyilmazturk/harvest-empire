@@ -2,7 +2,9 @@ import { MAIN_QUESTS } from '../data';
 import type { Game } from '../game/Game';
 import { earnStep, questCost } from '../game/nextStep';
 import { mainQuestProgress } from '../game/progression';
+import { cleanFarmName, suggestFarmName } from '../game/farmName';
 import { fmt } from '../core/format';
+import { nameField } from './nameField';
 import type { Guide, GuideTarget } from './Guide';
 import { h, onTapAction, setHTML, setText, toggle } from './dom';
 import { icon } from './icons';
@@ -53,6 +55,8 @@ const LETTER = `<div class="letter" role="dialog" aria-label="Şükrü Dede'nin 
   <p>Vadideki küçük çiftliğim artık senin. Ben bir tarla, bir ambar ve eski bir kamyonla başladım, gerisi sabırdı.</p>
   <p>Sen daha ileri götür: değirmen kur, fırın aç, malını denizin ötesine yolla. Kâhyam Bekir kapıda bekliyor, sözüne kulak ver.</p>
   <p class="letter-sign">Şükrü Dede</p>
+  <p class="letter-ask">Kapıdaki tabela boş duruyor, adını sen koy:</p>
+  ${nameField('')}
   <button class="btn btn-green" data-act="istart">Çiftliğe git</button>
   <button class="link small" data-act="iskip">Eğitimi atla</button>
 </div>`;
@@ -81,6 +85,10 @@ export class Tutorial {
     root.append(this.coach, this.intro);
     onTapAction(this.intro, (act) => {
       this.onSfx?.('click');
+      const input = this.intro.querySelector<HTMLInputElement>('.name-in')!;
+      if (act === 'dice') { input.value = suggestFarmName(input.value); return; }
+      if (cleanFarmName(input.value)) this.game.renameFarm(input.value); // may stay empty: the top plate asks later
+      input.blur();
       this.game.state.tutorial.intro = true;
       toggle(this.intro, 'show', false);
       if (act === 'iskip') this.finish(); else this.update();
@@ -106,7 +114,7 @@ export class Tutorial {
     const s = this.game.state, t = s.tutorial;
     if (t.done) return;
     this.replay = t.step === 0 && s.quests.mainIndex > this.questIndex('q_mill') || s.prestige.count > 0;
-    if (!t.intro) toggle(this.intro, 'show', true);
+    if (!t.intro) { this.intro.querySelector<HTMLInputElement>('.name-in')!.value = s.farmName; toggle(this.intro, 'show', true); }
     this.update();
   }
 

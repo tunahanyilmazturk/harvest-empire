@@ -1,3 +1,4 @@
+import { cleanFarmName } from './farmName';
 import { ACHIEVEMENTS, BUILDING_MAP, CONFIG, LEGACY_MAP, MAIN_QUESTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { CartUpgradeId, RouteId, SellMode, StorageModuleId } from '../data';
 import { EventBus } from '../core/EventBus';
@@ -507,6 +508,16 @@ export class Game {
     if (def.effect.type === 'autoWorkers') for (const bid in s.buildings) if (s.buildings[bid].built && BUILDING_MAP[bid].worker) s.buildings[bid].worker = true;
     this.bus.emit('legacy', { perk: id, level: s.prestige.perks[id] });
     this.toast(`${def.name} → Seviye ${s.prestige.perks[id]}`, 'good');
+    return OK;
+  }
+
+  /** Names the farm; the board in the yard, the top plate and the loading screen show it. */
+  renameFarm(raw: string): ActionResult {
+    const name = cleanFarmName(raw);
+    if (!name) return fail('Çiftliğine bir isim yaz');
+    if (name === this.state.farmName) return OK;
+    this.state.farmName = name;
+    this.toast(`Yeni tabela asıldı: ${name}`, 'good');
     return OK;
   }
 

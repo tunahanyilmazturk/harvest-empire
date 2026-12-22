@@ -112,6 +112,7 @@ export function villagerLine(s: GameState, c: ChatContext): ChatLine {
   if (season) add(SEASON_LINES[season]);
   if (c.at) add(atLines(c.at), c.at, 2);
   add(STYLE_LINES[c.style]);
+  if (s.farmName) add([`${s.farmName}, vadinin gururu!`, `Tabelayı gördüm: ${s.farmName}. Pek yakışmış!`]);
   if (s.stage >= 3) add(['Kasaba büyüdükçe büyüyor, tanıyamıyorum!', 'Yeni yollar sayesinde pazara çabuk varıyorum.']);
   if (s.stage >= 4) add(['Trafik lambası da geldi, artık şehir olduk!']);
   return pick(pool, c.rand);

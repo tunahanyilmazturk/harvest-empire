@@ -12,6 +12,8 @@ import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
 import { nextLand, regionsHtml, regionsParts } from './regions';
 import { escapeHtml, h, howto, onTapAction, setHTML, toggle, toggleHowto } from './dom';
 import { icon } from './icons';
+import { cleanFarmName, suggestFarmName } from '../game/farmName';
+import { nameField } from './nameField';
 
 /** "Now → next" summary of a Legacy perk's effect. */
 function legacyEffectText(p: LegacyPerkDef, lv: number): string {
@@ -44,6 +46,8 @@ export interface ModalHost {
   showQuest(): void;
   claimQuest(): void;
   restartTutorial(): void;
+  /** Show the board in the yard. */
+  focusSign(): void;
 }
 
 interface Screen {
@@ -89,9 +93,11 @@ export class Modals {
     this.backdrop.addEventListener('wheel', (e) => e.stopPropagation());
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.current) this.close(); });
     onTapAction(this.box, (act, arg, el) => this.handle(act, arg, el));
+    this.box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as HTMLElement).classList.contains('name-in')) this.handle('rename', undefined, e.target as HTMLElement); });
     // volume sliders apply live; releasing the effects slider plays a sample at the new level
     this.box.addEventListener('input', (e) => {
       const el = e.target as HTMLInputElement;
+      if (el.classList.contains('name-in')) { this.previewName(); return; }
       const k = el.dataset.vol as 'musicVol' | 'sfxVol' | 'ambVol' | undefined;
       if (!k) return;
       this.host.game.state.settings[k] = Number(el.value) / 100;
@@ -101,6 +107,11 @@ export class Modals {
     });
     this.box.addEventListener('change', (e) => { if ((e.target as HTMLElement).dataset.vol === 'sfxVol') this.host.sfx('coin'); });
     this.screens = this.defineScreens();
+  }
+
+  /** The board above the name field shows what will be painted on it. */
+  private previewName() {
+    this.box.querySelector('[data-ref="board"]')!.textContent = cleanFarmName(this.box.querySelector<HTMLInputElement>('.name-in')!.value) || 'Çiftliğinin adı';
   }
 
   get isOpen() { return this.current !== null; }
@@ -290,6 +301,7 @@ export class Modals {
           if (act === 'request' && this.fail(G().deliverRequest())) host.sfx('reward');
           if (act === 'contract' && this.fail(G().acceptContract(arg!))) host.sfx('reward');
           if (act === 'abandonContract' && this.fail(G().abandonContract())) host.sfx('error');
+          if (act === 'name') this.open('name');
           if (act === 'goto') { const b = buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
         },
       },
@@ -374,6 +386,19 @@ export class Modals {
         act: (act, arg) => { if (act === 'buy' && this.fail(G().buyShopItem(arg!))) host.sfx('reward'); },
       },
 
+      name: {
+        title: 'Çiftliğinin adı', icon: 'home', tone: 'gold', static: true,
+        body: () => `<div class="name-board"><b data-ref="board">${S().farmName || 'Çiftliğinin adı'}</b></div>
+          <p class="hint">Tabelana, ekranın üstündeki plakaya ve açılış ekranına yazılır. İstediğin zaman değiştirebilirsin.</p>
+          ${nameField(S().farmName)}
+          <button class="btn btn-green" data-act="rename">Tabelayı as</button>`,
+        act: (act) => {
+          const input = this.box.querySelector<HTMLInputElement>('.name-in')!;
+          if (act === 'dice') { host.sfx('click'); input.value = suggestFarmName(input.value); this.previewName(); }
+          if (act === 'rename' && this.fail(G().renameFarm(input.value))) { this.close(); host.sfx('build'); host.focusSign(); }
+          return 'keep';
+        },
+      },
       farm: {
         title: 'Çiftlik', icon: 'home', tone: 'gold',
         tabs: [['build', 'Binalar'], ['stats', 'İstatistik']],
@@ -429,6 +454,7 @@ export class Modals {
             `<label class="set-row vol"><span>${icon(ic)}${l}</span><input type="range" min="0" max="100" step="5" value="${Math.round(s[k] * 100)}" data-vol="${k}" aria-label="${l}"><output>${Math.round(s[k] * 100)}</output></label>`;
           const qBtn = (v: string, l: string) => `<button data-act="quality" data-arg="${v}" class="${s.quality === v ? 'on' : ''}">${l}</button>`;
           return `
+            <div class="set-row"><span>${icon('home')}${S().farmName || 'Çiftliğinin adı'}</span><button class="btn btn-green sm" data-act="name">${S().farmName ? 'Değiştir' : 'İsim ver'}</button></div>
             <div class="set-row"><span>${icon('sound')}Ses efektleri</span><button class="switch ${s.sfx ? 'on' : ''}" data-act="sfx" aria-pressed="${s.sfx}"><i></i></button></div>
             <div class="set-row"><span>${icon('music')}Müzik</span><button class="switch ${s.music ? 'on' : ''}" data-act="music" aria-pressed="${s.music}"><i></i></button></div>
             ${vol('musicVol', 'music', 'Müzik sesi')}${vol('sfxVol', 'sound', 'Efekt sesi')}${vol('ambVol', 'wheat', 'Çevre sesleri')}
@@ -447,11 +473,12 @@ export class Modals {
             <div class="btn-row"><button class="btn btn-blue sm" data-act="tutorial">Eğitimi yeniden başlat</button></div>
             <h3 class="sub">Kontroller</h3>
             ${howto('controls', 'Fare, dokunmatik ve klavye kontrolleri.', `Sürükle: haritada gez · Tekerlek / iki parmak: imlecin olduğu yere yakınlaştır · Çift dokun: o noktaya yakınlaş · Sağ tık veya iki parmakla çevir: döndür · Sağdaki düğmeler: yakınlaştır, döndür, tüm çiftlik · Klavye: WASD/oklar (basılı tut), Q/E döndür, +/- yakınlaştır, H tüm çiftlik, [ ] önceki/sonraki bina, Esc kapat · Geliştir düğmesini basılı tutarak art arda geliştir`)}
-            <p class="hint ver">Harvest Empire v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
+            <p class="hint ver">Bereket Vadisi v${__APP_VERSION__} · Kayıt sürümü ${CONFIG.saveVersion}</p>`;
         },
         act: (act, arg, el) => {
           const s = S().settings;
           const ta = this.box.querySelector<HTMLTextAreaElement>('[data-ref="saveText"]');
+          if (act === 'name') { this.open('name'); return 'keep'; }
           if (act === 'sfx') { s.sfx = !s.sfx; host.applySettings(); }
           if (act === 'music') { s.music = !s.music; host.applySettings(); }
           if (act === 'dayNight' || act === 'seasons') {

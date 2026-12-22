@@ -55,7 +55,8 @@ export function farmHtml(g: Game): string {
   const open = (d: DistrictDef) => (d.region ? s.regions.includes(d.region) : d.buildings.some((b) => s.buildings[b].built || defOf[b].stageRequired <= s.stage));
   const shown = DISTRICTS.filter(open), streets = DISTRICTS.filter((d) => !d.region && !open(d));
   const land = REGIONS.filter((r) => r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n))).sort((a, b) => a.cost - b.cost)[0];
-  return stageCard(g) + shown.map((d) => district(g, d)).join('')
+  const name = `<div class="farm-name"><b>${s.farmName || 'Çiftliğinin henüz adı yok'}</b><button class="btn btn-green sm" data-act="name">${s.farmName ? 'Adını değiştir' : 'İsim ver'}</button></div>`;
+  return name + stageCard(g) + shown.map((d) => district(g, d)).join('')
     + (land ? `<button class="farm-land" data-act="land" data-arg="${land.id}">${icon('map')}<span><b>${REGION_MAP[land.id].name} satılık</b><small>Yeni bölge, yeni üretim zinciri</small></span><span class="price">${icon('coin', 'ic sm')}${fmt(land.cost)}</span></button>` : '')
     + (streets.length ? `<p class="hint">Çiftlik büyüdükçe açılacak sokaklar: ${streets.map((d) => d.name).join(', ')}.</p>` : '');
 }

@@ -30,12 +30,12 @@ export class UI {
   private quietReward = false;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'focusSign'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart() });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
 
     this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);

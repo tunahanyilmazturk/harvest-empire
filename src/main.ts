@@ -195,8 +195,8 @@ async function boot() {
   void scene;
 }
 
-window.addEventListener('error', (e) => console.error('[Harvest Empire] unhandled error', e.error ?? e.message));
+window.addEventListener('error', (e) => console.error('[Bereket Vadisi] unhandled error', e.error ?? e.message));
 boot().catch((err) => {
-  console.error('[Harvest Empire] boot failed', err);
+  console.error('[Bereket Vadisi] boot failed', err);
   loader.fail('Oyun açılırken bir sorun çıktı. Kaydın duruyor; yeniden dene.');
 });

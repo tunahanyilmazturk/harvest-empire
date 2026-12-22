@@ -1,4 +1,4 @@
-# Oyun Tasarımı – Harvest Empire
+# Oyun Tasarımı – Bereket Vadisi
 
 ## Vizyon
 Bağımlılık yaratmak yerine uzun süre keyifle oynanabilen, her yatırımın **görünür ve hissedilir** olduğu bir çiftlik/işletme oyunu. Oyuncu manuel emekle başlar, otomasyonla büyür, doğru yatırım kararlarıyla (darboğazları çözerek) ilerler.
@@ -144,6 +144,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 - **Ana görevler (hikâye):** 91 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Her görevde Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var (v0.49). "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
 - **Eğitim ve yönlendirme (v0.19, v0.49'da yenilendi):**
   - *Açılış:* Şükrü Dede'nin tek sayfalık mektubu; atlanabilir. Uzun anlatım yok, oyuncu hemen oynar.
+  - *Çiftliğin adı (v0.50):* oyuncu ilk ekranda çiftliğini sahiplenir. İsim zorunlu değildir (boş bırakılırsa plaka sonra sorar), her an değişir ve miras sonrasında da kalır.
   - *Adım adım eğitim:* ilk beş hikâye göreviyle örülü 9 adım: önce eller (hasat, gönder, geliştir, işe al, değirmen), sonra ekran (menü, harita, görev kartı). Ödülleri Bekir Amca verir. Ekran kararır, hedef spot ışığıyla açılır; oyuncu gerçekten yapar (kendi kendine ilerleyen bir slayt gösterisi değil). Atlanabilir, Ayarlar'dan yeniden başlatılır.
   - *Adım adım açılan ekran:* bir parça ancak tanıtılınca görünür; yeni gelen parça birkaç saniye parlar.
   - *Çıkmaz sokak yok:* altın yetmiyorsa ok basılamayan düğmeye değil, altını kazandıracak dokunuşa (hasat ya da kamyon) gider. Hiçbir hikâye görevi şans beklemez.

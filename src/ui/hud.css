@@ -18,7 +18,8 @@
 .plate-lvl { flex: none; display: grid; place-items: center; width: 60px; height: 60px; margin: -6px 0 -6px -7px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle, var(--paper) 0 56%, var(--ink) 57% 61%, transparent 62%), conic-gradient(var(--wheat) var(--xp, 0%), #e7dcc6 0); }
 .plate-lvl b { font-size: 22px; font-weight: 700; color: var(--ink); }
 .plate-body { display: flex; flex-direction: column; gap: 5px; min-width: 128px; }
-.plate-body b { font-size: 16px; line-height: 1; white-space: nowrap; }
+.plate-body b { font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.plate.ask .plate-body b { color: #ffd766; }
 .plate-bar { height: 10px; border-radius: 5px; border: 2px solid var(--ink); background: var(--wood-dark); overflow: hidden; }
 .plate-bar i { display: block; height: 100%; width: var(--p, 0%); background: var(--meadow); }
 
@@ -128,6 +129,24 @@
 .letter-stamp .ic { width: 100%; height: 100%; }
 @keyframes letter-in { from { opacity: 0; translate: 0 60px; rotate: 5deg; } }
 
+/* the farm's name: one field in the letter and in its own window */
+.name-field { display: flex; gap: 8px; align-self: stretch; }
+.name-in { flex: 1; min-width: 0; height: 48px; padding: 0 14px; font-family: inherit; font-size: 18px; font-weight: 600; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 12px; user-select: text; -webkit-user-select: text; }
+.name-in::placeholder { color: #75654f; font-weight: 500; }
+.name-in:focus-visible { outline: 3px solid var(--wheat-dark); outline-offset: 1px; }
+.name-dice { flex: none; width: 48px; height: 48px; padding: 7px; border: 3px solid var(--ink); border-radius: 12px; background: var(--wheat); box-shadow: 0 3px 0 var(--ink); }
+.name-dice:active { translate: 0 3px; box-shadow: none; }
+.name-dice .ic { width: 100%; height: 100%; display: block; }
+.letter .letter-ask { margin: 0 0 6px; font-weight: 600; }
+.letter .name-field { margin-bottom: 14px; }
+.name-board { align-self: center; max-width: 100%; margin: 8px auto; padding: 14px 26px; background: var(--meadow); border: 4px solid var(--ink); outline: 4px solid #fff3d8; outline-offset: -9px; border-radius: 8px; text-align: center; }
+.name-board b { font-size: 24px; color: #fff; paint-order: stroke; -webkit-text-stroke: 5px var(--ink); overflow-wrap: anywhere; }
+.screen-name .btn-green { width: 100%; margin-top: 14px; }
+.screen-name .name-field { margin-top: 12px; }
+.farm-name { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.farm-name b { font-size: 20px; min-width: 0; overflow-wrap: anywhere; }
+.farm-name .btn { flex: none; }
+
 /* --------------------------------------------------------- Bekir Amca -- */
 .coach { position: absolute; left: 50%; bottom: calc(var(--edge-b) + var(--dock-h) + 14px); width: min(500px, calc(100vw - 20px)); display: none; gap: 14px; align-items: center; padding: 12px 16px 12px 12px; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--r-lg); box-shadow: var(--shadow); transform: translateX(-50%); pointer-events: auto; z-index: 75; }
 #ui:has(.dock.off) .coach { bottom: calc(var(--edge-b) + 10px); }
@@ -174,7 +193,7 @@
   /* one long board with the two buttons beside it; the purse and the boost below */
   .hud-right { display: contents; }
   .plate { height: 46px; padding-right: 12px; flex: 1 1 0; min-width: calc(100% - 108px); }
-  .plate-body { flex: 1; }
+  .plate-body { flex: 1; min-width: 0; } .plate-body b { max-width: none; }
   .round-btn { order: 1; } .wallet { order: 2; } .boost { order: 3; margin-left: auto; }
   .plate-lvl { width: 54px; height: 54px; }
   .plate-lvl b { font-size: 20px; }
@@ -232,6 +251,7 @@
   #ui.dock-window .backdrop, .backdrop { padding-bottom: calc(12px + var(--safe-b)); }
   .letter { padding: 16px 22px 10px; width: min(620px, 100%); }
   .letter p { margin-bottom: 4px; font-size: 16px; line-height: 24px; }
-  .letter .letter-sign { margin-bottom: 6px; } .letter .btn { min-height: 44px; }
+  .letter p:nth-of-type(1) { padding-right: 76px; } .letter p:nth-of-type(2) { display: none; } .letter .name-field { margin-bottom: 8px; }
+  .letter .letter-sign { margin-bottom: 2px; } .letter .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .coach.pop, .dock.fresh, .dock button.fresh, .letter { animation: none; } }

@@ -1,7 +1,10 @@
 /** Global tunables. Keep balancing numbers here, not in logic files. */
 export const CONFIG = {
   saveVersion: 22,
+  /** The game's first name; kept, because renaming the key would lose every saved farm. */
   saveKey: 'harvest-empire.save',
+  /** Longest farm name, in characters. */
+  farmNameMax: 22,
   autosaveSeconds: 15,
 
   startGold: 0,

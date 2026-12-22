@@ -65,8 +65,8 @@
 .ld-top { position: absolute; left: 0; right: 0; top: calc(4.5vh + var(--safe-t)); display: flex; flex-direction: column; align-items: center; }
 .logo { display: flex; flex-direction: column; align-items: center; line-height: 0.82; transform: rotate(-3deg); animation: ld-pop 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .logo span { font-weight: 700; paint-order: stroke; -webkit-text-stroke: 10px var(--ink); text-shadow: 0 7px 0 var(--ink); }
-.logo-top { font-size: clamp(42px, 7vh, 56px); color: var(--paper); letter-spacing: 1px; }
-.logo-bottom { font-size: clamp(74px, 12.5vh, 104px); color: var(--wheat); }
+.logo-top { font-size: min(clamp(70px, 12vh, 100px), 21vw); color: var(--wheat); }
+.logo-bottom { font-size: min(clamp(48px, 8vh, 66px), 14vw); color: var(--paper); letter-spacing: 1px; }
 /* a board hanging from the logo by two ropes */
 .ld-sign { position: relative; margin-top: 34px; padding: 8px 20px 10px; max-width: 88vw; text-align: center; color: var(--paper); background: repeating-linear-gradient(178deg, #96613a 0 13px, #8a5733 13px 15px); border: 3px solid var(--ink); border-radius: 10px; box-shadow: var(--shadow); transform-origin: 50% -30px; animation: ld-swing 3.4s ease-in-out infinite alternate; }
 .ld-sign::before, .ld-sign::after { content: ''; position: absolute; bottom: 100%; width: 4px; height: 24px; background: var(--ink); }
@@ -115,7 +115,7 @@
 /* phones held sideways */
 @media (max-height: 520px) {
   #loader { --soil-h: calc(108px + var(--safe-b)); --field-h: 58px; --land-h: max(38vh, 25vw); }
-  .logo-top { font-size: 30px; } .logo-bottom { font-size: 52px; }
+  .logo-top { font-size: 50px; } .logo-bottom { font-size: 34px; }
   .ld-soil { padding-top: 6px; gap: 4px; }
   .ld-bekir { width: 54px; height: 54px; } .ld-bubble { min-height: 0; padding: 4px 14px 6px; font-size: 15px; } .ld-bubble::before { top: 18px; }
 }

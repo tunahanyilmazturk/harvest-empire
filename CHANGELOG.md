@@ -2,6 +2,14 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.50.0] – 2026-12-22
+### Eklendi
+- **Çiftliğine isim ver:** Şükrü Dede'nin mektubunda, Çiftlik penceresinde ve Ayarlar'da. Zar düğmesi isim öneriyor. Ad 22 karaktere kadar olabiliyor ve istendiği zaman değişiyor.
+- Çiftliğin adı avludaki ahşap tabelada, üstteki plakada ve açılış ekranında yazıyor; köylüler de ara sıra adını anıyor. Miras (prestij) adı silmez.
+- Henüz adı olmayan çiftliklerde üstteki plaka "Çiftliğine isim ver" diyor; dokununca isim penceresi açılıyor.
+### Değişti
+- **Oyunun yeni adı Bereket Vadisi.** (Eski adı Harvest Empire.) Kayıtlar olduğu gibi devam ediyor.
+
 ## [0.49.0] – 2026-12-22
 ### Eklendi
 - **Dede'nin mektubu:** dört sayfalık açılışın yerini tek sayfalık bir mektup aldı.
