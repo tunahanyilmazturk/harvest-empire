@@ -374,7 +374,7 @@ export class Game {
     const p = mainQuestProgress(s);
     if (!q || !p?.done) return fail('Görev henüz tamamlanmadı');
     this.grant(q.reward.gold ?? 0, q.reward.gems ?? 0, q.title);
-    s.quests.mainIndex += 1;
+    do s.quests.mainIndex += 1; while (s.quests.skip.includes(MAIN_QUESTS[s.quests.mainIndex]?.id));
     const next = MAIN_QUESTS[s.quests.mainIndex];
     s.quests.mainBaseline = next ? baselineFor(s, next.goal) : 0;
     return OK;

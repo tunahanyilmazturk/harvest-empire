@@ -11,7 +11,7 @@ export const FRUIT: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'apple', amount: 2 }], cycleTime: 8 },
     worker: { name: 'Emre', title: 'Bahçıvan', cost: 5_000_000, description: 'Elmaları otomatik toplar ve ağaçları budar.' },
     manager: { name: 'Leyla', title: 'Ziraat Mühendisi', cost: 200_000_000, levelRequired: 25, description: 'Damla sulama ile hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'orchard', position: [13, -25], rotation: 0, radius: 10, footprint: [-8.4, -8.4, 10.4, 8.4],
+    milestones: PRODUCER_MILESTONES, model: 'orchard', position: [12.8, -25.2], rotation: 0, radius: 10, footprint: [-8.4, -8.4, 10.4, 8.4],
   },
   {
     id: 'juicer', name: 'Meyve Suyu Tesisi', chain: 'fruit', kind: 'producer',
@@ -21,6 +21,6 @@ export const FRUIT: BuildingDef[] = [
     recipe: { inputs: [{ product: 'apple', amount: 3 }], outputs: [{ product: 'juice', amount: 1 }], cycleTime: 10 },
     worker: { name: 'Can', title: 'Hat Operatörü', cost: 20_000_000, description: 'Sıkma hattını otomatik çalıştırır.' },
     manager: { name: 'Ece', title: 'Fabrika Müdürü', cost: 800_000_000, levelRequired: 25, description: 'Yeni şişeleme hattıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'juicer', position: [16, -9.6], rotation: 0, radius: 5.5, footprint: [-5.9, -5.2, 5.9, 4.7],
+    milestones: PRODUCER_MILESTONES, model: 'juicer', position: [14.6, -6.4], rotation: 0, radius: 5.5, footprint: [-5.9, -5.2, 5.9, 4.7],
   },
 ];

@@ -58,7 +58,14 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
 - Mantık: `game/actions/regions.ts` (`regionBlocker`, `buyRegion`, `cameraBounds`), `economy.regionProfitMult`, `progression` içinde `regions` görev hedefi ve bina bölge kilidi. Olay: `regionBought`.
 - Render: `terrain.ts` yüksekliği bölge dikdörtgenlerinin yumuşak ağırlıklarıyla karıştırır (her manzaranın kendi yükseklik profili, dışarıda dağlar), göl çanağını, rayların ve şehir yolunun yarmalarını ve tünel alınlarını oyar. `World` araziyi 4×4 parça olarak kurar. `RegionLayer` her bölgenin manzarasını ve perdesini tutar; sahip olunmayan bölgenin manzarası gizlidir (draw call tasarrufu). `RegionVeil.reveal(animate)` perdeyi kaldırır. `GameScene` `regionBought`'ta perdeyi açar, kamera sınırlarını genişletir ve `lookAtRegion` ile uçar.
 - v0.16: `RegionDef.requires` bitişik olunması gereken bölgeleri listeler (yoksa Ana Vadi). `regionBlocker` aşamadan sonra eksik komşuyu döndürür ("Önce X alınmalı"); perde her gerekli komşunun sınırına çit ve bulut koyar, tabela ilk sınıra bakar. Körfez suyu manzaranın değil `RegionLayer`'ın parçasıdır (yaban şeridine taşar), `water.ts` göl/deniz/havuz/kaplıca tonlarıyla elips su üretir. `terrain.ts` körfez çanağını, şelale havuzunu ve basamaklı mermer ocağını oyar; `terrace()` basamaklı profiller verir. Kayıt v12 (göç adımı 11 boştur).
-- UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), HUD'da harita düğmesi ve rozet, M kısayolu.
+- UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), alt menüde Harita düğmesi ve rozet, M kısayolu.
+
+## Mahalleler ve yeni vadi düzeni (v0.44)
+- Veri: `data/districts.ts` → `DISTRICTS` (ad, renk, binalar, tabela noktası; bölgeler de birer mahalle). Çiftlik penceresi (`ui/farm.ts`), panelin önceki/sonraki sırası ve dünyadaki tabelalar aynı listeyi kullanır. Yeni bina eklerken buraya da yazılmalı (test eksik binayı yakalar).
+- Yollar: `render/world/roads.ts` cadde ve sokak sabitlerini (`WEST_X`, `EAST_X`, `STREET_Z`...) ve adlandırılmış yolları dışa verir; kamyon rotaları, lambalar ve elektrik hattı bunlardan türetilir.
+- Dünya: `render/world/village.ts` → meydan (`buildSquare`, `SQUARE`) ve `DistrictSigns`.
+- Kayıt v21: görev sırası değişti. `migrations.ts` eski sırayı `V20_QUESTS` olarak dondurur; ilk alınmamış görevden devam edilir, ileride kalan alınmış görevler `quests.skip` listesine yazılır ve `claimMainQuest` onları atlar (`questDone`). Sıra yeniden değişirse aynı yol izlenir: eldeki sıra dondurulur, yeni göç eklenir.
+- `progression.dockOpen` alt menüde hangi düğmelerin göründüğüne karar verir.
 
 ## Bölge zincirleri (v0.17)
 - Veri: `data/buildings/regional.ts` → `REGIONAL` (iç halkanın 8 binası, zincirler `plains/forest/lake/highland`) ve `SIGNATURE` (dış halkanın 8 binası, zincir `signature`, `sig()` yardımcı kurucusu). `def.region` bina kilidini bölgeye bağlar (`isUnlockable`). Ürünler `data/products.ts`, görev hedefi `signatures` (`progression.SIGNATURE_IDS`), istatistik `produced_signature`. Kayıt v13 (göç adım 12 hikâye dizinini kaydırır).

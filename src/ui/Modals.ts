@@ -3,7 +3,8 @@ import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
 import type { GameState } from '../game/state';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
-import { achievementTier, buildingProducing, chapterOf, chapterRange, dailyProgress, mainQuestProgress } from '../game/progression';
+import { farmHtml } from './farm';
+import { achievementTier, buildingProducing, chapterOf, chapterRange, dailyProgress, mainQuestProgress, questDone } from '../game/progression';
 import { questHint } from '../game/questHint';
 import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
@@ -50,6 +51,10 @@ interface Screen {
   icon: string;
   tone: string;
   tabs?: [string, string][];
+  /** Tab to open on when the caller names none (default: the first). */
+  firstTab?(): string;
+  /** Finished work waiting behind a tab, shown as a red number on it. */
+  tabCount?(tab: string): number;
   body(tab: string): string;
   /** Return 'keep' to skip the re-render (e.g. to preserve form input). */
   act?(act: string, arg: string | undefined, el: HTMLElement): void | 'keep';
@@ -103,7 +108,7 @@ export class Modals {
     const sc = this.screens[name];
     if (!sc) return;
     this.current = name;
-    this.tab = tab ?? sc.tabs?.[0][0] ?? '';
+    this.tab = tab ?? sc.firstTab?.() ?? sc.tabs?.[0][0] ?? '';
     this.confirmReset = false;
     this.confirmPrestige = false;
     this.renderFrame();
@@ -131,7 +136,7 @@ export class Modals {
         <div class="packet-title"><h2>${sc.title}</h2></div>
         <button class="x" data-act="close" aria-label="Kapat">${icon('close')}</button>
       </header>
-      ${sc.tabs ? `<div class="tabs">${sc.tabs.map(([k, l]) => `<button data-act="tab" data-arg="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+      ${sc.tabs ? `<div class="tabs">${sc.tabs.map(([k, l]) => `<button data-act="tab" data-arg="${k}" class="${k === this.tab ? 'on' : ''}">${l}<i class="badge"></i></button>`).join('')}</div>` : ''}
       <div class="modal-body" data-ref="body"></div>`;
     this.update(true);
   }
@@ -143,6 +148,10 @@ export class Modals {
     const body = this.box.querySelector('[data-ref="body"]');
     if (!body) return;
     setHTML(body, sc.body(this.tab));
+    if (sc.tabCount) for (const b of this.box.querySelectorAll<HTMLElement>('.tabs [data-act="tab"]')) {
+      const n = sc.tabCount(b.dataset.arg!), i = b.querySelector('.badge')!;
+      setHTML(i, n ? String(n) : ''); toggle(i, 'show', n > 0);
+    }
     for (const [k, html] of Object.entries(sc.parts?.(this.tab) ?? {})) { const el = body.querySelector(`[data-part="${k}"]`); if (el) setHTML(el, html); }
     if (this.current === 'regions') for (const el of body.querySelectorAll('[data-land]')) toggle(el, 'focus', (el as HTMLElement).dataset.land === this.tab);
   }
@@ -173,7 +182,15 @@ export class Modals {
     return {
       quests: {
         title: 'Görevler', icon: 'calendar', tone: 'green',
-        tabs: [['daily', 'Günlük'], ['story', 'Hikâye'], ['ach', 'Başarımlar']],
+        tabs: [['story', 'Hikâye'], ['daily', 'Günlük'], ['ach', 'Başarımlar']],
+        // open where a reward is waiting, else on the story
+        firstTab: () => ['story', 'daily', 'ach'].find((t) => this.screens.quests.tabCount!(t) > 0) ?? 'story',
+        tabCount: (tab) => {
+          const s = S();
+          if (tab === 'story') return mainQuestProgress(s)?.done ? 1 : 0;
+          if (tab === 'daily') return s.quests.daily.list.filter((d) => !d.claimed && dailyProgress(s, d) >= d.amount).length;
+          return ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
+        },
         body: (tab) => {
           const s = S();
           if (tab === 'daily') {
@@ -207,12 +224,12 @@ export class Modals {
             const open = this.chapOpen ?? cur.id;
             const chapters = CHAPTERS.map((ch) => {
               const [a, b] = chapterRange(ch);
-              const done = Math.max(0, Math.min(b, idx) - a);
+              const done = MAIN_QUESTS.slice(a, b).filter((_, j) => questDone(s, a + j)).length;
               const state = idx >= b ? 'done' : idx >= a ? 'cur' : 'locked';
               const isOpen = open === ch.id && state !== 'locked';
               const list = isOpen ? `<p class="ch-story">${escapeHtml(ch.story)}</p><ol class="story">${MAIN_QUESTS.slice(a, b).map((x, j) => {
-                const i = a + j;
-                return `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${i < idx ? icon('check', 'ic sm') : `<span class="num">${j + 1}</span>`}<span>${i <= idx + 2 ? escapeHtml(x.title) : '???'}</span>${rewardHtml(x.reward.gold ?? 0, x.reward.gems ?? 0)}</li>`;
+                const i = a + j, ok = questDone(s, i);
+                return `<li class="${ok ? 'done' : i === idx ? 'cur' : ''}">${ok ? icon('check', 'ic sm') : `<span class="num">${j + 1}</span>`}<span>${ok || i <= idx + 2 ? escapeHtml(x.title) : '???'}</span>${rewardHtml(x.reward.gold ?? 0, x.reward.gems ?? 0)}</li>`;
               }).join('')}</ol>` : '';
               return `<div class="chapter ${state}${isOpen ? ' open' : ''}">
                 <button class="ch-head" data-act="chap" data-arg="${ch.id}" ${state === 'locked' ? 'disabled' : ''}>
@@ -304,7 +321,9 @@ export class Modals {
 
       inventory: {
         title: 'Depo ve satış', icon: 'crate', tone: 'brown',
-        body: () => {
+        tabs: [['raw', 'Ambar · ham'], ['goods', 'Depo · işlenmiş']],
+        firstTab: () => (categoryUsed(S(), 'goods') / categoryCapacity(S(), 'goods') > categoryUsed(S(), 'raw') / categoryCapacity(S(), 'raw') ? 'goods' : 'raw'),
+        body: (tab) => {
           const s = S(), now = G().now();
           const port = s.buildings.port?.built;
           const rail = s.buildings.rail_station?.built;
@@ -324,7 +343,7 @@ export class Modals {
                 </div>`;
               }).join('') || '<small class="hint">Henüz ürün yok.</small>'}`;
           };
-          return `${howto('inventory', 'Her ürünün nasıl satılacağını seç.', `Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${rail ? ' "Tren" işaretli ürünleri yalnızca yük treni şehre taşır (yedek bırakarak) ve pazardan pahalıya satar.' : ''}${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''} "Tut" işaretli ürünler satılmaz.`)}${section('raw', 'Ambar · ham ürünler')}${section('goods', 'Depo · işlenmiş ürünler')}`;
+          return `${howto('inventory', 'Her ürünün nasıl satılacağını seç.', `Kamyon "Sat" işaretli ürünlerin hepsini, "Fazlası" işaretlileri binaların ihtiyacından artanı taşır. En değerli ürünler önce yüklenir.${rail ? ' "Tren" işaretli ürünleri yalnızca yük treni şehre taşır (yedek bırakarak) ve pazardan pahalıya satar.' : ''}${port ? ' "İhraç" işaretli ürünleri yalnızca limandaki gemi taşır (yedek bırakarak) ve ülke talebine göre daha yüksek fiyata satar.' : ''} "Tut" işaretli ürünler satılmaz.`)}${tab === 'goods' ? section('goods', 'Depo · işlenmiş ürünler') : section('raw', 'Ambar · ham ürünler')}`;
         },
         act: (act, arg) => {
           if (act === 'sell') { const [p, m] = arg!.split(':'); G().setSell(p, m as SellMode); host.sfx('click'); }
@@ -350,9 +369,15 @@ export class Modals {
         act: (act, arg) => { if (act === 'buy' && this.fail(G().buyShopItem(arg!))) host.sfx('reward'); },
       },
 
-      stats: {
-        title: 'İstatistikler', icon: 'chart', tone: 'gold',
-        body: () => {
+      farm: {
+        title: 'Çiftlik', icon: 'home', tone: 'gold',
+        tabs: [['build', 'Binalar'], ['stats', 'İstatistik']],
+        act: (act, arg) => {
+          if (act === 'goto') { this.close(); host.focusBuilding(arg!); }
+          if (act === 'land') this.open('regions', arg);
+        },
+        body: (tab) => {
+          if (tab === 'build') return farmHtml(G());
           const s = S(), st = s.stats;
           const row = (k: string, v: string) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
           const n = (k: string) => fmt(st[k] ?? 0);

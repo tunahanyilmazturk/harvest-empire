@@ -243,6 +243,8 @@ export interface GameState {
   prestige: { tokens: number; count: number; spent: number; perks: Record<string, number> };
   quests: {
     mainIndex: number;
+    /** Quests further down the story that were claimed before v0.44 reordered it. */
+    skip: string[];
     mainBaseline: number;
     daily: { day: string; list: DailyQuestState[] };
     achievements: Record<string, number>;
@@ -328,7 +330,7 @@ export function createNewState(now: number = Date.now()): GameState {
     xp: 0,
     level: 1,
     prestige: { tokens: 0, count: 0, spent: 0, perks: {} },
-    quests: { mainIndex: 0, mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
+    quests: { mainIndex: 0, skip: [], mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },
     river: { nextCrateAt: 0, crate: null, seq: 0 },

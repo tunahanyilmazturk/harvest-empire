@@ -17,3 +17,5 @@ export type { CartUpgradeId, CartUpgradeDef } from './carts';
 export type { DockId, LegFrom } from './logistics';
 export { STORAGE_MODULES, KEEP_STEPS } from './storage';
 export type { StorageModuleId, StorageModuleDef } from './storage';
+export { DISTRICTS, DISTRICT_OF } from './districts';
+export type { DistrictDef } from './districts';

@@ -2,6 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.44.0] – 2026-12-22
+### Eklendi
+- **Çiftlik menüsü:** bütün binalar sokak sokak; her birinin seviyesi ya da eksiği (topla, depo dolu, hammadde bekliyor), sıradaki aşamaya kalan yol ve açacağı yerler. Dokununca kamera binaya gider. İstatistikler bu pencerenin ikinci sekmesi.
+- **Çiftlik meydanı:** Depo'nun yanında çeşmeli, banklı küçük bir meydan.
+- **Sokak tabelaları:** vadinin on mahallesinin girişinde adı ve rengi yazıyor; sokağın ilk binası açıldığı aşamada beliriyor.
+### Değişti
+- **Vadi yeniden düzenlendi:** kıvrılan yollar yerine iki ana cadde ve onları kesen düz sokaklar. Her üretim zinciri kendi sokağında; konserve fabrikası seranın, fırın değirmenin yanında. Kayıtlı çiftlikler yeni düzende açılır, binalar ve seviyeler aynen kalır.
+- **Hikâye maliyet sırasına kondu:** 3. bölümde önce elma bahçesi, sonra istasyon ve koyunlar, en son orman; 4. bölümde liman şekerden, göl ve erişte pastadan sonra geliyor. Eski kayıtlarda alınmış ödüller tekrar verilmez, alınmamış olanlar kaybolmaz.
+- **Alt menü:** Çiftlik, Görevler, Siparişler, Depo, Nakliye, Harita. Siparişler ekmekle, Harita 2. aşamayla eklenir. Mağaza artık üstteki elmas kutusundaki "+" düğmesinde.
+- Görevler hikâyeyle ya da bekleyen ödülün sekmesiyle açılır; sekmelerde ödül sayısı görünür. Depo penceresi Ambar ve Depo sekmelerine ayrıldı.
+- Bina panelindeki önceki ve sonraki düğmeleri binaları sokak sırasıyla gezer.
+### Düzeltildi
+- Tamamlanan görevin kartındaki ezilmiş ilerleme çubuğu kaldırıldı.
+
 ## [0.43.0] – 2026-12-22
 ### Eklendi
 - **Gerçek gece ışığı (Orta ve Yüksek kalite):** sokak lambaları ve pencereler artık çevresini aydınlatıyor; ışık yola, duvara, ağaca ve suya düşüyor.

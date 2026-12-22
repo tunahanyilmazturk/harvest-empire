@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_MAP, REGIONS, type RegionScenery } from '../../data';
-import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, ROADS, nearestFootprint, riverX } from './roads';
+import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, CITY_ROAD as CITY, nearestFootprint, riverX } from './roads';
 import { RAIL_BED_HALF, RAIL_END } from './railway';
 
 type P = [number, number];
@@ -181,7 +181,7 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
 }
 
 /** Road through the forest to the city: a gentle cutting so trucks don't climb every hill. */
-const CITY_ROAD = ROADS[15].pts;
+const CITY_ROAD = CITY.pts;
 
 /** The land's own shape before anything is levelled or dug into it. */
 function naturalHeight(x: number, z: number): number {

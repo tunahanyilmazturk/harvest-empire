@@ -11,7 +11,7 @@ export const BREAKFAST: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'honey', amount: 2 }], cycleTime: 10 },
     worker: { name: 'Bayram', title: 'Arıcı', cost: 250_000_000_000_000, description: 'Körükle arıları sakinleştirir, petekleri otomatik toplar.' },
     manager: { name: 'Gülşen', title: 'Ana Arı Uzmanı', cost: 1_500_000_000_000_000, levelRequired: 25, description: 'Güçlü kolonilerle bal üretimini hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'apiary', position: [18, -47.5], rotation: 0, radius: 7, footprint: [-6.6, -5.1, 6.6, 5.1],
+    milestones: PRODUCER_MILESTONES, model: 'apiary', position: [17, -42.3], rotation: 0, radius: 7, footprint: [-6.6, -5.1, 6.6, 5.1],
   },
   {
     id: 'olive_grove', name: 'Zeytinlik', chain: 'breakfast', kind: 'producer',
@@ -21,7 +21,7 @@ export const BREAKFAST: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'olive', amount: 3 }], cycleTime: 12 },
     worker: { name: 'Mustafa', title: 'Zeytin Toplayıcı', cost: 600_000_000_000_000, description: 'Ağaçların altına file serer, dalları silkeleyip zeytinleri toplar.' },
     manager: { name: 'Elif', title: 'Ziraat Mühendisi', cost: 3_000_000_000_000_000, levelRequired: 25, description: 'Budama planıyla hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'oliveGrove', position: [-29, -37], rotation: 0, radius: 10, footprint: [-7.4, -5.5, 7.4, 6.1],
+    milestones: PRODUCER_MILESTONES, model: 'oliveGrove', position: [-28, -42.6], rotation: 0, radius: 10, footprint: [-7.4, -5.5, 7.4, 6.1],
   },
   {
     id: 'oil_press', name: 'Zeytinyağı Fabrikası', chain: 'breakfast', kind: 'producer',
@@ -31,7 +31,7 @@ export const BREAKFAST: BuildingDef[] = [
     recipe: { inputs: [{ product: 'olive', amount: 3 }], outputs: [{ product: 'olive_oil', amount: 1 }], cycleTime: 12 },
     worker: { name: 'Rıfat', title: 'Değirmen Ustası', cost: 2_000_000_000_000_000, description: 'Taş değirmeni ve presi otomatik çalıştırır.' },
     manager: { name: 'Sena', title: 'Kalite Müdürü', cost: 10_000_000_000_000_000, levelRequired: 25, description: 'Yeni seperatörlerle sıkımı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'oilPress', position: [-12, -42], rotation: 0.05, radius: 6, footprint: [-5.1, -3.9, 6.8, 5.5],
+    milestones: PRODUCER_MILESTONES, model: 'oilPress', position: [-10, -42], rotation: 0, radius: 6, footprint: [-5.1, -3.9, 6.8, 5.5],
   },
   {
     id: 'breakfast_house', name: 'Kahvaltı Konağı', chain: 'breakfast', kind: 'producer',
@@ -44,6 +44,6 @@ export const BREAKFAST: BuildingDef[] = [
     },
     worker: { name: 'Hatice', title: 'Konak Aşçıbaşı', cost: 6_000_000_000_000_000, description: 'Sepetleri otomatik hazırlar ve paketler.' },
     manager: { name: 'Selim', title: 'Marka Direktörü', cost: 30_000_000_000_000_000, levelRequired: 25, description: 'Dünya çapındaki itibarıyla sepetleri daha hızlı hazırlatır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'breakfastHouse', position: [3, -43], rotation: 0, radius: 6.5, footprint: [-7.2, -4.2, 6.1, 6.6],
+    milestones: PRODUCER_MILESTONES, model: 'breakfastHouse', position: [3.6, -43], rotation: 0, radius: 6.5, footprint: [-7.2, -4.2, 6.1, 6.6],
   },
 ];

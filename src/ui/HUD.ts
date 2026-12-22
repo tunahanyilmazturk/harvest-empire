@@ -1,7 +1,7 @@
-import { CONFIG, REGIONS } from '../data';
+import { BUILDINGS, REGIONS } from '../data';
 import type { Game } from '../game/Game';
 import { xpForLevel } from '../game/economy';
-import { achievementTier, chapterOf, chapterRange, currentMainQuest, dailyProgress, mainQuestProgress } from '../game/progression';
+import { achievementTier, chapterOf, chapterRange, currentMainQuest, dailyProgress, dockOpen, isUnlockable, mainQuestProgress } from '../game/progression';
 import { questHint } from '../game/questHint';
 import { ACHIEVEMENTS } from '../data';
 import { fmt, fmtRate, fmtTime } from '../core/format';
@@ -21,10 +21,10 @@ export class HUD {
     this.el.innerHTML = `
       <div class="hud-top">
         <div class="hud-left">
-          <div class="lvl-badge" data-act="stats" role="button" tabindex="0" aria-label="Oyuncu seviyesi"><div class="ring" data-ref="ring"></div><b data-ref="lvl">1</b></div>
+          <div class="lvl-badge" data-act="farm" data-arg="stats" role="button" tabindex="0" aria-label="Oyuncu seviyesi ve istatistikler" title="İstatistikler"><div class="ring" data-ref="ring"></div><b data-ref="lvl">1</b></div>
           <div class="wallet">
             <div class="pill gold" data-act="inventory" role="button" tabindex="0">${icon('coin', 'ic pill-ic')}<b data-ref="gold">0</b><small data-ref="income">0/sn</small></div>
-            <div class="pill gem" data-act="shop" role="button" tabindex="0">${icon('gem', 'ic pill-ic')}<b data-ref="gems">0</b></div>
+            <div class="pill gem" data-act="shop" role="button" tabindex="0" aria-label="Elmas mağazası" title="Mağaza">${icon('gem', 'ic pill-ic')}<b data-ref="gems">0</b><i class="pill-plus">${icon('plus')}</i></div>
           </div>
         </div>
         <div class="hud-right">
@@ -49,22 +49,21 @@ export class HUD {
         <button data-act="cam" data-arg="rotL" aria-label="Sola döndür" title="Sola döndür (Q)">${icon('rotL')}</button>
         <button data-act="cam" data-arg="rotR" aria-label="Sağa döndür" title="Sağa döndür (E)">${icon('rotR')}</button>
         <button data-act="cam" data-arg="home" aria-label="Tüm çiftliği göster" title="Tüm çiftliği göster (H)">${icon('target')}</button>
-        <button class="map-btn" data-act="regions" aria-label="Harita" title="Harita (M)">${icon('map')}<i class="badge" data-ref="bMap"></i></button>
       </div>
       <nav class="dock" aria-label="Ana menü">
+        <button data-act="farm">${icon('home')}<span>Çiftlik</span><i class="badge" data-ref="bFarm"></i></button>
         <button data-act="quests">${icon('calendar')}<span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
         <button data-act="orders">${icon('orders')}<span>Siparişler</span><i class="badge" data-ref="bOrders"></i></button>
         <button data-act="inventory">${icon('crate')}<span>Depo</span><i class="badge warn" data-ref="bInv"></i></button>
         <button data-act="logistics">${icon('truck')}<span>Nakliye</span><i class="badge" data-ref="bLog"></i></button>
-        <button data-act="shop">${icon('shop')}<span>Mağaza</span></button>
-        <button data-act="stats">${icon('chart')}<span>İstatistik</span></button>
+        <button data-act="regions" title="Harita (M)">${icon('map')}<span>Harita</span><i class="badge" data-ref="bMap"></i></button>
       </nav>`;
     root.appendChild(this.el);
     onTapAction(this.el, (act, arg) => this.onAction?.(act, arg));
     this.el.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
-      if (t && t.tagName !== 'BUTTON') { e.preventDefault(); this.onAction?.(t.dataset.act!); }
+      if (t && t.tagName !== 'BUTTON') { e.preventDefault(); this.onAction?.(t.dataset.act!, t.dataset.arg); }
     });
   }
 
@@ -105,13 +104,14 @@ export class HUD {
     const bottom = tr.classList.contains('hidden') ? 84 : tr.getBoundingClientRect().bottom;
     if (Math.abs(bottom - this.trackerBottom) > 0.5) { this.trackerBottom = bottom; this.el.parentElement?.style.setProperty('--tracker-bottom', `${Math.round(bottom)}px`); }
 
+    for (const id of ['orders', 'regions'] as const) toggle(q(this.el, `.dock [data-act="${id}"]`), 'off', !dockOpen(s, id));
+    this.badge('bFarm', BUILDINGS.filter((b) => !s.buildings[b.id].built && s.gold >= b.buildCost && isUnlockable(s, b.id).ok).length);
     const dailies = s.quests.daily.list.filter((d) => !d.claimed && dailyProgress(s, d) >= d.amount).length;
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);
     this.badge('bOrders', s.orders.list.filter((o) => s.inventory[o.product] >= o.amount).length + (s.requests.active && s.inventory[s.requests.active.product] >= s.requests.active.amount ? 1 : 0));
     this.badge('bMap', REGIONS.filter((r) => r.id !== 'home' && !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n)) && s.gold >= r.cost).length);
     this.badge('bLog', s.deliveries.list.filter((d) => (s.inventory[d.product] ?? 0) >= d.amount).length);
-    void CONFIG;
   }
 
   private badge(r: string, n: number) {

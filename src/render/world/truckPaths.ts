@@ -9,7 +9,7 @@
  */
 import { BUILDING_MAP } from '../../data';
 import type { DockId, RouteId } from '../../data';
-import { CITY_ROUTE, TRUCK_ROUTE, type P } from './roads';
+import { CITY_ROUTE, DRIVE_X, EAST_X, STREET_Z, TRUCK_ROUTE, WEST_X, type P } from './roads';
 
 export interface Seg { pts: P[]; rev: boolean }
 export type Leg = Seg[];
@@ -20,10 +20,10 @@ export const DOCK_GEOM: Record<DockId, { bays: number[]; edge: number }> = {
   silo: { bays: [0, -1.85, -3.65], edge: 2.6 },
 };
 
-/** Into the Ambar yard: up the west lane, right at the city-road junction, along the ramps. */
-const YARD_IN: P[] = [[-13.75, 12.5], [-12.4, 12.45], [-10, 13.1]];
+/** Into the Ambar yard: up the west avenue, right at the city-road junction, along the ramps. */
+const YARD_IN: P[] = [[WEST_X, 13.2], [-14.2, 12.3], [-12, 12.7], [-10, 13]];
 /** Out of the Ambar yard back to the junction (then south, or straight on to the city). */
-const yardOut = (e: P): P[] => [e, [e[0] - 1.7, 13.15], [-11.4, 12.9], [-13.0, 12.1]];
+const yardOut = (e: P): P[] => [e, [e[0] - 1.7, 13.05], [-12, 12.7], [-14.4, 12.1]];
 
 const add = (a: P, b: P, k = 1): P => [a[0] + b[0] * k, a[1] + b[1] * k];
 const norm = (a: P): P => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
@@ -46,7 +46,7 @@ export function dockStop(dock: DockId, bay: number, len: number, dir: P): P {
 /** Parking spot of a truck in the garage (slots side by side). */
 export function slotPoint(slot: number): P {
   const off = [0, -2.1, 2.1, -4.0, 4.0][slot] ?? 0;
-  return [TRUCK_ROUTE[0][0] + off * 0.98, TRUCK_ROUTE[0][1] - off * 0.2 + Math.abs(off) * 0.12];
+  return [TRUCK_ROUTE[0][0] + off * 0.98, TRUCK_ROUTE[0][1] + Math.abs(off) * 0.12];
 }
 
 /** Reversing out of the garage: the rear swings east, the nose ends up pointing west, ready for the drive. */
@@ -56,10 +56,10 @@ function leaveGarage(slot: number): { seg: Seg; from: P } {
   return { seg: { pts: [p, [p[0] + 0.1, p[1] + 1.6], r], rev: true }, from: r };
 }
 
-const DRIVE: P[] = [[12.6, 19.2], [13.2, 20.9]];
-/** South street, from the depot drive westwards to the west lane. */
-const STREET_W: P[] = [[10, 21.35], [6, 21.3], [-2, 20.8], [-9.5, 19.4], [-13.9, 15]];
-const STREET_E: P[] = [[-9.5, 19.4], [-2, 20.8], [6, 21.3], [10, 21.35], [14, 21.4], [18.5, 21.2], [22, 21]];
+const DRIVE: P[] = [[DRIVE_X - 0.3, 19.2], [DRIVE_X - 0.6, 20.6]];
+/** Market street, from the depot drive westwards to the west avenue. */
+const STREET_W: P[] = [[10, STREET_Z], [6, STREET_Z], [-2, STREET_Z], [-9, STREET_Z], [WEST_X + 1.6, STREET_Z - 0.6], [WEST_X, 18.5], [WEST_X, 15]];
+const STREET_E: P[] = [[WEST_X + 1.6, STREET_Z - 0.6], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [10, STREET_Z], [14, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]];
 const MARKET_TAIL = TRUCK_ROUTE.slice(6);
 const CITY_TAIL = CITY_ROUTE.slice(9);
 const WEST: P = [-1, 0];
@@ -88,12 +88,12 @@ export function arriveLeg(from: 'depot' | DockId, to: DockId, bay: number, len: 
   } else if (from === 'warehouse') {
     // to the Ambar: out of the ramp, west along the street, up the west lane into the yard
     const e = pullOutEnd('warehouse', fromBay, len);
-    pts = [e, [e[0] - 2.4, 20.95], ...STREET_W.filter((p) => p[0] < e[0] - 3), ...YARD_IN, dockStop('silo', bay, len, EAST)];
+    pts = [e, [e[0] - 2.4, STREET_Z], ...STREET_W.filter((p) => p[0] < e[0] - 3), ...YARD_IN, dockStop('silo', bay, len, EAST)];
   } else {
     // to the Depo: back along the yard lane, down the west lane, east on the street
     const e = pullOutEnd('silo', fromBay, len);
     const s = dockStop('warehouse', bay, len, EAST);
-    pts = [...yardOut(e), [-13.85, 13.6], [-13.9, 15], ...STREET_E.filter((p) => p[0] < s[0] - 1.2), s];
+    pts = [...yardOut(e), [WEST_X, 13.6], [WEST_X, 18.5], ...STREET_E.filter((p) => p[0] < s[0] - 1.2), s];
   }
   segs.push({ pts, rev: false });
   return segs;
@@ -128,12 +128,12 @@ export function destLeg(from: 'depot' | DockId, route: RouteId, bay: number, len
   let pts: P[];
   if (from === 'warehouse') {
     pts = route === 'city'
-      ? [e, [e[0] - 2.4, 20.95], ...STREET_W.filter((p) => p[0] < e[0] - 3), [-13.7, 11.6], ...CITY_TAIL]
-      : [e, [e[0] + 2.4, 21.2], ...STREET_E.filter((p) => p[0] > e[0] + 3), ...MARKET_TAIL];
+      ? [e, [e[0] - 2.4, STREET_Z], ...STREET_W.filter((p) => p[0] < e[0] - 3), [WEST_X - 1, 12.2], ...CITY_TAIL]
+      : [e, [e[0] + 2.4, STREET_Z], ...STREET_E.filter((p) => p[0] > e[0] + 3), ...MARKET_TAIL];
   } else {
     pts = route === 'city'
-      ? [...yardOut(e), [-14.6, 11.75], ...CITY_TAIL]
-      : [...yardOut(e), [-13.85, 13.6], [-13.9, 15], ...STREET_E, ...MARKET_TAIL];
+      ? [...yardOut(e), [WEST_X - 1.6, 12], ...CITY_TAIL]
+      : [...yardOut(e), [WEST_X, 13.6], [WEST_X, 18.5], ...STREET_E, ...MARKET_TAIL];
   }
   return [{ pts, rev: false }];
 }
@@ -141,7 +141,7 @@ export function destLeg(from: 'depot' | DockId, route: RouteId, bay: number, len
 /** Leg home: a three-point turn at the market (in the tunnel for the city), back along the route, nose-in into the garage. */
 export function homeLeg(route: RouteId, slot: number): Leg {
   const p = slotPoint(slot);
-  const park: P[] = [[13.2, 20.9], [12.7, 18.9], [p[0], p[1] + 1.4], p];
+  const park: P[] = [[DRIVE_X, 20.8], [DRIVE_X, 18.9], [p[0], p[1] + 1.4], p];
   if (route === 'city') {
     const back = CITY_ROUTE.slice(3).reverse();
     return [{ pts: [...back, ...park.slice(1)], rev: false }];

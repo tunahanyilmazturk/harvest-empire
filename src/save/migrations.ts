@@ -1,7 +1,22 @@
 import { MAIN_QUESTS } from '../data';
 
 /** Story order up to save version 16: today's story without the quests added since. */
-const V16_QUESTS = MAIN_QUESTS.map((q) => q.id).filter((id) => id !== 'q_cart1');
+/** Story order up to v0.43 (save versions 17–20). */
+export const V20_QUESTS = [
+  'q_harvest1', 'q_ship1', 'q_field3', 'q_upgrades10', 'q_hire_field', 'q_mill', 'q_flour', 'q_sellmode',
+  'q_driver', 'q_silo5', 'q_warehouse5', 'q_hire_mill', 'q_bakery', 'q_bread', 'q_crate', 'q_field10',
+  'q_market5', 'q_hire_bakery', 'q_daily1', 'q_orders3', 'q_truck2', 'q_vup', 'q_delivery1', 'q_stage2',
+  'q_barn', 'q_hire_barn', 'q_creamery', 'q_milk', 'q_cheese', 'q_ach1', 'q_pier', 'q_smokehouse',
+  'q_smoked', 'q_land_plains', 'q_sunflower', 'q_roastery', 'q_depot10', 'q_manager', 'q_stage3', 'q_station',
+  'q_train5', 'q_orchard', 'q_juicer', 'q_juice', 'q_land_forest', 'q_chestnut', 'q_confectioner', 'q_sheep',
+  'q_spinning', 'q_textile', 'q_sweaters', 'q_managers3', 'q_stage4', 'q_greenhouse', 'q_cannery', 'q_canned',
+  'q_land_lake', 'q_duck', 'q_noodle', 'q_port', 'q_port10', 'q_voyages', 'q_contract', 'q_beet',
+  'q_sugar', 'q_patisserie', 'q_cart1', 'q_cakes', 'q_prestige', 'q_perk', 'q_stage5', 'q_apiary',
+  'q_honey', 'q_olive', 'q_oilpress', 'q_konak', 'q_land_highland', 'q_tea_garden', 'q_tea', 'q_baskets',
+  'q_konak50', 'q_contracts10', 'q_prestige3', 'q_stage6', 'q_land_corner', 'q_signature1', 'q_land_corners', 'q_signature4',
+  'q_trains50', 'q_land_all', 'q_signature8',
+];
+const V16_QUESTS = V20_QUESTS.filter((id) => id !== 'q_cart1');
 /**
  * Save migrations, keyed by the version they upgrade FROM.
  * Each step must be pure and only reshape data; defaults for brand-new fields
@@ -168,8 +183,8 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
     for (const k in d.buildings ?? {}) d.buildings[k].cartUp = { speed: 0, cap: 0 };
     if (d.quests && typeof d.quests.mainIndex === 'number') {
       const id = V16_QUESTS[d.quests.mainIndex];
-      if (id) d.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === id);
-      else if (d.quests.mainIndex >= V16_QUESTS.length) d.quests.mainIndex = MAIN_QUESTS.length;
+      if (id) d.quests.mainIndex = V20_QUESTS.indexOf(id);
+      else if (d.quests.mainIndex >= V16_QUESTS.length) d.quests.mainIndex = V20_QUESTS.length;
     }
     return d;
   },
@@ -195,6 +210,21 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
   // v0.32 villager requests: none waiting yet; normalize fills the defaults
   19: (d) => {
     d.requests = { active: null, nextAt: 0, seq: 0 };
+    return d;
+  },
+  /**
+   * v0.44 put the story in cost order. The player goes on with the first quest not
+   * claimed yet; claimed ones that now come later are listed in `skip`, so no reward
+   * is paid twice and none is lost.
+   */
+  20: (d) => {
+    if (d.quests && typeof d.quests.mainIndex === 'number') {
+      const i = d.quests.mainIndex, done = new Set(V20_QUESTS.slice(0, i));
+      const next = MAIN_QUESTS.findIndex((q) => !done.has(q.id));
+      d.quests.mainIndex = next < 0 ? MAIN_QUESTS.length : next;
+      d.quests.skip = MAIN_QUESTS.slice(d.quests.mainIndex).map((q) => q.id).filter((id) => done.has(id));
+      if (MAIN_QUESTS[d.quests.mainIndex]?.id !== V20_QUESTS[i]) d.quests.mainBaseline = 0;
+    }
     return d;
   },
 };

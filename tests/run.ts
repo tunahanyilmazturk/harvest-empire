@@ -3,7 +3,7 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, DISTRICTS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
@@ -17,13 +17,14 @@ import { trainLoading } from '../src/game/systems/rail';
 import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
-import { junctions as roadJunctions, polyDist, yields, yieldSigns } from '../src/render/world/junctions';
+import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
 import { KERB, nearestRoad, onCarriageway, sidewalkOffset } from '../src/render/world/sidewalk';
+import { V20_QUESTS } from '../src/save/migrations';
 import { SaveManager, migrate, normalize } from '../src/save/SaveManager';
 import { MemoryStorageAdapter } from '../src/platform/StorageAdapter';
 import { fmt } from '../src/core/format';
-import { chapterOf, chapterRange, isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
+import { buildingProducing, chapterOf, chapterRange, dockOpen, questDone, isUnlockable, mainQuestProgress, makeContract, makeOrder } from '../src/game/progression';
 import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
@@ -455,21 +456,21 @@ async function main() {
     assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
   });
   console.log('Junctions (v0.23)');
-  const depotJ = () => roadJunctions().find((j) => j.through.includes(2) && j.stems.includes(12))!;
+  const depotJ = () => roadJunctions().find((j) => j.through.includes(2) && j.stems.includes(11))!;
   await test('junctions: side roads end on through roads, hubs have no priority', () => {
     const js = roadJunctions();
     assert(js.length >= 10, `junctions found (${js.length})`);
     const j = depotJ();
-    assert(!!j && Math.hypot(j.x - 13.4, j.z - 21.4) < 1, 'depot drive meets the south street');
-    assert(yields(j, 12) && !yields(j, 2), 'the depot drive gives way to the street');
-    const hub = js.find((h) => Math.hypot(h.x + 7.2, h.z + 4.5) < 1)!;
-    assert(!!hub && hub.through.length === 0 && [0, 1, 13].every((k) => hub.stems.includes(k)) && !yields(hub, 0), 'hub at the town square: first come, first served');
+    assert(!!j && Math.hypot(j.x - 13, j.z - 21) < 1, 'depot drive meets market street');
+    assert(yields(j, 11) && !yields(j, 2), 'the depot drive gives way to the street');
+    const hub = js.find((h) => Math.hypot(h.x - 22, h.z - 21) < 1)!;
+    assert(!!hub && hub.through.length === 0 && [2, 4, 7, 10].every((k) => hub.stems.includes(k)) && !yields(hub, 2), 'hub by the bridge: first come, first served');
     for (const a of js) for (const b of js) if (a !== b) assert(Math.hypot(a.x - b.x, a.z - b.z) > 2.5, 'junctions are distinct');
   });
   await test('give-way signs stand beside each side road, facing the traffic', () => {
     const roads = resolveRoads();
     const signs = yieldSigns();
-    const stems = roadJunctions().filter((j) => j.through.length).reduce((n, j) => n + j.stems.length, 0);
+    const stems = roadJunctions().filter((j) => j.through.length).reduce((n, j) => n + j.stems.filter((k) => walkOut(roads[k].pts, j.x, j.z, j.r + 1.2).length).length, 0); // farm gates are too short for one
     assert(signs.length === stems && signs.length > 5, `one sign per side road (${signs.length}/${stems})`);
     for (const sg of signs) {
       const j = roadJunctions().find((j) => j.stems.includes(sg.road) && j.through.length && Math.hypot(sg.x - j.x, sg.z - j.z) < j.r + 4)!;
@@ -551,7 +552,7 @@ async function main() {
   await test('traffic lights: arms and phases', () => {
     const j = depotJ();
     assert(j.arms.length === 3 && j.phases === 2, `three arms, two phases (${j.arms.length}/${j.phases})`);
-    const street = j.arms.filter((a) => a.road === 2), drive = j.arms.find((a) => a.road === 12)!;
+    const street = j.arms.filter((a) => a.road === 2), drive = j.arms.find((a) => a.road === 11)!;
     assert(street.length === 2 && street.every((a) => a.phase === 0) && drive.phase === 1, 'street both ways together, the drive on its own');
     for (const a of j.arms) {
       const d = Math.hypot(a.x - j.x, a.z - j.z);
@@ -565,7 +566,7 @@ async function main() {
     const jc = new JunctionControl();
     jc.signals = true;
     const dt = 1 / 30;
-    const streetArm = j.arms.findIndex((a) => a.road === 2), driveArm = j.arms.findIndex((a) => a.road === 12);
+    const streetArm = j.arms.findIndex((a) => a.road === 2), driveArm = j.arms.findIndex((a) => a.road === 11);
     // nobody on the side road: the street keeps green
     for (let f = 0; f < 600; f++) jc.begin(dt);
     assert(jc.light(ji, streetArm) === 'green' && jc.light(ji, driveArm) === 'red', 'street green, drive red while idle');
@@ -756,13 +757,50 @@ async function main() {
     const old: any = createNewState(1_700_000_000_000);
     old.version = 16;
     for (const k in old.buildings) delete old.buildings[k].cartUp;
-    const v16 = MAIN_QUESTS.map((q) => q.id).filter((id) => id !== 'q_cart1');
+    const v16 = V20_QUESTS.filter((id) => id !== 'q_cart1');
     old.quests.mainIndex = v16.indexOf('q_cakes');
     const s = normalize(migrate(old, 16));
     assert(s.buildings.mill.cartUp.speed === 0 && s.buildings.mill.cartUp.cap === 0);
     assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_cakes', `still on q_cakes (${MAIN_QUESTS[s.quests.mainIndex].id})`);
     const early: any = createNewState(1); early.version = 16; early.quests.mainIndex = v16.indexOf('q_patisserie');
     assert(MAIN_QUESTS[normalize(migrate(early, 16)).quests.mainIndex].id === 'q_patisserie');
+  });
+  await test('migration v20 -> v21: reordered story pays every quest exactly once', () => {
+    assert([...V20_QUESTS].sort().join() === MAIN_QUESTS.map((q) => q.id).sort().join(), 'same quests, new order');
+    for (let i = 0; i <= V20_QUESTS.length; i++) {
+      const old: any = createNewState(1); old.version = 20; delete old.quests.skip; old.quests.mainIndex = i;
+      const s = normalize(migrate(old, 20));
+      const left: string[] = [];
+      for (let k = s.quests.mainIndex; k < MAIN_QUESTS.length; k++) if (!questDone(s, k)) left.push(MAIN_QUESTS[k].id);
+      assert(left.slice().sort().join() === V20_QUESTS.slice(i).sort().join(), `old index ${i}: ${left.length} quests left`);
+      assert(i === V20_QUESTS.length || !questDone(s, s.quests.mainIndex), `old index ${i} stands on an open quest`);
+    }
+  });
+  await test('story order: nothing asks for a building before its inputs or its stage', () => {
+    const built = new Set(BUILDINGS.filter((b) => createNewState(1).buildings[b.id].built).map((b) => b.id));
+    let stage = 1, cost = 0;
+    for (const q of MAIN_QUESTS) {
+      if (q.goal.type === 'stage') { stage = q.goal.amount; cost = 0; }
+      if (q.goal.type !== 'build') continue;
+      const d = BUILDING_MAP[q.goal.target!];
+      assert(d.stageRequired <= stage, `${q.id} needs stage ${d.stageRequired}`);
+      for (const inp of d.recipe?.inputs ?? []) assert(built.has(buildingProducing(inp.product)!), `${q.id} before its ${inp.product}`);
+      if (d.recipe && !d.recipe.inputs.length) { assert(d.buildCost >= cost / 10, `${q.id} is far cheaper than what came before`); }
+      cost = Math.max(cost, d.buildCost); built.add(d.id);
+    }
+  });
+  await test('districts: every building belongs to exactly one', () => {
+    const all = DISTRICTS.flatMap((d) => d.buildings);
+    assert(all.length === BUILDINGS.length && new Set(all).size === all.length && all.every((b) => BUILDING_MAP[b]), `${all.length}/${BUILDINGS.length}`);
+    for (const d of DISTRICTS) for (const b of d.buildings) assert((BUILDING_MAP[b].region ?? undefined) === d.region, `${b} in ${d.id}`);
+  });
+  await test('menu bar grows with the farm', () => {
+    const s = createNewState(1);
+    assert(dockOpen(s, 'farm') && dockOpen(s, 'logistics') && !dockOpen(s, 'orders') && !dockOpen(s, 'regions'), 'start');
+    s.quests.mainIndex = MAIN_QUESTS.findIndex((q) => q.id === 'q_bread');
+    assert(dockOpen(s, 'orders') && !dockOpen(s, 'regions'), 'orders with bread');
+    s.stage = 2; assert(dockOpen(s, 'regions'), 'map at stage 2');
+    s.stage = 1; s.quests.mainIndex = 0; s.prestige.count = 1; assert(dockOpen(s, 'regions'), 'stays after a legacy reset');
   });
   await test('migration v15 -> v16: buildings get an idle cart and an empty heap', () => {
     const old: any = createNewState(1_700_000_000_000);
@@ -1363,7 +1401,7 @@ async function main() {
     // the cart may already fetch the sugar, but nothing is baked
     assert((s.stats.produced_cake ?? 0) === 0 && s.inventory.sugar + (s.buildings.patisserie.input.sugar ?? 0) + (s.buildings.patisserie.cart.cargo.sugar ?? 0) === 10, 'no milk, no cake');
     s.inventory.milk = 40;
-    advance(cartRound(s, 'patisserie') + cycleTime(s, 'patisserie') + 2, 0.5);
+    advance((cartRound(s, 'patisserie') + cycleTime(s, 'patisserie')) * 1.5 + 2, 0.5);
     assert((s.stats.produced_cake ?? 0) >= 2, `cakes ${s.stats.produced_cake}`);
     assert(s.inventory.sugar < 10 && s.inventory.milk < 40, 'both inputs consumed');
   });

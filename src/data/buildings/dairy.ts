@@ -11,7 +11,7 @@ export const DAIRY: BuildingDef[] = [
     recipe: { inputs: [{ product: 'wheat', amount: 2 }], outputs: [{ product: 'milk', amount: 1 }], cycleTime: 6 },
     worker: { name: 'Ali', title: 'Çoban', cost: 60_000, description: 'İnekleri besler ve sütü otomatik sağar.' },
     manager: { name: 'Gül', title: 'Veteriner', cost: 2_400_000, levelRequired: 25, description: 'Sağlıklı inekler daha hızlı süt verir.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'cowBarn', position: [-27, 23], rotation: 0.3, radius: 9, footprint: [-11.3, -4.7, 8.7, 4.8],
+    milestones: PRODUCER_MILESTONES, model: 'cowBarn', position: [-29.5, 18.5], rotation: 0, radius: 9, footprint: [-11.3, -4.7, 8.7, 4.8],
   },
   {
     id: 'creamery', name: 'Mandıra', chain: 'dairy', kind: 'producer',
@@ -21,6 +21,6 @@ export const DAIRY: BuildingDef[] = [
     recipe: { inputs: [{ product: 'milk', amount: 4 }], outputs: [{ product: 'cheese', amount: 1 }], cycleTime: 8 },
     worker: { name: 'Hatice', title: 'Peynir Ustası', cost: 250_000, description: 'Kazanları karıştırır, peyniri otomatik kalıplar.' },
     manager: { name: 'Burak', title: 'Kalite Şefi', cost: 10_000_000, levelRequired: 25, description: 'Olgunlaştırma sürecini kısaltır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'creamery', position: [-9, 25], rotation: -0.15, radius: 5, footprint: [-4.8, -2.9, 8.2, 3.1],
+    milestones: PRODUCER_MILESTONES, model: 'creamery', position: [-7.4, 25.6], rotation: 0, radius: 5, footprint: [-4.8, -2.9, 8.2, 3.1],
   },
 ];

@@ -8,7 +8,7 @@ export const HOMESTEAD: BuildingDef[] = [
     description: 'Şirketinizin kalbi. Çiftliğin gelişim aşamasını ve uzun vadeli hedefleri buradan izleyin.',
     stageRequired: 1, requires: [], buildCost: 0,
     upgrade: { baseCost: 0, growth: 1, maxLevel: 1 },
-    milestones: [], model: 'farmhouse', position: [-6.8, -16], rotation: 0.35, radius: 6, footprint: [-6.7, -3.3, 7.8, 3.8],
+    milestones: [], model: 'farmhouse', position: [-4, -14.5], rotation: 0, radius: 6, footprint: [-6.7, -3.3, 7.8, 3.8],
   },
   {
     id: 'wheat_field', name: 'Buğday Tarlası', chain: 'bread', kind: 'producer',
@@ -18,7 +18,7 @@ export const HOMESTEAD: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'wheat', amount: 4 }], cycleTime: 5 },
     worker: { name: 'Hasan', title: 'Tarla İşçisi', cost: 60, description: 'Başakları otomatik hasat eder ve yeniden eker.' },
     manager: { name: 'Zeynep', title: 'Tarla Şefi', cost: 3_000, levelRequired: 25, description: 'Ekim planlamasıyla üretimi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'wheatField', position: [-24, -1], rotation: 0, radius: 11, footprint: [-10.9, -8.8, 9, 8.8],
+    milestones: PRODUCER_MILESTONES, model: 'wheatField', position: [-26.2, -1], rotation: 0, radius: 11, footprint: [-10.9, -8.8, 9, 8.8],
   },
   {
     id: 'silo', name: 'Ambar', chain: 'core', kind: 'storage',
@@ -37,7 +37,7 @@ export const HOMESTEAD: BuildingDef[] = [
     recipe: { inputs: [{ product: 'wheat', amount: 2 }], outputs: [{ product: 'flour', amount: 1 }], cycleTime: 4 },
     worker: { name: 'Ayşe', title: 'Değirmenci', cost: 500, description: 'Taşları döndürür, unu otomatik toplar.' },
     manager: { name: 'Kemal', title: 'Değirmen Ustası', cost: 20_000, levelRequired: 25, description: 'Yeni taşlarla öğütmeyi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'mill', position: [1, -7], rotation: -0.4, radius: 5.5, footprint: [-5.9, -2.9, 4.8, 2.9],
+    milestones: PRODUCER_MILESTONES, model: 'mill', position: [-8, -4.6], rotation: 0, radius: 5.5, footprint: [-5.9, -2.9, 4.8, 2.9],
   },
   {
     id: 'bakery', name: 'Fırın', chain: 'bread', kind: 'producer',
@@ -47,7 +47,7 @@ export const HOMESTEAD: BuildingDef[] = [
     recipe: { inputs: [{ product: 'flour', amount: 3 }], outputs: [{ product: 'bread', amount: 1 }], cycleTime: 6 },
     worker: { name: 'Fatma', title: 'Fırıncı', cost: 5_000, description: 'Hamuru yoğurur, ekmekleri otomatik çıkarır.' },
     manager: { name: 'Ahmet', title: 'Baş Fırıncı', cost: 200_000, levelRequired: 25, description: 'Taş fırın tekniğiyle pişirmeyi hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'bakery', position: [11, 4], rotation: -0.25, radius: 5, footprint: [-4.8, -2.9, 5.1, 3.4],
+    milestones: PRODUCER_MILESTONES, model: 'bakery', position: [2.8, -5.1], rotation: 0, radius: 5, footprint: [-4.8, -2.9, 5.1, 3.4],
   },
   {
     id: 'warehouse', name: 'Depo', chain: 'core', kind: 'storage',
@@ -56,7 +56,7 @@ export const HOMESTEAD: BuildingDef[] = [
     upgrade: { baseCost: 60, growth: 1.18, maxLevel: 300 },
     storage: { categories: ['goods'], baseCapacity: 40, perLevel: 30 },
     manager: { name: 'Elif', title: 'Depo Müdürü', cost: 6_000, levelRequired: 15, description: 'Raf düzenini yeniden kurarak kapasiteyi artırır.', effect: { type: 'capacity', mult: 1.5 } },
-    milestones: STORAGE_MILESTONES, model: 'warehouse', position: [2, 13], rotation: 0.1, radius: 5, footprint: [-5.4, -3.5, 6, 4.7],
+    milestones: STORAGE_MILESTONES, model: 'warehouse', position: [2, 13], rotation: 0, radius: 5, footprint: [-5.4, -3.5, 6, 4.7],
   },
   {
     id: 'truck_depot', name: 'Nakliye', chain: 'core', kind: 'logistics',
@@ -66,7 +66,7 @@ export const HOMESTEAD: BuildingDef[] = [
     logistics: { baseCapacity: 12, perLevel: 8, tripTime: 10 },
     worker: { name: 'Murat', title: 'Kamyon Şoförü', cost: 200, description: 'Mal birikince kamyonu otomatik yola çıkarır.' },
     manager: { name: 'Selin', title: 'Lojistik Müdürü', cost: 8_000, levelRequired: 25, description: 'Rota planlamasıyla seferleri hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: TRUCK_MILESTONES, model: 'truckDepot', position: [13, 15], rotation: -0.2, radius: 4.5, footprint: [-5.1, -4.4, 5.1, 4.1],
+    milestones: TRUCK_MILESTONES, model: 'truckDepot', position: [13, 15], rotation: 0, radius: 4.5, footprint: [-5.1, -4.4, 5.1, 4.1],
   },
   {
     id: 'market', name: 'Kasaba Pazarı', chain: 'core', kind: 'market',
@@ -75,6 +75,6 @@ export const HOMESTEAD: BuildingDef[] = [
     upgrade: { baseCost: 200, growth: 1.22, maxLevel: 200 },
     market: { priceBonusPerLevel: 0.06 },
     manager: { name: 'Deniz', title: 'Pazarlama Müdürü', cost: 15_000, levelRequired: 10, description: 'Marka bilinirliğiyle tüm fiyatları artırır.', effect: { type: 'price', mult: 1.25 } },
-    milestones: MARKET_MILESTONES, model: 'market', position: [47.5, 25], rotation: -0.5, radius: 7, footprint: [-7.1, -6.8, 7.1, 5.6],
+    milestones: MARKET_MILESTONES, model: 'market', position: [48.6, 24.6], rotation: 0, radius: 7, footprint: [-7.1, -6.8, 7.1, 5.6],
   },
 ];

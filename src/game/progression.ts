@@ -69,6 +69,19 @@ export function questReached(state: GameState, id: string): boolean {
   return state.quests.mainIndex >= (QUEST_INDEX.get(id) ?? Infinity);
 }
 
+/** Whether the story quest at `index` has been claimed. */
+export function questDone(state: GameState, index: number): boolean {
+  return index < state.quests.mainIndex || state.quests.skip.includes(MAIN_QUESTS[index]?.id);
+}
+
+export type DockId = 'farm' | 'quests' | 'orders' | 'inventory' | 'logistics' | 'regions';
+/** The menu bar grows with the farm (v0.44): orders come with the first bread, the map with stage 2. */
+export function dockOpen(state: GameState, id: DockId): boolean {
+  if (state.prestige.count > 0 || state.stage >= 2) return true;
+  if (id === 'orders') return questReached(state, 'q_bread') || (state.stats.orders ?? 0) > 0;
+  return id !== 'regions';
+}
+
 /** Chapter of the quest at `index` (the last chapter once the story is finished). */
 export function chapterOf(index: number): ChapterDef {
   let ch = CHAPTERS[0];

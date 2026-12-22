@@ -28,8 +28,8 @@ const STEPS: Step[] = [
   { id: 'upgrades', quest: 'q_upgrades10', text: 'On geliştirme daha! Ambar ve Kasaba Pazarı da geliştirilir; pazar her seviyede fiyatı artırır.', now: '<b>Geliştir</b>\'i basılı tutarsan art arda alır.' },
   { id: 'hire', quest: 'q_hire_field', text: 'Şimdi en önemlisi: tarlaya bir işçi al. O hasat eder, sen çiftliği büyütürsün; sen oyunda yokken bile çalışır.', now: 'Personel bölümünde <b>İşe al</b>\'a dokun. Altın yetmezse biraz daha hasat et.' },
   { id: 'mill', quest: 'q_mill', text: 'Buğdayı una çevirirsek çok daha pahalıya satarız. Haritadaki <b>Değirmen</b> tabelasına dokun.', now: '<b>İnşa et</b>\'e dokun. Değirmenin arabası buğdayı tarladan kendisi getirir.' },
-  { id: 'dock', target: '.dock', text: 'Nakliye\'yi zaten kullandın. Alttaki menüde görevler, siparişler ve depo da var; kırmızı rozet hazır bir iş olduğunu gösterir.', button: 'Tamam' },
-  { id: 'camera', target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Bu düğmeler kamerayı döndürür ve haritayı açar.', button: 'Tamam' },
+  { id: 'dock', target: '.dock', text: 'Nakliye\'yi zaten kullandın. <b>Çiftlik</b> bütün binalarını sokak sokak gösterir, <b>Depo</b> satışı yönetir. Çiftlik büyüdükçe menüye Siparişler ve Harita da eklenir.', button: 'Tamam' },
+  { id: 'camera', target: '.cam-ctl', text: 'Haritayı sürükleyerek gez, tekerlekle ya da iki parmakla yakınlaş. Bu düğmeler kamerayı döndürür, sonuncusu bütün çiftliği gösterir.', button: 'Tamam' },
   { id: 'tracker', target: '.tracker', text: 'Görev kartı her zaman sıradaki işi söyler. Takılırsan karttaki <b>Göster</b>\'e dokun, nereye basacağını gösteririm. Gerisi sende!', button: 'Hadi bakalım' },
 ];
 

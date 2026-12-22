@@ -120,8 +120,16 @@ require('fs').mkdirSync(out, { recursive: true });
   console.log('camera', yaw1.toFixed(2), JSON.stringify(cam));
   if (Math.abs(yaw1 - Math.PI / 2) > 0.05 || Math.abs(cam.yaw - Math.PI / 4) > 0.05 || Math.abs(cam.d - 74) > 2) errors.push('camera buttons failed');
   // 5) modals
-  for (const m of ['quests', 'orders', 'inventory', 'logistics', 'shop', 'stats', 'settings']) {
-    await tap(m === 'settings' ? '.round-btn[data-act="settings"]' : `.dock [data-act="${m}"]`);
+  // the menu bar starts with four buttons; orders and the map join as the farm grows (v0.44)
+  const dockShown = () => page.evaluate(() => [...document.querySelectorAll('.dock button')].filter((b) => b.offsetWidth).map((b) => b.dataset.act).join());
+  const early = await dockShown();
+  const stage = await page.evaluate(() => { const s = window.__game.state, k = s.stage; s.stage = Math.max(2, k); return k; });
+  await page.waitForTimeout(1200);
+  const grown = await dockShown();
+  console.log('dock:', early, '->', grown);
+  if ((stage < 2 && early.includes('regions')) || grown !== 'farm,quests,orders,inventory,logistics,regions') errors.push('dock buttons wrong');
+  for (const m of ['farm', 'quests', 'orders', 'inventory', 'logistics', 'regions', 'shop', 'settings']) {
+    await tap(m === 'settings' ? '.round-btn[data-act="settings"]' : m === 'shop' ? '.pill.gem' : `.dock [data-act="${m}"]`);
     await page.waitForTimeout(450);
     const title = await page.locator('.modal h2').textContent();
     await page.screenshot({ path: out + `modal-${m}.png` });

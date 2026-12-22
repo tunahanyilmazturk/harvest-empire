@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { crownGeometry, pineGeometry, trunkGeometry } from '../foliage';
-import { BUILDINGS, HOME_REGION, REGION_MAP } from '../../data';
+import { BUILDINGS, DISTRICTS, HOME_REGION, REGION_MAP } from '../../data';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { surfaceQuality } from '../surface';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
-import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
+import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
 import { buildGround } from './ground';
 import { hash, terrainHeight, vnoise } from './terrain';
@@ -15,6 +15,7 @@ import { junctions, walkOut, yieldSigns } from './junctions';
 import { resolveRoads } from './roads';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
+import { DistrictSigns, SQUARE, buildSquare } from './village';
 import { RegionLayer } from './regions';
 
 /** Village street furniture paint: a deep green instead of black reads softer from the isometric camera. */
@@ -24,7 +25,8 @@ export { terrainHeight };
 type P = [number, number];
 
 const TOWN_HOUSES: [number, number, number, number][] = [
-  [58, 31, -0.3, PAL.red], [44, 35, 0.1, PAL.roofGreen], [52, 39, 0.6, PAL.roofOrange], [61, 22, 1.2, PAL.red], [59, 1, -0.2, PAL.roofGreen],
+  // a row behind the market square and two houses beside it
+  [44, 37.5, 0, PAL.roofGreen], [51, 37.5, 0, PAL.roofOrange], [58, 37.5, 0, PAL.red], [60.4, 27, 0, PAL.roofGreen], [60.4, 18, 0, PAL.red],
 ];
 
 let poolGeo: THREE.PlaneGeometry | null = null;
@@ -61,6 +63,7 @@ export class World {
   /** Regions beyond the valley with their fog veils, and the mountains (v0.15). */
   regions!: RegionLayer;
   private stageGroups: THREE.Group[] = [];
+  private signs = new DistrictSigns();
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
   private balloon?: THREE.Group;
@@ -168,6 +171,8 @@ export class World {
     }
     if (this.roads.clearance(x, z) < roadMargin) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
+    if (Math.abs(x - SQUARE.x) < SQUARE.hx + margin && Math.abs(z - SQUARE.z) < SQUARE.hz + margin) return true;
+    if (DISTRICTS.some((d) => d.sign && Math.hypot(x - d.sign[0] - 1.5, z - d.sign[1] - 1.5) < 3 + margin)) return true;
     if (x > 38 && x < 54 && z > -54 && z < -44) return true; // solar field
     if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 1.5 + margin) return true; // railway
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
@@ -307,11 +312,11 @@ export class World {
   }
 
   private buildStageDecor() {
-    // Stage 2: lamp posts along the farm spine and the south street, flower beds by the spine
+    // Stage 2: lamp posts along the avenues and the two main streets, flower beds on bread street
     const s2 = new THREE.Group();
     const lampHead = mat(PAL.yellow, { emissive: 0x806010 });
     const pools: [number, number, number][] = [];
-    for (const road of [ROADS[0], ROADS[2]]) {
+    for (const road of [BREAD_STREET, MARKET_STREET, WEST_AVENUE, EAST_AVENUE, BANK_AVENUE]) {
       for (const p of this.roadside(road.pts, 10, road.w / 2 + 0.9)) {
         const lamp = group(cyl(0.08, 0.1, 3, POST_GREEN, 0, 0, 0, 6), box(0.55, 0.12, 0.12, POST_GREEN, 0.22, 2.9, 0), roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8));
         (lamp.children[2] as THREE.Mesh).material = lampHead;
@@ -331,7 +336,7 @@ export class World {
       im.raycast = () => {};
       s2.add(im);
     }
-    for (const p of this.roadside(ROADS[0].pts, 13, ROADS[0].w / 2 + 1.6, 5, -1).slice(0, 4)) {
+    for (const p of this.roadside(BREAD_STREET.pts, 8, BREAD_STREET.w / 2 + 1.6, 5, -1).slice(0, 4)) {
       const bed = new THREE.Group();
       bed.add(box(2.4, 0.3, 1.1, PAL.woodDark, 0, 0, 0));
       for (let k = 0; k < 6; k++) bed.add(sphere(0.2, [PAL.red, PAL.yellow, PAL.pink][k % 3], -0.9 + (k % 3) * 0.9, 0.45, -0.25 + Math.floor(k / 3) * 0.5, 0));
@@ -342,7 +347,7 @@ export class World {
     // Stage 3: power line along the truck route
     const s3 = new THREE.Group();
     // along the south street and over the river with the bridge road, on the open (river-side) verge
-    const line = [...ROADS[2].pts.slice(3), ...BRIDGE_ROAD.pts.slice(1)];
+    const line = [...MARKET_STREET.pts.slice(3), ...BRIDGE_ROAD.pts.slice(1)];
     const poles = this.roadside(line, 9, 3.4 / 2 + 1.5, 0, 1);
     const wire = new THREE.LineBasicMaterial({ color: 0x2b2420 });
     poles.forEach((p, i) => {
@@ -420,6 +425,7 @@ export class World {
     s6.add(zep);
     this.zeppelin = zep;
     this.zeppelinProp = prop;
+    this.group.add(buildSquare(), this.signs.group);
     this.stageGroups = [s2, s3, s4, s5, s6];
     for (const g of this.stageGroups) { g.visible = false; this.group.add(g); }
   }
@@ -438,6 +444,7 @@ export class World {
     // traffic lights come with the asphalt; before that, give-way signs
     this.signalGroup.visible = stage >= SIGNAL_STAGE;
     this.yieldGroup.visible = stage < SIGNAL_STAGE;
+    this.signs.setStage(stage);
     this.roads.setStage(stage);
     this.river.setStage(stage);
   }

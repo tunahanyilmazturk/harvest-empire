@@ -102,7 +102,7 @@ Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Am
 - **Bölgeler:** Nehir Ötesi Ovası (güney), Çam Ormanı (kuzey, rayların ötesi), Göl Kıyısı (batı), Yayla (doğu). Her biri bir aşamada açılır (2/3/4/5), altınla alınır ve kalıcı (tur boyu) kâr bonusu (+%5/8/10/12, çarpımsal) ile bir kerelik elmas (5/10/15/25) verir.
 - **Kilitli görünüm:** sis perdesi (iki katmanlı bulut shader'ı ve bulut kümeleri), Ana Vadi sınırında flamalı ip çit ve vadiye bakan "SATILIK" tabelası. Kamera yalnızca sahip olunan bölgelerin üstünde gezer.
 - **Satın alma anı:** perde tabeladan dışa doğru dağılır, kamera yeni araziye uçar, konfeti ve fanfar. Bu, oyunun en büyük "ödül" anlarından biri olacak şekilde tasarlandı.
-- **Erişim:** dünyadaki tabelalar (ad + fiyat ya da "Aşama N") ve harita penceresi (kuşbakışı harita + bölge kartları). Alınabilir bölge varsa harita düğmesinde rozet.
+- **Erişim:** dünyadaki tabelalar (ad + fiyat ya da "Aşama N") ve harita penceresi (kuşbakışı harita + bölge kartları). Alınabilir bölge varsa alt menüdeki Harita düğmesinde rozet.
 - **Bu sürümde bölgeler manzaralıdır**, üretim binası yoktur. Yeni zincirler `BuildingDef.region` ile bir bölgeye bağlanacak ve bölge alınmadan kurulamayacak.
 - **Prestij:** miras yatırımında bölgeler sıfırlanır; her turda yeniden alınması orta ve geç oyuna altın harcama hedefi ekler.
 
@@ -140,6 +140,7 @@ Bu turda kazanılan toplam altına göre (bkz. ECONOMY.md):
 Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## İlerleme sistemleri
+- **Görev sırası (v0.44):** bölüm içinde binalar maliyet sırasıyla istenir ve hiçbir görev girdisi olmayan bir binayı istemez (test bunu denetler).
 - **Ana görevler (hikâye):** 90 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Görevlerin çoğunda Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var. "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
 - **Eğitim ve yönlendirme (v0.19):**
   - *Açılış hikâyesi:* Şükrü Dede'nin mektubu, amaç (Tarım Hanedanı), döngü (üret → işle → depola → taşı → sat → geliştir → otomatikleştir → genişle) ve rehber Bekir Amca. Dört kart, atlanabilir.
@@ -169,7 +170,9 @@ Yalnızca oynayarak kazanılır (görev, başarım, sipariş, seviye). Harcama: 
 ## Arayüz
 - Üst: seviye rozeti (XP halkası), altın + saniyelik gelir, elmas, ayarlar; aktif bonus göstergesi.
 - Sol: görev kartı: bölüm, görev, ilerleme sayısı, ipucu (yönlendirme açıkken), Göster / Ödülü al.
-- Alt: dock – Görevler, Siparişler, Depo, Mağaza, İstatistik (rozetlerle).
+- Alt: dock – Çiftlik, Görevler, Siparişler, Depo, Nakliye, Harita (rozetlerle, v0.44). Siparişler ekmek görevinde, Harita 2. aşamada eklenir; yeni oyuncu dört düğmeyle başlar. Mağaza elmas kutusundan, istatistikler Çiftlik penceresinden ya da seviye rozetinden açılır.
+- **Çiftlik penceresi (v0.44):** sıradaki aşama ve açacakları, sonra binalar mahalle mahalle. Amaç "şimdi ne eksik?" sorusunu haritayı taramadan yanıtlamak.
+- **Vadi düzeni (v0.44):** iki ana cadde, onları kesen düz sokaklar; her sokak tek bir üretim zinciri ve sokak başında adı yazar. Oyuncu bir zinciri tek bakışta hammaddeden ürüne izler.
 - Bina paneli: telefonda alt sayfa, masaüstünde sağ kart. Durum, ilerleme, tarif, sonraki seviye önizlemesi, kilometre taşı çubuğu, ×1/×10/MAKS, personel.
 - Dünyada: toplama baloncukları, inşaat tabelaları, uyarılar (depo dolu / girdi yok), kamyon yük etiketi, uçan "+N" yazıları.
 

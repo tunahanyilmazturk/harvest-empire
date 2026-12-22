@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
+import { BUILDING_MAP, CHAPTERS, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -182,7 +182,7 @@ export class UI {
     return { offset: { x: 0, y: (top + bottom) / 2 - H / 2 + 18 }, zoom: Math.min(1.7, Math.max(1, (H * 0.55) / free)) };
   }
 
-  /** Steps to the previous/next building that is built or ready to build. */
+  /** Steps to the previous/next building, district by district, that is built or ready to build. */
   /** The villager's request bubble or the villager was tapped: hand it over, or show what is missing. */
   private answerRequest(): void {
     if (this.game.canDeliverRequest()) { this.game.deliverRequest(); return; }
@@ -192,7 +192,7 @@ export class UI {
 
   private navigate(dir: number) {
     const s = this.game.state;
-    const ids = BUILDINGS.map((b) => b.id).filter((id) => s.buildings[id].built || buildingStatus(s, id) === 'buildable');
+    const ids = DISTRICTS.flatMap((d) => d.buildings).filter((id) => s.buildings[id].built || buildingStatus(s, id) === 'buildable');
     if (!ids.length) return;
     const cur = this.panel.openId ? ids.indexOf(this.panel.openId) : -1;
     const next = ids[(cur + dir + ids.length) % ids.length];
@@ -226,7 +226,7 @@ export class UI {
       return;
     }
     this.sfx('click');
-    this.modals.open(act);
+    this.modals.open(act, arg);
   }
 
   /** "Göster": point at the current quest's next step and fly to its building. */

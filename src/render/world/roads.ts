@@ -39,79 +39,91 @@ const BRIDGE_Z = 20.5;
 const BX = riverX(BRIDGE_Z);
 
 /**
- * Delivery truck path: out of the depot garage, onto the south street, over
+ * The valley's street grid (v0.44). Two avenues run north–south, straight
+ * streets cross between them, and every street belongs to one production
+ * chain (see data/districts.ts). Trucks drive on the same lines
+ * (truckPaths.ts), so change these numbers, not the paths.
+ */
+export const WEST_X = -15.5;
+export const EAST_X = 22;
+/** East bank avenue, along the river. */
+export const BANK_X = 39.5;
+/** Market street: past the Depo and the garage to the bridge. */
+export const STREET_Z = 21;
+/** Depot drive, garage apron → market street. */
+export const DRIVE_X = 13;
+
+/**
+ * Delivery truck path: out of the depot garage, onto market street, over
  * the bridge to the market (reversed on the way back). It drives on roads
  * that are drawn anyway, so it is not a road itself.
  */
-export const TRUCK_ROUTE: P[] = [[13, 15.2], [12.6, 18.4], [13.4, 20.6], [15.5, 21.35], [18.5, 21.2], [22, 21], [27, 20.6], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [40, 22], [43, 24]];
+export const TRUCK_ROUTE: P[] = [[DRIVE_X, 15.2], [DRIVE_X, 18.4], [13.6, 20.4], [15.6, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z], [27, 20.7], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [41, 21.6], [44, 24.2]];
 /** Indices of the bridge ends in TRUCK_ROUTE. */
 export const TRUCK_BRIDGE: [number, number] = [7, 8];
 
 export const ROADS: Road[] = [
-  // 0 farm spine: farmhouse junction → between silo and mill → hub → juice factory front → crossroads by the bridge
-  { main: true, w: 2.4, pts: [[-7.2, -4.5], [-3.5, -0.4], [3.5, 0.2], [8.5, -2.25], [16.5, -2.3], [21, 0.2], [22.6, 7], [22.8, 14], [22, 21]] },
-  // 1 west lane: along the wheat field and the silo, between the cow barn and the dairy, down to the pasture road
-  { w: 2.2, pts: [[-7.2, -4.5], [-11, -1.2], [-13.6, 3], [-13.6, 10], [-13.9, 15], [-15.8, 20.5], [-15.8, 28], [-16.4, 32.4]] },
-  // 2 south street: west lane → behind the dairy → warehouse and depot fronts → crossroads
-  { w: 2.4, pts: [[-13.9, 15], [-9.5, 19.4], [-2, 20.8], [6, 21.3], [14, 21.4], [18.5, 21.2], [22, 21]] },
-  // 3 pasture road: sheep farm → past the end of the west lane → behind the spinning mill
-  { w: 2.2, pts: [[-33, 34.8], [-29, 33.2], [-24, 32.6], [-17, 32.4], [-11, 32.4], [-4, 32.4]] },
-  // 4 orchard road, straight off the spine
-  { w: 2.2, pts: [[8.6, -2.3], [8.6, -5.5], [8.7, -10], [8.8, -15.3]] },
-  // 5 north road: off the west lane, between the farmhouse and the wheat field → greenhouse → Kahvaltı Vadisi (oil press, konak) → apiary
-  { w: 2.4, pts: [[-10.6, -1.55], [-11.9, -5.2], [-13.2, -8.6], [-14, -11.6], [-15.2, -14.2], [-16.6, -16.8], [-17.2, -20], [-17.6, -24], [-16.8, -29], [-13, -33], [-4, -34.6], [4, -34.8], [10.2, -35.4], [12.6, -38.4], [12.9, -40.6]] },
-  // 6 olive grove branch
-  { w: 2.2, pts: [[-16.8, -29], [-19, -31.5], [-21, -33]] },
-  // 7 port road and 8 the back lane to the textile workshop
-  { w: 2.6, pts: [[22, 21], [23.5, 26.5], [24, 30]] },
-  { w: 2.2, pts: [[23.2, 25.5], [19, 27.4], [15.6, 30.2], [14.6, 36.6], [11.5, 38.4], [7, 38.6]] },
-  // 9 east bank: off the bridge road → along the river past the sugar mill → beet field gate; 10 branch to the patisserie
-  { w: 2.4, pts: [[39.4, 20.85], [40, 17.5], [39.4, 14], [37.6, 5], [37.9, -2], [40, -5.8], [44.5, -6.6]] },
-  { w: 2.2, pts: [[39.24, 13.2], [44, 13.2], [48.4, 13.5]] },
-  // 11 bridge road: crossroads → over the river → market square
-  { main: true, w: 3.4, pts: [[22, 21], [27, 20.6], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [40, 22], [43, 24]] },
-  // 12 depot drive: garage apron → south street
-  { w: 2.6, pts: [[12.5, 17.4], [12.8, 19.8], [13.4, 21.35]] },
-  // 13 farmhouse drive
-  { main: true, w: 2.4, pts: [[-7.2, -4.5], [-6.6, -10.8]] },
-  // 14 river lane (v0.13 fish chain): east road → along the east bank → smokehouse and fishing pier
-  { w: 2.2, pts: [[38.95, -3.9], [37.5, -9], [37, -15], [37.4, -22], [38.4, -28.6]] },
-  // 15 city road (v0.14): off the west lane, between the wheat field and the cow barn, past the station,
+  // 0 bread street: west avenue → mill, bakery, juice factory → east avenue
+  { main: true, w: 2.4, pts: [[WEST_X, 0], [-8, 0], [0, 0], [8, 0], [15, 0], [EAST_X, 0]] },
+  // 1 west avenue: breakfast street in the north → every district west of the river → wool street
+  { main: true, w: 2.4, pts: [[WEST_X, -35], [WEST_X, -24], [WEST_X, -13.4], [WEST_X, 0], [WEST_X, 12], [WEST_X, STREET_Z], [WEST_X, 34]] },
+  // 2 market street: west avenue → Depo and garage fronts → crossroads by the bridge
+  { main: true, w: 2.4, pts: [[WEST_X, STREET_Z], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [DRIVE_X, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]] },
+  // 3 wool street: sheep farm → spinning mill → textile workshop → port avenue
+  { w: 2.2, pts: [[-28, 35.5], [-27.8, 34.8], [-26.8, 34.1], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
+  // 4 east avenue: orchard gate → bread street → crossroads
+  { main: true, w: 2.4, pts: [[19.2, -15.6], [20.6, -14.4], [21.6, -12.6], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
+  // 5 breakfast street: olive grove → oil press → konak → apiary, straight along the northern edge
+  { w: 2.4, pts: [[-28, -36.3], [-27.8, -35.7], [-26.8, -35.1], [-25, -35], [-20, -35], [WEST_X, -35], [-6, -35], [4, -35], [11, -35], [14.5, -35.2], [16.4, -36], [17, -37]] },
+  // 6 greenhouse street: west avenue → cannery → greenhouse
+  { w: 2.2, pts: [[WEST_X, -13.4], [-22, -13.4], [-32, -13.4], [-38.6, -13.4], [-40.6, -13.7], [-41.4, -14.5], [-41.5, -15.6]] },
+  // 7 port avenue: the east avenue carried on to the quay
+  { w: 2.6, pts: [[EAST_X, STREET_Z], [EAST_X, 26.2], [EAST_X, 29.4]] },
+  // 8 farmhouse drive, straight across from greenhouse street
+  { w: 2.2, pts: [[WEST_X, -13.4], [-12.6, -13.4]] },
+  // 9 bank avenue: bridge road → patisserie, sugar mill, beet field → smokehouse and fishing pier
+  { main: true, w: 2.4, pts: [[BANK_X, 20.8], [BANK_X, 14], [BANK_X, 5], [BANK_X, -5], [BANK_X, -15], [BANK_X, -24], [BANK_X, -29]] },
+  // 10 bridge road: crossroads → over the river → market square
+  { main: true, w: 3.4, pts: [[EAST_X, STREET_Z], [27, 20.7], [BX - 5, BRIDGE_Z], [BX + 5, BRIDGE_Z + 0.1], [41, 21.6], [44, 24.2]] },
+  // 11 depot drive: garage apron → market street
+  { w: 2.6, pts: [[DRIVE_X, 18.4], [DRIVE_X, STREET_Z]] },
+  // 12 city road (v0.14): off the west avenue, between the wheat field and the cow barn, past the station,
   // over the level crossing and into the hills towards the city
-  { w: 2.6, pts: [[-13.7, 11.6], [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
-  // 16 station forecourt: city road → station
+  { w: 2.6, pts: [[WEST_X, 12], [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
+  // 13 station forecourt: city road → station
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
   // ---- v0.17 regional chains (lanes in the bought regions)
-  // 17, 18 Nehir Ötesi Ovası: off the farm track to the seed roastery and the sunflower field
+  // 14, 15 Nehir Ötesi Ovası: off the farm track to the seed roastery and the sunflower field
   { w: 2.2, pts: [[88, 25.2], [87, 19]] },
   { w: 2.2, pts: [[100, 26.6], [103, 17.5]] },
-  // 19 Çam Ormanı: off the city road, between the chestnut grove and the confectioner
+  // 16 Çam Ormanı: off the city road, between the chestnut grove and the confectioner
   { w: 2.2, pts: [[-87.5, 14.61], [-87.5, 6], [-88, 2]] },
-  // 20 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 21 round it to the noodle house
+  // 17 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 18 round it to the noodle house
   { w: 2.2, pts: [[-30, 49.5], [-29, 58], [-28, 66]] },
   { w: 2.2, pts: [[-29, 58], [-38, 62], [-40.5, 76], [-37, 91]] },
-  // 22 Yayla: out of the apiary yard up to the tea factory; 23 on to the tea garden
-  { w: 2.2, pts: [[16, -55.5], [10, -60.75], [4, -66]] },
+  // 19 Yayla: out of the apiary yard up to the tea factory; 20 on to the tea garden
+  { w: 2.2, pts: [[16, -49.5], [14.5, -55], [10, -60.75], [4, -66]] },
   { w: 2.2, pts: [[10, -60.75], [11, -70], [10.5, -78], [8, -84.5]] },
-  // 24 Mermer Ocağı: off the city road to the marble workshop
+  // 21 Mermer Ocağı: off the city road to the marble workshop
   { w: 2.4, pts: [[-145, 11.89], [-145, 22]] },
-  // 25 Ambar yard (v0.20): off the west lane, along the loading ramps in front of the granary
-  { w: 2.4, pts: [[-13.7, 11.6], [-11.4, 12.9], [-6.2, 13.3]] },
+  // 22 Ambar yard (v0.20): off the west avenue, along the loading ramps in front of the granary
+  { w: 2.4, pts: [[WEST_X, 12], [-12, 12.7], [-6.2, 13.1]] },
 ];
 
 /** Where the city road crosses the railway (level crossing). */
 export const CROSSING: P = [RAIL_X, 11.9];
 /**
- * City truck path: depot → south street → west lane → city road → over the level crossing,
+ * City truck path: depot → market street → west avenue → city road → over the level crossing,
  * through the Çam Ormanı and the Mermer Ocağı valley into the road tunnel (reversed on the way back).
  */
 export const CITY_ROUTE: P[] = [
-  [13, 15.2], [12.6, 18.4], [13.2, 20.9], [10, 21.35], [6, 21.3], [-2, 20.8], [-9.5, 19.4], [-13.9, 15], [-13.7, 11.6],
-  [-18, 11.8], [-26, 11.9], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6], [ROAD_TUNNEL_X - 7, 12.6],
+  [DRIVE_X, 15.2], [DRIVE_X, 18.4], [12.4, 20.4], [10, STREET_Z], [6, STREET_Z], [-2, STREET_Z], [-9, STREET_Z], [WEST_X, 15], [WEST_X, 12],
+  [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6], [ROAD_TUNNEL_X - 7, 12.6],
 ];
 
 /** The road the delivery truck crosses the river on (for the bridge and its power line). */
-export const BRIDGE_ROAD = ROADS[11];
+export const BRIDGE_ROAD = ROADS[10];
+export const BREAD_STREET = ROADS[0], WEST_AVENUE = ROADS[1], MARKET_STREET = ROADS[2], EAST_AVENUE = ROADS[4], BANK_AVENUE = ROADS[9], DEPOT_DRIVE = ROADS[11], CITY_ROAD = ROADS[12];
 
 // ------------------------------------------------------------ footprints --
 
