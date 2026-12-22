@@ -334,7 +334,12 @@ require('fs').mkdirSync(out, { recursive: true });
   if (await page.locator('.backdrop.open').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
   await page.keyboard.press('m');
   await page.waitForTimeout(600);
-  const canyonLock = await page.evaluate(() => document.querySelector('.region-card[data-region="canyon"] .lock-tag')?.textContent ?? '');
+  const pins = await page.locator('.map-pin').count();
+  if (pins !== 13) errors.push(`the map shows ${pins} regions instead of 13`);
+  await tap('.map-pin[data-arg="canyon"]');
+  await page.waitForSelector('.land-card[data-region="canyon"]', { timeout: 5000 }).catch(() => {});
+  const canyonLock = await page.evaluate(() => document.querySelector('.land-card[data-region="canyon"] .lock-tag')?.textContent ?? '');
+  await tap('.map-pin[data-arg="vineyard"]');
   await tap('.modal [data-act="rbuy"][data-arg="vineyard"]');
   await page.waitForFunction(() => !window.__scene.world.regions.views.find((v) => v.id === 'vineyard').veil.group.visible, null, { timeout: 20000 }).catch(() => {});
   await page.screenshot({ path: out + 'region-vineyard.png' });

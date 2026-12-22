@@ -9,6 +9,7 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Çimen detay dokusu, lamba ışık halkası | `src/render/World.ts` – çalışma anında canvas'ta prosedürel çizilir | Proje kodu |
 | Görüntü sonrası işleme (renk düzenleme shader'ı, temas gölgesi shader'ı) | `src/render/PostFX.ts`, `src/render/contact.ts` – projeye özgü; bloom/AO/çıktı geçişleri Three.js örneklerinden (MIT) | Proje kodu / MIT |
 | Sis perdesi (bulut shader'ı), "SATILIK" tabelası, göl/deniz/havuz suyu ve şelale shader'ları | `src/render/world/regions/veil.ts`, `lake.ts`, `water.ts`, `falls.ts` – kodla üretilir, tabela yazısı canvas'ta çizilir | Proje kodu |
+| Harita çizimi (v0.39) | `src/ui/mapArt.ts` – kodla çizilen SVG | Proje kodu |
 | Kapılar, dişliler, bantlar, bayraklar, su ve duman (v0.38) | `src/render/models/machines.ts` – kodla üretilir | Proje kodu |
 | Animasyonlar ve el aletleri (v0.37) | `src/render/models/motion.ts`, `characters.ts` – kodla üretilir, hazır animasyon verisi yok | Proje kodu |
 | İnsan, hayvan ve araç modelleri (v0.36) | `src/render/models/rig.ts`, `characters.ts`, `vehicles.ts`, `rail.ts`, `port.ts` – kodla üretilir; amblemler (başak, kar tanesi) projeye özgü | Proje kodu |

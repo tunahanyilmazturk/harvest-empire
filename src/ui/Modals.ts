@@ -8,8 +8,8 @@ import { questHint } from '../game/questHint';
 import { fmt, fmtTime } from '../core/format';
 import { contractsHtml } from './contracts';
 import { deliveriesHtml, fleetHtml, railHtml } from './logistics';
-import { regionsHtml } from './regions';
-import { escapeHtml, h, howto, onTapAction, setHTML, toggleHowto } from './dom';
+import { nextLand, regionsHtml, regionsParts } from './regions';
+import { escapeHtml, h, howto, onTapAction, setHTML, toggle, toggleHowto } from './dom';
 import { icon } from './icons';
 
 /** "Now → next" summary of a Legacy perk's effect. */
@@ -53,6 +53,8 @@ interface Screen {
   body(tab: string): string;
   /** Return 'keep' to skip the re-render (e.g. to preserve form input). */
   act?(act: string, arg: string | undefined, el: HTMLElement): void | 'keep';
+  /** Sections (`data-part` in the body) redrawn one by one, each only when it changes. */
+  parts?(tab: string): Record<string, string>;
   /** Static screens (forms) are not re-rendered while open. */
   static?: boolean;
 }
@@ -122,7 +124,7 @@ export class Modals {
 
   private renderFrame() {
     const sc = this.screens[this.current!];
-    this.box.className = `modal tone-${sc.tone}`;
+    this.box.className = `modal tone-${sc.tone} screen-${this.current}`;
     this.box.innerHTML = `
       <header class="packet tone-${sc.tone}">
         <div class="packet-art">${icon(sc.icon, 'ic xl')}</div>
@@ -139,7 +141,10 @@ export class Modals {
     const sc = this.screens[this.current];
     if (sc.static && !force) return;
     const body = this.box.querySelector('[data-ref="body"]');
-    if (body) setHTML(body, sc.body(this.tab));
+    if (!body) return;
+    setHTML(body, sc.body(this.tab));
+    for (const [k, html] of Object.entries(sc.parts?.(this.tab) ?? {})) { const el = body.querySelector(`[data-part="${k}"]`); if (el) setHTML(el, html); }
+    if (this.current === 'regions') for (const el of body.querySelectorAll('[data-land]')) toggle(el, 'focus', (el as HTMLElement).dataset.land === this.tab);
   }
 
   private handle(act: string, arg: string | undefined, el: HTMLElement) {
@@ -288,7 +293,8 @@ export class Modals {
       // the "tab" of this tab-less screen is the highlighted region (from a sign tap or a map tap)
       regions: {
         title: 'Harita', icon: 'map', tone: 'green',
-        body: (tab) => regionsHtml(G(), tab || null),
+        body: () => regionsHtml(),
+        parts: (tab) => regionsParts(G(), (this.tab = tab || nextLand(G()))),
         act: (act, arg) => {
           if (act === 'rpick') { this.tab = arg!; host.sfx('click'); return; }
           if (act === 'rbuy' && this.fail(G().buyRegion(arg!))) { host.sfx('build'); this.close(); return; }

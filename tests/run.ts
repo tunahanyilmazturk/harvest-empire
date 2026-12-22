@@ -28,6 +28,8 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
+import { landState, nextLand } from '../src/ui/regions';
 import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
@@ -1892,6 +1894,38 @@ async function main() {
     assert(o.rotation.y > 0 && o.rotation.y < 0.5, 'turns gradually');
     for (let i = 0; i < 40; i++) turnTo(o, Math.PI, 0.1);
     assert(Math.abs(o.rotation.y - Math.PI) < 1e-6, 'arrives');
+  });
+  await test('painted map: scenery stays on its land, off the river and building sites', () => {
+    for (const r of REGIONS) {
+      const list = sceneryOf(r);
+      assert(list.length >= 5, `${r.id} has scenery`);
+      for (const p of list) {
+        assert(p.x > r.rect[0] && p.x < r.rect[2] && p.z > r.rect[1] && p.z < r.rect[3], `${r.id}: ${p.id} outside its land`);
+        assert(Math.abs(p.x - riverX(p.z)) > 4, `${r.id}: ${p.id} stands in the river`);
+        const b = BUILDINGS.find((d) => Math.hypot(d.position[0] - p.x, d.position[1] - p.z) < 6);
+        assert(!b, `${r.id}: ${p.id} covers ${b?.id}`);
+      }
+      const at = pinAt(r);
+      assert(at.left > 5 && at.left < 95 && at.top > 5 && at.top < 95, `${r.id}: pin on the picture`);
+    }
+    const [u, v] = project(10, 10);
+    assert(Math.abs(u) < 1e-9 && v > 0, 'south-east is straight down');
+  });
+  await test('painted map: land states, first pick and pictures agree', () => {
+    const { g } = makeGame();
+    assert(landState(g, REGIONS.find((r) => r.id === 'plains')!) === 'locked', 'plains wait for stage 2');
+    assert(nextLand(g) === 'plains', 'opens on the first land to come');
+    g.state.stage = 6; g.state.regions = ['plains'];
+    assert(landState(g, REGIONS.find((r) => r.id === 'canyon')!) === 'locked', 'canyon needs both neighbours');
+    assert(landState(g, REGIONS.find((r) => r.id === 'coast')!) === 'open', 'coast is for sale');
+    assert(nextLand(g) === 'forest', 'cheapest land for sale');
+    const st = (id: string) => landState(g, REGIONS.find((r) => r.id === id)!);
+    for (const svg of [landSvg(st, () => true), liveSvg(st, () => true)]) {
+      assert(!/NaN|undefined/.test(svg), 'clean markup');
+      assert((svg.match(/<g[ >]/g) ?? []).length === (svg.match(/<\/g>/g) ?? []).length, 'groups are closed');
+    }
+    g.state.regions = REGIONS.filter((r) => r.id !== 'home').map((r) => r.id);
+    assert(nextLand(g) === 'home', 'nothing left to buy');
   });
   await test('front wheels steer into the bend and wagons follow the tractor', () => {
     assert(steerAngle(0, 0.1, 1.2) === 0);

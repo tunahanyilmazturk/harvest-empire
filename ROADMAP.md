@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.38 (bu sürüm) ✅
+## v0.39 (bu sürüm) ✅
+- [x] Resimli harita ekranı: bölge manzaraları, bulutlar, kurulan binalar, tek bölge kartı
+
+## v0.38 ✅
 - [x] Canlı binalar: açılan kapılar, dişliler, bantlar, havalandırmalar, bayraklar, su, doluluk göstergeleri
 - [x] Yumuşak hızlanan makineler, dağılan duman, dönerek yön değiştiren avlu araçları
 

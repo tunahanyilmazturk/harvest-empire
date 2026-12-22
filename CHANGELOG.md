@@ -2,6 +2,15 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.39.0] – 2026-12-22
+### Değişti
+- **Harita ekranı baştan tasarlandı:** düz renkli kareler yerine, sisin içinde yüzen resimli bir arazi. Her bölgenin kendi manzarası var: orman, göl, karlı dağ, peri bacaları, şelale, travertenler, körfez ve deniz feneri. Kurduğun binalar, yollar, nehir ve demiryolu da haritada.
+- **Bulutlar:** kilitli bölgeler bulutla kaplı. Satılık olanların bulutu aralanıyor, senin olanlar tamamen açık.
+- **Tek kart:** on iki kartlık liste yerine, dokunduğun bölgenin kartı açılıyor. Kartta kazancı, oraya hangi binaların kurulacağı ve kilitliyse neyin eksik olduğu yazıyor; eksik bölgeye dokununca ona geçiyor.
+- Harita, sıradaki alınabilir bölge seçili açılıyor. Altın yetmiyorsa ne kadar yaklaştığın bir çubukta görünüyor.
+- Haritada tren gidiyor, değirmen dönüyor, bulutlar süzülüyor (hareketi azalt ayarında duruyorlar).
+- Telefonda satın alma düğmesi hep görünür; bilgisayarda harita daha geniş.
+
 ## [0.38.0] – 2026-12-22
 ### Eklendi
 - **Kapılar:** boyalı panel olan kapıların çoğu artık gerçek. Dükkân ve evlerde menteşeli, fabrika ve garajlarda kepenkli, ahır ve silo ambarında raylı. Üretim bitince ve sen topladığında açılıp kapanıyorlar.
