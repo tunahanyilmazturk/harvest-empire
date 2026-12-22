@@ -4,6 +4,7 @@ import { BUILDINGS, HOME_REGION, REGION_MAP } from '../../data';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
+import { surfaceQuality } from '../surface';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
 import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
@@ -426,7 +427,7 @@ export class World {
   /** 0 = clear, 1 = full rain. Clouds turn grey and drift faster. */
   setWeather(rain: number, night: number) {
     this.poolMat.opacity = Math.max(night, rain * 0.3) * 0.55;
-    this.poolMat.visible = this.poolMat.opacity > 0.01;
+    this.poolMat.visible = surfaceQuality() < 1 && this.poolMat.opacity > 0.01; // better quality has real lamplight
     this.cloudMat.color.copy(this.cloudDay).lerp(this.cloudStorm, rain).multiplyScalar(1 - night * 0.45);
     for (const c of this.clouds) { c.userData.rainBoost = 1 + rain * 1.5; (c.userData.mat as THREE.MeshLambertMaterial).color.copy(this.cloudMat.color); }
     this.regions.setTint(this.cloudMat.color);

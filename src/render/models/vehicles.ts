@@ -1,3 +1,4 @@
+import type { Beam } from '../lightField';
 import * as THREE from 'three';
 import { cached, mesh } from '../geom';
 import { PAL, mat } from '../materials';
@@ -224,7 +225,8 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
     },
   };
   data.setLoad(0);
-  g.userData = data;
+  const beam: Beam = { front: len / 2 + 0.2, half: 0.7, reach: 11 };
+  g.userData = Object.assign(data, { beam });
   return g;
 }
 
@@ -277,6 +279,8 @@ export function makeTractor(): THREE.Group & { userData: { wheels: THREE.Object3
 }
 
 export interface CartData {
+  /** Headlights, found by the lamplight map (v0.43). */
+  beam: Beam;
   wheels: THREE.Object3D[];
   /** Load share 0..1 and the colour of what it carries. */
   setLoad(share: number, color: number): void;
@@ -369,7 +373,9 @@ export function makeCart(paint: number): THREE.Group & { userData: CartData } {
     second.w.position.z = -0.36 - 0.9;
   };
   const loads = [...wagons.map((x) => x.load), second.load];
+  const beam: Beam = { front: 1.6, half: 0.5, reach: 8 };
   g.userData = {
+    beam,
     wheels, drive: driveTrain(front, body),
     setTow(first: number, second: number) { tow1.rotation.y = first; tow2.rotation.y = second; },
     setLoad(share: number, color: number) {

@@ -48,6 +48,9 @@ const GradeShader = {
       vec3 tone = mix(uCool, uWarm, smoothstep(0.15, 0.85, l));
       tone = mix(tone, vec3(0.94, 0.98, 1.08), uNight * 0.6);
       c *= tone;
+      // moonlight drains colour: cool dim tones turn slate blue, lamplight keeps its warmth
+      float lampy = smoothstep(0.02, 0.22, c.r - c.b) * smoothstep(0.12, 0.4, c.r);
+      c = mix(c, l * vec3(0.74, 0.95, 1.38) + vec3(0.0, 0.004, 0.018), uNight * 0.46 * (1.0 - smoothstep(0.45, 0.85, l)) * (1.0 - lampy));
       // saturation around luminance
       c = mix(vec3(l), c, uSaturation);
       // soft S-curve contrast

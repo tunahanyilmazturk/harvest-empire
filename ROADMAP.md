@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.42 (bu sürüm) ✅
+## v0.43 (bu sürüm) ✅
+- [x] Gece: lamba, pencere ve far ışığı; ay ışığı renkleri; ateş böcekleri; bölge lambaları ve fenerler
+
+## v0.42 ✅
 - [x] Yeni su: ışık ağları, gerçek kıyı köpüğü, kırılan dalgalar, akan şelale
 
 ## v0.41 ✅

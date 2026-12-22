@@ -4,7 +4,7 @@ import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
 import { BAY, bayEdge, terrainHeight } from '../terrain';
-import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
+import { addAll, byQuality, instanced, lantern, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const SEA_Y = -0.45;
 /** Pier piles and boats, which the sea draws foam around (x, z, radius). Filled when the coast is built. */
@@ -57,6 +57,7 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
   const len = 16;
   pier.add(box(2.2, 0.25, len, PAL.wood, 0, 0.55, len / 2));
   for (let i = 0; i <= 8; i++) for (const s of [-0.95, 0.95]) pier.add(cyl(0.12, 0.12, 2.6, PAL.woodDark, s, -2, i * (len / 8), 6));
+  for (let i = 0; i < 5; i++) pier.add(lantern(i % 2 ? 0.95 : -0.95, 0.8, 1.5 + i * 3.4));
   pier.position.set(px, 0, pz);
   pier.rotation.y = Math.PI / 2; // local +z points into the bay (+x)
   pier.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });

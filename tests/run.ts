@@ -29,6 +29,9 @@ import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
 import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineGeometry, trunkGeometry, willowGeometry } from '../src/render/foliage';
+import { PAL } from '../src/render/materials';
+import { makeCart, makeShip, makeTrain, makeTruck } from '../src/render/models';
+import { meshGlows } from '../src/render/lightField';
 import { stillWaterGeometry } from '../src/render/water';
 import { groundAt } from '../src/render/world/ground';
 import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
@@ -1948,6 +1951,20 @@ async function main() {
         assert(Math.hypot(x, z) <= r && y >= lo && y <= hi, `${name}: reaches ${Math.hypot(x, z).toFixed(2)} wide at ${y.toFixed(2)}`);
         assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.15, `${name}: normal length`);
       }
+    }
+  });
+  await test('lamplight: windows shine outwards, bulbs all round, and vehicles carry headlights', () => {
+    const pane = new THREE.BoxGeometry(1.2, 1, 0.06); pane.translate(3, 1.5, 2);
+    const w = meshGlows(pane, false);
+    assert(w.length === 2 && w.some((l) => l.z > 2.5) && w.some((l) => l.z < 1.5), `a pane shines from both faces, not its edges: ${JSON.stringify(w)}`);
+    assert(w.every((l) => Math.abs(l.x - 3) < 0.05 && Math.abs(l.y - 1.5) < 0.05 && l.c.r > l.c.b * 3), 'window light is warm and at the window');
+    const bulb = new THREE.SphereGeometry(0.18, 8, 6); bulb.translate(0.1, 2.75, 0.1);
+    const b = meshGlows(bulb, true);
+    assert(b.length === 1 && Math.abs(b[0].y - 2.75) < 0.05 && b[0].r > 3, `one bulb, one light: ${b.length}`);
+    // the makers replace userData at the end, which once lost the headlights
+    for (const [name, o] of [['truck', makeTruck(0)], ['cart', makeCart(PAL.red)], ['train', makeTrain(3).group], ['ship', makeShip(0).group]] as const) {
+      const beam = (o.userData as { beam?: { reach: number } }).beam;
+      assert(!!beam && beam.reach > 4, `${name} has no headlights`);
     }
   });
   await test('water: every spoke of a lake or bay ends at the real shore', () => {

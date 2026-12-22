@@ -155,6 +155,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## Gün-gece ve hava durumu (v0.2)
 - 10 dakikalık döngü: uzun gündüz, altın saat gün batımı, kısa ve okunaklı mavi gece, pembe şafak. Gece pencereler ve sokak lambaları yanar, yıldızlar çıkar, nehir kararır.
+- **Gece ışığı (v0.43):** serin, soluk ay ışığı ile sıcak lamba ışığı karşıtlığı kurulur; göz önce ışıklı binalara ve farları yanan araçlara gider, yani çalışan yerler gece de okunur. Ateş böcekleri yalnızca açık havada çıkar.
 - Ara sıra (4–8 dk'da bir, 50–90 sn) yağmur: gri bulutlar, eğik yağmur çizgileri, kısalan sis, kısılan güneş, hafif yağmur sesi.
 - **Yalnızca görseldir**; simülasyona dokunmaz, böylece çevrimdışı hesap ve testler deterministik kalır. Ayarlar'dan kapatılabilir.
 

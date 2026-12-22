@@ -5,7 +5,9 @@ import { patchClouds, surfaceQuality } from './surface';
 /** uLight: overall light tint for unlit shaders (water) – driven by the day/night cycle. */
 export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight: { value: new THREE.Color(1, 1, 1) },
   /** v0.34: strength of the drifting cloud shadows, and the sky colours glass and water mirror. */
-  uCloud: { value: 1 }, uSkyTop: { value: new THREE.Color(0x5fb4e8) }, uSkyHor: { value: new THREE.Color(0xd9f0f5) } };
+  uCloud: { value: 1 }, uSkyTop: { value: new THREE.Color(0x5fb4e8) }, uSkyHor: { value: new THREE.Color(0xd9f0f5) },
+  // v0.43: the lamplight map (see lightField.ts) and its corner x, z, 1/size and strength (0 = off)
+  uLf: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) as THREE.Texture }, uLfRect: { value: new THREE.Vector4(0, 0, 1, 0) } };
 
 /**
  * Wheat material: grows (scale Y), sways in the wind per instance and blends

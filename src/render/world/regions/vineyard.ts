@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { crownGeometry, cypressGeometry, trunkGeometry } from '../../foliage';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { box, cyl, gableRoof, panel } from '../../geom';
+import { box, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
@@ -112,6 +112,9 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   }
   for (const [px, pz] of [[-4, 6.5], [0, 6.5], [4, 6.5], [-4, 9], [0, 9], [4, 9]]) house.add(cyl(0.1, 0.1, 2.6, PAL.woodDark, px, 0, pz, 5));
   for (let i = 0; i < 6; i++) house.add(box(9, 0.12, 0.15, PAL.wood, 0, 2.6, 6.2 + i * 0.6));
+  // bulbs strung along its edges
+  const bulb = mat(PAL.yellow, { emissive: 0x806010 });
+  for (let i = 0; i < 6; i++) for (const z of [6.1, 9.5]) { const b = roundSphere(0.1, PAL.yellow, -4 + i * 1.6, 2.5 - (i % 2) * 0.12, z, 6); b.material = bulb; house.add(b); }
   // vine leaves over the pergola, in clumps so the slats show between them
   const vineLeaf = makeSwayMaterial(0x5f9a35, 0.05);
   for (let i = 0; i < 9; i++) {

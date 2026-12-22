@@ -2,6 +2,16 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.43.0] – 2026-12-22
+### Eklendi
+- **Gerçek gece ışığı (Orta ve Yüksek kalite):** sokak lambaları ve pencereler artık çevresini aydınlatıyor; ışık yola, duvara, ağaca ve suya düşüyor.
+- **Farlar:** hareket eden traktör, kamyonet, tren ve gemiler önlerini aydınlatıyor; park edince farlar yavaşça sönüyor.
+- **Ateş böcekleri:** açık gecelerde çimenlerin üstünde yanıp sönerek dolaşıyor.
+- Bölge yollarına sokak lambaları, göl ve sahil iskelelerine fenerler, bağ evinin çardağına ampuller.
+### Değişti
+- Gece artık karartılmış bir gündüz değil: ay ışığında renkler soluyor, sıcak ışıkların çevresi renkli kalıyor. Ay gölgeleri belirginleşti.
+- Gece suyu koyulaştı; üstünde ayın gümüş parıltısı ve kıyıdaki lambaların yansıması var.
+
 ## [0.42.0] – 2026-12-22
 ### Değişti
 - **Su yeniden yazıldı:** nehir, göl, körfez ve şelale havuzu artık aynı görünümü paylaşıyor. Kumlu sığlıklarda ışık ağları oynuyor, derin yerler gökyüzünü yansıtıyor, bulut gölgeleri suyun üstünden de geçiyor.

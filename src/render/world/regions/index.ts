@@ -11,7 +11,7 @@ import { buildPaddy } from './paddy';
 import { buildPeak } from './peak';
 import { buildPlains } from './plains';
 import { buildQuarry } from './quarry';
-import type { SceneryBuild, SceneryContext } from './shared';
+import { roadLamps, type SceneryBuild, type SceneryContext } from './shared';
 import { RegionVeil } from './veil';
 import { mergeParts, probeDynamic } from '../../models/mergeStatic';
 import { buildSprings } from './springs';
@@ -57,6 +57,7 @@ export class RegionLayer {
       if (!builder) continue;
       const ctx: SceneryContext = { region, quality, roadClearance };
       const build = builder(ctx);
+      build.group.add(roadLamps(ctx));
       build.group.name = `region:${region.id}`;
       // fold the static props into one mesh per material; whatever update() animates stays separate
       const update = build.update?.bind(build);

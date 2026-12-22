@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { globalUniforms } from './shaders';
-import { CLOUD_GLSL, NOISE_GLSL, surfaceQuality } from './surface';
+import { CLOUD_GLSL, LIGHT_GLSL, NOISE_GLSL, surfaceQuality } from './surface';
 
 /**
  * Water (v0.42): the river, the lake, the bay and the pool under the falls
@@ -28,6 +28,7 @@ export const WATER_TONES = {
 
 const common = () => ({
   uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uCloud: globalUniforms.uCloud,
+  uLf: globalUniforms.uLf, uLfRect: globalUniforms.uLfRect,
   uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor,
 });
 const toneUniforms = (t: WaterTones) => ({ uA: { value: new THREE.Vector3(...t[0]) }, uB: { value: new THREE.Vector3(...t[1]) }, uD: { value: new THREE.Vector3(...t[2]) } });
@@ -38,6 +39,7 @@ const water = (obstacles: number) => /* glsl */ `
   uniform vec3 uObs[${obstacles}];
   ${NOISE_GLSL}
   ${CLOUD_GLSL}
+  ${LIGHT_GLSL}
   vec3 depthTone(float d) { return mix(mix(uA, uB, smoothstep(0.0, 0.42, d)), uD, smoothstep(0.42, 1.0, d)); }
   /** 0 on the threads of a net of drifting cells, growing towards their middles. */
   float web(vec2 p, float t) {
@@ -74,6 +76,10 @@ const water = (obstacles: number) => /* glsl */ `
   /** Light nets, sky, sun, foam, clouds and night over the depth colour. \`net\` = where to sample the nets. */
   vec3 finish(vec3 col, float depth, float foam, vec2 net, vec2 drift) {
     float lum = dot(uLight, vec3(0.333)), calm = 1.0 - foam;
+    // at night the colours sink into slate blue
+    float night = 1.0 - smoothstep(0.42, 0.9, lum);
+    col = mix(col, dot(col, vec3(0.3, 0.5, 0.2)) * vec3(0.42, 0.74, 1.05), night * 0.6);
+    vec3 lamps = vec3(0.0);
     #if WQ > 0
       float px = max(fwidth(net.x), fwidth(net.y));
       // out in the deep the nets are too faint to pay for
@@ -102,18 +108,27 @@ const water = (obstacles: number) => /* glsl */ `
       col = mix(col, sky / max(uLight, vec3(0.25)), fres * calm * (0.25 + 0.4 * depth));
       float flash = pow(max(dot(rf, normalize(vec3(48.0, 58.0, -20.0))), 0.0), 60.0);
       col += vec3(1.0, 0.95, 0.8) * flash * 0.5 * smoothstep(0.6, 0.95, lum);
+      if (night > 0.0) {
+        // the moon lays a broken silver path; lamps on the bank are drawn out towards the viewer
+        // (on a calmer surface than the sky's, or its glitter would spill over the whole lake)
+        vec3 mr = reflect(-vd, normalize(vec3(rn.x * 0.3, rn.y, rn.z * 0.3)));
+        float m = max(dot(mr, normalize(vec3(-36.0, 62.0, -30.0))), 0.0);
+        float chip = smoothstep(0.62, 0.80, sNoise(vW.xz * vec2(1.5, 3.4) + drift * 1.4)) * smoothstep(0.35, 0.65, sNoise(vW.xz * 0.35 - drift * 0.3));
+        lamps += night * calm * (vec3(0.55, 0.68, 0.9) * pow(m, 30.0) * 0.10 + vec3(0.80, 0.90, 1.0) * pow(m, 70.0) * chip * 0.8);
+        lamps += nightLight(vec3(vW.x + rn.x * 2.2, vW.y, vW.z + rn.z * 2.2)) * (0.16 + 0.4 * chip);
+      }
     #endif
     // sparks: small four-pointed glints
     vec2 cell = floor(vW.xz * 1.1); float g = sHash(cell + 0.5);
     vec2 cp = abs(fract(vW.xz * 1.1) - 0.5 - (vec2(sHash(cell + 3.7), sHash(cell + 9.1)) - 0.5) * 0.5);
     float tw = smoothstep(0.82, 1.0, sin(uTime * 2.2 + g * 90.0) * 0.5 + 0.5);
     float star = 1.0 - smoothstep(0.0, 0.16 * tw + 0.001, sqrt(cp.x) * sqrt(cp.y) * 1.6 + (cp.x + cp.y) * 0.55);
-    col += step(0.93, g) * star * tw * smoothstep(0.7, 0.95, lum) * calm * 0.8;
+    col += step(0.93, g) * star * tw * (smoothstep(0.7, 0.95, lum) * 0.8 + night * 0.5) * calm;
     col = mix(col, vec3(0.93, 0.98, 1.0), clamp(foam, 0.0, 1.0) * 0.88);
     #if WQ > 0
       col *= mix(1.0, cloudShade(vW), 0.6);
     #endif
-    return col * uLight;
+    return col * uLight + lamps;
   }
 `;
 

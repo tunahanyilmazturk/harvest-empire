@@ -21,7 +21,7 @@ interface Key {
 
 const DAY: Omit<Key, 'p'> = { top: 0x5fb4e8, horizon: 0xd9f0f5, fog: 0xcfe9f2, sun: 0xfff0d8, sunI: 2.3, sunDir: [48, 58, -20], hemiSky: 0xd9ecff, hemiGround: 0xa9b27a, hemiI: 1.45, night: 0 };
 const SUNSET: Omit<Key, 'p'> = { top: 0x4d78c0, horizon: 0xffbf86, fog: 0xf0c6a2, sun: 0xffa866, sunI: 2.2, sunDir: [70, 24, -8], hemiSky: 0xffd8c4, hemiGround: 0x9a8c66, hemiI: 1.15, night: 0.35 };
-const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xb4c8ff, sunI: 1.05, sunDir: [-36, 62, -30], hemiSky: 0x9fb2ea, hemiGround: 0x4a5a66, hemiI: 1.25, night: 1 };
+const NIGHT: Omit<Key, 'p'> = { top: 0x13224a, horizon: 0x34558a, fog: 0x2a3f68, sun: 0xaec6ff, sunI: 1.15, sunDir: [-36, 62, -30], hemiSky: 0x92a8e6, hemiGround: 0x3e4c66, hemiI: 0.95, night: 1 };
 const DAWN: Omit<Key, 'p'> = { top: 0x6b90d2, horizon: 0xffd0ad, fog: 0xeed3c2, sun: 0xffc595, sunI: 1.6, sunDir: [-62, 26, -10], hemiSky: 0xffe0cf, hemiGround: 0x98a078, hemiI: 1.12, night: 0.35 };
 
 /** Most of the cycle is daytime; the night is short and stays readable. */
@@ -31,7 +31,7 @@ const KEYS: Key[] = [
 ];
 
 const RAIN_TINT = { top: new THREE.Color(0x7d8c9c), horizon: new THREE.Color(0xb4bec8), fog: new THREE.Color(0xaab4be) };
-const WINDOW_GLOW = new THREE.Color(0xffb04a);
+const WINDOW_GLOW = new THREE.Color(0xff9a34).multiplyScalar(0.95);
 const LAMP_DAY = new THREE.Color(0x806010);
 const LAMP_NIGHT = new THREE.Color(0xffe08a).multiplyScalar(1.6);
 

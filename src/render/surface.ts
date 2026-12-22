@@ -52,11 +52,29 @@ export const CLOUD_GLSL = /* glsl */ `
   }
 `;
 
-/** Adds the drifting cloud shadows to a Lambert shader. Chains with other patches. */
+/** Artificial light arriving at a world position (see lightField.ts). */
+export const LIGHT_GLSL = /* glsl */ `
+  uniform sampler2D uLf; uniform vec4 uLfRect;
+  vec3 nightLight(vec3 w) {
+    if (uLfRect.w <= 0.0) return vec3(0.0);
+    vec2 uv = (w.xz - uLfRect.xy) * uLfRect.z;
+    vec4 t = texture2D(uLf, uv);
+    float l = t.r + t.g + t.b;
+    if (l < 0.002) return vec3(0.0);
+    float dy = w.y - t.a / l; // above the lamp it fades sooner than below
+    vec2 e = min(uv, 1.0 - uv);
+    // many lamps close together level off instead of burning out
+    return t.rgb * uLfRect.w / (1.0 + 1.0 * l) * (dy > 0.0 ? 1.0 - smoothstep(0.5, 3.0, dy) : 1.0 - smoothstep(2.6, 7.5, -dy)) * smoothstep(0.0, 0.04, min(e.x, e.y));
+  }
+`;
+
+/** Adds lamplight and the drifting cloud shadows to a Lambert shader. Chains with other patches. */
 export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) {
   if (level < 1) return;
   shader.uniforms.uTime = globalUniforms.uTime;
   shader.uniforms.uCloud = globalUniforms.uCloud;
+  shader.uniforms.uLf = globalUniforms.uLf;
+  shader.uniforms.uLfRect = globalUniforms.uLfRect;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
     .replace('#include <project_vertex>', `#include <project_vertex>
@@ -66,8 +84,8 @@ export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexS
         #endif
         vWp = (modelMatrix * cw).xyz; }`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}`)
-    .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= cloudShade(vWp);\n#include <aomap_fragment>');
+    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}\n${LIGHT_GLSL}`)
+    .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= cloudShade(vWp);\nif (uLfRect.w > 0.0) reflectedLight.directDiffuse += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) + 0.07), 0.62) * nightLight(vWp);\n#include <aomap_fragment>');
 }
 
 /** Pattern code per surface: changes `diffuseColor.rgb` using P (object position) and N (object normal). */

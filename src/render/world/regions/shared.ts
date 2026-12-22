@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { panel } from '../../geom';
-import { PAL } from '../../materials';
+import { box, cyl, group, panel, roundSphere } from '../../geom';
+import { PAL, mat } from '../../materials';
 import type { RegionDef } from '../../../data';
-import { RAIL_X, RIVER_HALF, nearestFootprint, riverX } from '../roads';
+import { RAIL_X, RIVER_HALF, ROADS, nearestFootprint, riverX } from '../roads';
 import { RAIL_BED_HALF, RAIL_END } from '../railway';
 import { lakeEdge, terrainHeight } from '../terrain';
 
@@ -148,4 +148,44 @@ export function windowsAround(g: THREE.Group, w: number, d: number, y: number, s
   const pw = size, ph = size * 0.9;
   for (const sx of [-1, 1]) g.add(panel(pw, ph, PAL.glass, ox + w * 0.25 * sx, y, oz - d / 2 - 0.02));
   for (const s of [-1, 1]) g.add(panel(pw, ph, PAL.glass, ox + s * (w / 2 + 0.02), y, oz, Math.PI / 2));
+}
+
+/** Lamp posts along the roads inside a region, on alternating sides (v0.43). */
+export function roadLamps(ctx: SceneryContext, spacing = 17): THREE.Group {
+  const out = new THREE.Group(), [x0, z0, x1, z1] = ctx.region.rect;
+  const bulb = mat(PAL.yellow, { emissive: 0x806010 }), post = 0x4a7a5a;
+  const put: [number, number][] = [];
+  for (const road of ROADS) {
+    let next = spacing / 2, side = 1;
+    for (let i = 1; i < road.pts.length; i++) {
+      const [ax, az] = road.pts[i - 1], [bx, bz] = road.pts[i], len = Math.hypot(bx - ax, bz - az);
+      for (; next < len; next += spacing, side = -side) {
+        const tx = (bx - ax) / len, tz = (bz - az) / len, off = road.w / 2 + 1;
+        const x = ax + tx * next - tz * side * off, z = az + tz * next + tx * side * off;
+        if (x < x0 + 2 || x > x1 - 2 || z < z0 + 2 || z > z1 - 2) continue;
+        // the road bends between its points, so check the real shoulder too
+        const c = ctx.roadClearance(x, z);
+        if (c < 0.15 || c > 2 || nearestFootprint(x, z).d < 0.8 || terrainHeight(x, z) < -0.1) continue;
+        if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 2 || put.some(([px, pz]) => Math.hypot(px - x, pz - z) < 8)) continue;
+        put.push([x, z]);
+        const head = roundSphere(0.18, PAL.yellow, 0.45, 2.75, 0, 8);
+        head.material = bulb;
+        const lamp = group(cyl(0.08, 0.1, 3, post, 0, 0, 0, 6), box(0.55, 0.12, 0.12, post, 0.22, 2.9, 0), head);
+        lamp.position.set(x, terrainHeight(x, z), z);
+        lamp.rotation.y = Math.atan2(tx * side, tz * side); // the arm points at the road
+        out.add(lamp);
+      }
+      next -= len;
+    }
+  }
+  return out;
+}
+
+/** A lantern on a short post, for jetties and paths (v0.43). */
+export function lantern(x: number, y: number, z: number): THREE.Group {
+  const glass = roundSphere(0.15, PAL.yellow, 0, 1.02, 0, 8);
+  glass.material = mat(PAL.yellow, { emissive: 0x806010 });
+  const g = group(cyl(0.05, 0.06, 0.88, PAL.woodDark, 0, 0, 0, 6), glass, cyl(0.04, 0.17, 0.1, 0x2f3a35, 0, 1.14, 0, 6));
+  g.position.set(x, y, z);
+  return g;
 }

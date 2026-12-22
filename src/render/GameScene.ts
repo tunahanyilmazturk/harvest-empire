@@ -4,6 +4,8 @@ import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION } from '.
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
+import { Fireflies } from './fireflies';
+import { LightField } from './lightField';
 import { Atmosphere } from './Atmosphere';
 import { CameraController } from './CameraController';
 import { Effects } from './Effects';
@@ -70,6 +72,8 @@ export class GameScene {
   private river: RiverTraffic;
   /** Dust density by quality (fewer puffs on low). */
   private dustRate = 1;
+  private lights?: LightField;
+  private fireflies: Fireflies;
   private selectRing: THREE.Mesh;
   private time = 0;
   private stage = 0;
@@ -113,6 +117,10 @@ export class GameScene {
     this.effects = new Effects(quality);
     this.dustRate = quality >= 1 ? 1 : 0.5;
     this.scene.add(this.effects.group);
+
+    this.fireflies = new Fireflies(quality);
+    this.scene.add(this.fireflies.points);
+    if (quality >= 1) { this.lights = new LightField(this.scene); this.lights.extra = this.fireflies.glows; }
 
     const ringGeo = new THREE.RingGeometry(0.95, 1, 64);
     ringGeo.rotateX(-Math.PI / 2);
@@ -418,6 +426,9 @@ export class GameScene {
     this.effects.update(dt);
     this.post.watch();
     this.post.setMood(this.atmosphere.night, this.atmosphere.rain);
+    const { night, rain } = this.atmosphere;
+    this.fireflies.update(tgt, Math.max(0, night - 0.5) * 2 * (1 - rain), this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))));
+    this.lights?.render(this.renderer, tgt, this.controller.distance, Math.max(night, rain * 0.35) * 1.55, dt);
     this.post.render();
   }
 

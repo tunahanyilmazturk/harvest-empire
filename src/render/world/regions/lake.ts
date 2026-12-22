@@ -7,7 +7,7 @@ import { WATER_TONES, stillWater } from '../../water';
 import { WATER_Y } from '../river';
 import { RIVER_HALF, riverX } from '../roads';
 import { LAKE, lakeEdge, terrainHeight } from '../terrain';
-import { addAll, byQuality, drapedRect, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { addAll, byQuality, drapedRect, instanced, lantern, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 /** West shore: the jetty, boathouse and rowing boats. North-west: the beach. */
 const JETTY: [number, number] = [LAKE.x - 6, LAKE.z - LAKE.rz - 1];
@@ -80,6 +80,7 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
   jetty.add(box(1.8, 0.14, jl, PAL.plank, 0, jy, jl / 2));
   for (let i = 0; i <= 4; i++) for (const s of [-0.8, 0.8]) jetty.add(cyl(0.1, 0.1, 1.6, PAL.woodDark, s, jy - 1.4, i * (jl / 4), 6));
   jetty.add(box(4, 0.14, 1.8, PAL.plank, 0, jy, jl + 0.8));
+  for (const [x, z] of [[-0.8, 2], [0.8, 5.5], [-1.85, jl + 1.5], [1.85, jl + 1.5]]) jetty.add(lantern(x, jy + 0.14, z));
   jetty.position.set(JETTY[0], 0, JETTY[1]);
   g.add(jetty);
   const bh = new THREE.Group();

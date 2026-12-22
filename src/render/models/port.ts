@@ -124,6 +124,7 @@ export const port: ModelFactory = (tier) => {
 export function makeShip(tier: number) {
   const g = new THREE.Group();
   const L = [6, 7, 8.5, 10][tier], W = [2.2, 2.4, 2.6, 2.9][tier];
+  g.userData.beam = { front: L / 2 + W * 0.6, half: 0.6, reach: 14 };
   const bz = -L / 2 + 1;
   // hull (v0.36): lofted plan with a flared bow and a round stern, boot stripe, bulwark, bridge with wings
   g.add(bake(`ship${tier}`, () => {

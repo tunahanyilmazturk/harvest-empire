@@ -149,6 +149,7 @@ export interface TrainModel {
  */
 export function makeTrain(wagons: number): TrainModel {
   const g = new THREE.Group();
+  g.userData.beam = { front: 0, half: 0.9, reach: 22 };
   const wheels: THREE.Object3D[] = [];
   const T = RAIL_TOP;
   const bogie = (z: number) => {
