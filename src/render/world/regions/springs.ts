@@ -2,11 +2,9 @@ import * as THREE from 'three';
 import { crownGeometry } from '../../foliage';
 import { box, cyl } from '../../geom';
 import { PAL, mat } from '../../materials';
-import { globalUniforms, makeSwayMaterial } from '../../shaders';
-import { terrainHeight } from '../terrain';
+import { makeSwayMaterial } from '../../shaders';
+import { springsStep, springsWet, terrainHeight } from '../terrain';
 import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
-
-const TRAVERTINE = 0xf2f0ea;
 
 /**
  * Beyaz Travertenler (v0.16): white calcite terraces on the hillside west of
@@ -36,39 +34,14 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
   walk.forEach((w, i) => { const win = peak.slice(Math.max(0, i - W), i + W + 1); w.y = win.reduce((a, b) => a + b, 0) / win.length; });
   const nearWalk = (x: number, z: number, d: number) => walk.some((w) => Math.abs(w.x - x) < d && Math.abs(w.z - z) < d);
 
-  // ---- pools on flat travertine steps (x < 16): overlapping turquoise basins
-  // with white lips, and a pale calcite curtain where a basin spills to the
-  // next step down (the terraces fall towards +z)
-  const CELL = 2.6;
-  const pools: THREE.Matrix4[] = [], deep: THREE.Matrix4[] = [], lips: THREE.Matrix4[] = [], drips: THREE.Matrix4[] = [], steamAt: THREE.Vector3[] = [];
-  const pooled = new Set<string>();
-  for (let x = x0 + 4; x < 14; x += CELL) for (let z = z0 + 3; z < z1 - 3; z += CELL) {
-    const cx = x + CELL / 2, cz = z + CELL / 2;
-    if (blockedLand(ctx, cx, cz, 3) || nearWalk(cx, cz, 2.2)) continue;
-    const hs = [terrainHeight(x, z), terrainHeight(x + CELL, z), terrainHeight(x, z + CELL), terrainHeight(x + CELL, z + CELL), terrainHeight(cx, cz)];
-    const lo = Math.min(...hs), hi = Math.max(...hs);
-    if (hi - lo > 0.35 || r() < 0.08) continue;
-    pooled.add(`${x},${z}`);
-    // rounded basins, big enough to overlap their neighbours into scalloped chains
-    const sx = CELL * (0.6 + r() * 0.14), sz = CELL * (0.6 + r() * 0.14);
-    (Math.round(hi / 1.3) % 2 ? deep : pools).push(placed(cx, hi + 0.2, cz, r() * 6, sx * 0.86, 1, sz * 0.86));
-    lips.push(placed(cx, hi - 0.15, cz, 0, sx, 1, sz));
-    const below = terrainHeight(cx, cz + CELL);
-    if (hi - below > 0.5) drips.push(placed(cx, below - 0.1, cz + sz * 0.85, 0, sx * 1.6, hi - below + 0.25, 0.5));
-    if (r() < 0.18) steamAt.push(new THREE.Vector3(cx, hi + 0.2, cz));
+  // ---- the pools themselves are drawn by the ground shader along the terrace
+  // steps (v0.40); here we only pick a few warm ones to steam
+  const inPool = (x: number, z: number) => { const f = springsStep(x, z) % 1; return springsWet(x, z) > 0.6 && f > 0.15 && f < 0.75; };
+  const steamAt: THREE.Vector3[] = [];
+  for (let i = 0; i < 400 && steamAt.length < byQuality(q, [6, 12, 18]); i++) {
+    const x = x0 + 4 + r() * (16 - x0), z = z0 + 3 + r() * (z1 - z0 - 6);
+    if (inPool(x, z) && !nearWalk(x, z, 2) && steamAt.every((p) => Math.hypot(p.x - x, p.z - z) > 5)) steamAt.push(new THREE.Vector3(x, terrainHeight(x, z) + 0.2, z));
   }
-  const poolGeo = new THREE.CircleGeometry(1, 14); poolGeo.rotateX(-Math.PI / 2);
-  const lipGeo = new THREE.CylinderGeometry(1, 1.05, 0.3, 14); lipGeo.translate(0, 0.15, 0);
-  const poolMat = new THREE.MeshLambertMaterial({ color: 0x5fd3e0, emissive: 0x0d4a52, transparent: true, opacity: 0.9 });
-  const deepMat = new THREE.MeshLambertMaterial({ color: 0x3fb8d6, emissive: 0x0a3a4c, transparent: true, opacity: 0.9 });
-  // the curtain: a box ribbed with vertical grooves so the calcite reads as dripping stone
-  const dripGeo = new THREE.CylinderGeometry(0.5, 0.56, 1, 18, 1, true, -Math.PI / 2, Math.PI); dripGeo.translate(0, 0.5, 0);
-  const pos = dripGeo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) { const k = Math.sin(Math.atan2(pos.getX(i), pos.getZ(i)) * 9) * 0.04; pos.setX(i, pos.getX(i) * (1 + k)); pos.setZ(i, pos.getZ(i) * (1 + k)); }
-  dripGeo.computeVertexNormals();
-  const pm = instanced(poolGeo, poolMat, pools, false), dm = instanced(poolGeo, deepMat, deep, false);
-  for (const m of [pm, dm]) if (m) m.receiveShadow = true;
-  addAll(g, instanced(lipGeo, mat(TRAVERTINE), lips, false), pm, dm, instanced(dripGeo, mat(0xe8e2d4), drips, false));
 
   // ---- steam: soft puffs rising from a few warm pools
   const puffGeo = new THREE.IcosahedronGeometry(0.7, 1);
@@ -78,9 +51,9 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
   if (steam) { steam.frustumCulled = false; steam.raycast = () => {}; g.add(steam); }
 
   // ---- ruins: a colonnade with a broken architrave, fallen drums around it
-  const free = (x: number, z: number) => !blockedLand(ctx, x, z, 4) && ![...pooled].some((k) => { const [px, pz] = k.split(',').map(Number); return Math.hypot(px + CELL / 2 - x, pz + CELL / 2 - z) < 4; });
+  const free = (x: number, z: number) => !blockedLand(ctx, x, z, 4) && springsWet(x, z) < 0.3;
   let site: [number, number] = [-20, -134];
-  for (let i = 0; i < 30 && !free(site[0], site[1]); i++) site = [-40 + r() * 50, -180 + r() * 50];
+  for (let i = 0; i < 30 && blockedLand(ctx, site[0], site[1], 4); i++) site = [-40 + r() * 50, -180 + r() * 50];
   const ruin = new THREE.Group();
   const marble = 0xe9e3d6;
   ruin.add(box(14, 3.5, 5, PAL.stone, 0, -3.2, 0), box(13, 0.3, 4.2, marble, 0, 0.3, 0)); // a deep plinth, so a slope never shows under it
@@ -138,9 +111,6 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
   return {
     group: g,
     update(t) {
-      const l = globalUniforms.uLight.value;
-      poolMat.emissive.setRGB(0.05 * l.r, 0.29 * l.g, 0.32 * l.b);
-      deepMat.emissive.setRGB(0.04 * l.r, 0.23 * l.g, 0.3 * l.b);
       if (!steam) return;
       let n = 0;
       for (const [i, p] of steamAt.entries()) for (let k = 0; k < PER; k++) {

@@ -28,13 +28,15 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { groundAt } from '../src/render/world/ground';
 import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
 import { landState, nextLand } from '../src/ui/regions';
 import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
-import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
+import { nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
+import { BAY, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight } from '../src/render/world/terrain';
 
 let passed = 0, failed = 0;
 /** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
@@ -1926,6 +1928,39 @@ async function main() {
     }
     g.state.regions = REGIONS.filter((r) => r.id !== 'home').map((r) => r.id);
     assert(nextLand(g) === 'home', 'nothing left to buy');
+  });
+  await test('ground: every kind of land is made of the right stuff', () => {
+    const at = (x: number, z: number) => { const h = terrainHeight(x, z), e = 1; return groundAt(x, z, h, Math.hypot(terrainHeight(x + e, z) - terrainHeight(x - e, z), terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e)); };
+    const farm = at(-6, 24);
+    assert(farm.amount < 0.2, `the farm is meadow (${farm.amount.toFixed(2)} bare)`);
+    const pit = at(QUARRY_PIT.x + 6, QUARRY_PIT.z);
+    assert(pit.amount > 0.8 && pit.rock > 0.8, 'the quarry is stone');
+    const beach = at(BAY.x - BAY.rx * 1.1, BAY.z);
+    assert(beach.amount > 0.7 && beach.sand > 0.7, 'the bay has a beach');
+    const top = at(PEAK.x + 1, PEAK.z + 1);
+    assert(top.amount > 0.5 && top.snow > 0.4, `snow on the summit (${top.snow.toFixed(2)})`);
+    for (let x = -240; x < 240; x += 13) for (let z = -240; z < 240; z += 13) {
+      const g = at(x, z), sum = g.rock + g.sand + g.snow;
+      assert(g.amount >= 0 && g.amount <= 1.0001 && sum >= 0 && sum <= 1.0001, `sane mix at ${x},${z}`);
+      assert([g.grass.r, g.grass.g, g.grass.b, g.bare.r, g.bare.g, g.bare.b].every((v) => v >= 0 && v <= 1), `sane colours at ${x},${z}`);
+    }
+  });
+  await test('ground: pools and paddies lie on flat steps, clear of buildings and water', () => {
+    let pools = 0, fields = 0;
+    const flat = (x: number, z: number) => Math.max(...[[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([a, b]) => Math.abs(terrainHeight(x + a, z + b) - terrainHeight(x, z)))) < 0.15;
+    for (let x = -50; x < 70; x += 1.7) {
+      for (let z = -184; z < -122; z += 1.7) {
+        const f = springsStep(x, z) % 1;
+        if (springsWet(x, z) < 0.95 || f < 0.2 || f > 0.7) continue;
+        pools++; assert(flat(x, z), `pool on a slope at ${x.toFixed(1)},${z.toFixed(1)}`);
+        assert(nearestFootprint(x, z).d > 1, 'pool under a building');
+      }
+      for (let z = 124; z < 180; z += 1.7) if (paddyPlot(x, z)) {
+        fields++; assert(nearestFootprint(x, z).d > 1 && Math.abs(x - riverX(z)) > 6, 'paddy in the way');
+        if (paddyWet(x, z) > 0.98) assert(flat(x, z), `paddy on a slope at ${x.toFixed(1)},${z.toFixed(1)}`);
+      }
+    }
+    assert(pools > 100 && fields > 300, `enough water (${pools}, ${fields})`);
   });
   await test('front wheels steer into the bend and wagons follow the tractor', () => {
     assert(steerAngle(0, 0.1, 1.2) === 0);

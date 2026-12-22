@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { crownGeometry, pineGeometry } from '../foliage';
-import { BUILDINGS, HOME_REGION, REGION_MAP, WORLD } from '../../data';
+import { BUILDINGS, HOME_REGION, REGION_MAP } from '../../data';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { patchClouds } from '../surface';
 import { globalUniforms, makeSwayMaterial } from '../shaders';
 import { ROADS, BRIDGE_ROAD, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
-import { grassTexture, hash, bayEdge, lakeEdge, landWeights, QUARRY_PIT, terrainHeight, vnoise } from './terrain';
+import { buildGround } from './ground';
+import { hash, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { junctions, walkOut, yieldSigns } from './junctions';
 import { resolveRoads } from './roads';
@@ -74,7 +74,7 @@ export class World {
   private cloudStorm = new THREE.Color(0x8d97a3);
 
   constructor(private quality: number) {
-    this.buildTerrain();
+    this.group.add(buildGround(quality));
     this.buildRoads();
     this.buildWater();
     this.buildTown();
@@ -84,105 +84,6 @@ export class World {
     this.buildClouds();
     this.buildBirds();
     this.buildStageDecor();
-  }
-
-  /**
-   * Terrain as a grid of tiles (v0.15), so tiles off screen or outside the
-   * shadow camera are culled. Heights come from one shared grid with a
-   * one-cell border; normals are taken from it too, so tiles meet without
-   * lighting seams.
-   */
-  private buildTerrain() {
-    const size = WORLD.size;
-    const tiles = 5;
-    const perTile = this.quality >= 2 ? 64 : this.quality === 1 ? 46 : 28;
-    const n = tiles * perTile, cell = size / n;
-    const x0 = WORLD.centerX - size / 2, z0 = WORLD.centerZ - size / 2;
-    const W = n + 3; // grid points with a border of one on each side
-    const H = new Float32Array(W * W);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = terrainHeight(x0 + (i - 1) * cell, z0 + (j - 1) * cell);
-    const cGrass = new THREE.Color(0x7cc24f), cDark = new THREE.Color(0x529a39), cLight = new THREE.Color(0xadd96c), cDry = new THREE.Color(0xc2cc6e), cSand = new THREE.Color(0xe2cf8f), cWet = new THREE.Color(0xb39a68), cHill = new THREE.Color(0x5b9c45);
-    const cVine = new THREE.Color(0x9fae57), cSoil = new THREE.Color(0xa98a5c), cOchre = new THREE.Color(0xd79a63), cRust = new THREE.Color(0xbd6a43), cMoss = new THREE.Color(0x4c9447);
-    const cCoast = new THREE.Color(0xb3cf78), cMarble = new THREE.Color(0xdcd9d1), cPaddy = new THREE.Color(0x86c94f), cTrav = new THREE.Color(0xf0eee6);
-    const cGold = new THREE.Color(0xd2c46a), cForest = new THREE.Color(0x3f7d34), cNeedle = new THREE.Color(0x6b6a3a), cMoor = new THREE.Color(0x8fae63), cRock = new THREE.Color(0x8d8a80), cSnow = new THREE.Color(0xf2f4f6);
-    const c = new THREE.Color();
-    const map = grassTexture();
-    map.repeat.set(1, 1);
-    // pushed back a little in depth, so roads and yards lying on it never flicker
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
-    material.onBeforeCompile = (s) => patchClouds(s);
-    material.customProgramCacheKey = () => `ground:${this.quality}`;
-    const terrain = new THREE.Group();
-    terrain.name = 'ground';
-    for (let tj = 0; tj < tiles; tj++) for (let ti = 0; ti < tiles; ti++) {
-      const pos: number[] = [], nor: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
-      const row = perTile + 1;
-      for (let j = 0; j <= perTile; j++) for (let i = 0; i <= perTile; i++) {
-        const gi = ti * perTile + i + 1, gj = tj * perTile + j + 1;
-        const x = x0 + (gi - 1) * cell, z = z0 + (gj - 1) * cell;
-        const h = H[gj * W + gi];
-        pos.push(x, h, z);
-        const dx = H[gj * W + gi + 1] - H[gj * W + gi - 1], dz = H[(gj + 1) * W + gi] - H[(gj - 1) * W + gi];
-        const nl = Math.hypot(dx, 2 * cell, dz);
-        nor.push(-dx / nl, (2 * cell) / nl, -dz / nl);
-        uv.push(x / 5, -z / 5);
-        const n = vnoise(x * 0.08, z * 0.08);
-        const n2 = vnoise(x * 0.31 + 7, z * 0.31);
-        c.copy(cGrass).lerp(n > 0.5 ? cLight : cDark, Math.min(1, Math.abs(n - 0.5) * 1.8)).lerp(cDark, n2 > 0.72 ? 0.25 : 0);
-        const n3 = vnoise(x * 0.035 + 31, z * 0.035 - 17);
-        c.lerp(cDry, THREE.MathUtils.smoothstep(n3, 0.62, 0.9) * 0.45);
-        c.lerp(cHill, THREE.MathUtils.smoothstep(h, 1, 10) * 0.6);
-        const w = landWeights(x, z);
-        // region character: golden plains, needle-carpeted forest, moorland highs, rocky peaks
-        if (w.plains > 0.01) c.lerp(cGold, w.plains * (0.35 + vnoise(x * 0.06, z * 0.11) * 0.4));
-        if (w.forest > 0.01) c.lerp(n2 > 0.6 ? cNeedle : cForest, w.forest * 0.65);
-        if (w.highland > 0.01) c.lerp(cMoor, w.highland * 0.5);
-        // v0.16 regions
-        const sm = THREE.MathUtils.smoothstep;
-        const slope = Math.hypot(dx, dz) / (2 * cell);
-        if (w.vineyard > 0.01) c.lerp(Math.sin(x * 0.9) > 0.2 ? cSoil : cVine, w.vineyard * 0.55);
-        if (w.canyon > 0.01) c.lerp(Math.sin(h * 2.1) > 0.35 ? cRust : cOchre, w.canyon * (0.6 + sm(h, 3, 10) * 0.35));
-        if (w.falls > 0.01) c.lerp(cMoss, w.falls * 0.55);
-        if (w.coast > 0.01) c.lerp(cCoast, w.coast * 0.5);
-        if (w.quarry > 0.01) c.lerp(cMarble, w.quarry * Math.max(0.25 + sm(slope, 0.3, 0.8) * 0.6, 0.9 * (1 - sm(Math.hypot(x - QUARRY_PIT.x, z - QUARRY_PIT.z), QUARRY_PIT.r - 2, QUARRY_PIT.r + 6))));
-        if (w.paddy > 0.01) c.lerp(cPaddy, w.paddy * 0.5);
-        const steep = (w.falls + w.canyon * 0.6 + w.peak + w.quarry * 0.5) * sm(slope, 0.55, 1.1);
-        if (steep > 0.01) c.lerp(w.canyon > 0.5 ? cRust : cRock, Math.min(1, steep) * 0.75);
-        const rock = w.wild * THREE.MathUtils.smoothstep(h, 8, 18) + w.highland * THREE.MathUtils.smoothstep(h, 10, 14) * 0.5;
-        if (rock > 0.01) c.lerp(cRock, Math.min(1, rock) * (0.55 + n * 0.35));
-        if (h > 26) c.lerp(cSnow, THREE.MathUtils.smoothstep(h, 26, 32) * 0.9);
-        // after the rock pass, so the white stays white: travertine terraces and
-        // the peak's snow cap (ragged edge from noise, a little rock on the steepest faces)
-        if (w.springs > 0.01) c.lerp(cTrav, w.springs * sm(20 - x, 0, 14) * 0.95);
-        if (w.peak > 0.01) c.lerp(cSnow, w.peak * sm(h + (n - 0.5) * 4, 9, 15) * (1 - sm(slope, 1.2, 1.8) * 0.35));
-        // Mavi Körfez: dry dune grass behind the beach
-        const be = bayEdge(x, z);
-        if (w.coast > 0.01) c.lerp(cSand, w.coast * (1 - sm(be, 0.45, 0.8)) * 0.45);
-        const dr = Math.abs(x - riverX(z));
-        if (dr < RIVER_HALF + 2.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.4, RIVER_HALF + 2.6));
-        // darker wet sand just above the waterline
-        if (dr < RIVER_HALF + 1.6) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(dr, RIVER_HALF + 0.6, RIVER_HALF + 1.6)) * 0.7);
-        const le = lakeEdge(x, z);
-        if (le < 0.3) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(le, 0.05, 0.3));
-        if (le < 0.1) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(le, -0.02, 0.1)) * 0.7);
-        if (be < 0.6) c.lerp(cSand, 1 - THREE.MathUtils.smoothstep(be, 0.1, 0.6));
-        if (be < 0.12) c.lerp(cWet, (1 - THREE.MathUtils.smoothstep(be, -0.02, 0.12)) * 0.7);
-        col.push(c.r, c.g, c.b);
-        if (i < perTile && j < perTile) { const a = j * row + i; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      geo.setIndex(idx);
-      geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, material);
-      m.receiveShadow = true;
-      m.name = 'ground';
-      terrain.add(m);
-    }
-    this.group.add(terrain);
   }
 
   private buildWater() {

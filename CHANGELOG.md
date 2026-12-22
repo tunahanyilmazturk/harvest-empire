@@ -2,6 +2,15 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.40.0] – 2026-12-22
+### Değişti
+- **Zemin baştan boyandı:** kaya, kum, kar ve toprak artık kendi dokusuna sahip (kayada katmanlar ve kırık yüzeyler, kumda dalga izleri, karda mavi gölgeler, toprakta çakıllar). Eskiden hepsinin üstünde çimen dokusu vardı.
+- Çimen, kum, kar ve kaya arasındaki geçişler bulanık değil, doğal girintili kenarlı. Çimen dokusunun tekrar eden lekeleri kayboldu.
+- **Travertenler:** yan yana daireler yerine, yamacı izleyen, aşağı doğru taşan beyaz dudaklı gerçek havuz basamakları.
+- **Çeltikler:** kare kare tarlalar yerine, arazinin kıvrımını izleyen setler; her tarla kendi zamanında ekilmiş (fide, yeşil, başak).
+- **Mermer ocağı** köşeli kesilmiş, geniş basamaklı. **Karlı Zirve**'de sırtlar ve dik yüzlerde açığa çıkan kaya var. Çevredeki dağlar kıvrımlı ve kayalık.
+- Dik bölgelerde arazi daha ince üçgenlerle kuruluyor, uzak dağlarda daha kaba; toplam çizim yükü yaklaşık aynı.
+
 ## [0.39.0] – 2026-12-22
 ### Değişti
 - **Harita ekranı baştan tasarlandı:** düz renkli kareler yerine, sisin içinde yüzen resimli bir arazi. Her bölgenin kendi manzarası var: orman, göl, karlı dağ, peri bacaları, şelale, travertenler, körfez ve deniz feneri. Kurduğun binalar, yollar, nehir ve demiryolu da haritada.

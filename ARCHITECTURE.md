@@ -41,7 +41,7 @@ game/
 render/
   scene/            context.ts (SceneContext, FrameInfo) · FleetView · RailView · RiverTraffic
   GameScene.ts      renderer, binalar, seçim; görünümlere delege eder
-  world/            World.ts · terrain.ts (yükseklik, gürültü, bölge karışımı) · roads.ts (veri)
+  world/            World.ts · terrain.ts (yükseklik, gürültü, bölge karışımı) · ground.ts (zemin ağı ve malzemesi) · roads.ts (veri)
                     roadMesh.ts · railway.ts · river.ts
     regions/        shared.ts (dağıtım/instancing yardımcıları, `windowsAround` gece pencereleri) · water.ts (elips su shader'ı)
                     plains · forest · lake · highland (v0.15)
@@ -157,7 +157,9 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
   - `contactShadows(model)`, model kurulurken zemine değen katı parçaları bulur: yükseklik > 0,8, taban < 0,45, ince direkler ve büyük zemin plakaları hariç.
   - `treeShadows` ağaç ve çalılar içindir.
   - Geometri ve materyal paylaşılır; `disposeModel` onlara dokunmaz.
-- `World` zemini: köşe renkleri canvas'ta üretilmiş, tekrarlanan bir çimen detay dokusuyla çarpılır.
+- Zemin (`world/ground.ts`, v0.40, testli): `groundAt` her nokta için çimen rengini, altındaki çıplak zeminin rengini, ne kadar göründüğünü ve türünü (kaya, kum, kar; kalanı toprak) verir. Shader aradaki kenarı gürültüyle çizer ve her türe kendi dokusunu verir; düşük kalitede desenler kapalıdır.
+  - 8×8 karo; dik bölgeler ince, yalnızca dağ olan karolar kaba. Farklı sıklıktaki komşuların arasını karoların etek şeridi kapatır.
+  - Traverten havuzları ve çeltikler ayrı model değildir: `springsStep` / `paddyStep` düzgün bir "basamak numarası" verir, shader suyu ve setleri bu sayının kesrinden çizer. `springsWet` / `paddyWet` suyun nerede olabileceğini, `paddyPlot` pirincin nereye dikileceğini söyler (shader ile aynı sınırlar).
 - `surface.ts` (v0.34): `applySurface(material, kind)` paylaşılan Lambert malzemeye `onBeforeCompile` ile yüzey deseni ekler (`roof`, `boards`, `plaster`, `stone`, `paving`, `steel`, `wood`, `metal`, `glass`, `curtain`…).
   - Desen nesne uzayındaki konumdan hesaplanır; birleştirilen parçalarda bozulmaz, hareketli parçalarla birlikte gider. `fwidth` ile çizgiler pikselden inceleşmeden söner.
   - `materials.ts` rengi yüzeye eşler (`MATERIAL_OF`); `box()` duvar ve avlu boyundaki kutularda `wallSurface()` sonucunu kullanır. Elle seçmek için `mat(renk, { surface })`.
@@ -231,7 +233,7 @@ Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 ### Yeni bölge
 1. `data/regions.ts`: `REGIONS`'a kayıt ekle (`rect` diğerleriyle çakışmamalı, `view`, `sign`, aşama, fiyat, bonus, renk; iç halkanın dışındaysa `requires` ile kenar paylaştığı bölgeler). Gerekirse `WORLD.size`'ı büyüt, `RAIL_END`/`ROAD_TUNNEL_X` dağ halkasında kalsın.
 2. `render/world/regions/<ad>.ts`: `(ctx: SceneryContext) => SceneryBuild` yaz (yardımcılar `shared.ts`'te: `scatter`, `instanced`, `drapedRect`...), `index.ts` içindeki `BUILDERS`'a kaydet.
-3. `render/world/terrain.ts`: `sceneryHeight` içinde yükseklik profili, `World.buildTerrain` içinde renk.
+3. `render/world/terrain.ts`: `sceneryHeight` içinde yükseklik profili, `ground.ts` içindeki `groundAt`'te renk ve zemin türü.
 4. İsteğe bağlı görev (`goal: { type: 'regions' }`) ve başarım eşiği. Kayıt göçü gerekmez.
 5. `npm test` (çakışma, kilit, tempo) ve tarayıcı testi.
 

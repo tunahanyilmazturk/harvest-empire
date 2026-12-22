@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.39 (bu sürüm) ✅
+## v0.40 (bu sürüm) ✅
+- [x] Zemin malzemeleri, doğal bölge sınırları, traverten ve çeltik basamakları, yeniden şekillenen ocak, zirve ve dağlar
+
+## v0.39 ✅
 - [x] Resimli harita ekranı: bölge manzaraları, bulutlar, kurulan binalar, tek bölge kartı
 
 ## v0.38 ✅
