@@ -28,6 +28,7 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
@@ -1843,6 +1844,54 @@ async function main() {
       if (g.position.distanceTo(pts[1]) < 0.1) { far = true; if (Math.cos(g.rotation.y) < -0.99) faced = true; }
     }
     assert(far && faced);
+  });
+  await test('doors open when goods leave, then shut and rest', () => {
+    const d = new DoorTimer(0);
+    let p = 0, opened = 0, was = 0, longest = 0, run = 0;
+    // a very fast workshop: a cycle every half second for a minute
+    for (let i = 0; i < 1200; i++) {
+      p = (p + 0.1) % 1;
+      const o = d.update(0.05, 'working', p, false);
+      assert(o >= 0 && o <= 1, 'openness stays in range');
+      if (o > 0 && was === 0) opened++;
+      run = o > 0 ? run + 0.05 : 0; longest = Math.max(longest, run);
+      was = o;
+    }
+    assert(opened >= 5 && opened <= Math.ceil(60 / DOOR_REST) + 1, `doors do not flap (${opened} openings a minute)`);
+    assert(longest < DOOR_HOLD + 2, 'the door shuts again');
+    for (let i = 0; i < 200; i++) d.update(0.05, 'idle', 0, false);
+    assert(d.open < 1e-9, 'an idle building keeps its door shut');
+    d.call();
+    for (let i = 0; i < 20; i++) d.update(0.05, 'idle', 0, false);
+    assert(d.open > 0.99, 'collecting opens the door at once');
+  });
+  await test('gear teeth meet gaps at the point of contact', () => {
+    for (const [m, n, dir, a] of [[16, 9, 0.85, 0], [9, 12, 0.1, 1.3], [13, 9, 1.2, -2.4]]) {
+      const b = meshAngle(a, m, n, dir);
+      // phase of the tooth pattern where the gears touch: 0 = tooth, 0.5 = gap
+      const phase = (ang: number, teeth: number, at: number) => { const x = ((at - ang) * teeth) / (Math.PI * 2); return x - Math.floor(x); };
+      const sum = phase(a, m, dir) + phase(b, n, dir + Math.PI);
+      assert(Math.abs(((sum % 1) + 1) % 1 - 0.5) < 1e-6, `teeth clash (${sum})`);
+      assert((meshAngle(a + 0.1, m, n, dir) - b) < 0, 'neighbours turn opposite ways');
+    }
+  });
+  await test('machines run up and wind down; vehicles turn instead of flipping', () => {
+    const fx = new Machinery(new THREE.Group());
+    const info = { status: 'working', progress: 0.2, fill: 0 } as Parameters<Machinery['update']>[2];
+    fx.update(0, 0.1, info);
+    assert(fx.power > 0 && fx.power < 0.5, 'no jump to full speed');
+    for (let i = 0; i < 60; i++) fx.update(0, 0.1, info);
+    assert(fx.power > 0.98, 'reaches full speed');
+    const c = fx.clock;
+    fx.update(0, 0.1, { ...info, status: 'idle' });
+    assert(fx.clock > c && fx.power > 0.5, 'runs on after the work stops');
+    for (let i = 0; i < 200; i++) fx.update(0, 0.1, { ...info, status: 'idle' });
+    assert(fx.power === 0, 'comes to rest');
+    const o = new THREE.Object3D();
+    turnTo(o, Math.PI, 0.1);
+    assert(o.rotation.y > 0 && o.rotation.y < 0.5, 'turns gradually');
+    for (let i = 0; i < 40; i++) turnTo(o, Math.PI, 0.1);
+    assert(Math.abs(o.rotation.y - Math.PI) < 1e-6, 'arrives');
   });
   await test('front wheels steer into the bend and wagons follow the tractor', () => {
     assert(steerAngle(0, 0.1, 1.2) === 0);

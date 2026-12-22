@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { equip, makeWorker, poseIdle, poseWork } from './characters';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -56,6 +56,7 @@ function makeRowboat(hull: number): THREE.Group {
  */
 export const fishingPier: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   // bank deck
   const deck = box(8.4, 0.2, 5.4, PAL.plank, 0, 0, -0.3);
   deck.castShadow = false;
@@ -64,7 +65,8 @@ export const fishingPier: ModelFactory = (tier) => {
   // hut
   g.add(box(3.6, 2.3, 2.8, HUT, -2, 0.2, -1.4));
   g.add(gableRoof(3.6, 1.1, 2.8, PAL.red, -2, 2.5, -1.4, 0.25));
-  g.add(panel(0.9, 1.6, PAL.woodDark, -1.4, 0.2, 0.02), panel(0.6, 0.6, PAL.glass, -2.9, 1.2, 0.02));
+  fx.door(0.9, 1.6, PAL.woodDark, -1.4, 0.2, 0.02);
+  g.add(panel(0.6, 0.6, PAL.glass, -2.9, 1.2, 0.02));
   g.add(box(0.7, 0.5, 0.06, PAL.white, -2.9, 1.95, 0.04));
   // life ring on the wall
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 6, 14), mat(PAL.orange));
@@ -180,7 +182,9 @@ export const fishingPier: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 5.2,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       smoke(t, info.worker || a);
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.15;
@@ -208,7 +212,6 @@ export const fishingPier: ModelFactory = (tier) => {
         jumper.rotation.set(0, -Math.PI / 2, 0);
         jumper.rotateX(-Math.PI / 2.6 + u * (Math.PI / 1.3));
       }
-      void dt;
     },
   };
 };
@@ -223,6 +226,7 @@ export const fishingPier: ModelFactory = (tier) => {
  */
 export const smokehouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const pad = box(7.6, 0.18, 7, PAL.stone, 0, 0, 0.1);
   pad.castShadow = false;
   g.add(pad);
@@ -231,7 +235,8 @@ export const smokehouse: ModelFactory = (tier) => {
   g.add(box(w, 2.8, 3.4, TAR, -1, 0.18, -1.6));
   for (let y = 0.5; y < 2.9; y += 0.45) { const s = box(w + 0.04, 0.05, 3.44, 0x3a281d, -1, y, -1.6); s.castShadow = false; g.add(s); }
   g.add(gableRoof(w, 1.3, 3.4, PAL.roofGray, -1, 2.98, -1.6, 0.3));
-  g.add(panel(1, 1.7, PAL.woodLight, -1.8, 0.18, 0.12), panel(0.6, 0.6, 0xf3c36a, -0.1, 1.4, 0.12));
+  fx.door(1, 1.7, PAL.woodLight, -1.8, 0.18, 0.12);
+  g.add(panel(0.6, 0.6, 0xf3c36a, -0.1, 1.4, 0.12));
   // stone kiln chimney at the back corner
   const kx = -1 + w / 2 + 0.8;
   g.add(box(1.5, 1.6, 1.5, PAL.stoneDark, kx, 0.18, -2.2), cyl(0.42, 0.55, 4.2, PAL.stone, kx, 1.6, -2.2, 8), cyl(0.5, 0.5, 0.25, PAL.stoneDark, kx, 5.8, -2.2, 8));
@@ -309,7 +314,9 @@ export const smokehouse: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 7,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       smoke(t, a);
       smoke2?.(t + 0.5, a);

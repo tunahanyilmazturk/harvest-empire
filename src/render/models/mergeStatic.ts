@@ -51,7 +51,8 @@ export function probeDynamic(root: THREE.Object3D, steps: (() => void)[]): Set<T
   } catch {
     root.traverse((o) => dynamic.add(o));
   }
-  root.traverse((o) => { if (!known.has(o)) dynamic.add(o); });
+  // parts that say they move (doors, machines) may have stood still during the probe
+  root.traverse((o) => { if (!known.has(o) || o.userData.moving) dynamic.add(o); });
   for (const s of before) {
     s.o.position.copy(s.p); s.o.quaternion.copy(s.q); s.o.scale.copy(s.s); s.o.visible = s.v;
     if (s.m !== undefined) (s.o as THREE.Mesh).material = s.m;

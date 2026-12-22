@@ -4,7 +4,7 @@ import { PAL, mat } from '../materials';
 import { equip, makeWorker, patrol } from './characters';
 import { bake, ball, joint, pane, profile, rod, soft, turned } from './rig';
 import { container, crate } from './vehicles';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -33,6 +33,7 @@ const WAGON_LEN = 5.4;
  */
 export const railStation: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   // platform: from the building to the track edge
   const plat = box(3.6, 0.55, 15, PAL.stone, -2.8, 0, 0);
   plat.castShadow = false;
@@ -59,7 +60,7 @@ export const railStation: ModelFactory = (tier) => {
   for (const side of [-1, 1]) {
     const x = 0.6 + side * 1.72;
     const rot = side < 0 ? -Math.PI / 2 : Math.PI / 2;
-    g.add(panel(1.1, 2.0, PAL.woodDark, x, 0.42, 0, rot));
+    fx.door(1.1, 2.0, PAL.woodDark, x, 0.42, 0, rot, 'double');
     for (const z of [-w / 2 + 1.1, w / 2 - 1.1, -1.7, 1.7]) g.add(panel(0.8, 1.0, PAL.glass, x, 1.4, z, rot));
   }
   // station sign over the platform door
@@ -91,7 +92,7 @@ export const railStation: ModelFactory = (tier) => {
     // goods shed at the north end with a small jib crane
     g.add(box(3.6, 2.4, 3.8, PAL.redDark, 2.4, 0.12, -7.4));
     g.add(gableRoof(3.6, 0.9, 3.8, PAL.roofGray, 2.4, 2.52, -7.4));
-    g.add(panel(1.6, 1.8, PAL.woodDark, 0.59, 0.12, -7.4, -Math.PI / 2));
+    fx.door(1.6, 1.8, PAL.woodDark, 0.59, 0.12, -7.4, -Math.PI / 2, 'double');
     const yard2 = box(5.2, 0.12, 2.2, 0xcfc6b5, 1.6, 0, -8.6);
     yard2.castShadow = false;
     g.add(yard2);
@@ -118,7 +119,9 @@ export const railStation: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: tier >= 3 ? 9.5 : 6.4,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const busy = info.worker || info.status === 'working';
       walk(t, dt, true);
       porter.visible = info.worker;

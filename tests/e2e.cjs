@@ -360,22 +360,32 @@ require('fs').mkdirSync(out, { recursive: true });
     for (const [id, v] of window.__scene.views) {
       if (!v.model) { bad.push(`${id} has no model`); continue; }
       const [x0, z0, x1, z1] = v.def.footprint;
-      let worst = 0;
+      let worst = 0, at = '';
+      // half a minute of work: yard vehicles turn, doors swing and cranes reach along the way
+      const info = { status: 'working', progress: 0, level: 200, tier: 3, worker: true, manager: true, stage: 6, fill: 0.5 };
+      for (let k = 0; k < 40; k++) {
+      if (k) { for (let j = 0; j < 4; j++) v.model.update?.(500 + k * 0.75 + j * 0.1875, 0.1875, { ...info, progress: (k % 10) / 10 }); if (k % 10 === 5) v.model.onCollect?.(); }
       v.model.group.updateWorldMatrix(true, true);
       const inv = v.root.matrixWorld.clone().invert();
       v.model.group.traverse((o) => {
         if (!o.isMesh || !o.visible || o.renderOrder === -500) return; // contact shadows sit around the model
         let bb;
-        if (o.isInstancedMesh) { if (o.count === 0) return; o.computeBoundingBox(); bb = o.boundingBox; } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox; }
+        if (o.isInstancedMesh) { if (o.count === 0) return; if (k && o.count > 60) return; o.computeBoundingBox(); bb = o.boundingBox; } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox; }
         const e = o.matrixWorld.clone().premultiply(inv).elements;
-        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        const past = (x, y, z) => {
           const wy = e[1] * x + e[5] * y + e[9] * z + e[13];
-          if (wy > 25 || wy < -0.5) continue; // flying birds, balloons, piers below ground
+          if (wy > 25 || wy < -0.5) return 0; // flying birds, balloons, piers below ground
           const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
-          worst = Math.max(worst, x0 - wx, wx - x1, z0 - wz, wz - z1);
-        }
+          return Math.max(0, x0 - wx, wx - x1, z0 - wz, wz - z1);
+        };
+        let m = 0;
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) m = Math.max(m, past(x, y, z));
+        // the corners of a turning part's box reach further than the part: look at its vertices
+        if (m > 0.6 && !o.isInstancedMesh && !o.isSkinnedMesh) { const q = o.geometry.attributes.position; m = 0; for (let i = 0; i < q.count; i++) m = Math.max(m, past(q.getX(i), q.getY(i), q.getZ(i))); }
+        if (m > worst) { worst = m; at = `t${k} ${o.type} y${e[13].toFixed(1)}`; }
       });
-      if (worst > 0.6) bad.push(`${id} +${worst.toFixed(2)}`);
+      }
+      if (worst > 0.6) bad.push(`${id} +${worst.toFixed(2)} (${at})`);
     }
     return bad;
   });

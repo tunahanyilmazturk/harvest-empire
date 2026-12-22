@@ -4,7 +4,7 @@ import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere, mesh } from
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { equip, makeWorker, patrol, poseIdle, poseWork, wear } from './characters';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -137,11 +137,13 @@ export const sunflowerField: ModelFactory = (tier, _stage, quality) => {
  */
 export const seedRoastery: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const W = [5.6, 6.2, 7, 7.6][tier], D = 4.2;
   g.add(box(Math.min(W + 2, 9.8), 0.18, 7.6, PAL.stone, 0, 0, 0));
   g.add(box(W, 3.2, D, 0xb5563c, 0, 0.18, -1.4));
   g.add(gableRoof(W, 1.3, D, PAL.roofGray, 0, 3.38, -1.4));
-  g.add(panel(1.3, 2, PAL.woodDark, -W / 4, 0.18, -1.4 + D / 2 + 0.02));
+  fx.door(1.3, 2, PAL.woodDark, -W / 4, 0.18, -1.4 + D / 2 + 0.02, 0, 'double');
+  fx.gears(W / 2 + 0.02, 1.4, -0.7, Math.PI / 2, [{ r: 0.62 }, { r: 0.42, at: 0.8, color: PAL.red }, { r: 0.3, at: 0.1, color: PAL.metal }]);
   g.add(panel(1.6, 1, PAL.glass, W / 4, 1.2, -1.4 + D / 2 + 0.02));
   // striped awning
   for (let i = 0; i < 8; i++) {
@@ -185,10 +187,12 @@ export const seedRoastery: ModelFactory = (tier) => {
   op.rotation.y = Math.PI;
   return {
     group: g, anchorY: 5.6,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      drums.forEach((d, i) => { if (a) d.rotation.x += 0.05 + i * 0.01; });
-      fires.forEach((f, i) => { f.visible = a; f.scale.y = 1 + Math.sin(t * 14 + i) * 0.3; });
+      drums.forEach((d, i) => { d.rotation.x = fx.clock * (3 + i * 0.6); });
+      fires.forEach((f, i) => { f.visible = fx.power > 0.05; f.scale.y = fx.power + Math.sin(t * 14 + i) * 0.3; });
       smoke(t, a);
       sacks.children.forEach((s, i) => (s.visible = i < 2 + Math.round((info.status === 'ready' ? 1 : info.progress) * 4)));
       op.visible = info.worker;
@@ -267,6 +271,7 @@ export const chestnutGrove: ModelFactory = (tier) => {
  */
 export const chestnutConfectioner: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const W = [5.4, 6, 6.8, 7.4][tier], D = 4;
   const H = tier >= 2 ? 5 : 3;
   g.add(box(Math.min(W + 2, 9.8), 0.18, 7.6, 0xd8cfbf, 0, 0, 0));
@@ -274,7 +279,7 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
   g.add(box(W + 0.1, 0.3, D + 0.1, 0x8b5a2b, 0, 0.18 + H, -1.6));
   g.add(gableRoof(W, 1.2, D, PAL.roofGreen, 0, 0.48 + H, -1.6));
   const fz = -1.6 + D / 2 + 0.02;
-  g.add(panel(1.1, 2, 0x5a3a22, -W / 2 + 1.2, 0.18, fz));
+  fx.door(1.1, 2, 0x5a3a22, -W / 2 + 1.2, 0.18, fz);
   g.add(panel(2.4, 1.3, PAL.glass, W / 2 - 1.8, 0.9, fz));
   // gold-wrapped chestnuts in the window
   const shelf = new THREE.Group();
@@ -294,6 +299,7 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
   const syrup = cyl(0.62, 0.62, 0.05, 0x8b4a1e, -1.8, 1.5, 2, 14);
   syrup.castShadow = false;
   g.add(syrup);
+  fx.stir(-1.8, 1.55, 2, 0.6);
   const steam = smokePuffs(g, -1.8, 1.7, 2, 3);
   if (tier >= 1) {
     const sign = group(box(0.08, 0.08, 1.2, PAL.metalDark, 0, 0, 0.5), box(0.9, 0.7, 0.08, 0x3f8f4e, 0, -0.55, 1), sphere(0.18, PAL.gold, 0, -0.55, 1.06, 0));
@@ -307,10 +313,12 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
   g.add(cook);
   return {
     group: g, anchorY: H + 2.4,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      fire.visible = a;
-      fire.scale.y = 1 + Math.sin(t * 13) * 0.3;
+      fire.visible = fx.power > 0.05;
+      fire.scale.y = fx.power + Math.sin(t * 13) * 0.3;
       steam(t, a);
       syrup.position.y = 1.48 + Math.sin(t * 3) * 0.02;
       shelf.children.forEach((c, i) => (c.visible = i < 3 + Math.round((info.status === 'ready' ? 1 : info.progress) * 7)));
@@ -328,6 +336,7 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
  */
 export const duckFarm: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const yard = box(13.6, 0.12, 11.6, 0x86b84e, 0, 0, 0);
   yard.castShadow = false;
   g.add(yard);
@@ -369,12 +378,17 @@ export const duckFarm: ModelFactory = (tier) => {
   const walk = patrol(keeper, [new THREE.Vector3(-2.4, 0.1, -3), new THREE.Vector3(-2.4, 0.1, 3.6)], 0.9, 2, Math.PI / 2);
   return {
     group: g, anchorY: 3.2,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       ducks.forEach((d, i) => {
         const r = PR * (0.35 + (i % 3) * 0.22), sp = (a ? 0.35 : 0.12) * (i % 2 ? 1 : -1), ang = t * sp + i * 2.1;
         d.position.set(1.6 + Math.cos(ang) * r, 0.12 + Math.sin(t * 3 + i) * 0.02, 0.6 + Math.sin(ang) * r);
         d.rotation.y = -ang + (sp > 0 ? 0 : Math.PI);
+        // tips up to feed now and then
+        const dip = Math.max(0, Math.sin(t * 0.55 + i * 2.6) * 6 - 5);
+        d.rotation.x = dip * 1.1;
       });
       eggs.children.forEach((c, i) => (c.visible = i < 2 + Math.round((info.status === 'ready' ? 1 : info.progress) * 7)));
       keeper.visible = info.worker;
@@ -392,13 +406,14 @@ export const duckFarm: ModelFactory = (tier) => {
  */
 export const noodleHouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const W = [5, 5.6, 6.2, 6.8][tier], D = 3.8;
   const H = tier >= 3 ? 4.6 : 2.8;
   g.add(box(9.6, 0.15, 7.6, 0xe8dcc0, 0, 0, 0));
   g.add(box(W, H, D, PAL.white, -0.8, 0.15, -1.8));
   g.add(gableRoof(W, 1.2, D, PAL.red, -0.8, 0.15 + H, -1.8));
   const fz = -1.8 + D / 2 + 0.02;
-  g.add(panel(1, 1.9, PAL.roofBlue, -0.8 - W / 4, 0.15, fz));
+  fx.door(1, 1.9, PAL.roofBlue, -0.8 - W / 4, 0.15, fz);
   g.add(panel(1, 0.9, PAL.glass, -0.8 + W / 4, 1.1, fz), panel(1.2, 0.9, PAL.roofBlue, -0.8 + W / 4, 1.1, fz - 0.01));
   if (tier >= 3) for (const x of [-W / 4, W / 4]) g.add(panel(0.9, 0.8, PAL.glass, -0.8 + x, 3.2, fz));
   // drying racks with hanging strands
@@ -424,7 +439,9 @@ export const noodleHouse: ModelFactory = (tier) => {
   g.add(cook);
   return {
     group: g, anchorY: H + 2.2,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const fill = info.status === 'ready' ? 1 : info.progress;
       strands.children.forEach((s, i) => (s.visible = (i % 24) / 24 < 0.25 + fill * 0.75));
       cook.visible = info.worker;
@@ -503,13 +520,16 @@ export const teaGarden: ModelFactory = (tier, _stage, quality) => {
  */
 export const teaFactory: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const W = [6, 6.8, 7.6, 8.4][tier], D = 4.2;
   g.add(box(Math.min(W + 1.4, 9.8), 0.18, 7.8, PAL.asphalt, 0, 0, 0));
   g.add(box(W, 3.6, D, PAL.white, 0, 0.18, -1.6));
   g.add(box(W + 0.1, 0.35, D + 0.1, 0x3f8f4e, 0, 3.78, -1.6));
   g.add(gableRoof(W, 1.1, D, 0x3f8f4e, 0, 4.13, -1.6));
   const fz = -1.6 + D / 2 + 0.02;
-  g.add(panel(1.8, 2.3, PAL.metalDark, -W / 4, 0.18, fz));
+  fx.door(1.8, 2.3, PAL.metalDark, -W / 4, 0.18, fz, 0, 'roll');
+  fx.gears(W / 2 + 0.02, 1.5, -0.8, Math.PI / 2, [{ r: 0.68, color: 0x3f8f4e }, { r: 0.42, at: 0.9 }, { r: 0.5, at: 0.05, color: PAL.metal }]);
+  fx.belt(-W / 2 - 0.1, 1.32, 1.2, 3.1, 0.7, Math.PI / 2, 1.5);
   for (let k = 0; k < 3; k++) g.add(panel(0.8, 0.8, PAL.glass, W / 8 + k * 1, 1.8, fz));
   if (tier >= 1) {
     // withering loft with slatted sides
@@ -536,9 +556,11 @@ export const teaFactory: ModelFactory = (tier) => {
   const walk = patrol(op, [new THREE.Vector3(-W / 2 + 1, 0.18, 3.2), new THREE.Vector3(W / 2 - 2.4, 0.18, 3.2)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 7.6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      leaves.forEach((l, i) => { l.visible = a; l.position.z = 2.6 - ((t * 0.5 + i / 6) % 1) * 3; });
+      leaves.forEach((l, i) => { l.visible = fx.power > 0.02; l.position.z = 2.6 - ((fx.clock * 0.5 + i / 6) % 1) * 3; });
       steam(t, a);
       op.visible = info.worker;
       if (info.worker) walk(t, dt, true);

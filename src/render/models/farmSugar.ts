@@ -4,7 +4,7 @@ import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
 import { makeTractor } from './vehicles';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs, turnTo } from './machines';
 import type { ModelFactory } from './types';
 
 /** Sugar chain (v0.5): beet field → sugar mill → patisserie, on the east bank. */
@@ -23,6 +23,7 @@ const SUGAR = 0xf8f6f1;
  */
 export const beetField: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const PW = 6, PD = 5, GAP = 0.9;
   const layouts: [number, number][][] = [
     [[0, 0]],
@@ -103,6 +104,7 @@ export const beetField: ModelFactory = (tier) => {
       sprinklers.push(s.children[1]);
     }
   }
+  fx.spray(sprinklers.map((s) => [s.parent!.position.x, 1.3, s.parent!.position.z]), { reach: 2, up: 0.5, drop: 1, spin: 2.5 });
   if (tier >= 2) {
     const clamp = group(box(3.4, 0.25, 1.8, PAL.stone, 0, 0, 0), cyl(0.85, 0.85, 3.2, 0x3d5a3a, 0, 0.25, 0, 10));
     (clamp.children[1] as THREE.Mesh).rotation.z = Math.PI / 2;
@@ -135,7 +137,9 @@ export const beetField: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 3.2,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const target = info.status === 'working' ? info.progress : info.status === 'ready' || info.status === 'full' ? 1 : 0.08;
       const u = rootMat.userData.uGrowth;
       u.value = target < u.value - 0.3 ? target : u.value + (target - u.value) * Math.min(1, dt * 5);
@@ -150,8 +154,8 @@ export const beetField: ModelFactory = (tier) => {
           const lane = tPhase % 1;
           const down = Math.floor(tPhase) % 2 === 0;
           const z = down ? fz0 + 1 + (fz1 - fz0 - 2) * lane : fz1 - 1 - (fz1 - fz0 - 2) * lane;
-          tractor.position.set(down ? -0.45 : 0.45, 0.2, z);
-          tractor.rotation.y = down ? 0 : Math.PI;
+          tractor.position.set(tractor.position.x + ((down ? -0.45 : 0.45) - tractor.position.x) * Math.min(1, dt * 2), 0.2, z);
+          turnTo(tractor, down ? 0 : Math.PI, dt);
           for (const w of tractor.userData.wheels) w.rotation.x += dt * 4;
           trailerLoad!.visible = info.progress > 0.3 || info.status === 'ready';
         }
@@ -169,6 +173,7 @@ export const beetField: ModelFactory = (tier) => {
  */
 export const sugarMill: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [6, 6.5, 7.5, 8.5][tier];
   const d = 5;
   const wall = 0xd9d4c7;
@@ -181,7 +186,9 @@ export const sugarMill: ModelFactory = (tier) => {
   g.add(box(w * 0.55 + 0.1, 0.25, d - 0.9, PAL.roofBlue, -w * 0.18, 5.6, -0.3));
   for (let i = 0; i < 4; i++) g.add(panel(0.9, 0.9, PAL.glass, -w / 2 + 0.9 + i * (w - 1.8) / 3, 2.2, d / 2 + 0.03));
   for (let i = 0; i < 2; i++) g.add(panel(0.8, 0.7, PAL.glass, -w * 0.18 - 0.8 + i * 1.6, 4.4, d / 2 - 0.47));
-  g.add(panel(1.8, 2, PAL.metalDark, w / 2 - 1.4, 0.2, d / 2 + 0.03));
+  fx.door(1.8, 2, PAL.metalDark, w / 2 - 1.4, 0.2, d / 2 + 0.03, 0, 'roll');
+  fx.gears(w / 2 + 0.02, 1.3, 1.5, Math.PI / 2, [{ r: 0.66 }, { r: 0.44, at: 1.1, color: PAL.roofBlue }, { r: 0.36, at: 0, color: PAL.metal }], 1.1);
+  fx.vent(w * 0.3, 4.05, -1.4, 1.3);
   // sign: a sugar cube
   const cube = box(0.8, 0.8, 0.8, SUGAR, 0, 0, 0);
   cube.rotation.set(0.5, 0.6, 0.2);
@@ -208,13 +215,15 @@ export const sugarMill: ModelFactory = (tier) => {
   beltG.position.set(w / 2 + 0.8, 2.95, hz);
   beltG.rotation.z = -0.58;
   g.add(beltG, box(0.15, 2.5, 0.15, PAL.metalDark, w / 2 + 1.1, 0.2, hz));
+  fx.belt(0, 0.15, 0, beltLen, 0.52, Math.PI, 0.72, beltG);
   const beltBeets: THREE.Mesh[] = [];
   for (let i = 0; i < 5; i++) { const b = sphere(0.14, BEET, 0, 0.2, 0, 0); beltG.add(b); beltBeets.push(b); }
   // diffuser drum on the side (rotates while working)
   const drum = cyl(0.9, 0.9, 3, PAL.metal, 0, 0, 0, 16);
   drum.rotation.z = Math.PI / 2;
+  drum.position.y = 0; // turns about its own axis
   const drumG = group(drum, box(0.2, 0.12, 0.2, PAL.yellow, 0, 0.9, 0));
-  for (const x of [-1, 0, 1]) drumG.add(cyl(0.93, 0.93, 0.12, PAL.metalDark, x, 0, 0, 16).rotateZ(Math.PI / 2) as THREE.Mesh);
+  for (const x of [-1, 0, 1]) drumG.add(cyl(0.93, 0.93, 0.12, PAL.metalDark, x, -0.06, 0, 16).rotateZ(Math.PI / 2) as THREE.Mesh);
   drumG.position.set(0.3, 1.25, -d / 2 - 1.2);
   g.add(drumG, box(0.3, 1, 0.3, PAL.metalDark, -0.9, 0.2, -d / 2 - 1.2), box(0.3, 1, 0.3, PAL.metalDark, 1.5, 0.2, -d / 2 - 1.2));
   // sugar silos (white, conical caps)
@@ -245,6 +254,8 @@ export const sugarMill: ModelFactory = (tier) => {
   if (tier >= 2) {
     const tank = group(box(1.3, 1, 1.5, PAL.roofBlue, 0, 0.45, 1.6), cyl(0.65, 0.65, 3, PAL.white, 0, 1.15, -0.6, 12));
     (tank.children[1] as THREE.Mesh).rotation.x = Math.PI / 2;
+    tank.children[1].position.y = 1.15; // lies on its chassis
+    tank.add(box(1, 0.2, 4.2, PAL.metalDark, 0, 0.32, 0));
     for (const [x, z] of [[0.6, 1.6], [-0.6, 1.6], [0.6, -1.4], [-0.6, -1.4]]) { const wh = cyl(0.3, 0.3, 0.2, PAL.black, x, 0.3, z, 10); wh.rotation.z = Math.PI / 2; tank.add(wh); }
     tank.position.set(Math.min(w / 2 + 2.6, 5.7), 0.2, d / 2 + 0.6);
     tank.rotation.y = 0.2;
@@ -258,11 +269,13 @@ export const sugarMill: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 7,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       steam(t, a);
-      if (a) drumG.rotation.x += dt * 1.2;
-      beltBeets.forEach((b, i) => { b.visible = a; b.position.x = beltLen / 2 - 0.2 - ((t * 0.3 + i / beltBeets.length) % 1) * (beltLen - 0.4); });
+      drumG.rotation.x = fx.clock * 1.2;
+      beltBeets.forEach((b, i) => { b.visible = fx.power > 0.02; b.position.x = beltLen / 2 - 0.2 - ((fx.clock * 0.3 + i / beltBeets.length) % 1) * (beltLen - 0.4); });
       hopperBeets.visible = info.status !== 'noInput';
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       pallets.forEach((p, i) => { p.userData.stack.visible = (i + 0.5) / pallets.length <= fill + 0.01 || i === 0; });
@@ -281,6 +294,7 @@ export const sugarMill: ModelFactory = (tier) => {
  */
 export const patisserie: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [4.6, 5, 5.6, 6.4][tier];
   const d = 4;
   const floors = tier >= 1 ? 2 : 1;
@@ -291,7 +305,7 @@ export const patisserie: ModelFactory = (tier) => {
   for (let f = 1; f <= floors; f++) g.add(box(w + 0.16, 0.18, d + 0.16, PAL.white, 0, 0.15 + H * f - 0.18, 0));
   g.add(gableRoof(w, 1.4, d, PINK_DARK, 0, 0.15 + H * floors, 0, 0.3));
   // shop front: door + two display windows with little cakes
-  g.add(panel(0.9, 1.9, PAL.woodDark, 0, 0.5, d / 2 + 0.03));
+  fx.door(0.9, 1.9, PAL.woodDark, 0, 0.5, d / 2 + 0.03);
   const ovenGlow = mat(0xffc46b, { emissive: 0x7a3a00 });
   const shopGlass = mat(PAL.glass, { emissive: 0x000000 });
   for (const sx of [-1, 1]) {
@@ -367,7 +381,9 @@ export const patisserie: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 0.15 + H * floors + 3,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       smoke(t, a);
       const target = a ? 0.55 + Math.sin(t * 6) * 0.08 : 0;
@@ -382,7 +398,8 @@ export const patisserie: ModelFactory = (tier) => {
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
         van.position.set(Math.min(w / 2 + 2.2, 5), 0.15, -1 + e2 * 5.4); // stays on the lot
-        van.rotation.y = k < 0.5 ? 0 : Math.PI;
+        turnTo(van, k < 0.5 ? 0 : Math.PI, dt);
+        van.position.x -= Math.abs(Math.sin(van.rotation.y)) * 0.95; // swings in while turning, off the kerb
         van.visible = true;
       }
     },

@@ -2,6 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.38.0] – 2026-12-22
+### Eklendi
+- **Kapılar:** boyalı panel olan kapıların çoğu artık gerçek. Dükkân ve evlerde menteşeli, fabrika ve garajlarda kepenkli, ahır ve silo ambarında raylı. Üretim bitince ve sen topladığında açılıp kapanıyorlar.
+- **Makineler:** meyve suyu, şeker, çay, kavurma, dokuma ve maden suyu tesislerinin duvarında birbirine geçen dişliler; bant çizgileri, çatıda dönen havalandırmalar, tankların üstünde karıştırıcılar, kazanlarda dönen kepçeler, değirmende çuval çeken vinç.
+- **Su ve rüzgâr:** tarla fıskiyeleri su atıyor, pazar çeşmesi ve kaynak havuzu akıyor, çiftlik evi, garaj ve limanda bayraklar dalgalanıyor, ahır ve silonun tepesinde rüzgâr gülü dönüyor.
+- **Doluluk göstergesi:** silo ve depoda duvardaki çubuk ne kadar dolu olduğunu gösteriyor; dolarken turuncu, dolunca kırmızı.
+- Çiftlik evinin bacası tütüyor.
+### Değişti
+- Makineler birden başlayıp durmuyor, hızlanıp yavaşlıyor; ateşler de onlarla sönüyor. Duman kabarıp dağılıyor, iş bitince havadaki duman yoluna devam ediyor.
+- Avludaki kamyonet, forklift, bisiklet ve traktörler geri dönerken takla atar gibi değil, dönerek yön değiştiriyor. Depo kepenkleri kayarak açılıyor.
+### Düzeltildi
+- Şeker fabrikasının tamburu kendi ekseninde dönüyor (önceden havada daire çiziyordu), tankeri de şasisine oturuyor.
+- Çömlek çarkı, kavurma tamburu, su değirmeni ve tuzla pompasının hızı artık ekranın kare hızına bağlı değil.
+
 ## [0.37.0] – 2026-12-22
 ### Eklendi
 - **İşe göre hareket:** işçiler artık aynı kol sallamayı yapmıyor. Çapalayan, tırmıklayan, meyveye uzanan, hamur yoğuran, kazan karıştıran, çekiç vuran, yem serpen, not tutan, örgü ören, kasa taşıyan ve sürüye göz kulak olan işçiler var; aletleri de ellerinde.

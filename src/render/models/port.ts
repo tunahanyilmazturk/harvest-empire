@@ -4,7 +4,7 @@ import { PAL, mat } from '../materials';
 import { equip, makeWorker, patrol } from './characters';
 import { bake, ball, pane, rod, soft, turned } from './rig';
 import { container } from './vehicles';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -16,6 +16,7 @@ const CONTAINER_COLORS = [0xd2483a, 0x3f7fb8, 0xf2b630, 0x4f9a35, 0xe0803a, 0x7f
 
 export const port: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   // ground slab + quay wall dropping into the river
   const slab = box(11, 0.25, 11, PAL.stone, -0.5, 0, 0);
   slab.castShadow = false;
@@ -30,7 +31,7 @@ export const port: ModelFactory = (tier) => {
   // warehouse shed
   g.add(box(4.2, 2.6, 4, 0x6f8aa6, -3.4, 0.25, -2.8));
   g.add(gableRoof(4.2, 1.1, 4, PAL.roofGray, -3.4, 2.85, -2.8, 0.2));
-  g.add(panel(2, 2, PAL.metalDark, -3.4, 0.25, -0.78));
+  fx.door(2, 2, PAL.metalDark, -3.4, 0.25, -0.78, 0, 'roll');
   for (const x of [-4.8, -2]) g.add(panel(0.7, 0.6, PAL.glass, x, 1.6, -0.78));
 
   // container stacks (grow with tier)
@@ -86,7 +87,8 @@ export const port: ModelFactory = (tier) => {
   if (tier >= 2) {
     g.add(box(2.2, 2, 2, PAL.cream, -0.2, 0.25, -4), gableRoof(2.2, 0.8, 2, PAL.roofBlue, -0.2, 2.25, -4, 0.15));
     g.add(panel(0.6, 0.6, PAL.glass, -0.6, 1.2, -2.98), panel(0.6, 0.6, PAL.glass, 0.4, 1.2, -2.98));
-    g.add(cyl(0.05, 0.05, 4, PAL.white, 1.3, 0.25, -4.6, 6), box(0.9, 0.55, 0.04, PAL.red, 1.75, 3.6, -4.6));
+    g.add(cyl(0.05, 0.05, 4, PAL.white, 1.3, 0.25, -4.6, 6));
+    fx.flag(1.1, 0.65, PAL.red, 1.34, 4.2, -4.6);
   }
   // dock worker walks the quay
   const worker = equip(makeWorker(0x3f7fb8, PAL.orange, 'cap'), 'check');
@@ -95,7 +97,9 @@ export const port: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 7.5,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       // v0.28: the crane works while the ship loads from the quay
       const loading = !!info.loading;
       if (trolley && hook) {

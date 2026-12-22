@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, cone, cyl, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -32,13 +32,15 @@ const fillCount = (info: { status: string; progress: number }, n: number, min = 
  */
 export const pekmezHouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.16, 9.6, 0xd8c8a8, 0, 0, 0));
   const W = [5.4, 6, 6.6, 7.2][tier];
   g.add(box(W, 3, 3.8, 0xcdb896, -1.6 + (7.2 - W) / 2 - 0.4, 0.16, -2.6));
   const hx = -1.6 + (7.2 - W) / 2 - 0.4;
   g.add(gableRoof(W, 1.3, 3.8, PAL.roofOrange, hx, 3.16, -2.6));
-  const door = group(box(1.2, 1.6, 0.1, 0x5a3a22, 0, 0, 0), cyl(0.6, 0.6, 0.1, 0x5a3a22, 0, 1.6, 0, 12));
-  door.children[1].rotation.x = Math.PI / 2;
+  const door = group(cyl(0.6, 0.6, 0.1, 0x5a3a22, 0, 1.6, 0, 12));
+  door.children[0].rotation.x = Math.PI / 2;
+  fx.door(1.2, 1.6, 0x5a3a22, hx, 0.16, -0.68, 0, 'double');
   door.position.set(hx, 0.16, -0.65);
   g.add(door);
   g.add(panel(0.8, 0.8, PAL.glass, hx + W / 2 - 1, 1.4, -0.68), panel(0.8, 0.8, PAL.glass, hx - W / 2 + 1, 1.4, -0.68));
@@ -59,6 +61,7 @@ export const pekmezHouse: ModelFactory = (tier) => {
     g.add(f); fires.push(f);
     g.add(cyl(0.72, 0.5, 0.75, 0xc87533, x, 0.7, z, 14));
     const s = cyl(0.64, 0.64, 0.05, 0x3a0f22, x, 1.42, z, 14); s.castShadow = false; g.add(s);
+    fx.stir(x, 1.48, z, 0.62);
     steams.push(smokePuffs(g, x, 1.6, z, 3));
   }
   // barrels of finished pekmez
@@ -81,9 +84,11 @@ export const pekmezHouse: ModelFactory = (tier) => {
   g.add(cook);
   return {
     group: g, anchorY: 5.6,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      fires.forEach((f, i) => { f.visible = a; f.scale.y = 1 + Math.sin(t * 12 + i) * 0.35; });
+      fires.forEach((f, i) => { f.visible = fx.power > 0.05; f.scale.y = fx.power + Math.sin(t * 12 + i) * 0.35; });
       steams.forEach((s) => s(t, a));
       barrels.children.forEach((b, i) => (b.visible = i < fillCount(info, 6)));
       cook.visible = info.worker;
@@ -101,6 +106,7 @@ export const pekmezHouse: ModelFactory = (tier) => {
  */
 export const potteryWorkshop: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.16, 9.6, 0xd9b48a, 0, 0, 0));
   const tuff = 0xe8cfa8;
   const rock = group(sphere(2.6, tuff, 0, 1.2, 0, 1), cone(1.5, 2.8, tuff, 0, 3, 0, 9), cone(0.9, 0.9, 0x8b5a3a, 0, 5.6, 0, 8));
@@ -140,9 +146,11 @@ export const potteryWorkshop: ModelFactory = (tier) => {
   if (tier >= 3) for (let i = 0; i < 6; i++) { const s = box(0.8, 0.06, 3, i % 2 ? PAL.white : 0x2f86c9, -4.6 + i * 0.8, 2.4, 2.6); s.rotation.x = 0.12; g.add(s); }
   return {
     group: g, anchorY: 6.2,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      if (a) wheel.rotation.y += 0.25;
+      wheel.rotation.y = fx.clock * 9;
       glow.visible = a;
       (glow.material as THREE.MeshLambertMaterial).emissive?.setHex(a ? 0xff6a1a : 0);
       smoke(t, a);
@@ -162,6 +170,7 @@ export const potteryWorkshop: ModelFactory = (tier) => {
  */
 export const troutFarm: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.16, 9.6, 0xb9c4bc, 0, 0, 0));
   const np = [2, 3, 3, 4][tier];
   const fishGeo = new THREE.IcosahedronGeometry(0.2, 0); fishGeo.scale(0.6, 0.45, 1.6);
@@ -198,7 +207,9 @@ export const troutFarm: ModelFactory = (tier) => {
   const walk = patrol(keeper, [new THREE.Vector3(-4.6, 0.16, 3.4), new THREE.Vector3(-4.6 + (np - 1) * 2.5, 0.16, 3.4)], 0.8, 2.4, Math.PI);
   return {
     group: g, anchorY: 3.6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       const sp = a ? 1 : 0.35;
       for (const f of fish) {
@@ -225,6 +236,7 @@ export const troutFarm: ModelFactory = (tier) => {
  */
 export const iceCreamParlor: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.16, 9.6, 0xe9eef2, 0, 0, 0));
   const W = [5, 5.6, 6.2, 6.8][tier];
   g.add(box(W, 3, 4, 0x8b5a3a, -1, 0.16, -2.4));
@@ -264,12 +276,15 @@ export const iceCreamParlor: ModelFactory = (tier) => {
   if (tier >= 3) g.add(box(2.6, 2.4, 3, 0x8b5a3a, 4, 0.16, -2.8), gableRoof(2.6, 1.2, 3, PAL.white, 4, 2.56, -2.8, 0.35));
   return {
     group: g, anchorY: 7.6,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       const beat = a ? Math.sin(t * 5) : 0;
       stretch.scale.y = 1 + Math.max(0, beat) * 1.6;
       master.rotation.y = beat * 0.25;
-      tubs.forEach((tb, i) => (tb.rotation.y = a ? t * (1 + i * 0.2) : 0));
+      tubs.forEach((tb, i) => (tb.rotation.y = fx.clock * (1 + i * 0.2)));
+      cone1.rotation.y = t * 0.4;
       cones.children.forEach((c, i) => (c.visible = i < fillCount(info, 6)));
       master.visible = info.worker;
       stretch.visible = info.worker && a;
@@ -287,6 +302,7 @@ export const iceCreamParlor: ModelFactory = (tier) => {
  */
 export const saltWorks: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.12, 9.6, 0xe4d8b8, 0, 0, 0));
   const np = [2, 3, 4, 4][tier];
   const brine: THREE.Mesh[] = [];
@@ -313,11 +329,13 @@ export const saltWorks: ModelFactory = (tier) => {
   const walk = patrol(raker, [new THREE.Vector3(-1.5, 0.12, -0.5), new THREE.Vector3(2.4, 0.12, -0.5)], 0.6, 2.5);
   return {
     group: g, anchorY: 4.2,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       const f = info.status === 'ready' ? 1 : info.progress;
       cones.forEach((c, i) => { const s = Math.max(0.15, Math.min(1, f * 5 - i)); c.scale.set(s, s, s); });
-      if (a) pumpRotor.rotation.z += 0.06;
+      pumpRotor.rotation.z = fx.clock * 3 + t * 0.4;
       brine.forEach((b, i) => (b.position.y = 0.34 - (a ? ((t * 0.05 + i * 0.25) % 1) * 0.04 : 0)));
       raker.visible = info.worker;
       if (info.worker) walk(t, dt, a);
@@ -334,6 +352,7 @@ export const saltWorks: ModelFactory = (tier) => {
  */
 export const riceMill: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.14, 9.6, 0xc9b98a, 0, 0, 0));
   // channel
   const ch = box(1.6, 0.1, 9.4, mat(0x4f9ea6, { opacity: 0.9 }), -4.9, 0.12, 0);
@@ -344,7 +363,8 @@ export const riceMill: ModelFactory = (tier) => {
   g.add(box(4.6, 0.2, 3.8, PAL.wood, -1.2, 1.1, -2.2));
   g.add(box(4.2, 2.4, 3.4, 0xc8a060, -1.2, 1.3, -2.2));
   g.add(gableRoof(4.2, 1.6, 3.4, 0x8b6a3a, -1.2, 3.7, -2.2, 0.45));
-  g.add(panel(1, 1.6, PAL.woodDark, -1.2, 1.3, -0.48));
+  fx.door(1, 1.6, PAL.woodDark, -1.2, 1.3, -0.48);
+  fx.spray([[-4.4, 0.45, -1.2]], { reach: 0.6, up: 0.4, drop: 0.3, jets: 5, per: 4, size: 0.06, always: true });
   const steps = box(1, 0.1, 1.4, PAL.wood, -1.2, 0.6, 0.2); steps.rotation.x = 0.5; g.add(steps);
   const wheel = new THREE.Group();
   for (let k = 0; k < 8; k++) { const sp = box(0.12, 2.6, 0.1, PAL.woodDark, 0, 0, 0); sp.position.y = -1.3; const arm = group(sp); arm.rotation.x = (k * Math.PI) / 4; wheel.add(arm); const paddle = box(0.5, 0.1, 0.6, PAL.wood, 0, 0, 0); paddle.position.set(0, Math.cos((k * Math.PI) / 4) * 1.3, Math.sin((k * Math.PI) / 4) * 1.3); wheel.add(paddle); }
@@ -369,9 +389,11 @@ export const riceMill: ModelFactory = (tier) => {
   const walk = patrol(farmer, [new THREE.Vector3(0.2, 0.14, 3.9), new THREE.Vector3(4, 0.14, 3.9)], 0.7, 2.6, Math.PI);
   return {
     group: g, anchorY: 6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      wheel.rotation.x -= a ? 0.025 : 0.006;
+      wheel.rotation.x = -(fx.clock * 1.2 + t * 0.35);
       const f = info.status === 'ready' ? 1 : info.progress;
       rice.forEach((r, i) => (r.visible = f > i / nm * 0.8));
       sacks.children.forEach((s, i) => (s.visible = i < fillCount(info, 6)));
@@ -454,13 +476,18 @@ export const marbleWorkshop: ModelFactory = (tier) => {
  */
 export const mineralWaterPlant: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   g.add(box(11.6, 0.16, 9.6, 0xe8ecee, 0, 0, 0));
   const W = [5.6, 6.2, 6.8, 7.4][tier];
   g.add(box(W, 3.4, 3.8, PAL.white, -1.6 + (7.4 - W) / 2, 0.16, -2.6));
   const hx = -1.6 + (7.4 - W) / 2;
   g.add(box(W + 0.1, 0.35, 3.9, 0x2f86c9, hx, 3.56, -2.6));
   g.add(panel(W - 1.2, 1.4, tier >= 2 ? PAL.glass : 0xdde6ec, hx, 1.2, -0.68));
-  g.add(panel(1.2, 2.2, PAL.metalDark, hx - W / 2 + 1, 0.16, -0.67));
+  fx.door(1.2, 2.2, PAL.metalDark, hx - W / 2 + 1, 0.16, -0.65, 0, 'roll');
+  fx.vent(hx + W / 4, 3.9, -3.2, 1.2);
+  fx.belt(-1.4, 1.02, 1, 4.9, 0.62, 0, 2.4);
+  fx.gears(hx + W / 2 + 0.02, 1.4, -1.7, Math.PI / 2, [{ r: 0.6, color: 0x2f86c9 }, { r: 0.4, at: 1.2 }, { r: 0.3, at: 0.1, color: PAL.metal }]);
+  fx.spray([[3.6, 1.5, 2.6]], { reach: 0.85, up: 0.35, drop: 0.85, jets: 6, per: 5, size: 0.06, always: true });
   // logo drop
   g.add(sphere(0.45, 0x7fd3e0, hx, 4.5, -0.8, 1));
   // spring basin with a bubbling fountain
@@ -483,9 +510,10 @@ export const mineralWaterPlant: ModelFactory = (tier) => {
   const walk = patrol(op, [new THREE.Vector3(-3.6, 0.16, 2.3), new THREE.Vector3(1.2, 0.16, 2.3)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 5.4,
+    onCollect: fx.collect,
     update(t, dt, info) {
-      const a = info.status === 'working';
-      bottles.forEach((b, i) => { b.visible = a; b.position.x = -3.8 + ((t * 0.5 + i / 8) % 1) * 4.8; });
+      fx.update(t, dt, info);
+      bottles.forEach((b, i) => { b.visible = fx.power > 0.02; b.position.x = -3.8 + ((fx.clock * 0.5 + i / 8) % 1) * 4.8; });
       jet.scale.y = 0.6 + Math.abs(Math.sin(t * 4)) * 0.6;
       crates.children.forEach((c, i) => (c.visible = i < fillCount(info, 8, 2)));
       op.visible = info.worker;

@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.37 (bu sürüm) ✅
+## v0.38 (bu sürüm) ✅
+- [x] Canlı binalar: açılan kapılar, dişliler, bantlar, havalandırmalar, bayraklar, su, doluluk göstergeleri
+- [x] Yumuşak hızlanan makineler, dağılan duman, dönerek yön değiştiren avlu araçları
+
+## v0.37 ✅
 - [x] İnsan, hayvan ve araç animasyonları baştan: eklemli figürler, işe göre hareketler, yönelen tekerlekler
 
 ## v0.36 ✅

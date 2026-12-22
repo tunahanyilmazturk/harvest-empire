@@ -4,7 +4,7 @@ import { PAL, mat } from '../materials';
 import { makeGrowMaterial } from '../shaders';
 import { equip, hold, makeSheepdog, makeWorker, patrol, poseCycle, poseIdle, poseRun, poseWork, sheepParts, wander } from './characters';
 import { joint } from './rig';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs, turnTo } from './machines';
 import type { ModelFactory } from './types';
 
 /** Wool chain (v0.6): sheep farm → spinning mill → textile workshop, south of the dairy. */
@@ -155,6 +155,7 @@ export const sheepFarm: ModelFactory = (tier) => {
  */
 export const spinningMill: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [6, 6.6, 7.4, 8.2][tier];
   const d = 4.4;
   const brick = 0xa8553f;
@@ -180,7 +181,7 @@ export const spinningMill: ModelFactory = (tier) => {
     g.add(b);
     bobbins.push(b);
   }
-  g.add(panel(0.9, 1.7, PAL.woodDark, w / 4, 0.18, d / 2 + 0.03));
+  fx.door(0.9, 1.7, PAL.woodDark, w / 4, 0.18, d / 2 + 0.03);
   // sign: a big ball of yarn on the roof edge
   const ball = group(sphere(0.6, YARN[0], 0, 0, 0, 1));
   for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 4, 16), mat(0x3e6eb8)); r.rotation.set(k * 1.1, k * 0.7, 0); ball.add(r); }
@@ -251,10 +252,13 @@ export const spinningMill: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 6.8,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       smoke(t, a);
-      if (a) { fly.rotation.x += dt * 3; for (const b of bobbins) b.rotation.y += dt * 12; }
+      fly.rotation.x = fx.clock * 3;
+      for (const b of bobbins) b.rotation.y = fx.clock * 12;
       intake.visible = info.status !== 'noInput';
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       racks.forEach((r, i) => { r.userData.cones.visible = (i + 0.5) / racks.length <= fill + 0.01 || i === 0; });
@@ -288,6 +292,7 @@ function sweaterShape(color: number, accent: number, s = 1): THREE.Group {
  */
 export const textile: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [5.4, 6, 6.8, 7.6][tier];
   const d = 4.2;
   const wall = 0xeee7f7;
@@ -309,7 +314,9 @@ export const textile: ModelFactory = (tier) => {
   g.add(knit);
   // spools on top of the machine
   for (let i = 0; i < 4; i++) g.add(cone(0.12, 0.35, YARN[(i + 2) % YARN.length], mx - (winW - 1.2) / 2 + i * ((winW - 1.2) / 3), 1.4, d / 2 - 0.75, 8));
-  g.add(panel(0.9, 1.9, PAL.woodDark, w / 2 - 1, 0.16, d / 2 + 0.03));
+  fx.door(0.9, 1.9, PAL.woodDark, w / 2 - 1, 0.16, d / 2 + 0.03);
+  fx.vent(-w / 4, 3.86, 1.2, 1.2);
+  fx.gears(w / 2 + 0.02, 1.5, 0.7, Math.PI / 2, [{ r: 0.6, color: LAVENDER }, { r: 0.4, at: 0.9 }, { r: 0.3, at: 0, color: PAL.metal }]);
   // awning (tier 1+)
   if (tier >= 1) for (let i = 0; i < 6; i++) { const a = box(winW / 6, 0.05, 0.9, i % 2 ? PAL.white : LAVENDER, mx - winW / 2 + (i + 0.5) * (winW / 6), 2.75, d / 2 + 0.42); a.rotation.x = 0.3; g.add(a); }
   // giant sweater sign on the roof
@@ -363,9 +370,11 @@ export const textile: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 6.4,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      if (a) carriage.position.x = mx + Math.sin(t * 3) * (winW - 1.2) / 2;
+      carriage.position.x = mx + Math.sin(fx.clock * 3) * (winW - 1.2) / 2;
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       knit.scale.y = 0.2 + (a ? info.progress : fill) * 0.8;
       racks.forEach((r, i) => { r.userData.hung.visible = (i + 0.5) / racks.length <= fill + 0.01 || i < 2; });
@@ -377,11 +386,10 @@ export const textile: ModelFactory = (tier) => {
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
         bike.position.set(w / 2 + 1.6, 0.16, d / 2 + 1 - e2 * 6);
-        bike.rotation.y = k < 0.5 ? Math.PI : 0;
+        turnTo(bike, k < 0.5 ? Math.PI : 0, dt);
         if (rider) poseCycle(rider, t * 5);
         for (const c of bike.children) if ((c as THREE.Mesh).geometry instanceof THREE.TorusGeometry) c.rotation.x += dt * 6;
       }
-      void dt;
     },
   };
 };

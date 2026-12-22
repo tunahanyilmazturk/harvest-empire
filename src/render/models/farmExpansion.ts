@@ -4,19 +4,22 @@ import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { equip, makeCow, makeWorker, patrol, wander } from './characters';
+import { Machinery } from './machines';
 import type { ModelFactory } from './types';
 
 // --------------------------------------------------------------- cow barn ---
 
 export const cowBarn: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const bx = -4.5;
   const w = [5, 5.5, 6.5, 7.5][tier];
   g.add(box(w + 0.6, 0.25, 5, PAL.stone, bx, 0, 0));
   g.add(box(w, 3, 4.4, PAL.red, bx, 0.25, 0));
   g.add(gableRoof(w, 2, 4.4, PAL.white, bx, 3.25, 0, 0.3));
   g.add(gableRoof(w - 0.2, 1.9, 4.5, PAL.redDark, bx, 3.28, 0, 0.3));
-  g.add(panel(2, 2.2, PAL.white, bx, 0.25, 2.22), panel(1.7, 1.9, PAL.redDark, bx, 0.3, 2.26));
+  fx.door(2, 2.1, PAL.redDark, bx, 0.25, 2.22, 0, 'barn');
+  fx.vane(bx, 5.2, 0);
   g.add(panel(0.9, 0.9, PAL.white, bx, 3.6, 2.25));
   if (tier >= 2) g.add(cyl(0.9, 0.9, 5.5, PAL.metal, bx - w / 2 - 1.2, 0, -1, 12), roundSphere(0.92, PAL.metalDark, bx - w / 2 - 1.2, 5.5, -1, 12));
   // hay bales
@@ -44,7 +47,9 @@ export const cowBarn: ModelFactory = (tier) => {
   const walk = patrol(farmer, [new THREE.Vector3(0.6, 0, 0), new THREE.Vector3(6.6, 0, -2.7), new THREE.Vector3(7.4, 0, 3.2), new THREE.Vector3(1, 0, 3.4)], 1.1, 2.2);
   return {
     group: g, anchorY: 6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       for (const c of cows) c(t, dt);
       farmer.visible = info.worker;
       if (info.worker) walk(t, dt, true);
@@ -56,12 +61,14 @@ export const cowBarn: ModelFactory = (tier) => {
 
 export const creamery: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [4.5, 5.5, 6.5, 7.5][tier];
   g.add(box(w + 3, 0.2, 5, PAL.stone, 0.8, 0, 0.3));
   g.add(box(w, 3, 3.8, PAL.white, 0, 0.2, 0));
   g.add(box(w + 0.05, 0.5, 3.85, PAL.roofBlue, 0, 0.2, 0));
   g.add(gableRoof(w, 1.3, 3.8, PAL.roofBlue, 0, 3.2, 0));
-  g.add(panel(1, 1.8, PAL.roofBlue, -w / 4, 0.2, 1.92), panel(1.4, 0.9, PAL.glass, w / 5, 1.2, 1.92));
+  fx.door(1, 1.8, PAL.roofBlue, -w / 4, 0.2, 1.92);
+  g.add(panel(1.4, 0.9, PAL.glass, w / 5, 1.2, 1.92));
   // sign: cheese wedge
   const wedge = cyl(0.5, 0.5, 0.3, PAL.yellow, 0, 0, 0, 3);
   wedge.rotation.x = Math.PI / 2;
@@ -74,6 +81,7 @@ export const creamery: ModelFactory = (tier) => {
   for (let i = 0; i < tanks; i++) {
     const t = group(cyl(0.75, 0.75, 2.8, PAL.metal, 0, 0, 0, 14), roundSphere(0.76, PAL.metal, 0, 2.8, 0, 12), cyl(0.1, 0.1, 0.4, PAL.metalDark, 0, 3.4, 0, 6));
     t.position.set(w / 2 + 1 + (i % 2) * 1.7, 0.2, -1 + Math.floor(i / 2) * 1.8);
+    fx.agitator(0, 3.72, 0, t);
     g.add(t);
     tankMeshes.push(t);
   }
@@ -84,7 +92,9 @@ export const creamery: ModelFactory = (tier) => {
   const walk = patrol(maker, [new THREE.Vector3(-w / 4, 0.2, 2.7), new THREE.Vector3(w / 2 + 0.5, 0.2, 1.5)], 1, 2.5, Math.PI);
   return {
     group: g, anchorY: 5.5,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       tankMeshes.forEach((m, i) => (m.scale.y = a ? 1 + Math.sin(t * 6 + i) * 0.01 : 1));
       maker.visible = info.worker;
@@ -156,13 +166,17 @@ export const orchard: ModelFactory = (tier) => {
 
 export const juicer: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [5.5, 6.5, 7.5, 8.5][tier];
   // yard: building in front, a row of juice tanks behind it
   g.add(box(w + 3, 0.2, 9, PAL.asphalt, 0, 0, -0.5));
   g.add(box(w, 3.6, 4.2, PAL.cream, 0, 0.2, 0));
   g.add(box(w + 0.1, 0.4, 4.3, PAL.orange, 0, 3.8, 0));
   for (let i = 0; i < 3; i++) g.add(box(w / 3 - 0.2, 0.9, 4.1, PAL.roofGray, -w / 3 + i * (w / 3), 4.2, 0));
-  g.add(panel(2.2, 2.4, PAL.metalDark, -w / 4, 0.2, 2.12));
+  fx.door(2.2, 2.4, PAL.metalDark, -w / 4, 0.2, 2.12, 0, 'roll');
+  fx.gears(w / 2 + 0.02, 1.35, 0.95, Math.PI / 2, [{ r: 0.72, color: PAL.orange }, { r: 0.42, at: 0.85 }, { r: 0.56, at: 0.1, color: PAL.metal }]);
+  fx.vent(-w / 3, 5.1, 0, 1.3);
+  fx.belt(-w / 4, 0.81, 3.3, 3.9, 0.72, 0, 2.1);
   for (let i = 0; i < 3; i++) g.add(panel(0.9, 0.9, PAL.glass, w / 6 + i * 1.1, 1.6, 2.12));
   // logo: orange bottle
   const bottle = group(cyl(0.35, 0.35, 0.9, PAL.orange, 0, 0, 0, 10), cyl(0.12, 0.3, 0.35, PAL.orange, 0, 0.9, 0, 10), cyl(0.13, 0.13, 0.15, PAL.white, 0, 1.25, 0, 8));
@@ -185,9 +199,11 @@ export const juicer: ModelFactory = (tier) => {
   const walk = patrol(op, [new THREE.Vector3(-w / 2 + 0.5, 0.2, 4.1), new THREE.Vector3(0.5, 0.2, 4.1)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 6.5,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
-      bottles.forEach((b, i) => { b.visible = a; b.position.x = -w / 4 - 1.8 + ((t * 0.6 + i / 6) % 1) * 3.6; });
+      bottles.forEach((b, i) => { b.visible = fx.power > 0.02; b.position.x = -w / 4 - 1.8 + ((fx.clock * 0.6 + i / 6) % 1) * 3.6; });
       tanks.forEach((tk, i) => (tk.rotation.y = a ? Math.sin(t * 10 + i) * 0.01 : 0));
       op.visible = info.worker;
       if (info.worker) walk(t, dt, true);

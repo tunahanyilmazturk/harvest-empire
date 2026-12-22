@@ -4,7 +4,7 @@ import { box, cone, cyl, gableRoof, group, mesh, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { equip, hold, makeWorker, patrol, poseIdle, poseSit, poseWork } from './characters';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs, turnTo } from './machines';
 import type { ModelFactory } from './types';
 
 /**
@@ -349,13 +349,14 @@ export const oliveGrove: ModelFactory = (tier) => {
  */
 export const oilPress: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [5, 5.6, 6.2, 6.8][tier], d = 4.2, H = 3;
   g.add(box(Math.min(w + 6, 11.6), 0.15, d + 5, PAL.stone, 0.85, 0, 0.8));
   g.add(box(w, H, d, 0xe9dcc0, 0, 0.15, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.35, H, 0.35, PAL.stoneDark, sx * (w / 2 - 0.1), 0.15, sz * (d / 2 - 0.1)));
   g.add(gableRoof(w, 1.5, d, TERRACOTTA, 0, 0.15 + H, 0, 0.35));
   // arched door + windows with green shutters
-  g.add(panel(1.1, 1.7, PAL.woodDark, -w / 4, 0.15, d / 2 + 0.03));
+  fx.door(1.1, 1.7, PAL.woodDark, -w / 4, 0.15, d / 2 + 0.03);
   const arch = cyl(0.55, 0.55, 0.06, PAL.woodDark, -w / 4, 1.85, d / 2 + 0.03, 12);
   arch.rotation.x = Math.PI / 2;
   g.add(arch);
@@ -430,9 +431,11 @@ export const oilPress: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: H + 3.2,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const working = info.status === 'working';
-      if (working) { millArm.rotation.y += dt * 1.4; wheel.rotation.x += dt * 2.6; }
+      millArm.rotation.y = fx.clock * 1.4; wheel.rotation.x = fx.clock * 2.6;
       const fillK = growthTarget(info);
       bottles.count = Math.round(fillK * CR * perCrate);
       if (vane) vane.rotation.y = Math.sin(t * 0.3) * 0.6;
@@ -442,7 +445,8 @@ export const oilPress: ModelFactory = (tier) => {
         const e2 = out * out * (3 - 2 * out);
         // shuttles across the yard: oil drums from the shed to the front door and back (stays on the lot)
         truck.position.set(-2 + e2 * 5, 0.15, 4.5);
-        truck.rotation.y = k < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+        turnTo(truck, k < 0.5 ? Math.PI / 2 : -Math.PI / 2, dt);
+        truck.position.z -= Math.abs(Math.cos(truck.rotation.y)) * 0.95; // swings in while turning, off the kerb
       }
       miller.visible = info.worker;
       if (info.worker) { if (working) poseWork(miller, t); else poseIdle(miller, t); }
@@ -462,6 +466,7 @@ export const oilPress: ModelFactory = (tier) => {
  */
 export const breakfastHouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [6, 6.6, 7.2, 7.8][tier], d = 4.6;
   const G = 2.6, U = 2.6;
   g.add(box(Math.min(w + 5, 12.2), 0.15, d + 6, 0xd9cdb3, 0, 0, 1.2));
@@ -491,7 +496,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
     for (const s of [-1, 1]) g.add(box(0.3, 0.95, 0.04, 0x7a4a2a, x + s * 0.5, uy + 0.98, fz + 0.04));
   }
   // ground floor: arched double door, windows with iron bars
-  g.add(panel(1.3, 1.9, 0x6e4325, 0, 0.15, d / 2 + 0.03));
+  fx.door(1.3, 1.9, 0x6e4325, 0, 0.15, d / 2 + 0.03, 0, 'double');
   const arch = cyl(0.65, 0.65, 0.06, 0x6e4325, 0, 2.05, d / 2 + 0.03, 14);
   arch.rotation.x = Math.PI / 2;
   g.add(arch);
@@ -605,7 +610,9 @@ export const breakfastHouse: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: roofY + 2.6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const working = info.status === 'working';
       chimney(t, working);
       steam(t * 0.8, true);
@@ -621,7 +628,7 @@ export const breakfastHouse: ModelFactory = (tier) => {
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
         van.position.set(Math.min(w / 2 + 2.2, 5.2), 0.15, -d / 2 - 0.4 + e2 * 7.5);
-        van.rotation.y = k < 0.5 ? 0 : Math.PI;
+        turnTo(van, k < 0.5 ? 0 : Math.PI, dt);
       }
     },
   };

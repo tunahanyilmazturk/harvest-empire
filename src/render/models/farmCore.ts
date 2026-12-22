@@ -5,6 +5,7 @@ import { PAL, mat } from '../materials';
 import { makeWheatMaterial } from '../shaders';
 import { equip, makeWorker, patrol, poseWork } from './characters';
 import { makeForklift, makeTractor } from './vehicles';
+import { Machinery, smokePuffs, turnTo } from './machines';
 import type { ModelFactory, ViewInfo } from './types';
 
 const working = (i: ViewInfo) => i.status === 'working';
@@ -18,37 +19,21 @@ function windowsRow(g: THREE.Group, count: number, w: number, y: number, z: numb
   }
 }
 
-export function smokePuffs(parent: THREE.Group, x: number, y: number, z: number, count = 4) {
-  const puffs: THREE.Mesh[] = [];
-  const m = mat(0xeeeeee, { opacity: 0.85 });
-  for (let i = 0; i < count; i++) {
-    const s = sphere(0.3, m, x, y, z, 0);
-    s.castShadow = false;
-    parent.add(s);
-    puffs.push(s);
-  }
-  return (t: number, active: boolean) => {
-    puffs.forEach((p, i) => {
-      const k = ((t * 0.45 + i / count) % 1);
-      p.visible = active;
-      p.position.set(x + Math.sin(k * 4 + i) * 0.3 * k, y + k * 3, z + k * 0.6);
-      const sc = 0.4 + k * 1.3;
-      p.scale.setScalar(sc * (1 - k * 0.4));
-    });
-  };
-}
+export { smokePuffs };
 
 // --------------------------------------------------------------- farmhouse --
 
 export const farmhouse: ModelFactory = (_tier, stage) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   const s = Math.max(1, Math.min(5, stage));
   // base house
   g.add(box(6, 0.3, 5, PAL.stone, 0, 0, 0));
   g.add(box(5.4, 2.6, 4.2, s >= 4 ? PAL.cream : PAL.white, 0, 0.3, 0));
   g.add(gableRoof(5.4, 1.8, 4.2, s >= 3 ? PAL.roofBlue : PAL.red, 0, 2.9, 0));
   g.add(box(0.6, 1.6, 0.6, PAL.red, 1.6, 3.2, -0.8), box(0.75, 0.2, 0.75, PAL.stoneDark, 1.6, 4.8, -0.8));
-  g.add(panel(0.9, 1.5, PAL.woodDark, 0, 0.3, 2.12));
+  fx.door(0.9, 1.5, PAL.woodDark, 0, 0.3, 2.12);
+  const smoke = smokePuffs(g, 1.6, 5.2, -0.8, 4);
   windowsRow(g, 2, 5.4, 1.4, 2.12);
   // porch
   g.add(box(5.6, 0.15, 1.4, PAL.woodLight, 0, 0.3, 2.8));
@@ -65,7 +50,7 @@ export const farmhouse: ModelFactory = (_tier, stage) => {
     // side wing / garage
     g.add(box(3, 2, 3.6, PAL.white, -4.2, 0.3, 0.2));
     g.add(gableRoof(3, 1.1, 3.6, s >= 3 ? PAL.roofBlue : PAL.red, -4.2, 2.3, 0.2));
-    g.add(panel(2, 1.5, PAL.woodLight, -4.2, 0.3, 2.03));
+    fx.door(2, 1.5, PAL.woodLight, -4.2, 0.3, 2.03, 0, 'double');
   }
   if (s >= 3) {
     // dormer second floor
@@ -81,12 +66,15 @@ export const farmhouse: ModelFactory = (_tier, stage) => {
   // flag pole – company colours, gets taller each stage
   const poleH = 4 + s;
   g.add(cyl(0.07, 0.09, poleH, PAL.metal, -2.8, 0.3, 3.6, 6));
-  const flag = box(1.4, 0.8, 0.05, s >= 5 ? PAL.gold : PAL.red, -2.1, poleH - 0.6, 3.6);
-  g.add(flag);
+  fx.flag(1.4, 0.8, s >= 5 ? PAL.gold : PAL.red, -2.76, poleH + 0.2, 3.6);
   if (s >= 5) g.add(box(6.2, 0.15, 5.0, PAL.gold, 0, 2.85, 0));
   return {
     group: g, anchorY: s >= 4 ? 6 : 5,
-    update(t) { flag.rotation.y = Math.sin(t * 2) * 0.15; flag.scale.x = 1 + Math.sin(t * 3.4) * 0.05; },
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
+      smoke(t, true);
+    },
   };
 };
 
@@ -118,6 +106,7 @@ function makeStalkGeometry(): THREE.BufferGeometry {
 
 export const wheatField: ModelFactory = (tier, _stage, quality) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const plots = [2, 4, 6, 6][tier];
   const spacing = quality >= 2 ? 0.36 : quality === 1 ? 0.46 : 0.6;
   const wheatMat = makeWheatMaterial();
@@ -176,6 +165,8 @@ export const wheatField: ModelFactory = (tier, _stage, quality) => {
     }
   }
 
+  fx.spray(sprinklers.map((s) => [s.parent!.position.x, 1.25, s.parent!.position.z]), { reach: 2, up: 0.5, drop: 1, spin: 3 });
+
   // tractor (shown when automated)
   const tractor = makeTractor();
   tractor.scale.setScalar(0.9);
@@ -189,11 +180,14 @@ export const wheatField: ModelFactory = (tier, _stage, quality) => {
   return {
     dusters: [tractor],
     group: g, anchorY: 3,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const target = info.status === 'working' ? info.progress : info.status === 'ready' || info.status === 'full' ? 1 : 0;
       const u = wheatMat.userData.uGrowth;
       u.value = target < u.value - 0.3 ? target : u.value + (target - u.value) * Math.min(1, dt * 6);
       for (const s of sprinklers) s.rotation.y = t * 3;
+      sc1.rotation.z = Math.sin(t * 1.1) * 0.05; sc1.rotation.y = Math.sin(t * 0.6) * 0.18;
       shown += ((info.worker ? 1 : 0) - shown) * Math.min(1, dt * 2);
       tractor.visible = shown > 0.05;
       if (tractor.visible) {
@@ -203,7 +197,7 @@ export const wheatField: ModelFactory = (tier, _stage, quality) => {
         const goingDown = Math.floor(tPhase) % 2 === 0;
         const z = goingDown ? zMin + (zMax - zMin) * lane : zMax - (zMax - zMin) * lane;
         tractor.position.set(-0.0, 0.05, z);
-        tractor.rotation.y = goingDown ? 0 : Math.PI;
+        turnTo(tractor, goingDown ? 0 : Math.PI, dt);
         for (const w of tractor.userData.wheels) w.rotation.x += dt * 4;
       }
     },
@@ -214,13 +208,12 @@ export const wheatField: ModelFactory = (tier, _stage, quality) => {
 
 export const silo: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   // classic red barn (granary)
   g.add(box(5, 0.25, 4.2, PAL.stone, -1, 0, 0));
   g.add(box(4.6, 2.6, 3.8, PAL.red, -1, 0.25, 0));
   g.add(gableRoof(4.6, 1.7, 3.8, PAL.roofGray, -1, 2.85, 0));
-  g.add(panel(1.8, 2.0, PAL.white, -1, 0.25, 1.92), panel(1.5, 1.7, PAL.redDark, -1, 0.3, 1.97));
-  const xb = box(0.1, 2.2, 0.06, PAL.white, -1, 0.3, 2.01); xb.rotation.z = 0.7; g.add(xb);
-  const xb2 = box(0.1, 2.2, 0.06, PAL.white, -1, 0.3, 2.01); xb2.rotation.z = -0.7; g.add(xb2);
+  fx.door(1.7, 1.9, PAL.redDark, -1, 0.45, 1.92, 0, 'barn');
   g.add(panel(0.8, 0.8, PAL.white, -1, 3.0, 1.95));
   const silos = [1, 2, 3, 4][tier];
   const metal = tier >= 2;
@@ -234,6 +227,9 @@ export const silo: ModelFactory = (tier) => {
     dome.scale.y = 0.55;
     g.add(dome);
   }
+  // how full the granary is, on the frontmost silo
+  fx.gauge(2.3, 1.6, -1 + Math.floor((silos - 1) / 2) * 2.4 + 0.99, 2.6);
+  fx.vane(-1, 4.55, 0);
   if (tier >= 3) g.add(box(0.4, 0.3, 4.4, PAL.metalDark, 3.3, 6.8, 0.2));
   // v0.20 loading yard: gravel apron, a low ramp edge and a grain chute over each loading bay
   g.add(box(6.5, 0.1, 3.5, PAL.road, -0.95, 0, 3.65));
@@ -277,7 +273,9 @@ export const silo: ModelFactory = (tier) => {
   g.add(loader);
   return {
     group: g, anchorY: 7.5 + tier * 0.5,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const st = info.storage;
       const docks = st?.docks ?? 1, mods = st?.mods ?? {};
       chutes.forEach((c, i) => (c.visible = i < docks));
@@ -299,13 +297,18 @@ export const silo: ModelFactory = (tier) => {
 
 export const mill: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const h = [5, 6, 7, 7.5][tier];
   const stone = tier >= 2;
   g.add(cyl(2.2, 2.2, 0.3, PAL.stone, 0, 0, 0, 10));
   g.add(cyl(1.3, 1.9, h, stone ? PAL.stone : PAL.cream, 0, 0.3, 0, 8));
   if (!stone) for (let y = 1; y < h; y += 1.2) g.add(cyl(1.9 - (y / h) * 0.6 + 0.02, 1.9 - (y / h) * 0.6 + 0.05, 0.08, PAL.woodLight, 0, y + 0.3, 0, 8));
   g.add(cone(1.6, 1.8, tier >= 2 ? PAL.roofBlue : PAL.red, 0, h + 0.3, 0, 8));
-  g.add(panel(0.8, 1.3, PAL.woodDark, 0, 0.3, 1.88));
+  fx.door(0.8, 1.3, PAL.woodDark, 0, 0.3, 1.88);
+  // sack hoist beside the tower
+  const hy = h * 0.72;
+  { const beam = box(0.14, 0.14, 1.6, PAL.woodDark, 1.75, hy + 0.3, 0.75); beam.rotation.y = 1.25; g.add(beam); }
+  fx.hoist(2.38, 0.95, 0.1, hy);
   g.add(panel(0.5, 0.5, PAL.glass, 0, h * 0.55, 1.62));
   if (tier >= 1) {
     // balcony
@@ -337,7 +340,9 @@ export const mill: ModelFactory = (tier) => {
   let speed = 0;
   return {
     group: g, anchorY: h + 2.2,
-    update(_t, dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       speed += ((working(info) ? 1.6 : 0.15) - speed) * Math.min(1, dt * 1.5);
       hub.rotation.z -= speed * dt;
     },
@@ -348,12 +353,13 @@ export const mill: ModelFactory = (tier) => {
 
 export const bakery: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [4.4, 5.4, 6.2, 7.5][tier], d = 3.8, h = tier >= 2 ? 3.6 : 2.6;
   g.add(box(w + 0.6, 0.25, d + 1.6, PAL.stone, 0, 0, 0.3));
   g.add(box(w, h, d, PAL.cream, 0, 0.25, 0));
   g.add(box(w + 0.05, 0.6, d + 0.05, PAL.woodDark, 0, 0.25, 0));
   g.add(gableRoof(w, 1.5, d, PAL.roofOrange, 0, h + 0.25, 0));
-  g.add(panel(1, 1.6, PAL.wood, -w / 4, 0.25, d / 2 + 0.02));
+  fx.door(1, 1.6, PAL.wood, -w / 4, 0.25, d / 2 + 0.02);
   g.add(panel(1.6, 1.0, PAL.glass, w / 5, 0.95, d / 2 + 0.02));
   // striped awning
   for (let i = 0; i < 6; i++) {
@@ -376,6 +382,7 @@ export const bakery: ModelFactory = (tier) => {
   if (tier >= 3) {
     // conveyor with loaves
     g.add(box(0.8, 0.5, 4, PAL.metalDark, w / 2 + 0.8, 0.25, 1));
+    fx.belt(w / 2 + 0.8, 0.76, 1, 3.9, 0.7, -Math.PI / 2, 2);
   }
   const loaves: THREE.Mesh[] = [];
   if (tier >= 3) for (let i = 0; i < 5; i++) { const l = roundSphere(0.2, PAL.orange, w / 2 + 0.8, 0.9, 0, 6); l.scale.set(1, 0.7, 1.6); g.add(l); loaves.push(l); }
@@ -384,12 +391,14 @@ export const bakery: ModelFactory = (tier) => {
   const walk = patrol(baker, [new THREE.Vector3(-w / 4, 0.25, d / 2 + 1.2), new THREE.Vector3(w / 4, 0.25, d / 2 + 1.3), new THREE.Vector3(w / 2 + 0.6, 0.25, 0.8)], 1.2, 2.2);
   return {
     group: g, anchorY: h + 3.6,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = working(info);
       for (const c of chimneys) c(t, a);
       baker.visible = info.worker;
       if (info.worker) walk(t, dt, true);
-      loaves.forEach((l, i) => { l.position.z = -1 + ((t * 0.5 + i / 5) % 1) * 4; l.visible = a; });
+      loaves.forEach((l, i) => { l.position.z = -1 + ((fx.clock * 0.5 + i / 5) % 1) * 4; l.visible = fx.power > 0.02; });
     },
   };
 };
@@ -398,6 +407,7 @@ export const bakery: ModelFactory = (tier) => {
 
 export const warehouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   const w = [4.5, 6, 7, 8.5][tier], d = [3.5, 4, 4.5, 5][tier], h = [2.6, 3, 3.6, 4.4][tier];
   const metal = tier >= 2;
   // yard slab and the building
@@ -465,6 +475,7 @@ export const warehouse: ModelFactory = (tier) => {
     for (let lv = 1; lv < levels; lv++) rk.add(box(cols * 0.72, 0.05, 0.08, PAL.orange, x0 + cols * 0.36, 0.1 + lv * 0.56 - 0.04, -d / 2 - 0.3), box(cols * 0.72, 0.05, 0.08, PAL.orange, x0 + cols * 0.36, 0.1 + lv * 0.56 - 0.04, -d / 2 - 0.3 + rows * 0.72));
     g.add(rk); racks.push(rk);
   }
+  fx.gauge(-w / 2 + 0.32, 1.1, d / 2 + 0.04, 1.5);
   // cold room units at the back (Soğuk Oda)
   const coolers: THREE.Group[] = [];
   for (let i = 0; i < 3; i++) {
@@ -479,13 +490,17 @@ export const warehouse: ModelFactory = (tier) => {
   const home: [number, number][] = [[w / 2 + 0.2, d / 2 + platD / 2], [-w / 2 - 0.2, d / 2 + platD / 2]];
   return {
     group: g, anchorY: h + 2.2,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const st = info.storage;
       const docks = st?.docks ?? 1, mods = st?.mods ?? {}, bays = st?.bays ?? [-1, -1, -1];
       bayX.forEach((_x, i) => {
         const open = i < docks && bays[i] >= 0;
-        shutters[i].scale.y = open ? 0.18 : 1;
-        shutters[i].position.y = open ? platH + 0.1 + 1.85 * 0.82 : platH + 0.1;
+        // rolls up around its top edge (the box is centred on its position)
+        const sy = shutters[i].scale.y + ((open ? 0.18 : 1) - shutters[i].scale.y) * Math.min(1, dt * 3.5);
+        shutters[i].scale.y = sy;
+        shutters[i].position.y = platH + 0.1 + 1.85 * (1 - sy / 2);
         lamps[i].visible = i < docks;
         lamps[i].material = open ? lampOn : lampOff;
         bumpers[i].visible = i < docks;
@@ -528,6 +543,7 @@ export const warehouse: ModelFactory = (tier) => {
 
 export const truckDepot: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   const w = [4, 5, 6, 7][tier];
   g.add(box(w + 3, 0.15, 7, PAL.asphalt, 0, 0, 0.5));
   for (let i = 0; i < 3; i++) g.add(box(0.12, 0.02, 2.4, PAL.white, -w / 2 + 1 + i * 1.8, 0.15, 2.4));
@@ -550,14 +566,16 @@ export const truckDepot: ModelFactory = (tier) => {
   sign.position.set(0, 3.05, 0.16);
   g.add(sign);
   for (let i = 0; i < 3; i++) { const t = cyl(0.35, 0.35, 0.22, PAL.black, -w / 2 - 0.8, 0.15 + i * 0.23, -2.4, 12); g.add(t); }
-  g.add(panel(2.2, 2.3, PAL.metal, -w / 4, 0.15, -0.18));
-  for (let y = 0.5; y < 2.4; y += 0.35) g.add(panel(2.2, 0.04, PAL.metalDark, -w / 4, 0.15 + y, -0.14));
-  g.add(panel(0.8, 1.7, PAL.white, w / 4 + 0.6, 0.15, -0.18));
+  fx.door(2.2, 2.3, PAL.metal, -w / 4, 0.15, -0.18, 0, 'roll');
+  fx.door(0.8, 1.7, PAL.white, w / 4 + 0.6, 0.15, -0.18);
+  fx.vent(-w / 4, 4.1, -2.4);
+  fx.flag(0.9, 0.55, PAL.yellow, w / 2 + 1.24, 3.5, 3.6);
+  g.add(cyl(0.05, 0.05, 3.4, PAL.white, w / 2 + 1.2, 0.15, 3.6, 6));
   // fuel pump
   g.add(box(0.6, 1.4, 0.4, PAL.red, w / 2 + 0.9, 0.15, 1), box(0.45, 0.35, 0.05, PAL.glass, w / 2 + 0.9, 1.0, 1.21));
   // traffic cones
   for (let i = 0; i < 3; i++) g.add(cone(0.18, 0.5, PAL.orange, -w / 2 - 0.8, 0.15, 0.5 + i * 0.8, 8));
-  return { group: g, anchorY: 5 };
+  return { group: g, anchorY: 5, onCollect: fx.collect, update: (t, dt, info) => fx.update(t, dt, info) };
 };
 
 // ---------------------------------------------------------------- market ---
@@ -579,6 +597,7 @@ function stall(color: number, produce: number[]): THREE.Group {
 
 export const market: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g, true);
   g.add(box(14, 0.15, 11, PAL.stone, 0, 0, 0));
   for (let x = -6; x <= 6; x += 1.5) for (let z = -5; z <= 5; z += 1.5) { const tile = box(1.4, 0.02, 1.4, (Math.round(x + z) % 2) ? PAL.stoneDark : PAL.cream, x, 0.15, z); tile.castShadow = false; g.add(tile); }
   const stallDefs: [number, number[]][] = [[PAL.red, [PAL.apple, PAL.yellow, PAL.orange]], [PAL.roofBlue, [PAL.white, PAL.cream, PAL.yellow]], [PAL.roofGreen, [PAL.leaf, PAL.apple2, PAL.red]], [PAL.orange, [PAL.orange, PAL.apple, PAL.cream]]];
@@ -591,11 +610,12 @@ export const market: ModelFactory = (tier) => {
   if (tier >= 1) {
     // fountain
     g.add(cyl(1.4, 1.5, 0.5, PAL.stone, 0, 0.15, -1), cyl(1.2, 1.2, 0.05, PAL.water, 0, 0.6, -1), cyl(0.2, 0.25, 1.4, PAL.stone, 0, 0.6, -1), cyl(0.6, 0.4, 0.2, PAL.stone, 0, 2.0, -1));
+    fx.spray([[0, 2.2, -1]], { reach: 0.95, up: 0.45, drop: 1.6, jets: 6, per: 5, size: 0.065, always: true });
   }
   if (tier >= 2) {
     // market hall
     g.add(box(8, 3.5, 3.5, PAL.cream, 0, 0.15, -4), gableRoof(8, 1.6, 3.5, PAL.red, 0, 3.65, -4));
-    for (let i = 0; i < 4; i++) g.add(panel(1, 2, PAL.woodDark, -3 + i * 2, 0.15, -2.23));
+    for (let i = 0; i < 4; i++) fx.door(1, 2, PAL.woodDark, -3 + i * 2, 0.15, -2.23, 0, i % 3 ? 'double' : 'swing');
   }
   if (tier >= 3) {
     g.add(box(5, 1.2, 0.2, PAL.gold, 0, 5.4, -3.8));
@@ -611,7 +631,7 @@ export const market: ModelFactory = (tier) => {
     const pts = [0, 1, 2].map((k) => new THREE.Vector3(-4.9 + ((from + k) % n) * 3 + Math.random() * 0.8, 0.15, 1.5 + (i % 3) * 0.28));
     shoppers.push(patrol(w, pts, 0.9 + Math.random() * 0.4, 4 + Math.random() * 3, 0));
   }
-  return { group: g, anchorY: 6, update(t, dt) { for (const s of shoppers) s(t, dt, true); } };
+  return { group: g, anchorY: 6, onCollect: fx.collect, update(t, dt, info) { fx.update(t, dt, info); for (const s of shoppers) s(t, dt, true); } };
 };
 
 export { poseWork };

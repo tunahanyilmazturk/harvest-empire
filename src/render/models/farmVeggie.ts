@@ -4,7 +4,7 @@ import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
 import { makeForklift } from './vehicles';
-import { smokePuffs } from './farmCore';
+import { Machinery, smokePuffs, turnTo } from './machines';
 import type { ModelFactory } from './types';
 
 const TOMATO = 0xe8412c;
@@ -17,6 +17,7 @@ const TOMATO = 0xe8412c;
  */
 export const greenhouse: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const houses = [1, 2, 2, 3][tier];
   const len = [6, 6.5, 7.5, 7.5][tier];
   const hw = 3.2;
@@ -64,7 +65,7 @@ export const greenhouse: ModelFactory = (tier) => {
       }
     }
     // door on the front gable
-    g.add(panel(1, 1.8, PAL.metal, cx, 0.18, len / 2 + 0.05));
+    fx.door(1, 1.8, PAL.metal, cx, 0.18, len / 2 + 0.05, 0, 'swing', g, false);
     // roof vent that opens while producing
     const vent = box(1.1, 0.06, len * 0.5, glass, 0, 0, 0);
     const pivot = group(vent);
@@ -113,7 +114,9 @@ export const greenhouse: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 5,
+    onCollect: fx.collect,
     update(t, dt, info) {
+      fx.update(t, dt, info);
       const working = info.status === 'working';
       const target = working ? info.progress : info.status === 'ready' || info.status === 'full' ? 1 : 0.05;
       const u = tomatoMat.userData.uGrowth;
@@ -134,6 +137,7 @@ export const greenhouse: ModelFactory = (tier) => {
  */
 export const cannery: ModelFactory = (tier) => {
   const g = new THREE.Group();
+  const fx = new Machinery(g);
   const w = [6, 7, 8, 9][tier];
   const d = 4.6;
   const brick = 0xb5533c;
@@ -148,7 +152,9 @@ export const cannery: ModelFactory = (tier) => {
     g.add(tooth);
     g.add(panel(w / teeth - 0.25, 0.7, PAL.glass, x, 4.05, d / 2 - 0.02));
   }
-  g.add(panel(2.2, 2.4, PAL.metalDark, -w / 4, 0.2, d / 2 + 0.03));
+  fx.door(2.2, 2.4, PAL.metalDark, -w / 4, 0.2, d / 2 + 0.03, 0, 'roll');
+  fx.vent(0, 5, -0.8, 1.2);
+  fx.vent(w / 4, 5, -0.8, 1.2);
   for (let i = 0; i < 3; i++) g.add(panel(0.8, 0.8, PAL.glass, w / 8 + i * 1.05, 1.7, d / 2 + 0.03));
   // sign: a tomato can
   const logo = group(cyl(0.45, 0.45, 0.9, PAL.metal, 0, 0, 0, 12), cyl(0.46, 0.46, 0.5, TOMATO, 0, 0.2, 0, 12), sphere(0.16, PAL.yellow, 0, 0.45, 0.42, 0));
@@ -165,6 +171,7 @@ export const cannery: ModelFactory = (tier) => {
     const k = group(cyl(0.75, 0.6, 1.5, PAL.metal, 0, 0.6, 0, 14), cyl(0.12, 0.12, 0.6, PAL.metalDark, 0.3, 0, 0.3, 6), cyl(0.12, 0.12, 0.6, PAL.metalDark, -0.3, 0, -0.3, 6), cyl(0.7, 0.7, 0.08, TOMATO, 0, 2.05, 0, 14));
     k.position.set(w / 2 + 1.2, 0.2, -1.4 + i * 1.7);
     g.add(k);
+    fx.stir(w / 2 + 1.2, 2.35, -1.4 + i * 1.7, 0.7, PAL.metalDark);
     kettles.push(k);
   }
   g.add(box(0.2, 0.2, Math.max(1, nk * 1.7 - 0.6), PAL.metalDark, w / 2 + 0.4, 2.6, -1.4 + (nk - 1) * 0.85));
@@ -175,6 +182,7 @@ export const cannery: ModelFactory = (tier) => {
   const beltX = w / 6;
   g.add(box(beltLen, 0.55, 0.7, PAL.metalDark, beltX, 0.2, d / 2 + 1.1));
   g.add(box(beltLen, 0.06, 0.6, PAL.black, beltX, 0.75, d / 2 + 1.1));
+  fx.belt(beltX, 0.81, d / 2 + 1.1, beltLen, 0.56, 0, 0.35 * (beltLen - 0.4));
   const cans: THREE.Group[] = [];
   for (let i = 0; i < 7; i++) {
     const c = group(cyl(0.13, 0.13, 0.32, PAL.metal, 0, 0, 0, 8), cyl(0.135, 0.135, 0.16, TOMATO, 0, 0.08, 0, 8));
@@ -211,10 +219,12 @@ export const cannery: ModelFactory = (tier) => {
 
   return {
     group: g, anchorY: 6.5,
-    update(t, _dt, info) {
+    onCollect: fx.collect,
+    update(t, dt, info) {
+      fx.update(t, dt, info);
       const a = info.status === 'working';
       steam(t, a);
-      cans.forEach((c, i) => { c.visible = a; c.position.x = beltX - beltLen / 2 + 0.2 + ((t * 0.35 + i / cans.length) % 1) * (beltLen - 0.4); });
+      cans.forEach((c, i) => { c.visible = fx.power > 0.02; c.position.x = beltX - beltLen / 2 + 0.2 + ((fx.clock * 0.35 + i / cans.length) % 1) * (beltLen - 0.4); });
       kettles.forEach((k, i) => (k.rotation.y = a ? Math.sin(t * 9 + i) * 0.015 : 0));
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       pallets.forEach((p, i) => { p.userData.stack.visible = (i + 0.5) / pallets.length <= fill + 0.01 || i === 0; });
@@ -223,7 +233,7 @@ export const cannery: ModelFactory = (tier) => {
       if (fork) {
         const k = (Math.sin(t * 0.35) + 1) / 2;
         fork.position.set(-w / 2 + 0.6 + k * (w - 1), 0.2, d / 2 + 4.2);
-        fork.rotation.y = Math.cos(t * 0.35) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        turnTo(fork, Math.cos(t * 0.35) > 0 ? Math.PI / 2 : -Math.PI / 2, dt);
       }
     },
   };
