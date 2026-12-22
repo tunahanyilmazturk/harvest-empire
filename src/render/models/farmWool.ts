@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial } from '../shaders';
-import { makeSheepdog, makeWorker, patrol, poseWork, sheepParts, wander } from './characters';
+import { equip, hold, makeSheepdog, makeWorker, patrol, poseCycle, poseIdle, poseRun, poseWork, sheepParts, wander } from './characters';
 import { joint } from './rig';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
@@ -119,10 +119,10 @@ export const sheepFarm: ModelFactory = (tier) => {
   let dog: THREE.Group | undefined;
   if (tier >= 3) { dog = makeSheepdog(FACE); g.add(dog); }
   // shepherd
-  const shepherd = makeWorker(LAVENDER, PAL.yellow);
-  shepherd.add(cyl(0.03, 0.03, 1.5, PAL.woodDark, 0.32, 0.05, 0.1, 4));
+  const shepherd = equip(makeWorker(LAVENDER, PAL.yellow), 'look');
+  hold(shepherd, cyl(0.022, 0.026, 1.5, PAL.woodDark, 0, -0.5, 0, 6), 'staff');
   g.add(shepherd);
-  const walk = patrol(shepherd, [new THREE.Vector3(x0 + 0.6, 0, z1 + 0.7), new THREE.Vector3(x1 - 0.6, 0, z1 + 0.7)], 0.9, 3);
+  const walk = patrol(shepherd, [new THREE.Vector3(x0 + 0.6, 0, z1 + 0.7), new THREE.Vector3(x1 - 0.6, 0, z1 + 0.7)], 0.9, 3, Math.PI);
 
   return {
     group: g, anchorY: 3.4,
@@ -137,7 +137,8 @@ export const sheepFarm: ModelFactory = (tier) => {
       if (dog) {
         const a = t * 0.5;
         dog.position.set(Math.cos(a) * (W / 2 - 1.4), 0, 0.8 + Math.sin(a) * (D / 2 - 2.4));
-        dog.rotation.y = -a;
+        dog.rotation.y = Math.atan2(-Math.sin(a) * (W / 2 - 1.4), Math.cos(a) * (D / 2 - 2.4));
+        poseRun(dog, t * 11, t);
       }
       shepherd.visible = info.worker;
       if (info.worker) walk(t, dt, true);
@@ -259,7 +260,7 @@ export const spinningMill: ModelFactory = (tier) => {
       racks.forEach((r, i) => { r.userData.cones.visible = (i + 0.5) / racks.length <= fill + 0.01 || i === 0; });
       if (hand) hand.rotation.z = -t * 0.2;
       op.visible = info.worker;
-      if (info.worker) poseWork(op, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(op, t); else poseIdle(op, t); }
     },
   };
 };
@@ -341,11 +342,11 @@ export const textile: ModelFactory = (tier) => {
     g.add(mq);
   }
   // cargo bike delivering parcels (tier 2+)
-  let bike: THREE.Group | undefined;
+  let bike: THREE.Group | undefined, rider: THREE.Group | undefined;
   if (tier >= 2) {
     bike = group(box(0.8, 0.5, 0.7, LAVENDER, 0, 0.45, 0.35), box(0.5, 0.35, 0.5, PAL.plank, 0, 0.95, 0.35), box(0.06, 0.06, 1.2, PAL.metalDark, 0, 0.5, -0.3));
     for (const z of [0.4, -0.8]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.05, 4, 12), mat(PAL.black)); wh.rotation.y = Math.PI / 2; wh.position.set(0, 0.28, z); bike.add(wh); }
-    const rider = makeWorker(YARN[3], PAL.red, 'cap');
+    rider = makeWorker(YARN[3], PAL.red, 'cap');
     rider.scale.setScalar(0.8);
     rider.position.set(0, 0.35, -0.55);
     bike.add(rider);
@@ -356,7 +357,7 @@ export const textile: ModelFactory = (tier) => {
     const bulb = mat(PAL.yellow, { emissive: 0x806010 });
     for (let k = 0; k <= 10; k++) g.add(sphere(0.07, bulb, -w / 2 + (k / 10) * w, 3.62, d / 2 + 0.12, 0));
   }
-  const knitter = makeWorker(YARN[4], PAL.white, 'cap');
+  const knitter = equip(makeWorker(YARN[4], PAL.white, 'cap'), 'knit');
   knitter.position.set(mx + 0.6, 0.16, d / 2 - 1.3);
   g.add(knitter);
 
@@ -370,13 +371,14 @@ export const textile: ModelFactory = (tier) => {
       racks.forEach((r, i) => { r.userData.hung.visible = (i + 0.5) / racks.length <= fill + 0.01 || i < 2; });
       sign.rotation.y = Math.sin(t * 0.7) * 0.2;
       knitter.visible = info.worker;
-      if (info.worker) poseWork(knitter, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(knitter, t); else poseIdle(knitter, t); }
       if (bike) {
         const k = (t * 0.05) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;
         const e2 = out * out * (3 - 2 * out);
         bike.position.set(w / 2 + 1.6, 0.16, d / 2 + 1 - e2 * 6);
         bike.rotation.y = k < 0.5 ? Math.PI : 0;
+        if (rider) poseCycle(rider, t * 5);
         for (const c of bike.children) if ((c as THREE.Mesh).geometry instanceof THREE.TorusGeometry) c.rotation.x += dt * 6;
       }
       void dt;

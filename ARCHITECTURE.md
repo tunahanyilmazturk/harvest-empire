@@ -169,6 +169,13 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
   - `aInfo` = yol boyunca konum, enine konum, işaret solması, ana yol mu. Her hücre tek bir yola aittir; yoksa çizgiler kavşakta karışır. `aZebra` = en yakın yaya geçidine uzaklık.
   - Shader uzaklıktan yüzey, bordür ve kenarı çıkarır; normali eğerek bordüre ve tekerlek izine kabartma verir. Aşama değişince yalnızca shader değişir.
   - Bina yakınında yol 0,05 m'ye iner, avlu levhası (≥0,1 m) üstünü kapatır. Zemin `polygonOffset` ile geride durur.
+- `models/motion.ts` (v0.37, yalnızca `three`'ye bağlı, testli): insan ve hayvan hareketleri.
+  - Pozlar (`poseWalk`, `poseIdle`, `poseTalk`, `poseWave`, `poseWork`, `poseSit`, `poseCycle`) zamanın ya da gidilen yolun saf fonksiyonudur. Ortak bir taslak pozu doldurur, `apply` kemiklere uygular. Mod değişince 0,3 sn'de yumuşar. Kalça, alttaki ayak yere basacak kadar iner.
+  - `Job` işçinin işidir; `characters.ts` içindeki `equip(worker, job)` aleti de verir. Yeni iş: `Job`'a ad, `poseWork`'e bir `case`, gerekiyorsa `equip`'e alet.
+  - `hold` uzun aleti sağ ele, `hang` asılı eşyayı (sepet, kova) ele, `wear` bir şeyi gövdeye bağlar. Figüre doğrudan `add` edilen parça gövdeyle eğilmez.
+  - `patrol(w, points, speed, pause, face?)`: noktaların y'si zemindir, `face` çalışırken bakılan yön.
+- `bakeRig` (`models/rig.ts`): figürü kemik başına tek ağırlıklı bir `SkinnedMesh`e toplar. Geometri önbellekte ortaktır, iskelet kopya başınadır (`disposeModel` atar). `mergeStatic` kemikleri her zaman hareketli sayar.
+- `scene/truckMotion.ts`: `steerAngle` ön teker açısını, `trail` römorkun yönünü verir.
 - `models/rig.ts` (v0.36): hareket eden figürlerin kiti. `characters.ts` (insanlar, hayvanlar) ve `vehicles.ts` (kamyon, traktör, araba, forklift, konteyner, kasa) bunu kullanır; tren ve gemi de.
   - `bake(key, parts)` birlikte hareket eden parçaları tek mesh'e katlar; renkler köşelerde durur, hepsi `paintMaterial()` malzemesini paylaşır. Cam ve lambalar gece ışıması için kendi malzemesinde kalır. Geometri anahtara göre önbellektedir: anahtar, sonucu değiştiren **her** değeri içermelidir.
   - Eklemler `joint(x, y, z, …)` gruplarıdır. `userData` sözleşmesi aynıdır: `legs`, `arms`, `head`, `wheels`, `setLoad`, `setDoors`, `setTier`.

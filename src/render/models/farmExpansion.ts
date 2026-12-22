@@ -3,7 +3,7 @@ import { crownGeometry } from '../foliage';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeCow, makeWorker, patrol, wander } from './characters';
+import { equip, makeCow, makeWorker, patrol, wander } from './characters';
 import type { ModelFactory } from './types';
 
 // --------------------------------------------------------------- cow barn ---
@@ -39,7 +39,7 @@ export const cowBarn: ModelFactory = (tier) => {
     g.add(c);
     cows.push(wander(c, px0 + 1.2, px1 - 1.2, pz0 + 1.2, pz1 - 1.2, 0.5));
   }
-  const farmer = makeWorker(PAL.roofGreen, PAL.yellow);
+  const farmer = equip(makeWorker(PAL.roofGreen, PAL.yellow), 'feed');
   // rounds inside the pasture: gate, trough, far corner — never through the barn or a fence
   const walk = patrol(farmer, [new THREE.Vector3(0.6, 0, 0), new THREE.Vector3(6.6, 0, -2.7), new THREE.Vector3(7.4, 0, 3.2), new THREE.Vector3(1, 0, 3.4)], 1.1, 2.2);
   return {
@@ -79,9 +79,9 @@ export const creamery: ModelFactory = (tier) => {
   }
   // cheese wheels stacked by the door
   for (let i = 0; i < 3 + tier; i++) g.add(cyl(0.4, 0.4, 0.25, PAL.yellow, -w / 2 + 0.6 + (i % 3) * 0.85, 0.2 + Math.floor(i / 3) * 0.26, 2.6, 12));
-  const maker = makeWorker(PAL.white, PAL.roofBlue, 'cap');
+  const maker = equip(makeWorker(PAL.white, PAL.roofBlue, 'cap'), 'check');
   g.add(maker);
-  const walk = patrol(maker, [new THREE.Vector3(-w / 4, 0.2, 2.7), new THREE.Vector3(w / 2 + 0.5, 0.2, 1.5)], 1, 2.5);
+  const walk = patrol(maker, [new THREE.Vector3(-w / 4, 0.2, 2.7), new THREE.Vector3(w / 2 + 0.5, 0.2, 1.5)], 1, 2.5, Math.PI);
   return {
     group: g, anchorY: 5.5,
     update(t, dt, info) {
@@ -135,7 +135,7 @@ export const orchard: ModelFactory = (tier) => {
     for (let k = 0; k < 3; k++) g.add(sphere(0.15, PAL.apple, hw + 0.85 + (i % 2) * 0.8 + k * 0.15, 0.55, -1 + Math.floor(i / 2) * 0.8, 0));
   }
   // ladder & picker
-  const picker = makeWorker(PAL.orange, PAL.yellow);
+  const picker = equip(makeWorker(PAL.orange, PAL.yellow), 'pick');
   g.add(picker);
   const pts: THREE.Vector3[] = [];
   for (let c = 0; c < cols; c++) pts.push(new THREE.Vector3((c - (cols - 1) / 2) * sp + 1.6, 0.06, ((c % 2) - 0.5) * sp * 0.8));
@@ -180,9 +180,9 @@ export const juicer: ModelFactory = (tier) => {
   const bottles: THREE.Mesh[] = [];
   g.add(box(4, 0.6, 0.8, PAL.metalDark, -w / 4, 0.2, 3.3));
   for (let i = 0; i < 6; i++) { const b = cyl(0.12, 0.12, 0.4, PAL.orange, 0, 0.8, 3.3, 8); g.add(b); bottles.push(b); }
-  const op = makeWorker(PAL.orange, PAL.white, 'cap');
+  const op = equip(makeWorker(PAL.orange, PAL.white, 'cap'), 'check');
   g.add(op);
-  const walk = patrol(op, [new THREE.Vector3(-w / 2 + 0.5, 0.2, 4.1), new THREE.Vector3(0.5, 0.2, 4.1)], 1, 2);
+  const walk = patrol(op, [new THREE.Vector3(-w / 2 + 0.5, 0.2, 4.1), new THREE.Vector3(0.5, 0.2, 4.1)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 6.5,
     update(t, dt, info) {

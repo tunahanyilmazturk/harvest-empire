@@ -107,11 +107,11 @@ export function mergeParts(root: THREE.Object3D, dynamic: Set<THREE.Object3D>): 
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!mergeable(m) || dynamic.has(m)) return;
-    // anchor: the nearest dynamic ancestor, or the root; hidden parts in between are left alone
+    // anchor: the nearest dynamic ancestor (a bone always counts), or the root; hidden parts in between are left alone
     let anchor: THREE.Object3D | null = null;
     for (let p: THREE.Object3D | null = m; p; p = p.parent) {
       if (p !== root && !p.visible) return; // the root itself may be hidden (unbought region)
-      if (p !== m && (p === root || dynamic.has(p))) { anchor = p; break; }
+      if (p !== m && (p === root || dynamic.has(p) || (p as THREE.Bone).isBone)) { anchor = p; break; }
     }
     if (!anchor) return;
     const attrs = Object.keys(m.geometry.attributes).sort().join(',');

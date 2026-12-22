@@ -3,7 +3,7 @@ import { box, cone, cyl, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { WATER_OBSTACLES, makeSwayMaterial, makeWaterMaterial } from '../shaders';
 import { riverX, RIVER_HALF, nearestFootprint } from './roads';
-import { makeWorker } from '../models/characters';
+import { makeWorker, poseSit } from '../models/characters';
 import type { RoadNetwork } from './roadMesh';
 import { LAKE } from './terrain';
 
@@ -513,9 +513,7 @@ export class River {
       const y = Math.max(-0.4, this.heightAt(x, z));
       const g = new THREE.Group();
       const w = makeWorker(0xc8443a, PAL.yellow, 'straw');
-      const { legs, arms } = w.userData;
-      for (const l of legs) l.rotation.x = -1.45;
-      arms[0].rotation.x = -1.1; arms[1].rotation.x = -1.2;
+      poseSit(w);
       w.position.set(0, 0.05, 0);
       g.add(box(0.5, 0.45, 0.45, PAL.woodDark, 0, 0, -0.05), w);
       const rod = new THREE.Group();
@@ -523,7 +521,7 @@ export class River {
       const line = box(0.01, 1.7, 0.01, PAL.white, 0, -1.7, 2.8);
       line.castShadow = false;
       rod.add(line);
-      rod.position.set(0.18, 0.95, 0.3);
+      rod.position.set(0.22, 0.86, 0.33);
       rod.rotation.x = -0.55;
       g.add(rod, cyl(0.16, 0.13, 0.3, 0x7f8891, 0.55, 0, 0.1, 8), box(0.4, 0.3, 0.3, 0x3f7fb8, -0.6, 0, 0.05));
       g.position.set(x, y, z);

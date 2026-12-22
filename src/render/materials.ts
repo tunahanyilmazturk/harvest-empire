@@ -65,12 +65,14 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
 }
 
 /** One smooth material for every baked figure and vehicle part; colours are in the vertices (v0.36). */
-export function paintMaterial(): THREE.MeshLambertMaterial {
-  let m = cache.get('paint') as THREE.MeshLambertMaterial | undefined;
+export function paintMaterial(skinned = false): THREE.MeshLambertMaterial {
+  // skinned meshes get their own copy: sharing one would swap shader programs back and forth
+  const key = skinned ? 'paint:skinned' : 'paint';
+  let m = cache.get(key) as THREE.MeshLambertMaterial | undefined;
   if (!m) {
     m = new THREE.MeshLambertMaterial({ vertexColors: true });
     applySurface(m, 'plain');
-    cache.set('paint', m);
+    cache.set(key, m);
     sharedMats.add(m);
   }
   return m;

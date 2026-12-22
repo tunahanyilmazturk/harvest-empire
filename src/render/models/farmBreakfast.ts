@@ -3,7 +3,7 @@ import { crownGeometry } from '../foliage';
 import { box, cone, cyl, gableRoof, group, mesh, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, hold, makeWorker, patrol, poseIdle, poseSit, poseWork } from './characters';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -44,9 +44,7 @@ function hipRoof(w: number, h: number, d: number, color: number, x: number, y: n
 /** A sitting café guest: legs bent forward, arms on the table. */
 function makeGuest(shirt: number, hat: number): THREE.Group {
   const w = makeWorker(shirt, hat, 'cap');
-  const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
-  legs[0].rotation.x = legs[1].rotation.x = -1.45;
-  arms[0].rotation.x = arms[1].rotation.x = -1.1;
+  poseSit(w);
   return w;
 }
 
@@ -170,11 +168,11 @@ export const apiary: ModelFactory = (tier, _stage, quality) => {
   g.add(bees);
 
   // beekeeper: white suit, veil and smoker
-  const keeper = makeWorker(PAL.white, PAL.white, 'straw');
-  keeper.add(cyl(0.3, 0.3, 0.42, mat(0x30343a, { transparent: true, opacity: 0.55 }), 0, 0.88, 0, 10));
+  const keeper = equip(makeWorker(PAL.white, PAL.white, 'straw'), 'shop');
+  keeper.userData.head.add(cyl(0.3, 0.3, 0.42, mat(0x30343a, { transparent: true, opacity: 0.55 }), 0, -0.06, 0, 10));
   const smoker = group(cyl(0.08, 0.08, 0.22, PAL.metal, 0, 0, 0, 8), cone(0.08, 0.1, PAL.metal, 0, 0.16, 0, 8));
-  smoker.position.set(0.32, 0.55, 0.15);
-  keeper.add(smoker);
+  smoker.position.set(0, -0.27, 0.05);
+  keeper.userData.elbows[1].add(smoker);
   g.add(keeper);
   const rowZ = hivePos.length ? hivePos[0].z + 1.2 : 1;
   const walk = patrol(keeper, [new THREE.Vector3(-perRow * 0.8, 0.06, rowZ), new THREE.Vector3(0, 0.06, rowZ), new THREE.Vector3(perRow * 0.8, 0.06, rowZ), new THREE.Vector3(perRow * 0.8, 0.06, -rowZ + 0.4)], 1.0, 2.2);
@@ -321,8 +319,9 @@ export const oliveGrove: ModelFactory = (tier) => {
   // picker with a long pole
   const picker = makeWorker(0x3f8f39, PAL.yellow);
   const pole = box(0.05, 2.6, 0.05, PAL.woodLight, 0, 0.3, 0.1);
-  (picker.userData.arms as THREE.Object3D[])[1].add(pole);
-  pole.position.set(0, -0.4, 0);
+  pole.position.set(0, 0.75, 0);
+  equip(picker, 'pole');
+  hold(picker, pole, 'staff');
   g.add(picker);
   const stops = treeSpots.slice(0, Math.min(treeSpots.length, 5)).map((p) => new THREE.Vector3(p.x + 1.1, 0.06, p.z + 0.6));
   const walk = patrol(picker, stops, 1.0, 2.6);
@@ -446,7 +445,7 @@ export const oilPress: ModelFactory = (tier) => {
         truck.rotation.y = k < 0.5 ? Math.PI / 2 : -Math.PI / 2;
       }
       miller.visible = info.worker;
-      if (info.worker) poseWork(miller, working ? t : t * 0.2);
+      if (info.worker) { if (working) poseWork(miller, t); else poseIdle(miller, t); }
     },
   };
 };
@@ -612,11 +611,11 @@ export const breakfastHouse: ModelFactory = (tier) => {
       steam(t * 0.8, true);
       if (basket) basket.rotation.y += dt * (working ? 0.8 : 0.2);
       guests.forEach((gu, i) => {
-        const arms = gu.userData.arms as THREE.Object3D[];
-        arms[(i % 2)].rotation.x = -1.1 - Math.max(0, Math.sin(t * 2.2 + i * 1.7)) * 0.6;
+        // now and then the cup goes up to the mouth
+        poseSit(gu, Math.max(0, Math.sin(t * 0.9 + i * 1.7) * 2.2 - 1.2), false);
       });
       cook.visible = info.worker;
-      if (info.worker) poseWork(cook, working ? t : t * 0.2);
+      if (info.worker) { if (working) poseWork(cook, t); else poseIdle(cook, t); }
       if (van) {
         const k = (t * 0.045) % 1;
         const out = k < 0.5 ? k * 2 : (1 - k) * 2;

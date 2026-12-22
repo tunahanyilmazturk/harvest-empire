@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { makeWorker, poseWork } from './characters';
+import { equip, makeWorker, poseIdle, poseWork } from './characters';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -159,7 +159,7 @@ export const fishingPier: ModelFactory = (tier) => {
   }
 
   // fisherman casting from the end of the dock
-  const fisher = makeWorker(0x2f6f8f, PAL.yellow, 'straw');
+  const fisher = equip(makeWorker(0x2f6f8f, PAL.yellow, 'straw'), 'fish');
   fisher.position.set(-0.85, 0.25, dz1 - 0.7);
   fisher.rotation.y = -Math.PI / 2; // casting sideways off the dock end
   const rod = new THREE.Group();
@@ -167,7 +167,7 @@ export const fishingPier: ModelFactory = (tier) => {
   const line = box(0.012, 2.5, 0.012, PAL.white, 0, -2.5, 2);
   line.castShadow = false;
   rod.add(pole, line);
-  rod.position.set(0.2, 1.05, 0.25);
+  rod.position.set(0.22, 0.8, 0.28);
   rod.rotation.x = -0.5;
   fisher.add(rod);
   g.add(fisher);
@@ -198,7 +198,7 @@ export const fishingPier: ModelFactory = (tier) => {
       bobber.position.y = WATER_Y + 0.05 + (bite ? Math.sin(t * 16) * 0.05 - 0.04 : Math.sin(t * 2) * 0.02);
       fisher.visible = info.worker || a;
       bobber.visible = rod.visible = fisher.visible;
-      if (fisher.visible) poseWork(fisher, bite ? t * 2 : t * 0.15);
+      if (fisher.visible) poseWork(fisher, t);
       // jump arc: once every few seconds while working
       const jp = (t * 0.33) % 1;
       jumper.visible = a && jp < 0.25;
@@ -301,7 +301,7 @@ export const smokehouse: ModelFactory = (tier) => {
     for (let i = 0; i < 5; i++) { const s = box(0.46, 0.06, 1.2, i % 2 ? PAL.white : 0x3a9bb0, -2.12 + i * 0.46, 2.1, 2.9); s.rotation.x = 0.25; g.add(s); }
     for (const x of [-2.25, -0.15]) g.add(box(0.08, 1.95, 0.08, PAL.woodDark, x, 0.18, 3.35));
   }
-  const smoker = makeWorker(0x7a4f2c, PAL.white, 'cap');
+  const smoker = equip(makeWorker(0x7a4f2c, PAL.white, 'cap'), 'pick');
   smoker.position.set(0.2, 0.18, 1.6);
   smoker.rotation.y = Math.PI / 2;
   g.add(smoker);
@@ -319,7 +319,7 @@ export const smokehouse: ModelFactory = (tier) => {
       fishRows.forEach((r, i) => { r.visible = a || k > 0 || i === 0; r.children.forEach((f, j) => { f.rotation.z = Math.sin(t + j * 0.7) * 0.08; }); });
       basket.visible = info.status !== 'noInput';
       smoker.visible = info.worker;
-      if (info.worker) poseWork(smoker, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(smoker, t); else poseIdle(smoker, t); }
     },
   };
 };

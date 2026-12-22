@@ -9,7 +9,7 @@ import { ROAD_TUNNEL_X, TRUCK_BRIDGE, TRUCK_ROUTE, type P } from '../world/roads
 import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, slotPoint, type Leg } from '../world/truckPaths';
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
-import { LegPath } from './truckMotion';
+import { LegPath, steerAngle } from './truckMotion';
 import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
 
@@ -294,6 +294,7 @@ export class FleetView {
     // body dynamics from the motion: lean out of bends, dip the nose when braking
     const speed = dt > 0 && go ? moved / dt : 0;
     const dyaw = Math.atan2(Math.sin(yaw - view.yaw), Math.cos(yaw - view.yaw));
+    truck.userData.drive(go ? steerAngle(rev ? -dyaw : dyaw, moved, truck.userData.len * 0.6) : 0, !!tg, f.time + v.id);
     const yawRate = dt > 0 ? dyaw / dt : 0;
     const k = Math.min(1, dt * 6);
     view.accel += ((dt > 0 ? (speed - view.speed) / dt : 0) - view.accel) * k;

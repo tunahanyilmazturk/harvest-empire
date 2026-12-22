@@ -58,7 +58,21 @@ export interface TruckData {
   setLoad(f: number): void;
   /** 0..1 how far the rear doors are open (box trucks). */
   setDoors(f: number): void;
+  /** Turns the front wheels (radians, left positive) and lets the engine shake the body. */
+  drive(steer: number, running: boolean, time: number): void;
   len: number;
+}
+
+/** Eases a steering wheel and shakes a running engine's body; shared by trucks and tractors. */
+function driveTrain(front: THREE.Object3D[], body: THREE.Object3D) {
+  let now = 0;
+  for (const w of front) w.rotation.order = 'YXZ'; // steer first, then roll
+  return (steer: number, running: boolean, time: number) => {
+    now += (Math.max(-0.6, Math.min(0.6, steer)) - now) * 0.2;
+    for (const w of front) w.rotation.y = now;
+    body.position.y = running ? Math.sin(time * 47) * 0.006 : 0;
+    body.rotation.z = running ? Math.sin(time * 31) * 0.003 : 0;
+  };
 }
 
 /** Cab of a truck whose front is at z = f: bonneted and round for the small ones, a tall cab-over for the rigs. */
@@ -112,7 +126,7 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
   const bedLen = len - 1.2, bedZ = -0.6, back = bedZ - bedLen / 2;
   const by = 0.6, bh = 1.3, bodyCol = tier >= 2 ? 0xf3f1ea : PAL.cream;
   const zs = tier >= 3 ? [f - 0.55, -f + 0.5, -f + 1.2] : [f - 0.55, -f + 0.55];
-  g.add(bake(`truck${tier},${reefer},${c}`, () => {
+  const body = bake(`truck${tier},${reefer},${c}`, () => {
     const out = cab(f, c, tier >= 3);
     out.push(soft(0.9, 0.2, len - 0.1, RUBBER, 0, 0.36, 0, 0.03));
     for (const z of zs) out.push(rod(0.05, 1.2, 0x55585e, 'x', 0, 0.32, z, 6));
@@ -156,7 +170,8 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
       }
     }
     return out;
-  }));
+  });
+  g.add(body);
   const doors: THREE.Group[] = [];
   const cargo = new THREE.Group(), crates: THREE.Object3D[] = [];
   const woods = [PAL.plank, PAL.woodLight, PAL.wood], goods = [PAL.apple, 0xf0b93a, PAL.leaf, 0xe07b39];
@@ -172,7 +187,7 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
         soft(0.69, bh - 0.05, 0.05, bodyCol, -side * 0.35, 0.02, -0.03, 0.02), soft(0.03, bh - 0.12, 0.04, CHROME, -side * 0.58, 0.05, -0.065, 0.01),
         soft(0.07, 0.05, 0.05, 0x3a3d42, -side * 0.58, 0.5, -0.08, 0.01), soft(0.06, 0.08, 0.05, CHROME, -side * 0.03, 0.2, -0.05, 0.01), soft(0.06, 0.08, 0.05, CHROME, -side * 0.03, 0.95, -0.05, 0.01)]));
       hinge.userData.side = side;
-      g.add(hinge);
+      body.add(hinge);
       doors.push(hinge);
     }
     const rows = Math.max(2, Math.floor(bedLen / 0.62));
@@ -182,22 +197,24 @@ export function makeTruck(tier: number, paint?: number): THREE.Group & { userDat
       cargo.add(cr); crates.push(cr);
     }
   }
-  g.add(cargo);
+  body.add(cargo);
   const wheels: THREE.Object3D[] = [];
   for (const z of zs) for (const x of [-0.66, 0.66]) {
     const w = wheel(0.32, 0.24, tier === 0 ? 0xf0e6cf : 0xc3c8cd);
     w.position.set(x, 0.32, z);
     g.add(w); wheels.push(w);
   }
-  let shown = -1, open = -1;
+  let shown = -1, open = -1, settled = true;
   const data: TruckData = {
-    wheels, cargo, len,
+    wheels, cargo, len, drive: driveTrain(wheels.slice(0, 2), body),
     setLoad(k) {
+      // a crate just put aboard grows into place
+      if (!settled) { settled = true; for (const cr of crates) if (cr.visible && cr.scale.x < 1) { const v = Math.min(1, cr.scale.x + 0.09); cr.scale.setScalar(v); if (v < 1) settled = false; } }
       // box trucks fill from the front, so the last pallets in are the first seen through the doors
       const n = Math.round(Math.max(0, Math.min(1, k)) * crates.length);
       if (n === shown) return;
+      crates.forEach((cr, i) => { const on = i < n; if (on && !cr.visible && shown >= 0) { cr.scale.setScalar(0.3); settled = false; } cr.visible = on; });
       shown = n;
-      crates.forEach((cr, i) => (cr.visible = i < n));
     },
     setDoors(v) {
       const k = Math.max(0, Math.min(1, v));
@@ -265,6 +282,9 @@ export interface CartData {
   setLoad(share: number, color: number): void;
   /** Engine and wagon upgrade tiers (v0.22). */
   setTier(speed: number, cap: number): void;
+  drive(steer: number, running: boolean, time: number): void;
+  /** How far the wagons are turned from the tractor and from each other (radians). */
+  setTow(first: number, second: number): void;
 }
 
 /** Heap of loose goods over w × d: domed, lumpy, half a metre high at the middle; its base is at y = 0. */
@@ -318,33 +338,40 @@ function makeWagon(len: number, wheels: THREE.Object3D[]) {
 export function makeCart(paint: number): THREE.Group & { userData: CartData } {
   const g = new THREE.Group() as THREE.Group & { userData: CartData };
   const tractor = new THREE.Group(), K = 0.76, Z = 0.5; // the field tractor's body, scaled down
-  tractor.add(bake(`cart${paint}`, () => { const b = joint(0, 0, Z, ...tractorBody(paint, [0xc0504d, 0x4f81bd, 0xe69138, 0x6aa84f][Math.abs(paint) % 4])); b.scale.setScalar(K); return [b]; }));
+  const body = bake(`cart${paint}`, () => { const b = joint(0, 0, Z, ...tractorBody(paint, [0xc0504d, 0x4f81bd, 0xe69138, 0x6aa84f][Math.abs(paint) % 4])); b.scale.setScalar(K); return [b]; });
+  tractor.add(body);
   const exhaust2 = bake('cartPipe', () => [turned([[0.05, 0], [0.05, 0.5], [0.065, 0.52]], CHROME, -0.2, 0.8, Z + 0.62, 8)]);
   const beacon = bake('cartBeacon', () => [soft(0.5, 0.06, 0.14, RUBBER, 0, 1.63, Z, 0.02), ball(0.08, 0.08, 0.07, 0xff8a1e, -0.15, 1.72, Z, 8), ball(0.08, 0.08, 0.07, 0xff8a1e, 0.15, 1.72, Z, 8)]);
   const stripe = bake('cartStripe', () => { const s = profile([[0.3, 1.165], [1.46, 1.085], [1.565, 0.99], [1.59, 0.62], [1.6, 0.62], [1.58, 1.0], [1.47, 1.105], [0.3, 1.185]], 0.16, PAL.white, 0); s.scale.setScalar(K); s.position.z = Z; return [s]; });
-  tractor.add(exhaust2, beacon, stripe);
+  body.add(exhaust2, beacon, stripe);
   g.add(tractor);
-  g.add(bake('hitch', () => [soft(0.1, 0.07, 0.6, 0x3a3d42, 0, 0.42, 0.12, 0.02), ball(0.07, 0.07, 0.07, CHROME, 0, 0.46, 0.32, 8)]));
-  const wheels: THREE.Object3D[] = [];
+  g.add(bake('hitch', () => [soft(0.1, 0.07, 0.42, 0x3a3d42, 0, 0.42, 0.18, 0.02), ball(0.07, 0.07, 0.07, CHROME, 0, 0.46, 0.32, 8)]));
+  const wheels: THREE.Object3D[] = [], front: THREE.Object3D[] = [];
   for (const x of [-0.48, 0.48]) for (const [r, w, y, z, lugs] of [[0.42, 0.26, 0.42, Z, 11], [0.25, 0.17, 0.25, Z + 0.98, 8]]) {
-    const wh = wheel(r, w, 0xf0d9a0, lugs); wh.position.set(x * (r > 0.3 ? 1 : 0.88), y, z); tractor.add(wh); wheels.push(wh);
+    const wh = wheel(r, w, 0xf0d9a0, lugs); wh.position.set(x * (r > 0.3 ? 1 : 0.88), y, z); tractor.add(wh); wheels.push(wh); if (r < 0.3) front.push(wh);
   }
   // wagons for each look: [length, second wagon]
   const wagons = [1.5, 1.8, 2.1].map((len) => makeWagon(len, wheels));
   const second = makeWagon(1.8, wheels);
   const bar2 = soft(0.1, 0.07, 0.42, 0x3a3d42, 0, 0.42, 0, 0.02);
-  g.add(...wagons.map((x) => x.w), second.w, bar2);
+  // each wagon swings about its hitch
+  const tow1 = new THREE.Group(), tow2 = new THREE.Group();
+  tow1.add(...wagons.map((x) => x.w), tow2);
+  tow2.add(second.w, bar2);
+  g.add(tow1);
   let shown = -1, col = -1, look = 0, twin = false;
   const place = () => {
     const len = [1.5, 1.8, 2.1][look];
     wagons.forEach((x, i) => { x.w.visible = i === look; x.w.position.z = -len / 2; });
     second.w.visible = twin; bar2.visible = twin;
-    bar2.position.z = -len - 0.18;
-    second.w.position.z = -len - 0.36 - 0.9;
+    tow2.position.z = -len;
+    bar2.position.z = -0.18;
+    second.w.position.z = -0.36 - 0.9;
   };
   const loads = [...wagons.map((x) => x.load), second.load];
   g.userData = {
-    wheels,
+    wheels, drive: driveTrain(front, body),
+    setTow(first: number, second: number) { tow1.rotation.y = first; tow2.rotation.y = second; },
     setLoad(share: number, color: number) {
       const s = Math.round(Math.max(0, Math.min(1, share)) * 8) / 8;
       if (s !== shown) { shown = s; for (const l of loads) { l.visible = s > 0; l.scale.set(1, Math.max(0.05, s), 1); } }

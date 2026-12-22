@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { cached, cone, cyl, mesh } from '../geom';
 import { PAL } from '../materials';
 import { surfaceQuality } from '../surface';
-import { bake, ball, joint, limb, rod, soft, turned } from './rig';
+import { figureData, hang, HIP, hold, poseRest, setGait, THIGH, UPPER_ARM, wear, type AnimalData, type FigureData, type Job } from './motion';
+import { bake, bakeRig, ball, joint, limb, rod, soft, turned, type BoneSpec } from './rig';
+
+export { hang, hold, poseCycle, poseIdle, poseRun, poseSit, poseTalk, poseWalk, poseWave, poseWork, patrol, wander, wear } from './motion';
 
 /** People and farm animals (v0.36): rounded figures with faces, hands, boots and work clothes. */
 
@@ -100,34 +103,41 @@ function torsoParts(l: Look): THREE.Object3D[] {
   return out;
 }
 
-/** Leg hanging from the hip: trouser leg, rolled cuff, boot with a sole. */
-const legParts = (l: Look): THREE.Object3D[] => [
-  limb(l.outfit === 'dress' ? 0.05 : 0.088, 0.36, l.outfit === 'dress' ? l.skin : l.trousers, 0, 0.05, 0),
-  ...(l.outfit === 'dress' ? [] : [turned([[0.05, -0.004], [0.09, 0], [0.098, 0.012], [0.098, 0.04], [0.08, 0.055]], tint(l.trousers, 0.3), 0, -0.32, 0, 12)]),
-  soft(0.13, 0.12, 0.15, BOOT, 0, -0.395, 0, 0.045), ball(0.07, 0.05, 0.1, BOOT, 0, -0.365, 0.07, 10), soft(0.145, 0.03, 0.25, shade(BOOT, 0.55), 0, -0.42, 0.04, 0.012),
+/** Upper leg from the hip, and the shin with its rolled cuff and boot from the knee. */
+const thighParts = (l: Look): THREE.Object3D[] => [l.outfit === 'dress' ? limb(0.05, 0.27, l.skin, 0, 0.05, 0) : limb(0.088, 0.29, l.trousers, 0, 0.05, 0)];
+const shinParts = (l: Look): THREE.Object3D[] => [
+  ...(l.outfit === 'dress' ? [limb(0.048, 0.24, l.skin, 0, 0.05, 0)] : [limb(0.084, 0.22, l.trousers, 0, 0.08, 0), turned([[0.05, -0.004], [0.09, 0], [0.098, 0.012], [0.098, 0.04], [0.08, 0.055]], tint(l.trousers, 0.3), 0, -0.12, 0, 12)]),
+  soft(0.13, 0.12, 0.15, BOOT, 0, -0.195, 0, 0.045), ball(0.07, 0.05, 0.1, BOOT, 0, -0.165, 0.07, 10), soft(0.145, 0.03, 0.25, shade(BOOT, 0.55), 0, -0.22, 0.04, 0.012),
 ];
 
-/** Arm hanging from the shoulder: sleeve, cuff, forearm and a hand with a thumb. */
-const armParts = (l: Look): THREE.Object3D[] => [
-  limb(0.07, 0.28, l.shirt, 0, 0.055, 0),
-  turned([[0.04, -0.003], [0.07, 0], [0.078, 0.01], [0.078, 0.035], [0.06, 0.05]], tint(l.shirt, 0.25), 0, -0.22, 0, 10),
-  limb(0.046, 0.2, l.skin, 0, -0.17, 0), ball(0.055, 0.062, 0.05, l.skin, 0, -0.385, 0, 10), ball(0.02, 0.036, 0.022, l.skin, 0, -0.37, 0.052, 6),
+/** Sleeve with its cuff from the shoulder; forearm and a hand with a thumb from the elbow. */
+const sleeveParts = (l: Look): THREE.Object3D[] => [
+  limb(0.07, 0.28, l.shirt, 0, 0.055, 0), turned([[0.04, -0.003], [0.07, 0], [0.078, 0.01], [0.078, 0.035], [0.06, 0.05]], tint(l.shirt, 0.25), 0, -0.22, 0, 10),
+];
+const forearmParts = (l: Look): THREE.Object3D[] => [
+  limb(0.048, 0.25, l.skin, 0, 0.05, 0), ball(0.055, 0.062, 0.05, l.skin, 0, -0.205, 0, 10), ball(0.02, 0.036, 0.022, l.skin, 0, -0.19, 0.052, 6),
 ];
 
-type Worker = THREE.Group & { userData: { legs: THREE.Object3D[]; arms: THREE.Object3D[] } };
+type Worker = THREE.Group & { userData: FigureData };
 
+/**
+ * Bones: hips (moves only up, down and sideways) carry the legs and the torso;
+ * the torso bends at the waist and carries the head and arms.
+ */
 function makeFigure(l: Look): Worker {
-  const g = new THREE.Group() as Worker;
-  const key = Object.values(l).join(',');
-  const body = bake(`body${key}`, () => [joint(0, 0.42, 0, ...torsoParts(l)), joint(0, 1.09, 0, ...headParts(l))]);
-  const leg = () => bake(`leg${l.trousers},${l.skin},${l.outfit === 'dress'}`, () => legParts(l));
-  const arm = () => bake(`arm${l.shirt},${l.skin}`, () => armParts(l));
-  const legs = [joint(-0.105, 0.42, 0, leg()), joint(0.105, 0.42, 0, leg())];
-  const arms = [joint(-0.255, 0.83, 0, arm()), joint(0.255, 0.83, 0, arm())];
-  // arms hang a little away from the body
-  arms[0].rotation.z = -0.13; arms[1].rotation.z = 0.13;
-  g.add(body, ...legs, ...arms);
-  g.userData = { legs, arms };
+  const T = HIP, side = [-1, 1];
+  const { group, bones } = bakeRig(`figure${Object.values(l).join(',')}`, [
+    { parent: -1, at: [0, HIP, 0] },
+    { parent: 0, at: [0, 0, 0], parts: () => torsoParts(l) },
+    { parent: 1, at: [0, 0.94 - T, 0], parts: () => [joint(0, 0.15, 0, ...headParts(l))] },
+    ...side.map((s): BoneSpec => ({ parent: 0, at: [s * 0.105, 0, 0], parts: () => thighParts(l) })),
+    ...[3, 4].map((parent): BoneSpec => ({ parent, at: [0, -THIGH, 0], parts: () => shinParts(l) })),
+    ...side.map((s): BoneSpec => ({ parent: 1, at: [s * 0.255, 0.83 - T, 0], parts: () => sleeveParts(l) })),
+    ...[7, 8].map((parent): BoneSpec => ({ parent, at: [0, -UPPER_ARM, 0], parts: () => forearmParts(l) })),
+  ]);
+  const g = group as Worker;
+  g.userData = figureData({ hips: bones[0], torso: bones[1], head: bones[2], legs: [bones[3], bones[4]], knees: [bones[5], bones[6]], arms: [bones[7], bones[8]], elbows: [bones[9], bones[10]] });
+  poseRest(g);
   return g;
 }
 
@@ -145,7 +155,30 @@ function workerLook(shirt: number, hat: number, hatStyle: HatStyle): Look {
 
 /** Little stylised farm worker. `shirt` and hat colours identify the role; the hat picks the work clothes. */
 export function makeWorker(shirt: number, hat: number = PAL.yellow, hatStyle: HatStyle = 'straw'): Worker {
-  return makeFigure(workerLook(shirt, hat, hatStyle));
+  const w = makeFigure(workerLook(shirt, hat, hatStyle));
+  w.userData.job = hatStyle === 'chef' ? 'stir' : hatStyle === 'cap' ? 'lever' : 'gather';
+  return w;
+}
+
+/**
+ * Gives a worker their job and what they need for it: a hoe or a rake over the
+ * shoulder, a feed bucket, a clipboard, a spoon, a mallet or a crate to carry.
+ */
+export function equip(w: Worker, job: Job): Worker {
+  const d = w.userData, WOOD = PAL.woodLight, STEEL = 0x8d949b;
+  d.job = job;
+  if (job === 'hoe') hold(w, bake('hoe', () => [cyl(0.018, 0.02, 1.15, WOOD, 0, -0.72, 0, 6), turn(soft(0.17, 0.13, 0.025, STEEL, 0, -0.8, 0.05, 0.005), 0.9)]));
+  else if (job === 'rake') hold(w, bake('rake', () => [cyl(0.018, 0.02, 1.3, WOOD, 0, -0.85, 0, 6), soft(0.46, 0.035, 0.035, WOOD, 0, -0.87, 0.01, 0.008), ...Array.from({ length: 7 }, (_, i) => soft(0.014, 0.1, 0.014, STEEL, -0.2 + i * 0.066, -0.96, 0.02, 0.003))]));
+  else if (job === 'feed') hang(w, joint(0, 0, 0, joint(0, -0.27, 0, bake('bucket', () => [turned([[0.085, 0], [0.12, 0.19], [0.128, 0.2]], STEEL, 0, 0, 0, 12), turned([[0.112, 0], [0, 0.03]], 0xe0b34a, 0, 0.16, 0, 10), arc(0.12, 0.009, Math.PI, 0x55585e, 0, 0.18, 0)]))), 0);
+  else if (job === 'check') d.elbows[0].add(joint(0, -0.27, 0.055, bake('clipboard', () => [soft(0.21, 0.28, 0.018, PAL.wood, 0, -0.14, 0, 0.004), soft(0.18, 0.23, 0.01, PAL.white, 0, -0.13, 0.013, 0.002), soft(0.08, 0.035, 0.03, STEEL, 0, 0.1, 0.012, 0.005)])));
+  else if (job === 'stir') d.elbows[1].add(turn(joint(0, -0.205, 0, bake('spoon', () => [cyl(0.016, 0.016, 0.52, WOOD, 0, -0.4, 0, 6), ball(0.05, 0.065, 0.025, WOOD, 0, -0.43, 0, 8)])), 1.15));
+  else if (job === 'hammer') d.elbows[1].add(turn(joint(0, -0.205, 0, bake('mallet', () => [cyl(0.018, 0.02, 0.36, WOOD, 0, -0.3, 0, 6), rod(0.055, 0.17, STEEL, 'z', 0, -0.3, 0, 10)])), -0.9));
+  else if (job === 'carry') {
+    d.load = bake('carryCrate', () => [soft(0.4, 0.22, 0.27, PAL.plank, 0, 0, 0, 0.02), soft(0.42, 0.05, 0.29, PAL.wood, 0, 0.03, 0, 0.01), soft(0.42, 0.05, 0.29, PAL.wood, 0, 0.15, 0, 0.01), ...[-1, 0, 1].map((k) => ball(0.075, 0.055, 0.09, k ? 0xd99a4a : 0xc98536, k * 0.115, 0.225, 0, 9))]);
+    d.load.position.set(0, 0.53, 0.33);
+    wear(w, d.load);
+  }
+  return w;
 }
 
 /** Someone sitting at the wheel, hips at y = 0.42, hands out in front; for baking into a vehicle. */
@@ -155,21 +188,13 @@ export function driverParts(shirt: number, hatStyle: HatStyle = 'straw'): THREE.
   for (const s of [-1, 1]) {
     // legs sit behind the bonnet: only drawn at high quality
     if (surfaceQuality() >= 2) out.push(joint(s * 0.11, 0.42, 0.12, turn(limb(0.085, 0.34, l.trousers, 0, 0, 0), -1.35)), joint(s * 0.13, 0.4, 0.3, limb(0.075, 0.3, l.trousers, 0, 0.02, 0), soft(0.12, 0.1, 0.2, BOOT, 0, -0.32, 0.05, 0.04)));
-    out.push(turn(joint(s * 0.24, 0.8, 0, ...armParts(l)), -1.05, 0, s * -0.3));
+    out.push(turn(joint(s * 0.24, 0.8, 0, ...sleeveParts(l), turn(joint(0, -UPPER_ARM, 0, ...forearmParts(l)), -0.45)), -0.85, 0, s * -0.3));
   }
   return out;
 }
 
-/** Walk-cycle pose. `phase` advances with distance travelled. */
-export function poseWalk(w: THREE.Group, phase: number, amount = 1): void {
-  const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
-  const s = Math.sin(phase) * 0.7 * amount;
-  legs[0].rotation.x = s; legs[1].rotation.x = -s;
-  arms[0].rotation.x = -s; arms[1].rotation.x = s;
-}
-
 export type VillagerStyle = 'farmer' | 'scarf' | 'elder' | 'kid';
-export interface VillagerData { legs: THREE.Object3D[]; arms: THREE.Object3D[]; umbrella: THREE.Object3D; basket: THREE.Object3D | null; style: VillagerStyle }
+export interface VillagerData extends FigureData { umbrella: THREE.Object3D; basket: THREE.Object3D | null; style: VillagerStyle }
 
 const SHIRTS = [0x6aa84f, 0xc0504d, 0x4f81bd, 0xe69138, 0x8e7cc3, 0x76a5af, 0xd5a6bd, 0xbf9000];
 const SCARVES = [0xd64d6a, 0x3d85c6, 0xf1c232, 0x93c47d, 0xe06666];
@@ -197,22 +222,24 @@ export function makeVillager(style: VillagerStyle, seed: number): THREE.Group & 
     kid: { shirt: pick(SHIRTS), hat: pick(SCARVES, 1), hatStyle: 'cap', outfit: 'overalls', hair, skin, trousers: pick(TROUSERS, 9), accent: PAL.white, face: 'plain' },
   };
   const g = makeFigure(looks[style]) as unknown as THREE.Group & { userData: VillagerData };
-  if (style === 'elder') g.add(turn(joint(0.36, 0, 0.14, bake('cane', () => [cyl(0.02, 0.026, 0.62, PAL.woodDark, 0, 0, 0, 7), turn(arc(0.05, 0.02, Math.PI, PAL.woodDark, 0, 0.62, 0.05), 0, Math.PI / 2)])), 0.05));
+  if (style === 'elder') hold(g, bake('cane', () => [cyl(0.02, 0.026, 0.55, PAL.woodDark, 0, -0.52, 0, 7), turn(arc(0.05, 0.02, Math.PI, PAL.woodDark, 0, 0.03, 0.05), 0, Math.PI / 2)]), 'staff');
   // basket in the right hand for some
   let basket: THREE.Object3D | null = null;
   if (style !== 'elder' && seed % 1 > 0.45) {
     const fill = pick([0xd9534f, 0xf0ad4e, 0x5cb85c, 0xf7e27c], 4);
-    basket = joint(0.03, -0.6, 0.0, bake(`basket${fill}`, () => basketParts(fill)));
-    basket.rotation.z = -0.13;
-    g.userData.arms[1].add(basket);
+    basket = joint(0, 0, 0, joint(0, -0.21, 0, bake(`basket${fill}`, () => basketParts(fill))));
+    hang(g, basket, 1);
   }
   // umbrella, folded away until it rains
   const umbrella = bakeUmbrella(pick(SCARVES, 5));
-  umbrella.position.set(-0.28, 1.0, 0.1);
+  umbrella.position.set(-0.27, 0.48, 0.21); // where the raised left hand is, see RAIN_ARM
+  umbrella.rotation.set(-0.08, 0, -0.16);
   umbrella.visible = false;
-  g.add(umbrella);
-  g.userData = { ...g.userData, umbrella, basket, style };
+  g.userData.torso.add(umbrella);
+  Object.assign(g.userData, { umbrella, basket, style });
   if (style === 'kid') g.scale.setScalar(0.72);
+  // short quick steps under a long skirt, slow ones with a cane, a bouncy walk for children
+  setGait(g, { farmer: 1, scarf: 0.62, elder: 0.6, kid: 1.1 }[style], { farmer: 0.045, scarf: 0.03, elder: 0.17, kid: 0.02 }[style], style === 'kid' ? 0.05 : 0);
   return g;
 }
 
@@ -229,64 +256,22 @@ function bakeUmbrella(color: number): THREE.Group {
   });
 }
 
-/** Standing pose: arms and legs at rest. */
-export function poseIdle(w: THREE.Group, t: number): void {
-  const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
-  legs[0].rotation.x = 0; legs[1].rotation.x = 0;
-  arms[0].rotation.x = Math.sin(t * 1.3) * 0.05; arms[1].rotation.x = -Math.sin(t * 1.3) * 0.05;
-}
-
-/** Working pose: arms move up and down (hammering, kneading...). */
-export function poseWork(w: THREE.Group, t: number): void {
-  const { legs, arms } = w.userData as { legs: THREE.Object3D[]; arms: THREE.Object3D[] };
-  legs[0].rotation.x = 0; legs[1].rotation.x = 0;
-  arms[0].rotation.x = -1.2 + Math.sin(t * 8) * 0.5;
-  arms[1].rotation.x = -1.2 + Math.cos(t * 8) * 0.5;
-}
-
-/**
- * Moves a worker between waypoints, pausing to "work" at each one.
- * Purely cosmetic; returns an updater.
- */
-export function patrol(w: THREE.Group, points: THREE.Vector3[], speed = 1.4, pause = 1.6) {
-  let i = 0, wait = Math.random() * pause, phase = 0;
-  w.position.copy(points[0]);
-  return (t: number, dt: number, active: boolean) => {
-    if (!active) { poseWork(w, t * 0.2); return; }
-    if (wait > 0) { wait -= dt; poseWork(w, t); return; }
-    const target = points[(i + 1) % points.length];
-    const d = target.clone().sub(w.position);
-    d.y = 0;
-    const dist = d.length();
-    if (dist < 0.05) { i = (i + 1) % points.length; wait = pause; return; }
-    const step = Math.min(dist, speed * dt);
-    w.position.addScaledVector(d.normalize(), step);
-    w.rotation.y = Math.atan2(d.x, d.z);
-    phase += step * 5;
-    poseWalk(w, phase);
-    w.position.y = Math.abs(Math.sin(phase)) * 0.05;
-  };
-}
-
 /** Dairy cow: rounded barrel, patches, udder, curved horns, a bell on a red collar. */
 export function makeCow(): THREE.Group {
-  const g = new THREE.Group();
   const spot = PAL.cowSpot;
-  g.add(bake('cowBody', () => {
+  const body = () => {
     const barrel = turn(turned([[0, -0.8], [0.2, -0.79], [0.35, -0.7], [0.42, -0.45], [0.46, -0.05], [0.44, 0.35], [0.38, 0.62], [0.24, 0.8], [0, 0.84]], PAL.cow, 0, 0.88, 0, 18), Math.PI / 2);
     barrel.scale.z = 0.82;
-    const out: THREE.Object3D[] = [barrel, ball(0.2, 0.24, 0.3, PAL.cow, 0, 1.0, 0.74, 12)];
+    const out: THREE.Object3D[] = [barrel];
     // patches wrap the barrel: balls of nearly the same curve that surface only in places
     const patch = (rx: number, ry: number, rz: number, x: number, y: number, z: number) => out.push(ball(rx, ry, rz, spot, x, y, z, 14));
     patch(0.3, 0.2, 0.3, 0.185, 0.99, 0.28); patch(0.27, 0.22, 0.34, -0.215, 0.97, -0.16); patch(0.28, 0.16, 0.24, 0.17, 1.03, -0.45); patch(0.16, 0.15, 0.17, -0.27, 0.8, 0.42);
     for (const x of [-0.27, 0.27]) out.push(ball(0.17, 0.26, 0.2, PAL.cow, x, 0.72, -0.54, 10), ball(0.15, 0.24, 0.18, PAL.cow, x, 0.72, 0.54, 10));
     out.push(ball(0.17, 0.13, 0.19, PAL.pink, 0, 0.5, -0.38, 10));
     for (const x of [-0.07, 0.07]) for (const z of [-0.45, -0.31]) out.push(ball(0.022, 0.05, 0.022, 0xe58f9a, x, 0.38, z, 6));
-    out.push(turn(limb(0.026, 0.55, PAL.cow, 0, 0, 0), 0.12)); out[out.length - 1].position.set(0, 0.86, -0.82);
-    out.push(ball(0.05, 0.1, 0.05, spot, 0, 0.53, -0.87, 8));
     return out;
-  }));
-  const head = joint(0, 1.05, 0.8, bake('cowHead', () => {
+  };
+  const head = () => {
     const out: THREE.Object3D[] = [ball(0.2, 0.22, 0.27, PAL.cow, 0, 0, 0.17, 14), ball(0.075, 0.17, 0.12, PAL.white, 0, 0.03, 0.36, 10), ball(0.165, 0.125, 0.14, PAL.pink, 0, -0.1, 0.4, 12), turn(ball(0.21, 0.15, 0.16, spot, 0.06, 0.09, 0.11, 12), 0, 0, -0.2)];
     out.push(arc(0.06, 0.009, 2, 0xa85a62, 0, -0.09, 0.525, Math.PI + 0.57), turn(arc(0.215, 0.032, Math.PI * 2, 0xc0392b, 0, -0.1, 0.0), -0.9));
     out.push(turned([[0.075, 0], [0.06, 0.03], [0.045, 0.1], [0, 0.12]], 0xe8b83a, 0, -0.42, 0.16, 10));
@@ -296,16 +281,19 @@ export function makeCow(): THREE.Group {
       out.push(turn(cone(0.045, 0.2, PAL.cream, s * 0.16, 0.13, 0.08, 8), 0, 0, s * -0.55));
     }
     return out;
-  }));
-  g.add(head);
-  const legs: THREE.Object3D[] = [];
-  for (const [x, z] of [[-0.27, 0.54], [0.27, 0.54], [-0.27, -0.54], [0.27, -0.54]]) {
-    const leg = joint(x, 0.55, z, bake('cowLeg', () => [turned([[0.075, 0], [0.07, 0.12], [0.085, 0.26], [0.13, 0.55], [0, 0.6]], PAL.cow, 0, -0.45, 0, 10), turned([[0.1, 0], [0.105, 0.05], [0.1, 0.13], [0.07, 0.15]], spot, 0, -0.55, 0, 10)]));
-    g.add(leg);
-    legs.push(leg);
-  }
-  g.userData = { legs, head };
-  return g;
+  };
+  const upper = () => [turned([[0.07, 0], [0.082, 0.06], [0.13, 0.35], [0, 0.4]], PAL.cow, 0, -0.27, 0, 10)];
+  const lower = () => [turned([[0.075, 0], [0.068, 0.12], [0.078, 0.22], [0, 0.25]], PAL.cow, 0, -0.18, 0, 10), turned([[0.1, 0], [0.105, 0.05], [0.1, 0.13], [0.07, 0.15]], spot, 0, -0.3, 0, 10)];
+  const { group, bones } = bakeRig('cow', [
+    { parent: -1, at: [0, 0, 0], parts: body },
+    { parent: 0, at: [0, 0.98, 0.64], parts: () => [turn(ball(0.18, 0.23, 0.31, PAL.cow, 0, 0.03, 0.12, 12), -0.2)] },
+    { parent: 1, at: [0, 0.09, 0.28], parts: head },
+    { parent: 0, at: [0, 1.08, -0.76], parts: () => [turn(limb(0.026, 0.52, PAL.cow, 0, 0, 0), 0.12), ball(0.05, 0.1, 0.05, spot, 0, -0.54, -0.07, 8)] },
+    ...LEG4(0.27, 0.54).map(([x, z]): BoneSpec => ({ parent: 0, at: [x, 0.55, z], parts: upper })),
+    ...[4, 5, 6, 7].map((parent): BoneSpec => ({ parent, at: [0, -0.25, 0], parts: lower })),
+  ], 1.6);
+  group.userData = { body: bones[0], neck: bones[1], head: bones[2], tail: bones[3], legs: bones.slice(4, 8), knees: bones.slice(8), reach: 1.05, leg: 0.55 } satisfies AnimalData;
+  return group;
 }
 
 /** Bones of a sheep: the fleece itself is the pasture's grow material. */
@@ -323,45 +311,20 @@ export function sheepParts(face: number, wool: number): { head: THREE.Group; leg
 
 /** Sheepdog, black and white, tongue out. */
 export function makeSheepdog(coat: number): THREE.Group {
-  return bake(`dog${coat}`, () => {
-    const W = PAL.white;
-    const out: THREE.Object3D[] = [ball(0.15, 0.17, 0.36, coat, 0, 0.44, -0.02, 12), ball(0.13, 0.17, 0.15, W, 0, 0.45, 0.23, 10), ball(0.135, 0.14, 0.15, coat, 0, 0.7, 0.4, 12), ball(0.045, 0.12, 0.06, W, 0, 0.72, 0.5, 8), ball(0.065, 0.055, 0.11, W, 0, 0.65, 0.54, 8), ball(0.03, 0.025, 0.025, EYE, 0, 0.68, 0.645, 6), ball(0.022, 0.01, 0.05, 0xe0707a, 0.01, 0.605, 0.6, 6), rod(0.1, 0.03, 0xc0392b, 'z', 0, 0.57, 0.32, 10)];
-    for (const s of [-1, 1]) {
-      out.push(ball(0.02, 0.022, 0.015, EYE, s * 0.06, 0.725, 0.525, 6), turn(cone(0.05, 0.12, coat, s * 0.09, 0.79, 0.37, 7), 0, 0, s * -0.35));
-      for (const z of [-0.24, 0.22]) out.push(limb(0.04, 0.34, z > 0 ? W : coat, s * 0.085, 0.36, z), ball(0.045, 0.03, 0.06, W, s * 0.085, 0.03, z + 0.02, 8));
-    }
-    const tail = turn(ball(0.05, 0.05, 0.2, coat, 0, 0.6, -0.46, 8), 0.7);
-    out.push(tail, ball(0.045, 0.045, 0.06, W, 0, 0.73, -0.6, 8));
-    return out;
-  });
+  const W = PAL.white;
+  const { group, bones } = bakeRig(`dog${coat}`, [
+    { parent: -1, at: [0, 0.4, 0], parts: () => [ball(0.15, 0.17, 0.36, coat, 0, 0.04, -0.02, 12), ball(0.13, 0.17, 0.15, W, 0, 0.05, 0.23, 10), turn(limb(0.09, 0.28, coat, 0, 0.3, 0.33), 0.35)] },
+    { parent: 0, at: [0, 0.2, 0.3], parts: () => {
+      const out: THREE.Object3D[] = [ball(0.135, 0.14, 0.15, coat, 0, 0.1, 0.1, 12), ball(0.045, 0.12, 0.06, W, 0, 0.12, 0.2, 8), ball(0.065, 0.055, 0.11, W, 0, 0.05, 0.24, 8), ball(0.03, 0.025, 0.025, EYE, 0, 0.08, 0.345, 6), ball(0.022, 0.01, 0.05, 0xe0707a, 0.01, 0.005, 0.3, 6), rod(0.1, 0.03, 0xc0392b, 'z', 0, -0.03, 0.02, 10)];
+      for (const s of [-1, 1]) out.push(ball(0.02, 0.022, 0.015, EYE, s * 0.06, 0.125, 0.225, 6), turn(cone(0.05, 0.12, coat, s * 0.09, 0.19, 0.07, 7), 0, 0, s * -0.35));
+      return out;
+    } },
+    { parent: 0, at: [0, 0.13, -0.32], parts: () => [turn(ball(0.05, 0.05, 0.2, coat, 0, 0.08, -0.14, 8), 0.7), ball(0.045, 0.045, 0.06, W, 0, 0.21, -0.28, 8)] },
+    ...LEG4(0.085, 0.23).map(([x, z]): BoneSpec => ({ parent: 0, at: [x, -0.04, z], parts: () => [limb(0.04, 0.34, z > 0 ? W : coat, 0, 0, 0), ball(0.045, 0.03, 0.06, W, 0, -0.33, 0.02, 8)] })),
+  ], 0.9);
+  group.userData = { body: bones[0], head: bones[1], tail: bones[2], legs: bones.slice(3), leg: 0.36 } satisfies AnimalData;
+  return group;
 }
 
-/** Wander behaviour inside a rectangle for animals. */
-export function wander(obj: THREE.Group, minX: number, maxX: number, minZ: number, maxZ: number, speed = 0.6) {
-  const target = new THREE.Vector3();
-  let wait = Math.random() * 3, phase = Math.random() * 10;
-  const pick = () => target.set(minX + Math.random() * (maxX - minX), 0, minZ + Math.random() * (maxZ - minZ));
-  obj.position.set(minX + Math.random() * (maxX - minX), 0, minZ + Math.random() * (maxZ - minZ));
-  pick();
-  const { legs, head } = obj.userData as { legs: THREE.Object3D[]; head: THREE.Object3D };
-  return (t: number, dt: number) => {
-    if (wait > 0) {
-      wait -= dt;
-      head.rotation.x = 0.35 + Math.sin(t * 2 + phase) * 0.15; // grazing
-      for (const l of legs) l.rotation.x *= 0.9;
-      return;
-    }
-    head.rotation.x *= 0.9;
-    const d = target.clone().sub(obj.position);
-    const dist = d.length();
-    if (dist < 0.1) { wait = 2 + Math.random() * 5; pick(); return; }
-    const want = Math.atan2(d.x, d.z);
-    let diff = want - obj.rotation.y;
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    obj.rotation.y += diff * Math.min(1, dt * 3);
-    obj.position.addScaledVector(d.normalize(), Math.min(dist, speed * dt));
-    phase += dt * 6;
-    legs[0].rotation.x = legs[3].rotation.x = Math.sin(phase) * 0.4;
-    legs[1].rotation.x = legs[2].rotation.x = -Math.sin(phase) * 0.4;
-  };
-}
+/** Leg places in walking order: front left, front right, hind left, hind right. */
+function LEG4(x: number, z: number): [number, number][] { return [[-x, z], [x, z], [-x, -z], [x, -z]]; }

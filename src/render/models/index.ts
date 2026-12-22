@@ -24,7 +24,8 @@ export const MODEL_FACTORIES: Record<string, ModelFactory> = {
 };
 
 export { constructionSite } from './farmExpansion';
-export { makeVillager, poseWalk, poseIdle, type VillagerStyle } from './characters';
+export { makeVillager, poseIdle, poseTalk, poseWalk, poseWave, type VillagerStyle } from './characters';
+export { walkPhase } from './motion';
 export { crate, makeTruck, makeCart, makeForklift, TRUCK_LENGTHS } from './vehicles';
 export { makeShip } from './port';
 export { makeTrain, makeCrossing, LOCO_LEN, type TrainModel, type CrossingModel } from './rail';

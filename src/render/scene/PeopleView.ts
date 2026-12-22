@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BUILDINGS } from '../../data';
 import { villagerLine, type ChatLine } from '../../game/chatter';
-import { makeVillager, poseIdle, poseWalk, type VillagerStyle } from '../models';
+import { makeVillager, poseIdle, poseTalk, poseWalk, poseWave, walkPhase, type VillagerStyle } from '../models';
 import { routeBetween } from '../world/roadGraph';
 import { onCarriageway, sidewalkOffset } from '../world/sidewalk';
 import { LegPath } from './truckMotion';
@@ -244,14 +244,14 @@ export class PeopleView {
       if (!active) { m.visible = false; return; }
       // the villager with a request waits where they are, so they are easy to find
       w.wait = w.key === this.asker && this.ctx.game.state.requests.active ? Math.max(w.wait - f.dt, 0.5) : w.wait - f.dt;
-      if (w.wait > 0 && m.visible) { poseIdle(m, f.time + w.phase); return; }
+      if (w.wait > 0 && m.visible) { this.stand(w, f.time); return; }
       if (w.wait > 0) return;
       this.nextStop(w, places);
       if (!w.path) return;
     }
     const path = w.path;
     // a villager answering a tap stands still while the bubble is up
-    if (w.say && this.listening === w.key) { poseIdle(m, f.time); return; }
+    if (w.say && this.listening === w.key) { this.stand(w, f.time); return; }
     // where the next step would land, on the sidewalk
     const sNext = Math.min(path.L, w.s + w.speed * f.dt * (w.kerb < 0 ? 1.35 : 1));
     const cur = this.place(path, w.s, w.side, w.spot);
@@ -276,13 +276,20 @@ export class PeopleView {
     w.yaw += dyaw * Math.min(1, f.dt * 8);
     m.position.set(p.x, roadGround(p.x, p.z) - 0.05, p.z);
     m.rotation.y = w.yaw;
-    if (go) { w.phase += w.speed * f.dt * 5.5; poseWalk(m, w.phase); m.position.y += Math.abs(Math.sin(w.phase)) * 0.04; }
-    else poseIdle(m, f.time);
+    if (go) { w.phase += walkPhase(m, w.speed * f.dt); poseWalk(m, w.phase); }
+    else this.stand(w, f.time);
     if (w.s >= path.L - 1e-3) {
       // arrived: pause at the door, then walk on
       w.at = w.to; w.path = null; w.kerb = 0;
       w.wait = 2 + this.rand() * 6;
     }
+  }
+
+  /** Standing: talks with the hands while a bubble is up, waves when waiting with a request. */
+  private stand(w: Walker, time: number): void {
+    if (w.say) poseTalk(w.model, time);
+    else if (w.key === this.asker && this.ctx.game.state.requests.active) poseWave(w.model, time);
+    else poseIdle(w.model, time);
   }
 
   /** A point `s` along the route, moved to the right-hand sidewalk (to the door near the ends). */

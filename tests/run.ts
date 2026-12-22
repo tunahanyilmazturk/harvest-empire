@@ -28,6 +28,8 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
+import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
 import { ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 
@@ -1803,6 +1805,56 @@ async function main() {
       }
     }
   });
+  console.log('Motion');
+  // v0.37: a bare skeleton with the proportions of the game's people
+  const makeBones = () => {
+    const g = new THREE.Group();
+    const bone = (parent: THREE.Object3D, x: number, y: number) => { const o = new THREE.Object3D(); o.position.set(x, y, 0); parent.add(o); return o; };
+    const hips = bone(g, 0, HIP), torso = bone(hips, 0, 0), head = bone(torso, 0, 0.52);
+    const legs = [-0.1, 0.1].map((x) => bone(hips, x, 0)), knees = legs.map((l) => bone(l, 0, -THIGH));
+    const arms = [-0.25, 0.25].map((x) => bone(torso, x, 0.41)), elbows = arms.map((l) => bone(l, 0, -UPPER_ARM));
+    g.userData = figureData({ hips, torso, head, legs, knees, arms, elbows });
+    setGait(g, 1, 0.05, 0);
+    return g;
+  };
+  const feet = (g: THREE.Group) => { g.updateMatrixWorld(true); return (g.userData as FigureData).knees.map((k) => k.localToWorld(new THREE.Vector3(0, THIGH - HIP, 0))); };
+  await test('walking and working people keep a foot on the ground', () => {
+    const g = makeBones();
+    const jobs: Job[] = ['lever', 'stir', 'knead', 'hammer', 'hoe', 'rake', 'pick', 'gather', 'feed', 'check', 'look', 'shop', 'knit', 'fish', 'pole', 'carry'];
+    const low = () => Math.min(...feet(g).map((f) => f.y));
+    for (let k = 0; k < 60; k++) { poseWalk(g, k * 0.21); assert(Math.abs(low()) < 1e-6, `walk ${k}: ${low()}`); }
+    for (const j of jobs) for (let k = 0; k < 40; k++) { poseWork(g, k * 0.23, j); assert(low() > -1e-6 && low() < 0.05, `${j} ${k}: ${low()}`); }
+    for (let k = 0; k < 80; k++) { poseIdle(g, k * 0.4); assert(low() > -1e-6 && low() < 0.05, `idle ${k}`); }
+  });
+  await test('a step is as long as the distance walked in it', () => {
+    const g = makeBones();
+    const settle = (ph: number) => { for (let i = 0; i < 80; i++) poseWalk(g, ph); return feet(g); };
+    // from one widest stride to the next the body travels as far as the feet are apart
+    const f = settle(Math.PI / 2), stride = Math.abs(f[0].z - f[1].z), travelled = Math.PI / walkPhase(g, 1);
+    assert(Math.abs(stride - travelled) < 0.12, `${stride} vs ${travelled}`);
+  });
+  await test('patrolling workers reach their stops and turn to their work', () => {
+    const g = makeBones(), pts = [new THREE.Vector3(0, 0.2, 0), new THREE.Vector3(3, 0.5, 0)];
+    const step = patrol(g, pts, 1, 2, Math.PI);
+    let far = false, faced = false;
+    for (let i = 0; i < 1200; i++) {
+      step(i / 30, 1 / 30, true);
+      assert(g.position.x > -0.1 && g.position.x < 3.1 && Math.abs(g.position.z) < 0.35, 'stays on its path');
+      if (g.position.distanceTo(pts[1]) < 0.1) { far = true; if (Math.cos(g.rotation.y) < -0.99) faced = true; }
+    }
+    assert(far && faced);
+  });
+  await test('front wheels steer into the bend and wagons follow the tractor', () => {
+    assert(steerAngle(0, 0.1, 1.2) === 0);
+    assert(steerAngle(0.3, 0, 1.2) === 0);
+    assert(steerAngle(0.02, 0.1, 1.2) > 0 && steerAngle(-0.02, 0.1, 1.2) < 0);
+    let tow = 0;
+    for (let i = 0; i < 100; i++) { const was = tow; tow = trail(tow, 0.8, 0.05, 1.3); assert(tow >= was && tow <= 0.8); }
+    assert(tow > 0.75);
+    assert(trail(0.4, 0.8, 0, 1.3) === 0.4);
+    assert(Math.abs(trail(0, 3, 0, 1.3) - 3) <= 0.9 + 1e-9, 'never folds past the drawbar');
+  });
+  console.log('Music');
   await test('each phrase plays its progression twice', () => {
     for (let p = 0; p < 8; p++) for (let i = 0; i < 4; i++) assert(chordOf(p * 8 + i, 'day', 3) === chordOf(p * 8 + i + 4, 'day', 3), 'second half repeats the progression');
   });

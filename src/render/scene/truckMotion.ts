@@ -115,3 +115,16 @@ export class LegPath {
     return { dir: out, rev: sg.rev, fromEnd: Math.min(u, 1 - u) * sg.len };
   }
 }
+
+/** Front wheel angle for a vehicle that turned `dyaw` over `moved` metres (bicycle model). */
+export function steerAngle(dyaw: number, moved: number, wheelbase: number): number {
+  return moved > 1e-3 ? Math.atan((wheelbase * dyaw) / moved) : 0;
+}
+
+/** Heading of a trailer after its hitch moved `moved` metres along `yaw`. */
+export function trail(tow: number, yaw: number, moved: number, length: number): number {
+  const off = Math.atan2(Math.sin(yaw - tow), Math.cos(yaw - tow));
+  // folded further than a real drawbar allows (turned on the spot): swing round with it
+  const held = Math.max(-0.9, Math.min(0.9, off));
+  return yaw - held * Math.exp(-moved / length);
+}

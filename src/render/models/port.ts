@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, cached, cone, cyl, gableRoof, group, mesh, panel, roundSphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { makeWorker, patrol } from './characters';
+import { equip, makeWorker, patrol } from './characters';
 import { bake, ball, pane, rod, soft, turned } from './rig';
 import { container } from './vehicles';
 import { smokePuffs } from './farmCore';
@@ -89,7 +89,7 @@ export const port: ModelFactory = (tier) => {
     g.add(cyl(0.05, 0.05, 4, PAL.white, 1.3, 0.25, -4.6, 6), box(0.9, 0.55, 0.04, PAL.red, 1.75, 3.6, -4.6));
   }
   // dock worker walks the quay
-  const worker = makeWorker(0x3f7fb8, PAL.orange, 'cap');
+  const worker = equip(makeWorker(0x3f7fb8, PAL.orange, 'cap'), 'check');
   g.add(worker);
   const walk = patrol(worker, [new THREE.Vector3(3.6, 0.25, -3.5), new THREE.Vector3(3.6, 0.25, 3.5), new THREE.Vector3(7.5, 0.25, 0)], 1.2, 2);
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, cone, cyl, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -76,7 +76,7 @@ export const pekmezHouse: ModelFactory = (tier) => {
     for (let k = 0; k < 5; k++) g.add(box(4.8, 0.08, 0.1, PAL.woodDark, -2.7, 2.6, 0.7 + k * 0.82));
     for (let k = 0; k < 9; k++) g.add(sphere(0.45, PAL.leafDark, -4.6 + (k % 5) * 1.05, 2.8, 1 + Math.floor(k / 5) * 2.2, 0));
   }
-  const cook = makeWorker(0x6a2a5a, PAL.yellow);
+  const cook = equip(makeWorker(0x6a2a5a, PAL.yellow), 'stir');
   cook.position.set(-2.6, 0.16, 3.4);
   g.add(cook);
   return {
@@ -87,7 +87,7 @@ export const pekmezHouse: ModelFactory = (tier) => {
       steams.forEach((s) => s(t, a));
       barrels.children.forEach((b, i) => (b.visible = i < fillCount(info, 6)));
       cook.visible = info.worker;
-      if (info.worker) poseWork(cook, a ? t * 0.5 : t * 0.15);
+      if (info.worker) { if (a) poseWork(cook, t); else poseIdle(cook, t); }
     },
   };
 };
@@ -127,7 +127,7 @@ export const potteryWorkshop: ModelFactory = (tier) => {
   const wheel = group(cyl(0.45, 0.45, 0.1, PAL.woodDark, 0, 0, 0, 12), pot(0.25, 0.5, 0xb5603a, 0, 0.1, 0));
   wheel.position.set(-1.2, 0.75, 1.2);
   g.add(cyl(0.12, 0.2, 0.6, PAL.woodDark, -1.2, 0.16, 1.2, 8), wheel);
-  const potter = makeWorker(0xc46a3a, PAL.white, 'cap');
+  const potter = equip(makeWorker(0xc46a3a, PAL.white, 'cap'), 'knead');
   potter.position.set(-1.2, 0.16, 2);
   potter.rotation.y = Math.PI;
   g.add(potter);
@@ -148,7 +148,7 @@ export const potteryWorkshop: ModelFactory = (tier) => {
       smoke(t, a);
       pots.children.forEach((p, i) => (p.visible = i < fillCount(info, 14, 3)));
       potter.visible = info.worker;
-      if (info.worker) poseWork(potter, a ? t * 0.4 : t * 0.1);
+      if (info.worker) { if (a) poseWork(potter, t); else poseIdle(potter, t); }
     },
   };
 };
@@ -193,9 +193,9 @@ export const troutFarm: ModelFactory = (tier) => {
   for (let k = 0; k < 6; k++) buckets.add(cyl(0.22, 0.18, 0.35, PAL.roofBlue, 3.2 + (k % 3) * 0.5, 0.16, 1.6 + Math.floor(k / 3) * 0.5, 8));
   g.add(buckets);
   if (tier >= 2) g.add(box(2.4, 2.2, 2.4, 0xdde6ec, 4.6, 0.16, -3), box(2.5, 0.2, 2.5, PAL.metalDark, 4.6, 2.36, -3), box(1, 0.6, 0.12, PAL.metal, 4.6, 1.2, -1.75));
-  const keeper = makeWorker(PAL.roofBlue, PAL.white, 'cap');
+  const keeper = equip(makeWorker(PAL.roofBlue, PAL.white, 'cap'), 'feed');
   g.add(keeper);
-  const walk = patrol(keeper, [new THREE.Vector3(-4.6, 0.16, 3.4), new THREE.Vector3(-4.6 + (np - 1) * 2.5, 0.16, 3.4)], 0.8, 2.4);
+  const walk = patrol(keeper, [new THREE.Vector3(-4.6, 0.16, 3.4), new THREE.Vector3(-4.6 + (np - 1) * 2.5, 0.16, 3.4)], 0.8, 2.4, Math.PI);
   return {
     group: g, anchorY: 3.6,
     update(t, dt, info) {
@@ -243,8 +243,7 @@ export const iceCreamParlor: ModelFactory = (tier) => {
   cone1.position.set(-1, 5.1, -2.4);
   g.add(cone1);
   // the master with the paddle
-  const master = makeWorker(PAL.white, PAL.red, 'cap');
-  master.add(box(0.08, 0.08, 1.4, PAL.metal, 0.28, 0.5, 0.6));
+  const master = equip(makeWorker(PAL.white, PAL.red, 'cap'), 'stir');
   master.position.set(-1, 0.16, -0.7);
   g.add(master);
   const stretch = box(0.12, 0.6, 0.12, 0xf6ebd3, -1, 1.4, 0.3);
@@ -274,7 +273,7 @@ export const iceCreamParlor: ModelFactory = (tier) => {
       cones.children.forEach((c, i) => (c.visible = i < fillCount(info, 6)));
       master.visible = info.worker;
       stretch.visible = info.worker && a;
-      if (info.worker) poseWork(master, a ? t * 0.6 : t * 0.1);
+      if (info.worker) { if (a) poseWork(master, t); else poseIdle(master, t); }
     },
   };
 };
@@ -309,8 +308,7 @@ export const saltWorks: ModelFactory = (tier) => {
   g.add(cyl(0.08, 0.14, 4, PAL.metalDark, -5, 0.12, 4, 6), pumpRotor, box(0.1, 0.6, 0.8, PAL.red, -5, 3.7, 3.6));
   if (tier >= 2) { const belt = box(0.6, 0.12, 4, PAL.metalDark, 4.2, 0.9, 2.6); belt.rotation.x = -0.2; g.add(belt); }
   if (tier >= 3) for (let k = 0; k < 6; k++) g.add(cyl(0.28, 0.32, 0.55, PAL.white, 2.6 + (k % 3) * 0.62, 0.12 + Math.floor(k / 3) * 0.5, 4.3, 8));
-  const raker = makeWorker(PAL.white, PAL.yellow);
-  raker.add(box(0.06, 0.06, 1.8, PAL.wood, 0.3, 0.5, 0.8));
+  const raker = equip(makeWorker(PAL.white, PAL.yellow), 'rake');
   g.add(raker);
   const walk = patrol(raker, [new THREE.Vector3(-1.5, 0.12, -0.5), new THREE.Vector3(2.4, 0.12, -0.5)], 0.6, 2.5);
   return {
@@ -365,10 +363,10 @@ export const riceMill: ModelFactory = (tier) => {
   for (let k = 0; k < 6; k++) sacks.add(cyl(0.26, 0.3, 0.55, PAL.white, 2.4 + (k % 3) * 0.58, 0.14 + Math.floor(k / 3) * 0.5, -3.6, 8));
   g.add(sacks);
   if (tier >= 2) g.add(box(2, 2.2, 2, 0xc8a060, 4.6, 0.14, -2.6), cone(1.6, 1.4, 0x8b6a3a, 4.6, 2.34, -2.6, 4));
-  const farmer = makeWorker(0x8ccf6a, 0xe6c97a);
-  farmer.add(cone(0.45, 0.25, 0xe6c97a, 0, 1.22, 0, 10));
+  const farmer = equip(makeWorker(0x8ccf6a, 0xe6c97a), 'hoe');
+  farmer.userData.head.add(cone(0.45, 0.25, 0xe6c97a, 0, 0.28, 0, 10));
   g.add(farmer);
-  const walk = patrol(farmer, [new THREE.Vector3(0.2, 0.14, 3.9), new THREE.Vector3(4, 0.14, 3.9)], 0.7, 2.6);
+  const walk = patrol(farmer, [new THREE.Vector3(0.2, 0.14, 3.9), new THREE.Vector3(4, 0.14, 3.9)], 0.7, 2.6, Math.PI);
   return {
     group: g, anchorY: 6,
     update(t, dt, info) {
@@ -427,9 +425,9 @@ export const marbleWorkshop: ModelFactory = (tier) => {
   // blocks waiting in the yard
   for (let k = 0; k < 3 + tier; k++) g.add(box(1.2, 0.9, 1, MARBLE, -4.6 + (k % 4) * 1.4, 0.16 + Math.floor(k / 4) * 0.9, 2.8));
   if (tier >= 2) g.add(box(3, 0.7, 1, PAL.metalDark, 2.6, 0.16, 2.6), box(2.6, 0.12, 0.8, MARBLE, 2.6, 0.86, 2.6));
-  const op = makeWorker(0xf5c23e, PAL.white, 'cap');
+  const op = equip(makeWorker(0xf5c23e, PAL.white, 'cap'), 'hammer');
   g.add(op);
-  const walk = patrol(op, [new THREE.Vector3(-0.4, 0.16, 1.4), new THREE.Vector3(3, 0.16, 1.4)], 0.9, 2.2);
+  const walk = patrol(op, [new THREE.Vector3(-0.4, 0.16, 1.4), new THREE.Vector3(3, 0.16, 1.4)], 0.9, 2.2, 0);
   return {
     group: g, anchorY: 5.6,
     update(t, dt, info) {
@@ -480,9 +478,9 @@ export const mineralWaterPlant: ModelFactory = (tier) => {
   const crates = new THREE.Group();
   for (let k = 0; k < 8; k++) crates.add(box(0.8, 0.4, 0.6, 0x2f86c9, -4.8 + (k % 4) * 0.9, 0.16 + Math.floor(k / 4) * 0.4, 3.4));
   g.add(crates);
-  const op = makeWorker(0x2f86c9, PAL.white, 'cap');
+  const op = equip(makeWorker(0x2f86c9, PAL.white, 'cap'), 'check');
   g.add(op);
-  const walk = patrol(op, [new THREE.Vector3(-3.6, 0.16, 2.3), new THREE.Vector3(1.2, 0.16, 2.3)], 1, 2);
+  const walk = patrol(op, [new THREE.Vector3(-3.6, 0.16, 2.3), new THREE.Vector3(1.2, 0.16, 2.3)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 5.4,
     update(t, dt, info) {

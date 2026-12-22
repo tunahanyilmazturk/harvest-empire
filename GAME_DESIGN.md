@@ -50,6 +50,7 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
 
 ## Nehir (v0.13)
+- **Hareket (v0.37):** kimin ne yaptığı uzaktan hareketinden okunur: her işin kendi temposu ve aleti vardır. Hareketler sakin ve biraz abartılıdır; boş duran kimse donup kalmaz. Ayak yere basar, kaymaz.
 - **İnsanlar ve araçlar (v0.36):** yuvarlak hatlı oyuncak figürler. Kim ne iş yapıyor kıyafetinden anlaşılır (tulum ve hasır şapka = tarla, yelek ve kasket = fabrika, önlük = mutfak). Yüzler güler yüzlüdür. Araçların yükü, sürücüsü ve geliştirmesi uzaktan okunur.
 - **Yollar ve avlular (v0.35):** yol, vadinin gelişimini anlatır: toprak iz → taş döşeme → çizgili asfalt ve yaya geçitleri. Hiçbir zemin çimin üstünde kesilmiş kâğıt gibi durmaz; bordürle ya da düzensiz kenarla biter.
 - **Görsel dil (v0.34):** elde boyanmış maket havası. Her yüzey neden yapıldığını belli eder (kiremit, tahta, taş, sıva, sac, cam), ama desen renkten baskın çıkmaz ve uzaktan kaybolur. Gölgeler renkli ve okunaklıdır, hiçbir yüz simsiyah kalmaz.

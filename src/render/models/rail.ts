@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, cyl, gableRoof, panel, roundSphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { makeWorker, patrol } from './characters';
+import { equip, makeWorker, patrol } from './characters';
 import { bake, ball, joint, pane, profile, rod, soft, turned } from './rig';
 import { container, crate } from './vehicles';
 import { smokePuffs } from './farmCore';
@@ -109,11 +109,10 @@ export const railStation: ModelFactory = (tier) => {
   }
 
   // the stationmaster walks the platform; a porter wheels parcels to the train
-  const master = makeWorker(PAL.roofBlue, PAL.black, 'cap');
+  const master = equip(makeWorker(PAL.roofBlue, PAL.black, 'cap'), 'check');
   g.add(master);
   const walk = patrol(master, [new THREE.Vector3(-3.4, 0.55, -5.5), new THREE.Vector3(-3.4, 0.55, 5.5)], 1.1, 2.5);
-  master.position.y = 0.55;
-  const porter = makeWorker(PAL.orange, PAL.yellow, 'cap');
+  const porter = equip(makeWorker(PAL.orange, PAL.yellow, 'cap'), 'carry');
   g.add(porter);
   const carry = patrol(porter, [new THREE.Vector3(-1.9, 0.55, -4.8), new THREE.Vector3(-3.9, 0.55, -2.6)], 1.3, 1.2);
 
@@ -122,9 +121,8 @@ export const railStation: ModelFactory = (tier) => {
     update(t, dt, info) {
       const busy = info.worker || info.status === 'working';
       walk(t, dt, true);
-      master.position.y = 0.55;
       porter.visible = info.worker;
-      if (porter.visible) { carry(t, dt, true); porter.position.y += 0.55; }
+      if (porter.visible) { carry(t, dt, true); }
       parcels.visible = info.status === 'idle';
       void busy;
     },

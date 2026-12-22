@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
 import { makeForklift } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
@@ -107,9 +107,9 @@ export const greenhouse: ModelFactory = (tier) => {
     crates.push(c);
   }
   // gardener walks the front path
-  const gardener = makeWorker(0x5aae46, PAL.yellow);
+  const gardener = equip(makeWorker(0x5aae46, PAL.yellow), 'hoe');
   g.add(gardener);
-  const walk = patrol(gardener, [new THREE.Vector3(x0 - 1, 0.18, len / 2 + 0.9), new THREE.Vector3(x0 + span - 2, 0.18, len / 2 + 0.9)], 1, 2.2);
+  const walk = patrol(gardener, [new THREE.Vector3(x0 - 1, 0.18, len / 2 + 0.9), new THREE.Vector3(x0 + span - 2, 0.18, len / 2 + 0.9)], 1, 2.2, Math.PI);
 
   return {
     group: g, anchorY: 5,
@@ -219,7 +219,7 @@ export const cannery: ModelFactory = (tier) => {
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       pallets.forEach((p, i) => { p.userData.stack.visible = (i + 0.5) / pallets.length <= fill + 0.01 || i === 0; });
       op.visible = info.worker;
-      if (info.worker) poseWork(op, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(op, t); else poseIdle(op, t); }
       if (fork) {
         const k = (Math.sin(t * 0.35) + 1) / 2;
         fork.position.set(-w / 2 + 0.6 + k * (w - 1), 0.2, d / 2 + 4.2);

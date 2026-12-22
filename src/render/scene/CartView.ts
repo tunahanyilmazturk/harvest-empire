@@ -7,7 +7,7 @@ import { PAL, mat } from '../materials';
 import { makeCart } from '../models';
 import { box } from '../geom';
 import { routeBetween } from '../world/roadGraph';
-import { LegPath } from './truckMotion';
+import { LegPath, steerAngle, trail } from './truckMotion';
 import type { JunctionControl } from './junctionControl';
 import { roadGround } from './FleetView';
 import type { FrameInfo, SceneContext } from './context';
@@ -27,6 +27,9 @@ interface View {
   path: LegPath | null;
   s: number;
   yaw: number;
+  /** Headings of the two wagons. */
+  tow: number;
+  tow2: number;
   odo: number;
   tier: string;
 }
@@ -88,7 +91,7 @@ export class CartView {
     // a pallet under the sacks
     heap.add(box(Math.max(0.8, stacks.length * 0.62 + 0.2), 0.1, 0.8, PAL.wood, 0, -0.1, 0));
     this.ctx.scene.add(heap);
-    return { id, cart, heap, stacks, key: '', path: null, s: 0, yaw: 0, odo: 0, tier: '' };
+    return { id, cart, heap, stacks, key: '', path: null, s: 0, yaw: 0, tow: 0, tow2: 0, odo: 0, tier: '' };
   }
 
   /** Where the cart parks at home: the start of a route out, facing the road. */
@@ -212,8 +215,14 @@ export class CartView {
     const bump = Math.sin(v.odo * 3.1) * rough * go;
     // ease the heading so turns at the ends of a leg don't snap
     const dyaw = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
-    v.yaw += dyaw * Math.min(1, f.dt * 10);
+    const turned = dyaw * Math.min(1, f.dt * 10);
+    v.yaw += turned;
     if (!go && !path) v.yaw = yaw;
+    cart.userData.drive(go ? steerAngle(turned, moved, 1.1) : 0, !!path, f.time + v.odo);
+    // wagons follow the tractor round the bend
+    if (moved >= 5 || (!path && !go)) v.tow = v.tow2 = v.yaw;
+    v.tow = trail(v.tow, v.yaw, moved * go, 1.3); v.tow2 = trail(v.tow2, v.tow, moved * go, 1.6);
+    cart.userData.setTow(v.tow - v.yaw, v.tow2 - v.tow);
     cart.position.set(px, roadGround(px, pz) + bump, pz);
     if (path && cart.visible) this.junctions?.report(`c${id}`, px, pz, yaw, f.dt > 0 && moved / f.dt > 0.3);
     cart.rotation.set(0, v.yaw, 0);

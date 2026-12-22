@@ -6,7 +6,7 @@ import { feederCapacity, feederLeg, yardTier, type TerminalId } from '../../game
 import { PAL } from '../materials';
 import { makeTruck } from '../models';
 import { routeBetween } from '../world/roadGraph';
-import { LegPath } from './truckMotion';
+import { LegPath, steerAngle } from './truckMotion';
 import type { JunctionControl } from './junctionControl';
 import { roadGround } from './FleetView';
 import type { FrameInfo, SceneContext } from './context';
@@ -183,7 +183,9 @@ export class FeederView {
     v.odo += moved * go;
     for (const w of truck.userData.wheels) w.rotation.x += (moved * go) / 0.36;
     const dyaw = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
-    v.yaw += dyaw * Math.min(1, f.dt * 10);
+    const turned = dyaw * Math.min(1, f.dt * 10);
+    v.yaw += turned;
+    truck.userData.drive(go ? steerAngle(turned, moved, truck.userData.len * 0.6) : 0, !!path, f.time + i);
     if (!go && !path) v.yaw = yaw;
     truck.position.set(px, roadGround(px, pz), pz);
     if (path && truck.visible) this.junctions?.report(`${id === 'port' ? 'p' : 'f'}${i}`, px, pz, yaw, f.dt > 0 && moved / f.dt > 0.3);

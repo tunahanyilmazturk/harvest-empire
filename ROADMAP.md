@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.36 (bu sürüm) ✅
+## v0.37 (bu sürüm) ✅
+- [x] İnsan, hayvan ve araç animasyonları baştan: eklemli figürler, işe göre hareketler, yönelen tekerlekler
+
+## v0.36 ✅
 İnsanlar, hayvanlar ve bütün araçlar (kamyonlar, traktörler, römorklar, forkliftler, tren, gemi) baştan modellendi; daha az çizim çağrısı.
 Sıradaki: Miras Mağazası'na araba perki.
 

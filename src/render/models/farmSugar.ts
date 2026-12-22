@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, makeWorker, patrol, poseIdle, poseWork } from './characters';
 import { makeTractor } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
@@ -114,9 +114,9 @@ export const beetField: ModelFactory = (tier) => {
   }
 
   // farmer (tiers 0–1) or harvester tractor with trailer (tier 2+), shown when automated
-  const farmer = makeWorker(0x8c5a9e, PAL.yellow);
+  const farmer = equip(makeWorker(0x8c5a9e, PAL.yellow), 'hoe');
   g.add(farmer);
-  const walk = patrol(farmer, [new THREE.Vector3(fx0 + 0.6, 0.2, fz1 + 0.6), new THREE.Vector3(fx1 - 0.6, 0.2, fz1 + 0.6)], 1, 2.5);
+  const walk = patrol(farmer, [new THREE.Vector3(fx0 + 0.6, 0.2, fz1 + 0.6), new THREE.Vector3(fx1 - 0.6, 0.2, fz1 + 0.6)], 1, 2.5, Math.PI);
   let tractor: ReturnType<typeof makeTractor> | undefined;
   let trailerLoad: THREE.Group | undefined;
   if (tier >= 2) {
@@ -267,7 +267,7 @@ export const sugarMill: ModelFactory = (tier) => {
       const fill = info.status === 'ready' || info.status === 'full' ? 1 : a ? info.progress : 0.3;
       pallets.forEach((p, i) => { p.userData.stack.visible = (i + 0.5) / pallets.length <= fill + 0.01 || i === 0; });
       op.visible = info.worker;
-      if (info.worker) poseWork(op, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(op, t); else poseIdle(op, t); }
     },
   };
 };
@@ -360,7 +360,7 @@ export const patisserie: ModelFactory = (tier) => {
     g.add(van);
   }
   // pastry chef
-  const chef = makeWorker(PAL.white, PAL.white, 'chef');
+  const chef = equip(makeWorker(PAL.white, PAL.white, 'chef'), 'stir');
   chef.position.set(w / 2 + 0.9, 0.15, 0.4);
   chef.rotation.y = -Math.PI / 2;
   g.add(chef);
@@ -375,7 +375,7 @@ export const patisserie: ModelFactory = (tier) => {
       if (tier >= 3) cake.rotation.y += dt * 0.6;
       else cake.rotation.y = Math.sin(t * 0.8) * 0.15;
       chef.visible = info.worker;
-      if (info.worker) poseWork(chef, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(chef, t); else poseIdle(chef, t); }
       if (van) {
         // park → drive to the road → return, a simple shuttle
         const k = (t * 0.06) % 1;

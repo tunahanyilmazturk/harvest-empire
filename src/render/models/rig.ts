@@ -60,6 +60,55 @@ export function bake(key: string, parts: () => THREE.Object3D[]): THREE.Group {
   return g;
 }
 
+export interface BoneSpec {
+  /** Index of the parent bone in the list, or -1. */
+  parent: number;
+  /** Rest position relative to the parent (to the figure for a root bone). */
+  at: [number, number, number];
+  /** Parts that move with this bone, placed relative to it. */
+  parts?: () => THREE.Object3D[];
+}
+const rigs = new Map<string, { geo: THREE.BufferGeometry; inverses: THREE.Matrix4[] }>();
+
+/**
+ * A jointed figure in one draw call (v0.37): every part is baked into a single
+ * skinned mesh, each vertex following exactly one bone. Things a figure holds
+ * are added to a bone like to any other object. `key` follows the rule of `bake`.
+ */
+export function bakeRig(key: string, spec: BoneSpec[], radius = 1.3): { group: THREE.Group; bones: THREE.Bone[] } {
+  const k = `${key}|${surfaceQuality()}`;
+  const group = new THREE.Group();
+  const bones = spec.map((b) => { const o = new THREE.Bone(); o.position.set(...b.at); return o; });
+  spec.forEach((b, i) => (b.parent < 0 ? group : bones[b.parent]).add(bones[i]));
+  let rig = rigs.get(k);
+  if (!rig) {
+    group.updateMatrixWorld(true);
+    const geos: THREE.BufferGeometry[] = [];
+    spec.forEach((b, i) => {
+      if (!b.parts) return;
+      for (const m of bake(`${key}#${i}`, b.parts).children as THREE.Mesh[]) {
+        const g = m.geometry.clone().applyMatrix4(bones[i].matrixWorld);
+        const n = g.getAttribute('position').count;
+        const index = new Uint8Array(n * 4), weight = new Uint8Array(n * 4);
+        for (let v = 0; v < n; v++) { index[v * 4] = i; weight[v * 4] = 255; }
+        g.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+        g.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4, true));
+        geos.push(g);
+      }
+    });
+    const geo = cached(`rig:${k}`, () => { const out = mergeGeometries(geos, false)!; geos.forEach((g) => g.dispose()); return out; });
+    rig = { geo, inverses: bones.map((b) => b.matrixWorld.clone().invert()) };
+    rigs.set(k, rig);
+  }
+  const skin = new THREE.SkinnedMesh(rig.geo, paintMaterial(true));
+  skin.castShadow = skin.receiveShadow = true;
+  skin.bind(new THREE.Skeleton(bones, rig.inverses), new THREE.Matrix4());
+  // roomy enough for any pose, so it never has to be measured per frame
+  skin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, radius * 0.55, 0), radius);
+  group.add(skin);
+  return { group, bones };
+}
+
 /** A joint: a group at (x, y, z) whose children hang from it. */
 export function joint(x: number, y: number, z: number, ...children: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();

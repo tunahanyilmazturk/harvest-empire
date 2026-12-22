@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere, leanRoof } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeWheatMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, makeWorker, patrol, poseWork } from './characters';
 import { makeForklift, makeTractor } from './vehicles';
 import type { ModelFactory, ViewInfo } from './types';
 
@@ -379,7 +379,7 @@ export const bakery: ModelFactory = (tier) => {
   }
   const loaves: THREE.Mesh[] = [];
   if (tier >= 3) for (let i = 0; i < 5; i++) { const l = roundSphere(0.2, PAL.orange, w / 2 + 0.8, 0.9, 0, 6); l.scale.set(1, 0.7, 1.6); g.add(l); loaves.push(l); }
-  const baker = makeWorker(PAL.white, PAL.white, 'chef');
+  const baker = equip(makeWorker(PAL.white, PAL.white, 'chef'), 'carry');
   g.add(baker);
   const walk = patrol(baker, [new THREE.Vector3(-w / 4, 0.25, d / 2 + 1.2), new THREE.Vector3(w / 4, 0.25, d / 2 + 1.3), new THREE.Vector3(w / 2 + 0.6, 0.25, 0.8)], 1.2, 2.2);
   return {
@@ -604,10 +604,12 @@ export const market: ModelFactory = (tier) => {
   const shoppers: ((t: number, dt: number, a: boolean) => void)[] = [];
   const colors = [PAL.red, PAL.roofGreen, PAL.orange, PAL.roofBlue, PAL.pink];
   for (let i = 0; i < 2 + tier; i++) {
-    const w = makeWorker(colors[i % colors.length], PAL.roofGray, 'cap');
+    const w = equip(makeWorker(colors[i % colors.length], PAL.roofGray, 'cap'), 'shop');
     g.add(w);
-    const pts = [new THREE.Vector3(-5 + Math.random() * 10, 0.15, 0.5 + Math.random()), new THREE.Vector3(-5 + Math.random() * 10, 0.15, 1.2 + Math.random()), new THREE.Vector3(-5 + Math.random() * 10, 0.15, -2 + Math.random())];
-    shoppers.push(patrol(w, pts, 0.9 + Math.random() * 0.4, 2 + Math.random() * 2));
+    // from stall to stall, on the open side of the fountain
+    const from = Math.floor(Math.random() * n);
+    const pts = [0, 1, 2].map((k) => new THREE.Vector3(-4.9 + ((from + k) % n) * 3 + Math.random() * 0.8, 0.15, 1.5 + (i % 3) * 0.28));
+    shoppers.push(patrol(w, pts, 0.9 + Math.random() * 0.4, 4 + Math.random() * 3, 0));
   }
   return { group: g, anchorY: 6, update(t, dt) { for (const s of shoppers) s(t, dt, true); } };
 };

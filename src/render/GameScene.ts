@@ -457,6 +457,7 @@ function disposeModel(root: THREE.Object3D): void {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
+    if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).skeleton.dispose();
     if (m.geometry && !isSharedGeometry(m.geometry) && !isContactGeometry(m.geometry)) geos.add(m.geometry);
     for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !isSharedMaterial(mt) && !isContactMaterial(mt)) mats.add(mt);
   });

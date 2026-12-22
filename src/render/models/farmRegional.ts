@@ -3,7 +3,7 @@ import { crownGeometry } from '../foliage';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere, mesh } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork } from './characters';
+import { equip, makeWorker, patrol, poseIdle, poseWork, wear } from './characters';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -114,9 +114,10 @@ export const sunflowerField: ModelFactory = (tier, _stage, quality) => {
   if (tier >= 3) for (let k = 0; k < 5; k++) g.add(cyl(0.3, 0.34, 0.6, 0xe6d3a3, fx1 + 0.2 - (k % 3) * 0.6, 0.6 * Math.floor(k / 3), fz0 + 0.3 + (k % 2) * 0.2, 8));
 
   const farmer = makeWorker(0xe0b84a, PAL.yellow);
-  farmer.add(cyl(0.22, 0.18, 0.35, PAL.woodLight, 0, 0.5, -0.28, 8));
+  equip(farmer, 'pick');
+  wear(farmer, cyl(0.22, 0.18, 0.35, PAL.woodLight, 0, 0.5, -0.28, 8));
   g.add(farmer);
-  const walk = patrol(farmer, [new THREE.Vector3(fx0 + 0.6, 0.18, fz1 + 0.6), new THREE.Vector3(fx1 - 2.4, 0.18, fz1 + 0.6)], 1, 2);
+  const walk = patrol(farmer, [new THREE.Vector3(fx0 + 0.6, 0.18, fz1 + 0.6), new THREE.Vector3(fx1 - 2.4, 0.18, fz1 + 0.6)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 3.4,
     update(t, dt, info) {
@@ -191,7 +192,7 @@ export const seedRoastery: ModelFactory = (tier) => {
       smoke(t, a);
       sacks.children.forEach((s, i) => (s.visible = i < 2 + Math.round((info.status === 'ready' ? 1 : info.progress) * 4)));
       op.visible = info.worker;
-      if (info.worker) poseWork(op, a ? t : t * 0.2);
+      if (info.worker) { if (a) poseWork(op, t); else poseIdle(op, t); }
     },
   };
 };
@@ -243,7 +244,7 @@ export const chestnutGrove: ModelFactory = (tier) => {
   if (tier >= 2) for (let k = 0; k < 4; k++) g.add(cyl(0.32, 0.25, 0.45, 0xc8a060, 5.6 - (k % 2) * 0.75, 0.1 + Math.floor(k / 2) * 0.45, 5.2, 9));
   if (tier >= 3) g.add(fenceLine(-7.6, 6.5, 7.6, 6.5, PAL.woodDark), fenceLine(-7.6, -6.5, -7.6, 6.5, PAL.woodDark));
   const picker = makeWorker(0x8b5a2b, PAL.yellow);
-  picker.add(cyl(0.24, 0.2, 0.36, 0xc8a060, 0, 0.55, -0.28, 8));
+  wear(picker, cyl(0.24, 0.2, 0.36, 0xc8a060, 0, 0.55, -0.28, 8));
   g.add(picker);
   const walk = patrol(picker, spots.slice(0, n).map(([x, z]) => new THREE.Vector3(x + 1.6, 0.1, z + 1.4)), 0.9, 2.2);
   return {
@@ -300,7 +301,7 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
     g.add(sign);
   }
   if (tier >= 3) g.add(cyl(0.5, 0.5, 0.06, PAL.white, 2.2, 0.9, 2.2, 12), cyl(0.06, 0.06, 0.72, PAL.metalDark, 2.2, 0.18, 2.2, 6), cyl(0.2, 0.2, 0.5, PAL.red, 1.4, 0.18, 2.2, 8), cyl(0.2, 0.2, 0.5, PAL.red, 3, 0.18, 2.2, 8));
-  const cook = makeWorker(PAL.white, PAL.white, 'chef');
+  const cook = equip(makeWorker(PAL.white, PAL.white, 'chef'), 'stir');
   cook.position.set(-0.6, 0.18, 2.1);
   cook.rotation.y = -Math.PI / 2;
   g.add(cook);
@@ -314,7 +315,7 @@ export const chestnutConfectioner: ModelFactory = (tier) => {
       syrup.position.y = 1.48 + Math.sin(t * 3) * 0.02;
       shelf.children.forEach((c, i) => (c.visible = i < 3 + Math.round((info.status === 'ready' ? 1 : info.progress) * 7)));
       cook.visible = info.worker;
-      if (info.worker) poseWork(cook, a ? t * 0.6 : t * 0.15);
+      if (info.worker) { if (a) poseWork(cook, t); else poseIdle(cook, t); }
     },
   };
 };
@@ -363,9 +364,9 @@ export const duckFarm: ModelFactory = (tier) => {
   g.add(box(0.95, 0.2, 0.95, PAL.woodLight, -4.35, 0.1, 3.85), eggs);
   if (tier >= 1) for (let k = 0; k < 3; k++) g.add(box(0.9, 0.35, 0.6, PAL.woodLight, -2.4 + k * 1, 0.1, 4.6));
   g.add(fenceLine(-6.6, -5.6, 6.6, -5.6, PAL.white), fenceLine(-6.6, 5.6, 6.6, 5.6, PAL.white), fenceLine(-6.6, -5.6, -6.6, 5.6, PAL.white), fenceLine(6.6, -5.6, 6.6, 5.6, PAL.white));
-  const keeper = makeWorker(0x3f9fc4, PAL.yellow);
+  const keeper = equip(makeWorker(0x3f9fc4, PAL.yellow), 'feed');
   g.add(keeper);
-  const walk = patrol(keeper, [new THREE.Vector3(-2.4, 0.1, -3), new THREE.Vector3(-2.4, 0.1, 3.6)], 0.9, 2);
+  const walk = patrol(keeper, [new THREE.Vector3(-2.4, 0.1, -3), new THREE.Vector3(-2.4, 0.1, 3.6)], 0.9, 2, Math.PI / 2);
   return {
     group: g, anchorY: 3.2,
     update(t, dt, info) {
@@ -417,7 +418,7 @@ export const noodleHouse: ModelFactory = (tier) => {
   // flour sacks and the kneading table
   g.add(box(1.4, 0.8, 0.7, PAL.woodLight, 3.2, 0.15, -2.6));
   for (let k = 0; k < (tier >= 1 ? 4 : 2); k++) g.add(cyl(0.26, 0.3, 0.55, PAL.white, 3.6 - (k % 2) * 0.6, 0.15 + Math.floor(k / 2) * 0.5, -0.9, 8));
-  const cook = makeWorker(0xf0d78a, PAL.white, 'chef');
+  const cook = equip(makeWorker(0xf0d78a, PAL.white, 'chef'), 'knead');
   cook.position.set(3.2, 0.15, -1.9);
   cook.rotation.y = Math.PI;
   g.add(cook);
@@ -427,7 +428,7 @@ export const noodleHouse: ModelFactory = (tier) => {
       const fill = info.status === 'ready' ? 1 : info.progress;
       strands.children.forEach((s, i) => (s.visible = (i % 24) / 24 < 0.25 + fill * 0.75));
       cook.visible = info.worker;
-      if (info.worker) poseWork(cook, info.status === 'working' ? t * 0.7 : t * 0.15);
+      if (info.worker) { if (info.status === 'working') poseWork(cook, t); else poseIdle(cook, t); }
     },
   };
 };
@@ -478,10 +479,10 @@ export const teaGarden: ModelFactory = (tier, _stage, quality) => {
   const pickers: { w: THREE.Group; walk: ReturnType<typeof patrol> }[] = [];
   for (let p = 0; p < (tier >= 2 ? 2 : 1); p++) {
     const w = makeWorker(p ? 0xd94f6a : 0x4f9a3a, p ? PAL.white : PAL.yellow);
-    w.add(cyl(0.26, 0.2, 0.45, 0xc8a060, 0, 0.55, -0.3, 9));
+    wear(w, cyl(0.26, 0.2, 0.45, 0xc8a060, 0, 0.55, -0.3, 9));
     g.add(w);
     const rz = z0 + (p ? 2 : 1) * rowD + rowD / 2 - 0.2, ry = 0.1 + (rows - 1 - (p ? 2 : 1)) * 0.35 + 0.2;
-    pickers.push({ w, walk: patrol(w, [new THREE.Vector3(-6, ry, rz), new THREE.Vector3(6, ry, rz)], 0.6, 2.5) });
+    pickers.push({ w, walk: patrol(w, [new THREE.Vector3(-6, ry, rz), new THREE.Vector3(6, ry, rz)], 0.6, 2.5, Math.PI) });
   }
   return {
     group: g, anchorY: 3.8,
@@ -530,9 +531,9 @@ export const teaFactory: ModelFactory = (tier) => {
   for (let k = 0; k < 6; k++) { const l = box(0.5, 0.12, 0.35, 0x4f9a3a, -W / 2 - 0.1, 1.32, 0); l.castShadow = false; g.add(l); leaves.push(l); }
   if (tier >= 2) g.add(cyl(0.9, 0.9, 3.4, PAL.metal, W / 2 - 1.1, 0.18, 1.8, 12), cone(0.92, 0.6, PAL.metalDark, W / 2 - 1.1, 3.58, 1.8, 12));
   if (tier >= 3) for (let k = 0; k < 4; k++) g.add(box(0.8, 0.6, 0.6, 0xa33a1e, -0.6 + (k % 2) * 0.9, 0.18 + Math.floor(k / 2) * 0.6, 2.6));
-  const op = makeWorker(0x3f8f4e, PAL.white, 'cap');
+  const op = equip(makeWorker(0x3f8f4e, PAL.white, 'cap'), 'check');
   g.add(op);
-  const walk = patrol(op, [new THREE.Vector3(-W / 2 + 1, 0.18, 3.2), new THREE.Vector3(W / 2 - 2.4, 0.18, 3.2)], 1, 2);
+  const walk = patrol(op, [new THREE.Vector3(-W / 2 + 1, 0.18, 3.2), new THREE.Vector3(W / 2 - 2.4, 0.18, 3.2)], 1, 2, Math.PI);
   return {
     group: g, anchorY: 7.6,
     update(t, dt, info) {

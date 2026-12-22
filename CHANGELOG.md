@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.37.0] – 2026-12-22
+### Eklendi
+- **İşe göre hareket:** işçiler artık aynı kol sallamayı yapmıyor. Çapalayan, tırmıklayan, meyveye uzanan, hamur yoğuran, kazan karıştıran, çekiç vuran, yem serpen, not tutan, örgü ören, kasa taşıyan ve sürüye göz kulak olan işçiler var; aletleri de ellerinde.
+- **Köylüler:** konuşurken elleriyle anlatıyor, teslimat isteği varken el sallıyor. Boş dururken etrafa bakıyor, alnını siliyor, geriniyor. Yağmurda şemsiyeyi gerçekten tutuyor, dede bastonunu adımına uyduruyor.
+### Değişti
+- **Yürüyüş:** diz ve dirsek bükülüyor, gövde ve baş dönüyor. Adım boyu gidilen yola eşit olduğu için ayaklar kaymıyor. İşçiler dönüşleri yumuşak yapıyor, durunca işlerine dönüyor; bir hareketten ötekine geçiş yumuşak.
+- **Hayvanlar:** inek ve koyunlar dört ayrı adımla yürüyor, başını indirip otluyor, arada bakınıyor. İnekler geviş getiriyor ve kuyruk sallıyor. Çoban köpeği koşuyor.
+- **Araçlar:** ön tekerlekler viraja dönüyor, motor çalışırken gövde titriyor, traktörün römorkları virajı arkadan takip ediyor, yüklenen kasalar yerine otururken büyüyor. Kargo bisikletinin sürücüsü pedal çeviriyor.
+- Her insan, inek ve köpek tek çizim çağrısı (önceden insan başına 5).
+### Düzeltildi
+- Pazardaki müşteriler çeşmenin içinden geçmiyor, tezgâhlara dönüp alışveriş yapıyor.
+- Otlayan hayvanlar birbirinin içine girmiyor.
+
 ## [0.36.0] – 2026-12-22
 ### Değişti
 - **İnsanlar:** işçiler ve köylüler baştan modellendi. Yüzleri (göz, kaş, yanak, bıyık, sakal), saçları, elleri ve çizmeleri var. Kıyafet işi anlatıyor: tarlada askılı tulum ve hasır şapka, fabrikada yelek ve kasket, fırında önlük ve aşçı şapkası. Köylülerde çiçekli başörtüsü ve uzun etek, dede için yelek ve baston, dolu hasır sepetler, iki renkli şemsiyeler.
