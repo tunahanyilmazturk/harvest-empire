@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../../foliage';
+import { crownGeometry, cypressGeometry, trunkGeometry } from '../../foliage';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
@@ -71,7 +71,7 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   if (soil.length) { const m = new THREE.Mesh(mergeGeometries(soil), soilMat); m.receiveShadow = true; g.add(m); soil.forEach((x) => x.dispose()); }
   const postGeo = new THREE.CylinderGeometry(0.05, 0.06, 1.4, 4); postGeo.translate(0, 0.7, 0);
   // leafy, slightly lumpy clumps that overlap along the row (a hedge of boxes read as bricks)
-  const leafGeo = new THREE.IcosahedronGeometry(1, 0); leafGeo.scale(0.34, 0.42, 0.78); leafGeo.translate(0, 0.4, 0);
+  const leafGeo = crownGeometry(0.8, 1, 9); leafGeo.scale(0.46, 0.58, 1.05); leafGeo.translate(0, 0.4, 0);
   const grapeGeo = new THREE.IcosahedronGeometry(0.16, 0);
   addAll(g, instanced(postGeo, mat(PAL.woodDark), posts, false), instanced(leafGeo, makeSwayMaterial(0x5f9a35, 0.04), leaves), instanced(grapeGeo, mat(0x5b2a6e), grapes, false));
 
@@ -93,8 +93,8 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
     trunks.push(placed(x, y, z, r() * 6));
     olive.push(placed(x, y + 1.4, z, r() * 6, 1.3 + r() * 0.5, 0.9, 1.3 + r() * 0.5));
   }
-  const cypGeo = new THREE.ConeGeometry(0.75, 6, 7); cypGeo.translate(0, 3.4, 0);
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.26, 1.6, 5); trunkGeo.translate(0, 0.8, 0);
+  const cypGeo = cypressGeometry(0.85, 6.4, 0.3);
+  const trunkGeo = trunkGeometry(0.14, 0.24, 1.35, 4, 0.7, 4);
   const oliveGeo = crownGeometry(1.05); oliveGeo.scale(1, 0.75, 1);
   addAll(g, instanced(cypGeo, makeSwayMaterial(0x2c5a35, 0.015), cyp), instanced(trunkGeo, mat(PAL.trunk), trunks), instanced(oliveGeo, makeSwayMaterial(0x8aa25a, 0.03), olive));
 
@@ -115,9 +115,9 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   // vine leaves over the pergola, in clumps so the slats show between them
   const vineLeaf = makeSwayMaterial(0x5f9a35, 0.05);
   for (let i = 0; i < 9; i++) {
-    const clump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + r() * 0.4, 0), vineLeaf);
+    const clump = new THREE.Mesh(crownGeometry(0.89, 1, 1 + i % 3), vineLeaf);
     clump.position.set(-3.8 + (i % 5) * 1.9 + (i >= 5 ? 0.95 : 0), 2.85, i >= 5 ? 8.6 : 7);
-    clump.scale.y = 0.45;
+    const cs = 1.1 + r() * 0.4; clump.scale.set(cs, 0.5, cs); clump.rotation.y = r() * 6;
     house.add(clump);
   }
   for (let i = 0; i < 6; i++) house.add(new THREE.Mesh(grapeGeo, mat(0x5b2a6e)).translateX(-3.5 + i * 1.4).translateY(2.35).translateZ(6.6 + (i % 2) * 1.8));

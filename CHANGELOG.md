@@ -2,6 +2,15 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.41.0] – 2026-12-22
+### Değişti
+- **Ağaçlar yeniden modellendi:** taçlar pürüzsüz toplar değil, koyu bir iç hacmin üstünde yaprak kümeleri; dış çizgileri yapraklı, aralarına gölge düşüyor. Gövdelerin kökleri, hafif eğimi ve taca uzanan dalları var.
+- **Türler ayrıştı:** çamların dalları farklı uzunlukta ve sarkık; Karlı Zirve'nin çamlarında kar dalların üstünde duruyor (koni şapka kalktı); serviler alev biçimli; göl kıyısında dalları sarkan salkım söğütler; beyaz, çizgili gövdeli huşlar; sahilde şemsiye çamları; vadide tek tük çiçek açmış ağaçlar.
+- Zeytinlik, elma bahçesi, kestanelik, kahvaltı evinin çınarı ve bağ sıraları da yeni yaprakları kullanıyor. Eğreltiler ve kumul otları koni yerine kıvrık yapraklı.
+### Düzeltildi
+- Alabalık çiftliğinde su, havuzun taşıyla aynı yükseklikte olduğu için titriyordu; havuzların artık kenarı var.
+- Şelale kayalığının ve çapraz yamaçların dibindeki testere dişi görünümü.
+
 ## [0.40.0] – 2026-12-22
 ### Değişti
 - **Zemin baştan boyandı:** kaya, kum, kar ve toprak artık kendi dokusuna sahip (kayada katmanlar ve kırık yüzeyler, kumda dalga izleri, karda mavi gölgeler, toprakta çakıllar). Eskiden hepsinin üstünde çimen dokusu vardı.

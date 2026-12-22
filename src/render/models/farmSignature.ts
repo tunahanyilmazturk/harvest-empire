@@ -179,8 +179,10 @@ export const troutFarm: ModelFactory = (tier) => {
   const splashes: THREE.Mesh[] = [];
   for (let p = 0; p < np; p++) {
     const x = -4.6 + p * 2.5;
-    g.add(box(2.1, 0.6, 6.4, PAL.stone, x, 0.16, -0.4));
-    const w = box(1.8, 0.1, 6.1, mat(0x4fb0c8, { opacity: 0.85 }), x, 0.66, -0.4);
+    // a walled basin; the water sits a little below its rim
+    g.add(box(2.1, 0.24, 6.4, PAL.stoneDark, x, 0.16, -0.4));
+    for (const sd of [-1, 1]) g.add(box(0.18, 0.66, 6.4, PAL.stone, x + sd * 0.96, 0.16, -0.4), box(1.74, 0.66, 0.18, PAL.stone, x, 0.16, -0.4 + sd * 3.11));
+    const w = box(1.74, 0.1, 6.04, mat(0x4fb0c8, { opacity: 0.85 }), x, 0.6, -0.4);
     w.castShadow = false;
     g.add(w);
     for (let k = 0; k < 5; k++) {

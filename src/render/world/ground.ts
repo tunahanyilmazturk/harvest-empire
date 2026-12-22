@@ -127,7 +127,11 @@ export function buildGround(quality: number): THREE.Group {
     };
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) vertex(i, j, 0);
     const row = n + 1;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * row + i; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+      // split each square along its flatter diagonal, so cliffs that run across the grid get no saw teeth
+      if (Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) idx.push(a, c, d, a, d, b); else idx.push(a, c, b, b, c, d);
+    }
     // a skirt round the tile hides the hairline gaps to neighbours of another fineness
     const rim: [number, number][] = [];
     for (let i = 0; i < n; i++) rim.push([i, 0]);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../../foliage';
+import { crownGeometry, fernGeometry, trunkGeometry } from '../../foliage';
 import { box, cyl } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -102,9 +102,9 @@ export function buildSprings(ctx: SceneryContext): SceneryBuild {
     trunks.push(placed(x, y, z, r() * 6, s, s, s, (r() - 0.5) * 0.3));
     crowns.push(placed(x, y + 1.9 * s, z, r() * 6, 1.5 * s, 1 * s, 1.5 * s));
   }
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 2, 5); trunkGeo.translate(0, 1, 0);
+  const trunkGeo = trunkGeometry(0.14, 0.24, 1.9, 4, 0.7, 4);
   const crownGeo = crownGeometry(1.05); crownGeo.translate(0, 0.5, 0);
-  const tuftGeo = new THREE.ConeGeometry(0.3, 0.6, 5); tuftGeo.translate(0, 0.3, 0);
+  const tuftGeo = fernGeometry(0.4, 0.6, 6);
   addAll(g, instanced(trunkGeo, mat(0x6f5a44), trunks), instanced(crownGeo, makeSwayMaterial(0x7d9a5a, 0.04), crowns), instanced(tuftGeo, makeSwayMaterial(0x9fb865, 0.07), tufts, false));
 
   const m4 = new THREE.Matrix4();

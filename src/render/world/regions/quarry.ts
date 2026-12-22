@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry, pineGeometry } from '../../foliage';
+import { crownGeometry, pineGeometry, trunkGeometry } from '../../foliage';
 import { box, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -97,7 +97,7 @@ export function buildQuarry(ctx: SceneryContext): SceneryBuild {
     crowns.push(placed(x, y, z, r() * 6, s, s * (0.9 + r() * 0.3)));
   }
   const rubbleGeo = new THREE.DodecahedronGeometry(0.7, 0); rubbleGeo.translate(0, 0.3, 0);
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 5); trunkGeo.translate(0, 0.8, 0);
+  const trunkGeo = trunkGeometry(0.14, 0.22, 1.6, 0);
   const crownGeo = pineGeometry(1.4, 4.3, 1.1);
   const scrubGeo = crownGeometry(0.65); scrubGeo.translate(0, 0.35, 0);
   addAll(g, instanced(rubbleGeo, mat(0xdcd6ca), rubble), instanced(trunkGeo, mat(PAL.trunk), trunks, false), instanced(crownGeo, makeSwayMaterial(0x3b6b45, 0.02), crowns), instanced(scrubGeo, makeSwayMaterial(0x7d8f4f, 0.05), scrub, false));

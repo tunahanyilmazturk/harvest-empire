@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../../foliage';
+import { birchBark, birchTrunkGeometry, crownGeometry, fernGeometry, trunkGeometry } from '../../foliage';
 import { box, cyl } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
@@ -68,14 +68,14 @@ export function buildFalls(ctx: SceneryContext): SceneryBuild {
     else birch.push(placed(x, y, z, r() * 6, 0.9 + r() * 0.3));
   }
   const rockGeo = new THREE.DodecahedronGeometry(0.9, 0); rockGeo.translate(0, 0.3, 0);
-  const fernGeo = new THREE.ConeGeometry(0.55, 0.6, 6); fernGeo.translate(0, 0.3, 0);
-  const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 2.6, 5); trunkGeo.translate(0, 1.3, 0);
+  const fernGeo = fernGeometry(0.8, 0.6);
+  const trunkGeo = trunkGeometry(0.18, 0.28, 2.5, 4, 0.8);
   const crownGeo = crownGeometry(1.6);
-  const birchGeo = new THREE.CylinderGeometry(0.12, 0.16, 4, 5); birchGeo.translate(0, 2, 0);
+  const birchGeo = birchTrunkGeometry(0.15, 4.4);
   const birchTop = crownGeometry(1.05); birchTop.scale(0.9, 1.3, 0.9); birchTop.translate(0, 4.4, 0);
   addAll(g, instanced(rockGeo, mat(0x6f7c62), rocks), instanced(fernGeo, makeSwayMaterial(0x4d8f3e, 0.06), ferns, false),
     instanced(trunkGeo, mat(PAL.trunk), trunks), instanced(crownGeo, makeSwayMaterial(0x3f8a45, 0.03), crowns),
-    instanced(birchGeo, mat(0xeeeae0), birch), instanced(birchTop, makeSwayMaterial(0x8cc25a, 0.04), birch));
+    instanced(birchGeo, birchBark(), birch), instanced(birchTop, makeSwayMaterial(0x8cc25a, 0.04), birch));
 
   // ---- a wooden viewing deck facing the fall, with a bench
   const deckC = new THREE.Vector2(FALLS_POOL.x, FALLS_POOL.z).addScaledVector(OUT, -FALLS_POOL.r - 3.5);

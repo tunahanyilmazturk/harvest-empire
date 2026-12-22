@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry, pineGeometry } from '../foliage';
+import { crownGeometry, pineGeometry, trunkGeometry } from '../foliage';
 import { BUILDINGS, HOME_REGION, REGION_MAP } from '../../data';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
@@ -195,7 +195,7 @@ export class World {
       trunks.push(m);
       blobs.push([x, y, z, s * (isPine ? 0.9 : 1.25)]);
     }
-    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1.6, 6); trunkGeo.translate(0, 0.8, 0);
+    const trunkGeo = trunkGeometry(0.17, 0.27, 1.9, 3, 0.75);
     const roundGeos = [crownGeometry(1.75, 1, 3), crownGeometry(1.6, 1.22, 11), crownGeometry(1.85, 0.86, 29)];
     roundGeos.forEach((x) => x.translate(0, 2.7, 0));
     const pineGeo = pineGeometry(1.7, 4.4, 1.1);
@@ -210,7 +210,9 @@ export class World {
     add(trunkGeo, mat(PAL.trunk), trunks);
     const leafColors = [PAL.leaf, PAL.leafLight, PAL.leafDark];
     // split round trees into colour variants for a livelier canopy
-    leafColors.forEach((c, k) => add(roundGeos[k], makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k)));
+    leafColors.forEach((c, k) => add(roundGeos[k], makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k && i % 17 !== 5)));
+    // here and there one in blossom
+    add(roundGeos[1], makeSwayMaterial(0xf2a9c4, 0.05, true), round.filter((_, i) => i % 17 === 5));
     add(pineGeo, makeSwayMaterial(0x3d8a4a, 0.03), pine);
 
     // bushes, rocks and flowers

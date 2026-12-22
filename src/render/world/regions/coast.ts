@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../../foliage';
+import { crownGeometry, fernGeometry, trunkGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
@@ -105,12 +105,13 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
   const trunks: THREE.Matrix4[] = [], crowns: THREE.Matrix4[] = [], grass: THREE.Matrix4[] = [];
   for (const [x, z, y] of scatter(ctx, byQuality(q, [70, 120, 180]), 1202, { margin: 2, accept: (xx, zz) => bayEdge(xx, zz) > 0.32 })) {
     if (bayEdge(x, z) < 0.6 || r() < 0.4) { grass.push(placed(x, y, z, r() * 6, 0.6 + r() * 0.5)); continue; }
-    trunks.push(placed(x, y, z, r() * 6, 1, 1 + r() * 0.5, 1, (r() - 0.5) * 0.25));
-    crowns.push(placed(x, y + 3.6, z, r() * 6, 1.6 + r() * 0.6, 0.7, 1.6 + r() * 0.6));
+    const tall = 1 + r() * 0.45, wide = 1.5 + r() * 0.5;
+    trunks.push(placed(x, y, z, r() * 6, 1, tall));
+    crowns.push(placed(x, y + 4.15 * tall, z, r() * 6, wide, 0.95, wide));
   }
-  const trunkGeo = new THREE.CylinderGeometry(0.15, 0.24, 3.6, 5); trunkGeo.translate(0, 1.8, 0);
+  const trunkGeo = trunkGeometry(0.13, 0.22, 3.6, 5, 1.15, 3);
   const crownGeo = crownGeometry(1.3); crownGeo.scale(1, 0.55, 1);
-  const grassGeo = new THREE.ConeGeometry(0.35, 0.7, 5); grassGeo.translate(0, 0.35, 0);
+  const grassGeo = fernGeometry(0.42, 0.75, 6);
   addAll(g, instanced(trunkGeo, mat(PAL.trunk), trunks), instanced(crownGeo, makeSwayMaterial(0x3f7a3c, 0.03), crowns), instanced(grassGeo, makeSwayMaterial(0xb9b86a, 0.07), grass, false));
 
   // ---- gulls circling over the bay

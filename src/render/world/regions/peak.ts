@@ -25,10 +25,11 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
     pines.push(placed(x, y, z, r() * 6, 0.8 + r() * 0.6, 0.8 + r() * 0.7));
   }
   const trunk = new THREE.CylinderGeometry(0.18, 0.26, 1.2, 5); trunk.translate(0, 0.6, 0);
-  const green = pineGeometry(1.45, 3.9, 0.7);
+  const green = pineGeometry(1.45, 4.1, 0.7, false, true);
+  // the snow is painted on the branches; low quality wears a cap instead
   const snow = new THREE.ConeGeometry(0.85, 1.5, 7); snow.translate(0, 3.85, 0);
   const rockGeo = new THREE.DodecahedronGeometry(0.8, 0); rockGeo.translate(0, 0.3, 0);
-  addAll(g, instanced(trunk, mat(PAL.trunk), pines, false), instanced(green, makeSwayMaterial(0x2e5f44, 0.02), pines), instanced(snow, mat(0xf4f7fa), pines, false), instanced(rockGeo, mat(0x8f939a), rocks));
+  addAll(g, instanced(trunk, mat(PAL.trunk), pines, false), instanced(green, makeSwayMaterial(0x2e5f44, 0.02), pines), q < 1 ? instanced(snow, mat(0xf4f7fa), pines, false) : null, instanced(rockGeo, mat(0x8f939a), rocks));
 
   // ---- summit flag on a cairn
   const summit = new THREE.Group();

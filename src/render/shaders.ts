@@ -63,12 +63,14 @@ export function makeGrowMaterial(color: number): THREE.MeshLambertMaterial & { u
 
 /**
  * Foliage sway for instanced trees and bushes. Greens (v0.34) are painted as
- * leaves: lit yellow-green tops over cool dark undersides, leaf clusters picked
- * out by noise, and every plant a slightly different hue.
+ * leaves: lit yellow-green tops over cool dark undersides, and every plant a
+ * slightly different hue. Shapes from foliage.ts bring their own shading, tones
+ * and snow in `uv` (see there); other shapes get leaf clusters from noise.
+ * `leaves` forces the leaf paint on for colours that are not green (blossom).
  */
-export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLambertMaterial {
+export function makeSwayMaterial(color: number, strength = 0.08, leaves = false): THREE.MeshLambertMaterial {
   const r = (color >> 16) & 255, gr = (color >> 8) & 255, b = color & 255;
-  const leafy = surfaceQuality() >= 1 && gr > r * 1.12 && gr > b * 1.12;
+  const leafy = surfaceQuality() >= 1 && (leaves || (gr > r * 1.02 && gr > b * 1.12));
   const m = new THREE.MeshLambertMaterial({ color, flatShading: !leafy });
   m.onBeforeCompile = (shader) => {
     patchClouds(shader);
@@ -76,20 +78,20 @@ export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLamb
     shader.uniforms.uWind = globalUniforms.uWind;
     shader.uniforms.uSway = { value: strength };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime; uniform float uWind; uniform float uSway; varying vec3 vLp; varying vec3 vLn; varying float vTint;`)
+      .replace('#include <common>', `#include <common>\nuniform float uTime; uniform float uWind; uniform float uSway; varying vec3 vLp; varying vec3 vLn; varying float vTint; varying vec2 vLeaf;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vec4 wp0 = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #else
           vec4 wp0 = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         #endif
-        vLp = position; vLn = normal; vTint = fract(sin(wp0.x * 12.9 + wp0.z * 78.2) * 437.5);
+        vLp = position; vLn = normal; vLeaf = uv; vTint = fract(sin(wp0.x * 12.9 + wp0.z * 78.2) * 437.5);
         float sw = sin(uTime * 1.3 + wp0.x * 0.2 + wp0.z * 0.15) * uSway * uWind;
         transformed.x += sw * max(0.0, position.y + 0.5);
         transformed.z += sw * 0.6 * max(0.0, position.y + 0.5);`);
     if (!leafy) return;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp; varying vec3 vLn; varying float vTint;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLp; varying vec3 vLn; varying float vTint; varying vec2 vLeaf;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec3 n = normalize(vLn + 1e-5);
@@ -99,14 +101,21 @@ export function makeSwayMaterial(color: number, strength = 0.08): THREE.MeshLamb
           float top = smoothstep(-0.55, 0.9, n.y);
           vec3 c = diffuseColor.rgb;
           c *= mix(vec3(0.62, 0.74, 0.80), vec3(1.16, 1.12, 0.86), top);
-          c *= mix(1.0, mix(0.76, 1.16, cl), 0.35 + 0.65 * fade);
+          float snow = 0.0;
+          if (vLeaf.x > 9.0) {
+            float open = vLeaf.x - 10.0, tone = vLeaf.y > 1.5 ? 0.5 : vLeaf.y;
+            c *= mix(0.52, 1.18, smoothstep(0.0, 1.0, open)) * mix(0.88, 1.12, tone);
+            c = mix(c, c * vec3(1.16, 1.04, 0.72), smoothstep(0.6, 1.0, tone) * open * 0.7);
+            c *= mix(1.0, mix(0.90, 1.08, cl), fade);
+            if (vLeaf.y > 1.5) snow = smoothstep(0.50, 0.60, vLeaf.y - 2.0 + (leaf - 0.5) * 0.5) * step(-0.2, n.y);
+          } else c *= mix(1.0, mix(0.76, 1.16, cl), 0.35 + 0.65 * fade);
           c *= mix(vec3(0.90, 0.97, 1.0), vec3(1.14, 1.04, 0.84), vTint);
-          diffuseColor.rgb = c;
+          diffuseColor.rgb = mix(c, vec3(0.88, 0.93, 1.0) * (0.86 + 0.14 * fine), snow);
         }`)
       // light shining through the leaves: the shaded side never goes black
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * 0.10;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => `sway:${leafy ? 1 : 0}:${surfaceQuality()}`;
+  m.customProgramCacheKey = () => `sway2:${leafy ? 1 : 0}:${surfaceQuality()}`;
   return m;
 }
 

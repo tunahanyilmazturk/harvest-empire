@@ -157,6 +157,7 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
   - `contactShadows(model)`, model kurulurken zemine değen katı parçaları bulur: yükseklik > 0,8, taban < 0,45, ince direkler ve büyük zemin plakaları hariç.
   - `treeShadows` ağaç ve çalılar içindir.
   - Geometri ve materyal paylaşılır; `disposeModel` onlara dokunmaz.
+- Bitkiler (`render/foliage.ts`, v0.41, testli): `crownGeometry`, `pineGeometry` (isteğe bağlı kar), `cypressGeometry`, `willowGeometry`, `trunkGeometry` (kök, eğim, dallar), `birchTrunkGeometry` + `birchBark()`, `fernGeometry`. Yaprağın açıklığı, tonu ve üstündeki kar `uv` içinde taşınır, `makeSwayMaterial` okur; doku yoktur. Yeşil olmayan yapraklar için (çiçek) üçüncü parametre `leaves`. Düşük kalitede hepsi basit koni ve küredir.
 - Zemin (`world/ground.ts`, v0.40, testli): `groundAt` her nokta için çimen rengini, altındaki çıplak zeminin rengini, ne kadar göründüğünü ve türünü (kaya, kum, kar; kalanı toprak) verir. Shader aradaki kenarı gürültüyle çizer ve her türe kendi dokusunu verir; düşük kalitede desenler kapalıdır.
   - 8×8 karo; dik bölgeler ince, yalnızca dağ olan karolar kaba. Farklı sıklıktaki komşuların arasını karoların etek şeridi kapatır.
   - Traverten havuzları ve çeltikler ayrı model değildir: `springsStep` / `paddyStep` düzgün bir "basamak numarası" verir, shader suyu ve setleri bu sayının kesrinden çizer. `springsWet` / `paddyWet` suyun nerede olabileceğini, `paddyPlot` pirincin nereye dikileceğini söyler (shader ile aynı sınırlar).

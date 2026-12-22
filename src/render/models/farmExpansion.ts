@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../foliage';
+import { crownGeometry, trunkGeometry } from '../foliage';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
@@ -119,12 +119,12 @@ export const orchard: ModelFactory = (tier) => {
   const treeCount = cols * rows;
   const apples = new THREE.InstancedMesh(appleGeo, appleMat, treeCount * 9);
   const foliage = new THREE.InstancedMesh(foliageGeo, foliageMat, treeCount * 2);
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.26, 1.8, 6), mat(PAL.trunk), treeCount);
+  const trunk = new THREE.InstancedMesh(trunkGeometry(0.15, 0.25, 1.7, 3, 0.6), mat(PAL.trunk), treeCount);
   const m4 = new THREE.Matrix4();
   let ai = 0, fi = 0, ti = 0;
   for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
     const x = (c - (cols - 1) / 2) * sp, z = (r - (rows - 1) / 2) * sp;
-    m4.makeTranslation(x, 0.9, z);
+    m4.makeTranslation(x, 0.1, z);
     trunk.setMatrixAt(ti++, m4);
     m4.makeTranslation(x, 2.4, z); foliage.setMatrixAt(fi++, m4);
     m4.compose(new THREE.Vector3(x + 0.4, 2.9, z - 0.2), new THREE.Quaternion(), new THREE.Vector3(0.75, 0.75, 0.75)); foliage.setMatrixAt(fi++, m4);

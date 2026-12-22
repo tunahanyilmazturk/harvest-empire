@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.40 (bu sürüm) ✅
+## v0.41 (bu sürüm) ✅
+- [x] Yapraklı ağaçlar ve belirgin türler: karlı çam, servi, salkım söğüt, huş, şemsiye çamı, çiçekli ağaç
+
+## v0.40 ✅
 - [x] Zemin malzemeleri, doğal bölge sınırları, traverten ve çeltik basamakları, yeniden şekillenen ocak, zirve ve dağlar
 
 ## v0.39 ✅

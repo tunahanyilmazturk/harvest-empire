@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry, pineGeometry } from '../../foliage';
+import { birchBark, birchTrunkGeometry, crownGeometry, fernGeometry, pineGeometry, trunkGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -27,10 +27,9 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
   for (const [x, z, y] of pts) {
     const s = 0.9 + r() * 0.8;
     const m = placed(x, y, z, r() * 6, s, s * (1 + r() * 0.35), s);
-    if (r() < 0.1 && (x > -72 || Math.abs(z - 12) < 10)) birch.push(m); else pine[r() < 0.45 ? 1 : 0].push(m);
-    trunks.push(m);
+    if (r() < 0.1 && (x > -72 || Math.abs(z - 12) < 10)) birch.push(m); else { pine[r() < 0.45 ? 1 : 0].push(m); trunks.push(m); }
   }
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 1.8, 6); trunkGeo.translate(0, 0.9, 0);
+  const trunkGeo = trunkGeometry(0.16, 0.26, 1.8, 0);
   const pineGeo = pineGeometry(1.75, 4.9, 0.9);
   const birchGeo = crownGeometry(1.3, 1.25, 7); birchGeo.translate(0, 3, 0);
   const sway1 = makeSwayMaterial(0x2f7a3e, 0.025), sway2 = makeSwayMaterial(0x3d8a4a, 0.025);
@@ -38,6 +37,7 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
     instanced(trunkGeo, mat(0x6a4426), trunks),
     instanced(pineGeo, sway1, pine[0]),
     instanced(pineGeo, sway2, pine[1]),
+    instanced(birchTrunkGeometry(0.17, 3.4), birchBark(), birch),
     instanced(birchGeo, makeSwayMaterial(0x9ccc5a, 0.05), birch),
   );
   // undergrowth: ferns and mushrooms
@@ -45,7 +45,7 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
   for (const [x, z, y] of scatter(ctx, byQuality(q, [80, 160, 260]), 102, { margin: 1, accept: open })) {
     if (r() < 0.82) ferns.push(placed(x, y, z, r() * 6, 0.6 + r() * 0.5)); else caps.push(placed(x, y, z, 0, 0.8 + r() * 0.6));
   }
-  const fernGeo = new THREE.ConeGeometry(0.55, 0.5, 5); fernGeo.translate(0, 0.25, 0);
+  const fernGeo = fernGeometry(0.75, 0.5);
   const capGeo = new THREE.SphereGeometry(0.16, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); capGeo.translate(0, 0.16, 0);
   addAll(g, instanced(fernGeo, makeSwayMaterial(0x4f9a3c, 0.04), ferns, false), instanced(capGeo, mat(PAL.red), caps, false));
 

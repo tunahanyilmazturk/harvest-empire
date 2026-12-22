@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../foliage';
+import { crownGeometry, trunkGeometry } from '../foliage';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere, mesh } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
@@ -224,7 +224,7 @@ export const chestnutGrove: ModelFactory = (tier) => {
   for (let i = 0; i < n; i++) {
     const [x, z] = spots[i];
     const s = 0.85 + (i % 3) * 0.12;
-    g.add(cyl(0.28 * s, 0.4 * s, 2.2 * s, PAL.trunk, x, 0.1, z, 7));
+    g.add(mesh(trunkGeometry(0.24 * s, 0.38 * s, 2.3 * s, 4, 1.0 * s, i + 1), mat(PAL.trunk), x, 0.1, z));
     const c1 = mesh(crownGeometry(1.7 * s), canopyMat, x, 2.9 * s, z);
     const c2 = mesh(crownGeometry(1.2 * s), canopyMat, x + 0.9 * s, 2.5 * s, z + 0.4);
     const c3 = mesh(crownGeometry(1.1 * s), canopyMat, x - 0.8 * s, 2.6 * s, z - 0.5);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../../foliage';
+import { crownGeometry, trunkGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, group, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
@@ -149,7 +149,7 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
   crow.position.set(80, terrainHeight(80, 30), 30);
   g.add(crow);
   const trees = scatter(ctx, byQuality(q, [25, 45, 70]), 77, { spacing: 6, accept: (x, z) => Math.hypot(x - WINDMILL[0], z - WINDMILL[1]) > 8 && Math.hypot(x - FARMSTEAD[0], z - FARMSTEAD[1]) > 13 && !TURBINES.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 5) && isFieldGap(x, z, x0, z0, fw, fd, gap) });
-  const trunk = new THREE.CylinderGeometry(0.2, 0.3, 1.6, 6); trunk.translate(0, 0.8, 0);
+  const trunk = trunkGeometry(0.17, 0.27, 1.9, 3, 0.75);
   const crown = crownGeometry(1.75); crown.translate(0, 2.7, 0);
   const tm = trees.map(([x, z, y]) => { const s = 0.8 + r() * 0.6; return placed(x, y, z, r() * 6, s); });
   addAll(g, instanced(trunk, mat(PAL.trunk), tm), instanced(crown, makeSwayMaterial(PAL.leafLight, 0.05), tm));

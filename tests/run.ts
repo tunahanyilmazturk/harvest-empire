@@ -28,6 +28,7 @@ import { questHint } from '../src/game/questHint';
 import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
+import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineGeometry, trunkGeometry, willowGeometry } from '../src/render/foliage';
 import { groundAt } from '../src/render/world/ground';
 import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
 import { landState, nextLand } from '../src/ui/regions';
@@ -1928,6 +1929,25 @@ async function main() {
     }
     g.state.regions = REGIONS.filter((r) => r.id !== 'home').map((r) => r.id);
     assert(nextLand(g) === 'home', 'nothing left to buy');
+  });
+  await test('trees: every species is sound, light enough and stays inside its size', () => {
+    const kinds: [string, THREE.BufferGeometry, number, number, number, number][] = [ // name, geometry, radius, lowest, highest, most triangles
+      ['crown', crownGeometry(1.75, 1, 3), 2.3, -2.3, 2.3, 1300], ['bush', crownGeometry(0.85, 0.85, 5), 1.3, -1.2, 1.2, 420],
+      ['pine', pineGeometry(1.7, 4.4, 1.1), 2, 0.7, 5.51, 260], ['snowy pine', pineGeometry(1.45, 4.1, 0.7, false, true), 1.8, 0.3, 4.81, 260],
+      ['cypress', cypressGeometry(0.85, 6.4, 0.3), 1.2, 0, 7.6, 320], ['willow', willowGeometry(1.9, 3.3), 2.6, 0.2, 5.8, 1600],
+      ['fern', fernGeometry(0.75, 0.5), 1, 0, 0.7, 40], ['trunk', trunkGeometry(0.17, 0.27, 1.9, 3, 0.75), 1.1, 0, 2.6, 130], ['birch trunk', birchTrunkGeometry(0.15, 4.4), 0.4, 0, 4.41, 170],
+    ];
+    for (const [name, g, r, lo, hi, most] of kinds) {
+      const p = g.getAttribute('position'), n = g.getAttribute('normal');
+      const tris = (g.index ? g.index.count : p.count) / 3;
+      assert(tris <= most, `${name}: ${tris} triangles`);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        assert(Number.isFinite(x + y + z), `${name}: broken vertex`);
+        assert(Math.hypot(x, z) <= r && y >= lo && y <= hi, `${name}: reaches ${Math.hypot(x, z).toFixed(2)} wide at ${y.toFixed(2)}`);
+        assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.15, `${name}: normal length`);
+      }
+    }
   });
   await test('ground: every kind of land is made of the right stuff', () => {
     const at = (x: number, z: number) => { const h = terrainHeight(x, z), e = 1; return groundAt(x, z, h, Math.hypot(terrainHeight(x + e, z) - terrainHeight(x - e, z), terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e)); };

@@ -54,7 +54,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.locator('.coach.show').waitFor({ timeout: 5000 });
   console.log('tutorial:', await page.evaluate(() => ({ t: window.__game.state.tutorial, coach: document.querySelector('.coach-body p')?.textContent.slice(0, 30) })));
   await tap('.coach [data-act="next"]');
-  await page.waitForTimeout(600);
+  await page.locator('.guide-spot.show.round').waitFor({ timeout: 6000 }).catch(() => {}); // slow machines need a moment
   const guided = await page.evaluate(() => ({ step: window.__game.state.tutorial.step, spot: !!document.querySelector('.guide-spot.show.round'), hint: document.querySelector('.tracker.guiding .tracker-hint')?.textContent || '' }));
   console.log('guided harvest:', JSON.stringify(guided));
   if (guided.step !== 1 || !guided.spot || !guided.hint) { errors.push('tutorial does not light up the field ' + JSON.stringify(guided)); }

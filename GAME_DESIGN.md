@@ -50,6 +50,7 @@ Meyve bahçesinin kuzeyindeki vadi, Aşama 5'in içeriği. İmparatorluğun vitr
 - Görsel dil: kiremit çatılar, taş duvarlar, cumbalı konak, çınar gölgesi. Akdeniz/Ege tonu, vadinin geri kalanından ayrışır.
 
 ## Nehir (v0.13)
+- **Ağaçlar (v0.41):** her bölgenin kendi ağacı var ve uzaktan siluetinden tanınır: servi, salkım söğüt, şemsiye çamı, karlı çam, huş, zeytin.
 - **Arazi (v0.40):** her bölge uzaktan zemininden tanınır: mermer, kar, kızıl toprak, kum, su basamakları. Bölge sınırları sis gibi değil, doğadaki gibi girintili biter.
 - **Harita (v0.39):** büyümenin vitrini. Alınan her toprak buluttan çıkar ve üstünde kurduğun binalar görünür; satılık olanın bulutu aralanır, kilitli olan ne istediğini söyler.
 - **Canlı binalar (v0.38):** çalışan bina uzaktan belli olur: çarklar döner, bantlar akar, baca tüter; iş durunca hepsi yavaşlayıp durur. Mal çıkarken kapı açılır. Silo ve deponun doluluğu duvarındaki çubuktan okunur.

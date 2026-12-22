@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crownGeometry } from '../foliage';
+import { crownGeometry, trunkGeometry } from '../foliage';
 import { box, cone, cyl, gableRoof, group, mesh, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
@@ -251,8 +251,7 @@ export const oliveGrove: ModelFactory = (tier) => {
   g.add(wall);
 
   const n = cols * rows;
-  const trunkGeo = new THREE.CylinderGeometry(0.2, 0.34, 1.6, 6);
-  trunkGeo.translate(0, 0.8, 0);
+  const trunkGeo = trunkGeometry(0.16, 0.28, 1.6, 2, 0.5, 6);
   const trunks = new THREE.InstancedMesh(trunkGeo, mat(OLIVE_TRUNK), n * 2);
   const foliageGeo = crownGeometry(1.05);
   foliageGeo.scale(1.25, 0.7, 1.25);
@@ -514,7 +513,9 @@ export const breakfastHouse: ModelFactory = (tier) => {
   // courtyard: plane tree, tables, samovar
   const cz = d / 2 + 1.9;
   const treeX = Math.max(-w / 2 - 1.8, -5.2);
-  g.add(cyl(0.35, 0.5, 2.8, PAL.trunk, treeX, 0.15, cz - 0.6, 8));
+  const planeTrunk = new THREE.Mesh(trunkGeometry(0.3, 0.42, 2.9, 4, 1.1, 2), mat(PAL.trunk));
+  planeTrunk.position.set(treeX, 0.15, cz - 0.6); planeTrunk.castShadow = true;
+  g.add(planeTrunk);
   const crown = new THREE.Group();
   const crownMat = makeSwayMaterial(PAL.leaf, 0.03);
   for (const [x, y, z, r] of [[0, 3.6, 0, 1.8], [1.1, 3.3, 0.6, 1.2], [-1, 3.4, -0.5, 1.3], [0.2, 4.4, 0.2, 1.2]] as [number, number, number, number][]) {
