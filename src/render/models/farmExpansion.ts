@@ -40,8 +40,8 @@ export const cowBarn: ModelFactory = (tier) => {
     cows.push(wander(c, px0 + 1.2, px1 - 1.2, pz0 + 1.2, pz1 - 1.2, 0.5));
   }
   const farmer = makeWorker(PAL.roofGreen, PAL.yellow);
-  g.add(farmer);
-  const walk = patrol(farmer, [new THREE.Vector3(bx + 1, 0.25, 2.9), new THREE.Vector3(1, 0, 0), new THREE.Vector3(6, 0, -2.8)], 1.1, 2.5);
+  // rounds inside the pasture: gate, trough, far corner — never through the barn or a fence
+  const walk = patrol(farmer, [new THREE.Vector3(0.6, 0, 0), new THREE.Vector3(6.6, 0, -2.7), new THREE.Vector3(7.4, 0, 3.2), new THREE.Vector3(1, 0, 3.4)], 1.1, 2.2);
   return {
     group: g, anchorY: 6,
     update(t, dt, info) {

@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, roundSphere, sphere, leanRoof } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeWheatMaterial } from '../shaders';
-import { makeTractor, makeWorker, patrol, poseWork } from './characters';
+import { makeWorker, patrol, poseWork } from './characters';
+import { makeForklift, makeTractor } from './vehicles';
 import type { ModelFactory, ViewInfo } from './types';
 
 const working = (i: ViewInfo) => i.status === 'working';
@@ -473,16 +474,7 @@ export const warehouse: ModelFactory = (tier) => {
     g.add(cu); coolers.push(cu);
   }
   // forklifts shuttle pallets from the stacks to the truck on the ramp
-  const makeLift = () => {
-    const fl = new THREE.Group();
-    fl.add(box(0.7, 0.45, 1.0, PAL.yellow, 0, 0.12, 0), box(0.62, 0.6, 0.45, PAL.yellow, 0, 0.57, -0.22), box(0.08, 1.2, 0.08, PAL.black, -0.22, 0.12, 0.55), box(0.08, 1.2, 0.08, PAL.black, 0.22, 0.12, 0.55));
-    const fork = group(box(0.6, 0.05, 0.5, PAL.metalDark, 0, 0, 0), box(0.5, 0.42, 0.45, PAL.plank, 0, 0.05, 0));
-    fork.position.set(0, 0.2, 0.8);
-    fl.add(fork);
-    fl.userData.pallet = fork.children[1];
-    g.add(fl);
-    return fl;
-  };
+  const makeLift = () => { const fl = makeForklift(); g.add(fl); return fl; };
   const lifts = [makeLift(), makeLift()];
   const home: [number, number][] = [[w / 2 + 0.2, d / 2 + platD / 2], [-w / 2 - 0.2, d / 2 + platD / 2]];
   return {

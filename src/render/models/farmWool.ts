@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial } from '../shaders';
-import { makeWorker, patrol, poseWork, wander } from './characters';
+import { makeSheepdog, makeWorker, patrol, poseWork, sheepParts, wander } from './characters';
+import { joint } from './rig';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -27,34 +28,18 @@ function makeSheep(fleece: THREE.Material): THREE.Group {
     m.castShadow = true;
     body.add(m);
   }
-  body.add(box(0.5, 0.36, 0.9, 0xe6dfcf, 0, 0.55, 0));
   g.add(body);
-  const head = new THREE.Group();
-  head.add(box(0.3, 0.32, 0.36, FACE, 0, -0.1, 0.14), box(0.14, 0.06, 0.12, FACE, -0.2, 0, 0.06), box(0.14, 0.06, 0.12, FACE, 0.2, 0, 0.06));
-  head.add(sphere(0.13, WOOL, 0, 0.1, 0.05, 0), sphere(0.03, PAL.white, -0.09, -0.04, 0.33, 0), sphere(0.03, PAL.white, 0.09, -0.04, 0.33, 0));
-  head.position.set(0, 0.95, 0.55);
+  const kit = sheepParts(FACE, WOOL);
+  const head = joint(0, 0.95, 0.55, kit.head);
   g.add(head);
   const legs: THREE.Object3D[] = [];
-  for (const [x, z] of [[-0.16, 0.3], [0.16, 0.3], [-0.16, -0.3], [0.16, -0.3]]) {
-    const leg = group(box(0.1, 0.42, 0.1, FACE, 0, -0.42, 0));
-    leg.position.set(x, 0.45, z);
+  for (const [x, z] of [[-0.17, 0.3], [0.17, 0.3], [-0.17, -0.3], [0.17, -0.3]]) {
+    const leg = joint(x, 0.48, z, kit.leg());
     g.add(leg);
     legs.push(leg);
   }
   g.userData = { legs, head };
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
-  return g;
-}
-
-/** Simple dog for the tier-3 pasture: circles the flock. */
-function makeDog(): THREE.Group {
-  const g = new THREE.Group();
-  g.add(box(0.3, 0.28, 0.7, FACE, 0, 0.35, 0), box(0.3, 0.12, 0.5, PAL.white, 0, 0.26, 0.05));
-  g.add(box(0.26, 0.26, 0.3, FACE, 0, 0.6, 0.42), box(0.12, 0.1, 0.16, PAL.white, 0, 0.53, 0.6), box(0.06, 0.14, 0.06, FACE, -0.09, 0.78, 0.4), box(0.06, 0.14, 0.06, FACE, 0.09, 0.78, 0.4));
-  for (const [x, z] of [[-0.1, 0.25], [0.1, 0.25], [-0.1, -0.25], [0.1, -0.25]]) g.add(box(0.07, 0.25, 0.07, FACE, x, 0, z));
-  const tail = box(0.05, 0.05, 0.3, PAL.white, 0, 0.5, -0.45);
-  tail.rotation.x = -0.6;
-  g.add(tail);
   return g;
 }
 
@@ -132,7 +117,7 @@ export const sheepFarm: ModelFactory = (tier) => {
   if (tier >= 1) for (let i = 0; i < Math.min(2, tier); i++) { const l = makeSheep(fleece); l.scale.setScalar(0.6); g.add(l); flock.push(wander(l, x0 + 1, x1 - 1, z0 + 3.4, z1 - 0.8, 0.6)); }
   // sheepdog (tier 3)
   let dog: THREE.Group | undefined;
-  if (tier >= 3) { dog = makeDog(); g.add(dog); }
+  if (tier >= 3) { dog = makeSheepdog(FACE); g.add(dog); }
   // shepherd
   const shepherd = makeWorker(LAVENDER, PAL.yellow);
   shepherd.add(cyl(0.03, 0.03, 1.5, PAL.woodDark, 0.32, 0.05, 0.1, 4));

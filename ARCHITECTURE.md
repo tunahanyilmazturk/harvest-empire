@@ -169,6 +169,10 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
   - `aInfo` = yol boyunca konum, enine konum, işaret solması, ana yol mu. Her hücre tek bir yola aittir; yoksa çizgiler kavşakta karışır. `aZebra` = en yakın yaya geçidine uzaklık.
   - Shader uzaklıktan yüzey, bordür ve kenarı çıkarır; normali eğerek bordüre ve tekerlek izine kabartma verir. Aşama değişince yalnızca shader değişir.
   - Bina yakınında yol 0,05 m'ye iner, avlu levhası (≥0,1 m) üstünü kapatır. Zemin `polygonOffset` ile geride durur.
+- `models/rig.ts` (v0.36): hareket eden figürlerin kiti. `characters.ts` (insanlar, hayvanlar) ve `vehicles.ts` (kamyon, traktör, araba, forklift, konteyner, kasa) bunu kullanır; tren ve gemi de.
+  - `bake(key, parts)` birlikte hareket eden parçaları tek mesh'e katlar; renkler köşelerde durur, hepsi `paintMaterial()` malzemesini paylaşır. Cam ve lambalar gece ışıması için kendi malzemesinde kalır. Geometri anahtara göre önbellektedir: anahtar, sonucu değiştiren **her** değeri içermelidir.
+  - Eklemler `joint(x, y, z, …)` gruplarıdır. `userData` sözleşmesi aynıdır: `legs`, `arms`, `head`, `wheels`, `setLoad`, `setDoors`, `setTier`.
+  - Ayrıntı kaliteye bağlıdır: orta ve düşükte küçük parçalar atılır, yuvarlaklar daha az dilimlidir. Tekerlekler gölge atmaz.
 - `geom.ts` (v0.35): `box()` yerdeki büyük levhaları avlu geometrisine çevirir (`groundSlab`; orta ve yüksek kalite), `leanRoof()` tek yöne eğimli çatı üretir.
 - `foliage.ts` (v0.34): `crownGeometry(r, sy, seed)` öbekli taç, `pineGeometry(r, h, base, lite)` katmanlı çam. Taçta başka öbeğin içinde kalan üçgenler atılır, normaller tacın merkezinden dışarı bakar.
 - `shaders.ts`: başak (büyüme + rüzgâr + renk geçişi, tek draw call), meyve büyümesi, yaprak sallanması, su, gökyüzü.

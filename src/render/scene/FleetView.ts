@@ -109,7 +109,6 @@ export class FleetView {
       if (!view || view.model !== model) {
         if (view) this.ctx.scene.remove(view.group);
         const group = makeTruck(model, model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined);
-        group.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
         this.ctx.scene.add(group);
         view = { group, model, odo: 0, dust: 0, key: '', path: null, s: 0, vNom: 1, lastBay: view?.lastBay ?? 0, yaw: Math.PI, speed: 0, accel: 0, roll: 0, pitch: 0 };
         this.trucks.set(veh.id, view);

@@ -3,6 +3,7 @@ import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom'
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
 import { makeWorker, patrol, poseWork } from './characters';
+import { makeForklift } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -198,14 +199,8 @@ export const cannery: ModelFactory = (tier) => {
   // forklift
   let fork: THREE.Group | undefined;
   if (tier >= 2) {
-    fork = group(
-      box(1, 0.6, 1.4, PAL.yellow, 0, 0.25, 0), box(0.9, 0.08, 0.9, PAL.black, 0, 1.6, -0.1),
-      box(0.06, 1.4, 0.06, PAL.black, 0.4, 0.85, -0.5), box(0.06, 1.4, 0.06, PAL.black, -0.4, 0.85, -0.5),
-      box(0.06, 1.4, 0.06, PAL.black, 0.4, 0.85, 0.4), box(0.06, 1.4, 0.06, PAL.black, -0.4, 0.85, 0.4),
-      box(0.08, 1.6, 0.08, PAL.metalDark, 0.3, 0.2, 0.75), box(0.08, 1.6, 0.08, PAL.metalDark, -0.3, 0.2, 0.75),
-      box(0.12, 0.05, 0.9, PAL.metalDark, 0.25, 0.25, 1.15), box(0.12, 0.05, 0.9, PAL.metalDark, -0.25, 0.25, 1.15),
-    );
-    for (const [x, z] of [[0.5, 0.45], [-0.5, 0.45], [0.5, -0.45], [-0.5, -0.45]]) { const wh = cyl(0.22, 0.22, 0.15, PAL.black, x, 0.22, z, 10); wh.rotation.z = Math.PI / 2; fork.add(wh); }
+    fork = makeForklift();
+    fork.scale.setScalar(1.15);
     g.add(fork);
   }
   // line operator

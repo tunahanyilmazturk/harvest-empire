@@ -8,7 +8,8 @@ import { surfaceQuality, type Surface } from './surface';
  */
 const geoCache = new Map<string, THREE.BufferGeometry>();
 const sharedGeos = new Set<THREE.BufferGeometry>();
-function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
+/** Geometry shared by every model that asks for the same key; never disposed with a model. */
+export function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = geoCache.get(key);
   if (!g) { geoCache.set(key, (g = make())); sharedGeos.add(g); }
   return g;
@@ -31,7 +32,7 @@ export function mesh(geo: THREE.BufferGeometry, color: number | THREE.Material, 
  * Box with chamfered edges (v0.34): the thin bevel faces catch the light, so
  * walls, crates and vehicles read as solid objects instead of folded paper.
  */
-function chamferBox(w: number, h: number, d: number, c: number): THREE.BufferGeometry {
+export function chamferBox(w: number, h: number, d: number, c: number): THREE.BufferGeometry {
   const H = [w / 2, h / 2, d / 2], pos: number[] = [], nor: number[] = [];
   const tri = (a: number[], b: number[], e: number[], n: number[]) => {
     // wind counter-clockwise as seen from outside

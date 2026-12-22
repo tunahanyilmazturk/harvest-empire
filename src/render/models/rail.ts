@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { box, cyl, gableRoof, panel, roundSphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeWorker, patrol } from './characters';
+import { bake, ball, joint, pane, profile, rod, soft, turned } from './rig';
+import { container, crate } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -146,33 +148,61 @@ export interface TrainModel {
  */
 export function makeTrain(wagons: number): TrainModel {
   const g = new THREE.Group();
-  const wheels: THREE.Mesh[] = [];
-  const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.2, 12);
-  wheelGeo.rotateZ(Math.PI / 2);
-  const wheelMat = mat(PAL.black);
+  const wheels: THREE.Object3D[] = [];
+  const T = RAIL_TOP;
   const bogie = (z: number) => {
     for (const dz of [-0.55, 0.55]) for (const x of [-0.72, 0.72]) {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.position.set(x, RAIL_TOP + 0.38, z + dz);
+      // flanged steel wheels with a coupling pin that shows them turning
+      const w = bake('railWheel', () => [rod(0.38, 0.16, 0x4a4d53, 'x', 0, 0, 0, 16), rod(0.28, 0.2, 0x8d949b, 'x', 0, 0, 0, 14), rod(0.08, 0.26, 0x33363b, 'x', 0, 0, 0, 8),
+        ...[0, 1, 2, 3].map((k) => rod(0.05, 0.22, 0x33363b, 'x', 0, Math.cos(k * 1.571) * 0.18, Math.sin(k * 1.571) * 0.18, 6))]);
+      w.position.set(x, T + 0.38, z + dz);
       g.add(w);
       wheels.push(w);
     }
-    g.add(box(1.5, 0.22, 2.0, PAL.metalDark, 0, RAIL_TOP + 0.5, z));
+    g.add(joint(0, T, z, bake('bogie', () => {
+      const out: THREE.Object3D[] = [soft(1.2, 0.22, 2.0, PAL.metalDark, 0, 0.5, 0, 0.05)];
+      for (const x of [-0.84, 0.84]) {
+        out.push(soft(0.1, 0.16, 1.9, 0x3a3d42, x, 0.46, 0, 0.04));
+        for (const dz of [-0.55, 0.55]) out.push(soft(0.12, 0.24, 0.26, 0x55585e, x, 0.27, dz, 0.05));
+        for (const dz of [-0.12, 0.12]) out.push(rod(0.06, 0.2, 0x8d949b, 'z', x, 0.4, dz, 8));
+      }
+      return out;
+    })));
   };
 
-  // locomotive: hood unit with the cab at the front
-  const L = LOCO_LEN;
-  g.add(box(2.2, 0.3, L, PAL.black, 0, RAIL_TOP + 0.72, -L / 2));
-  g.add(box(1.8, 1.7, L - 2.2, LOCO, 0, RAIL_TOP + 1.02, -L / 2 - 1.0));
-  g.add(box(2.2, 2.3, 1.9, LOCO, 0, RAIL_TOP + 1.02, -1.15));
-  g.add(box(2.24, 0.12, 2.0, LOCO_DARK, 0, RAIL_TOP + 3.32, -1.15));
-  g.add(box(2.26, 0.55, 1.6, PAL.glass, 0, RAIL_TOP + 2.35, -1.15), box(1.9, 0.6, 0.06, PAL.glass, 0, RAIL_TOP + 2.3, -0.18));
-  g.add(box(2.24, 0.22, L - 0.1, PAL.yellow, 0, RAIL_TOP + 1.12, -L / 2));
-  g.add(box(2.3, 0.3, 0.3, PAL.redDark, 0, RAIL_TOP + 0.55, -0.1));
-  const lamp = roundSphere(0.16, mat(0xfff1b8, { emissive: 0xb0a070 }), 0, RAIL_TOP + 3.0, -0.12, 8);
-  g.add(lamp);
-  g.add(cyl(0.16, 0.2, 0.6, PAL.metalDark, 0, RAIL_TOP + 2.72, -3.6, 8));
-  g.add(box(1.6, 0.5, 1.4, PAL.metalDark, 0, RAIL_TOP + 2.72, -5.0));
+  // locomotive (v0.36): rounded cab with a sloped nose, a hood with grilles, walkway with handrails
+  const L = LOCO_LEN, wasp = 0x2b2b30;
+  g.add(bake('loco', () => {
+    const chrome = 0xd5d9dd, lamp = mat(0xfff1b8, { emissive: 0xb0a070 });
+    const out: THREE.Object3D[] = [soft(2.2, 0.3, L, wasp, 0, T + 0.72, -L / 2, 0.06)];
+    out.push(profile([[-2.15, T + 1.02], [-0.12, T + 1.02], [-0.04, T + 1.5], [-0.12, T + 2.02], [-0.5, T + 3.1], [-0.72, T + 3.32], [-2.15, T + 3.32]], 2.2, LOCO, 0.12));
+    out.push(pane(0.86, [-0.13, T + 2.14], [-0.44, T + 3.0]), pane(0.86, [-0.13, T + 2.14], [-0.44, T + 3.0]));
+    out[2].position.x = -0.5; out[3].position.x = 0.5;
+    out.push(profile([[-1.95, T + 2.2], [-0.42, T + 2.2], [-0.66, T + 2.95], [-1.95, T + 2.95]], 2.24, PAL.glass, 0));
+    for (const z of [-1.25]) out.push(soft(2.27, 0.85, 0.12, LOCO, 0, T + 2.15, z, 0.02));
+    out.push(soft(2.1, 0.14, 1.7, LOCO_DARK, 0, T + 3.28, -1.35, 0.06), soft(0.7, 0.16, 0.6, PAL.metal, 0, T + 3.4, -1.4, 0.05));
+    // hood
+    out.push(soft(1.7, 1.75, L - 2.3, LOCO, 0, T + 1.02, -L / 2 - 1.05, 0.2), soft(1.2, 0.1, L - 2.7, LOCO_DARK, 0, T + 2.75, -L / 2 - 1.05, 0.04));
+    out.push(soft(2.24, 0.2, L - 0.1, PAL.yellow, 0, T + 1.0, -L / 2, 0.04));
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 5; i++) { const z = -2.9 - i * 0.62; if (z > -L + 0.5) { out.push(soft(0.05, 0.8, 0.46, LOCO_DARK, s * 0.855, T + 1.55, z, 0.02)); for (let k = 0; k < 4; k++) out.push(soft(0.04, 0.05, 0.4, chrome, s * 0.885, T + 1.64 + k * 0.17, z, 0.01)); } }
+      out.push(rod(0.025, L - 2.7, chrome, 'z', s * 1.04, T + 2.05, -L / 2 - 1.1, 6));
+      for (let z = -2.5; z > -L + 0.2; z -= 1.15) out.push(soft(0.04, 1.0, 0.04, chrome, s * 1.04, T + 1.06, z, 0.01));
+      // buffers, head lamps, steps
+      out.push(rod(0.08, 0.3, 0x55585e, 'z', s * 0.7, T + 0.85, 0.08, 8), rod(0.17, 0.07, 0x3a3d42, 'z', s * 0.7, T + 0.85, 0.24, 14));
+      out.push(rod(0.16, 0.08, chrome, 'z', s * 0.72, T + 1.62, -0.03, 14), rod(0.12, 0.1, lamp, 'z', s * 0.72, T + 1.62, -0.015, 12));
+      for (const y of [0.25, 0.5]) out.push(soft(0.3, 0.05, 0.5, 0x55585e, s * 0.98, T + y, -2.4, 0.02));
+      // wasp stripes on the front beam
+      for (let i = 0; i < 3; i++) { const b = soft(0.12, 0.3, 0.04, PAL.yellow, s * (0.25 + i * 0.3), T + 0.72, 0.0, 0.01); b.rotation.z = s * -0.5; out.push(b); }
+    }
+    out.push(soft(1.5, 0.36, 0.2, PAL.redDark, 0, T + 0.3, -0.12, 0.06), rod(0.15, 0.1, lamp, 'z', 0, T + 3.22, -0.6, 12), rod(0.3, 0.05, 0xfaf3df, 'z', 0, T + 1.62, -0.03, 20));
+    for (let i = 0; i < 3; i++) for (const q of [-1, 1]) { const b = ball(0.03, 0.085, 0.02, 0xe0a52c, q * 0.06, T + 1.56 + i * 0.1, 0.0, 8); b.rotation.z = q * -0.5; out.push(b); }
+    // exhaust, radiator fans, horns
+    out.push(turned([[0.2, 0], [0.17, 0.1], [0.17, 0.4], [0.22, 0.46]], PAL.metalDark, 0, T + 2.78, -3.6, 12));
+    for (const z of [-4.75, -5.55]) if (z > -L + 0.4) out.push(turned([[0.42, 0], [0.42, 0.14], [0.36, 0.16], [0.34, 0.1], [0, 0.1]], PAL.metalDark, 0, T + 2.8, z, 16), soft(0.66, 0.03, 0.08, chrome, 0, T + 2.92, z, 0.01), soft(0.08, 0.03, 0.66, chrome, 0, T + 2.92, z, 0.01));
+    for (const s of [-1, 1]) out.push(rod(0.045, 0.4, chrome, 'z', s * 0.35, T + 3.46, -0.85, 8));
+    return out;
+  }));
   bogie(-1.4);
   bogie(-L + 1.4);
   const smoke = smokePuffs(g, 0, RAIL_TOP + 3.3, -3.6, 5);
@@ -183,20 +213,37 @@ export function makeTrain(wagons: number): TrainModel {
   for (let i = 0; i < wagons; i++) {
     const c = WAGONS[i % WAGONS.length];
     const z0 = z - WAGON_LEN / 2;
-    g.add(box(2.0, 0.25, WAGON_LEN - 0.2, PAL.black, 0, RAIL_TOP + 0.72, z0));
-    if (i % 2 === 0) {
-      g.add(box(2.1, 2.0, WAGON_LEN - 0.4, c, 0, RAIL_TOP + 0.97, z0));
-      const rf = box(2.2, 0.16, WAGON_LEN - 0.3, PAL.roofGray, 0, RAIL_TOP + 2.97, z0);
-      g.add(rf);
-      g.add(panel(1.3, 1.6, PAL.woodDark, 1.06, RAIL_TOP + 1.1, z0, Math.PI / 2), panel(1.3, 1.6, PAL.woodDark, -1.06, RAIL_TOP + 1.1, z0, -Math.PI / 2));
+    const W = WAGON_LEN, van = i % 2 === 0;
+    g.add(joint(0, T, z0, bake(`wagon${van},${c}`, () => {
+      const out: THREE.Object3D[] = [soft(2.0, 0.25, W - 0.2, wasp, 0, 0.72, 0, 0.05)], dark = new THREE.Color(c).multiplyScalar(0.78).getHex();
+      for (const s of [-1, 1]) for (const e of [-1, 1]) out.push(rod(0.07, 0.24, 0x55585e, 'z', s * 0.7, 0.85, e * (W / 2 - 0.02), 8), rod(0.15, 0.06, 0x3a3d42, 'z', s * 0.7, 0.85, e * (W / 2 + 0.1), 12));
+      if (van) {
+        out.push(soft(2.06, 1.9, W - 0.4, c, 0, 0.97, 0, 0.05));
+        out.push(profile([[-1.1, 2.82], [1.1, 2.82], [1.0, 2.98], [0.55, 3.12], [0, 3.16], [-0.55, 3.12], [-1.0, 2.98]], W - 0.3, 0xb9bec4, 0));
+        out[out.length - 1].rotation.y = Math.PI / 2; // barrel roof runs along the wagon
+        for (const s of [-1, 1]) {
+          for (let z = -W / 2 + 0.3; z < W / 2 - 0.2; z += 0.52) if (Math.abs(z) > 0.85) out.push(soft(0.07, 1.8, 0.09, dark, s * 1.04, 1.0, z, 0.02));
+          // sliding door with a cross brace, on its rail
+          out.push(soft(0.08, 1.7, 1.5, PAL.plank, s * 1.05, 1.02, 0, 0.02), soft(0.06, 0.07, 3.1, 0x3a3d42, s * 1.08, 2.7, 0.4, 0.02));
+          for (const y of [1.08, 2.55]) out.push(soft(0.06, 0.12, 1.46, PAL.woodDark, s * 1.09, y, 0, 0.02));
+          const br = soft(0.05, 0.11, 1.9, PAL.woodDark, s * 1.09, 1.81, 0, 0.02); br.rotation.x = 0.78; out.push(br);
+          out.push(soft(0.02, 0.36, 0.8, 0xfaf3df, s * 1.035, 1.9, W / 2 - 0.95, 0.005));
+        }
+      } else {
+        out.push(soft(2.1, 0.32, W - 0.3, PAL.woodDark, 0, 0.97, 0, 0.04));
+        for (let z = -W / 2 + 0.4; z < W / 2 - 0.3; z += 0.42) out.push(soft(2.04, 0.03, 0.34, PAL.plank, 0, 1.28, z, 0.01));
+      }
+      return out;
+    })));
+    if (van) {
       // a little load poking out of the open roof hatch
-      const hatch = box(1.2, 0.3, 1.6, PAL.plank, 0, RAIL_TOP + 3.0, z0);
+      const hatch = joint(0, T + 3.0, z0, ...[-0.45, 0.45].map((dz) => { const cr = crate(0.8, 0.34, 0.8, PAL.plank, dz > 0 ? PAL.apple : 0xf0b93a); cr.position.z = dz; return cr; }));
       g.add(hatch);
       loads.push(hatch);
     } else {
-      g.add(box(2.1, 0.35, WAGON_LEN - 0.3, PAL.woodDark, 0, RAIL_TOP + 0.97, z0));
       for (const [k, dz] of [[0, -1.25], [1, 1.25]] as const) {
-        const cont = box(1.9, 1.8, 2.3, k ? WAGONS[(i + 2) % WAGONS.length] : c, 0, RAIL_TOP + 1.32, z0 + dz);
+        const cont = container(1.9, 1.75, 2.3, k ? WAGONS[(i + 2) % WAGONS.length] : c);
+        cont.position.set(0, T + 1.31, z0 + dz);
         g.add(cont);
         loads.push(cont);
       }

@@ -6,7 +6,7 @@ import { platformTotal } from '../../game/systems/yard';
 import { box } from '../geom';
 import { PAL } from '../materials';
 import { buildingTier } from '../../game/status';
-import { makeCrossing, makeTrain, LOCO_LEN, type CrossingModel, type TrainModel } from '../models';
+import { makeCrossing, makeForklift, makeTrain, LOCO_LEN, type CrossingModel, type TrainModel } from '../models';
 import { CROSSING, RAIL_X } from '../world/roads';
 import { RAIL_END } from '../world/railway';
 import { terrainHeight } from '../world/World';
@@ -81,17 +81,8 @@ export class RailView {
     }
     // two forklifts that carry the crates across to the wagons
     for (let k = 0; k < 2; k++) {
-      const fl = new THREE.Group();
-      fl.add(box(0.6, 0.4, 0.9, PAL.yellow, 0, 0.1, 0), box(0.54, 0.52, 0.4, PAL.yellow, 0, 0.5, -0.2),
-        box(0.07, 1.05, 0.07, PAL.black, -0.2, 0.1, 0.48), box(0.07, 1.05, 0.07, PAL.black, 0.2, 0.1, 0.48));
-      const fork = new THREE.Group();
-      fork.add(box(0.52, 0.04, 0.45, PAL.metalDark, 0, 0, 0));
-      const crate = box(0.44, 0.36, 0.42, PAL.plank, 0, 0.04, 0);
-      fork.add(crate);
-      fork.position.set(0, 0.18, 0.7);
-      fl.add(fork);
-      fl.userData.crate = crate;
-      fl.scale.setScalar(0.9);
+      const fl = makeForklift();
+      fl.scale.setScalar(0.85);
       g.add(fl);
       this.lifts.push(fl);
     }
@@ -110,7 +101,7 @@ export class RailView {
       if (!loading) {
         fl.position.set(sx - 3.2, y, rz + (k ? 2.6 : -2.6));
         fl.rotation.y = k ? 0 : Math.PI;
-        fl.userData.crate.visible = false;
+        fl.userData.pallet.visible = false;
         return;
       }
       const cyc = time * 0.45 + k * 0.5;
@@ -122,7 +113,7 @@ export class RailView {
       const hx = sx - 2.75, hz = rz + slot, tx = sx - 3.85, tz = rz + slot * 0.6;
       fl.position.set(hx + (tx - hx) * e, y, hz + (tz - hz) * e);
       fl.rotation.y = Math.atan2(tx - hx, tz - hz) + (go ? 0 : Math.PI);
-      fl.userData.crate.visible = go;
+      fl.userData.pallet.visible = go;
     });
   }
 

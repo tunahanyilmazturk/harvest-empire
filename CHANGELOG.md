@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.36.0] – 2026-12-22
+### Değişti
+- **İnsanlar:** işçiler ve köylüler baştan modellendi. Yüzleri (göz, kaş, yanak, bıyık, sakal), saçları, elleri ve çizmeleri var. Kıyafet işi anlatıyor: tarlada askılı tulum ve hasır şapka, fabrikada yelek ve kasket, fırında önlük ve aşçı şapkası. Köylülerde çiçekli başörtüsü ve uzun etek, dede için yelek ve baston, dolu hasır sepetler, iki renkli şemsiyeler.
+- **Hayvanlar:** inekler yuvarlak gövdeli, benekli, boynuzlu ve çanlı; koyunların yüzü ve toynakları, çoban köpeğinin beyaz göğsü ve kırmızı tasması var.
+- **Kamyonlar:** eğimli ön cam, ızgara, krom tampon, farlar, aynalar, çamurluk ve jantlı lastikler. Kasalarda başak (soğutmalıda kar tanesi) amblemi; yük artık içi meyve sebze dolu tahta kasalar.
+- **Traktörler ve bina arabaları:** direksiyonda oturan sürücü, tırtıklı lastikler, direkli tente, ızgaralı kaput; römorklarda kubbeli yük yığını.
+- **Forklift, tren ve gemi:** forkliftin sürücüsü ve kafesi var. Lokomotif eğimli burunlu ve korkuluklu, vagonlar sürgü kapılı. Geminin gövdesi kavisli, iki katlı köprü üstü ve oluklu konteynerleri var; rıhtımdaki konteynerler de aynı model.
+- Görünen her parça tek mesh'te birleştiği için çizim çağrısı yaklaşık %15–18 azaldı. Orta ve düşük kalitede küçük ayrıntılar çizilmiyor.
+### Düzeltildi
+- Ahırdaki çiftçi artık duvarın içinden geçmiyor.
+
 ## [0.35.0] – 2026-12-22
 ### Eklendi
 - **Yaya geçitleri:** asfalt yollarda (Aşama 4+) kavşak kollarında beyaz çizgili geçitler.

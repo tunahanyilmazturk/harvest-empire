@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { box, cone, cyl, fenceLine, gableRoof, group, panel, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeGrowMaterial, makeSwayMaterial } from '../shaders';
-import { makeTractor, makeWorker, patrol, poseWork } from './characters';
+import { makeWorker, patrol, poseWork } from './characters';
+import { makeTractor } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 

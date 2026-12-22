@@ -64,6 +64,18 @@ export function mat(color: number, opts: { flat?: boolean; emissive?: number; tr
   return m;
 }
 
+/** One smooth material for every baked figure and vehicle part; colours are in the vertices (v0.36). */
+export function paintMaterial(): THREE.MeshLambertMaterial {
+  let m = cache.get('paint') as THREE.MeshLambertMaterial | undefined;
+  if (!m) {
+    m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    applySurface(m, 'plain');
+    cache.set('paint', m);
+    sharedMats.add(m);
+  }
+  return m;
+}
+
 /** Every cached material (used by the day/night system to light windows). */
 export function cachedMaterials(): IterableIterator<THREE.Material> {
   return cache.values();

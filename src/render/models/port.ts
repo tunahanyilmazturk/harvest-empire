@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { box, cone, cyl, gableRoof, group, panel, roundSphere } from '../geom';
+import { box, cached, cone, cyl, gableRoof, group, mesh, panel, roundSphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { makeWorker, patrol } from './characters';
+import { bake, ball, pane, rod, soft, turned } from './rig';
+import { container } from './vehicles';
 import { smokePuffs } from './farmCore';
 import type { ModelFactory } from './types';
 
@@ -36,7 +38,12 @@ export const port: ModelFactory = (tier) => {
   for (let i = 0; i < stacks; i++) {
     const col = i % 3, row = Math.floor(i / 3);
     const h = 1 + ((i * 7) % 3);
-    for (let k = 0; k < h; k++) g.add(box(2.2, 0.9, 1, CONTAINER_COLORS[(i * 2 + k) % CONTAINER_COLORS.length], -4 + col * 2.4, 0.25 + k * 0.92, 1.2 + row * 1.15));
+    for (let k = 0; k < h; k++) {
+      const c = container(1, 0.9, 2.2, CONTAINER_COLORS[(i * 2 + k) % CONTAINER_COLORS.length]);
+      c.position.set(-4 + col * 2.4, 0.25 + k * 0.92, 1.2 + row * 1.15);
+      c.rotation.y = Math.PI / 2;
+      g.add(c);
+    }
   }
 
   // crane: a jib crane at first, a moving gantry crane from tier 1
@@ -57,7 +64,10 @@ export const port: ModelFactory = (tier) => {
     g.add(box(8, 0.5, 2.1, PAL.orange, 5.6, 6.1, gz), box(1.4, 1, 1.4, PAL.white, 3.3, 6.6, gz));
     trolley = group(box(1, 0.4, 1.2, PAL.metalDark, 0, 0, 0));
     hook = box(0.06, 2.4, 0.06, PAL.black, 0, -2.4, 0);
-    trolley.add(hook, box(1.4, 0.7, 0.8, CONTAINER_COLORS[1], 0, -3.1, 0));
+    const hung = container(0.8, 0.7, 1.4, CONTAINER_COLORS[1]);
+    hung.position.set(0, -3.1, 0);
+    hung.rotation.y = Math.PI / 2;
+    trolley.add(hook, hung);
     trolley.position.set(5, 5.9, gz);
     g.add(trolley);
   }
@@ -110,21 +120,49 @@ export const port: ModelFactory = (tier) => {
 export function makeShip(tier: number) {
   const g = new THREE.Group();
   const L = [6, 7, 8.5, 10][tier], W = [2.2, 2.4, 2.6, 2.9][tier];
-  // hull: red underside, navy topsides, pointed bow along +Z
-  g.add(box(W, 0.6, L, PAL.redDark, 0, -0.5, 0), box(W + 0.05, 0.75, L, 0x24476b, 0, 0.1, 0));
-  const bow = box(W * 0.72, 1.35, W * 0.72, 0x24476b, 0, -0.5, L / 2);
-  bow.rotation.y = Math.PI / 4;
-  bow.scale.set(1, 1, 1.4);
-  g.add(bow);
-  g.add(box(W - 0.2, 0.08, L - 0.3, PAL.stone, 0, 0.85, 0));
-  // hatch covers so an empty deck still reads as a cargo ship
-  for (let z = -L / 2 + 2.4; z < L / 2 - 1.2; z += 1.15) g.add(box(W - 0.6, 0.1, 0.95, 0x5d6168, 0, 0.88, z + 0.5));
-  g.add(box(0.12, 0.25, L - 1, PAL.white, W / 2 - 0.06, 0.85, 0.3), box(0.12, 0.25, L - 1, PAL.white, -W / 2 + 0.06, 0.85, 0.3));
-  // bridge at the stern
   const bz = -L / 2 + 1;
-  g.add(box(W - 0.4, 1.4, 1.4, PAL.white, 0, 0.85, bz), box(W - 0.2, 0.15, 1.6, PAL.white, 0, 2.25, bz));
-  for (const x of [-W / 4, W / 4]) g.add(panel(0.45, 0.35, PAL.glass, x, 1.75, bz + 0.71));
-  g.add(cyl(0.22, 0.26, 1.1, PAL.red, 0, 2.4, bz - 0.3, 10), cyl(0.23, 0.23, 0.2, PAL.black, 0, 3.4, bz - 0.3, 10));
+  // hull (v0.36): lofted plan with a flared bow and a round stern, boot stripe, bulwark, bridge with wings
+  g.add(bake(`ship${tier}`, () => {
+    const NAVY = 0x24476b, tip = L / 2 + W * 0.72;
+    /** One band of the hull between two heights; `k` narrows its foot. */
+    const band = (y0: number, y1: number, k: number, grow: number, color: number) => mesh(cached(`hull${tier},${y0},${y1}`, () => {
+      const plan: [number, number][] = [];
+      const hw = W / 2 + grow;
+      for (let i = 0; i <= 6; i++) { const a = (i / 6) * (Math.PI / 2); plan.push([hw * (1 - Math.pow(i / 6, 1.7)), L / 2 - W * 0.35 + (tip + grow - L / 2 + W * 0.35) * Math.sin(a)]); }
+      const right = [[hw * 0.72, -L / 2 - 0.12], [hw * 0.95, -L / 2 + 0.25], ...plan] as [number, number][];
+      const ring = [...right, ...right.slice(0, -1).reverse().map(([x, z]) => [-x, z] as [number, number])];
+      const pos: number[] = [], n = ring.length;
+      const foot = ring.map(([x, z]) => [x * k, z > 0 ? z * (1 - (1 - k) * 0.6) : z * (1 - (1 - k) * 0.25)] as [number, number]);
+      for (let i = 0; i < n; i++) {
+        const a = ring[i], b = ring[(i + 1) % n], c = foot[i], d = foot[(i + 1) % n];
+        pos.push(c[0], y0, c[1], a[0], y1, a[1], d[0], y0, d[1], d[0], y0, d[1], a[0], y1, a[1], b[0], y1, b[1]);
+        pos.push(0, y1, 0, b[0], y1, b[1], a[0], y1, a[1], 0, y0, 0, c[0], y0, c[1], d[0], y0, d[1]);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }), color);
+    const out: THREE.Object3D[] = [band(-0.5, 0.06, 0.82, -0.03, PAL.redDark), band(0.06, 0.16, 0.99, 0, PAL.white), band(0.16, 0.85, 0.97, 0.06, NAVY), band(0.85, 0.9, 1, 0.0, PAL.stone)];
+    // hatch covers so an empty deck still reads as a cargo ship
+    for (let z = -L / 2 + 2.4; z < L / 2 - 1.2; z += 1.15) out.push(soft(W - 0.6, 0.1, 0.95, 0x5d6168, 0, 0.88, z + 0.5, 0.03));
+    // rails, bollards, anchors, mooring winch at the bow and a foremast
+    for (const s of [-1, 1]) {
+      out.push(soft(0.06, 0.22, L - 0.9, PAL.white, s * (W / 2 - 0.02), 0.88, -0.05, 0.02));
+      for (const z of [-L / 2 + 0.4, 0, L / 2 - 0.6]) out.push(turned([[0.06, 0], [0.05, 0.12], [0.08, 0.16], [0, 0.18]], 0x3a3d42, s * (W / 2 - 0.2), 0.9, z, 8));
+      out.push(ball(0.1, 0.16, 0.12, 0x3a3d42, s * W * 0.36, 0.45, L / 2 + W * 0.28, 8));
+      const ring = mesh(cached('buoy', () => new THREE.TorusGeometry(0.17, 0.055, 6, 12)), 0xf07a2a, s * (W / 2 - 0.185), 1.45, bz); ring.rotation.y = Math.PI / 2; out.push(ring);
+    }
+    out.push(rod(0.13, 0.5, PAL.metalDark, 'x', 0, 1.05, L / 2 + W * 0.18, 10), cyl(0.04, 0.05, 1.3, PAL.white, 0, 0.88, L / 2 + W * 0.4, 7), ball(0.07, 0.07, 0.07, 0xfff1b8, 0, 2.2, L / 2 + W * 0.4, 8));
+    // bridge: two stepped decks, a raked window band, wings, radar mast
+    out.push(soft(W - 0.4, 0.75, 1.5, PAL.white, 0, 0.88, bz, 0.08), soft(W - 0.1, 0.07, 1.65, 0xd9dce0, 0, 1.6, bz, 0.02), soft(W - 0.7, 0.72, 1.15, PAL.white, 0, 1.66, bz - 0.08, 0.08), soft(W + 0.1, 0.1, 1.4, 0xf07a2a, 0, 2.36, bz - 0.04, 0.03));
+    out.push(pane(W - 0.95, [bz + 0.5, 1.92], [bz + 0.53, 2.24]), soft(W - 0.66, 0.3, 0.8, PAL.glass, 0, 1.93, bz - 0.08, 0.01));
+    for (const x of [-W / 4, 0, W / 4]) out.push(rod(0.11, 0.05, 0x8d949b, 'z', x, 1.25, bz + 0.75, 12), rod(0.08, 0.06, PAL.glass, 'z', x, 1.25, bz + 0.755, 12));
+    out.push(cyl(0.035, 0.05, 0.9, PAL.white, 0, 2.45, bz + 0.3, 7), soft(0.7, 0.07, 0.1, 0x3a3d42, 0, 3.2, bz + 0.3, 0.02), soft(0.05, 0.05, 0.05, PAL.red, 0, 3.34, bz + 0.3));
+    // funnel with a band
+    out.push(turned([[0.27, 0], [0.23, 1.0], [0.25, 1.05]], PAL.red, 0, 2.42, bz - 0.35, 14), turned([[0.262, 0], [0.25, 0.22]], PAL.white, 0, 2.85, bz - 0.35, 14), turned([[0.26, 0], [0.26, 0.16], [0, 0.17]], 0x2b2b30, 0, 3.32, bz - 0.35, 14));
+    return out;
+  }));
   const smoke = smokePuffs(g, 0, 3.6, bz - 0.3, 3);
   // flag
   const flag = new THREE.Group();
@@ -132,10 +170,11 @@ export function makeShip(tier: number) {
   flag.position.set(0, 3.4, -L / 2 + 0.1);
   g.add(cyl(0.04, 0.04, 2.4, PAL.white, 0, 1.2, -L / 2 + 0.1, 6), flag);
   // containers on deck
-  const containers: THREE.Mesh[] = [];
+  const containers: THREE.Object3D[] = [];
   const rows = Math.floor((L - 2.6) / 1.15);
   for (let layer = 0; layer < (tier >= 2 ? 2 : 1); layer++) for (let r = 0; r < rows; r++) for (const x of [-W / 4, W / 4]) {
-    const c = box(W / 2 - 0.15, 0.6, 1.05, CONTAINER_COLORS[(r * 3 + (x > 0 ? 1 : 0) + layer * 2) % CONTAINER_COLORS.length], x, 0.93 + layer * 0.62, bz + 1.3 + r * 1.15);
+    const c = container(W / 2 - 0.15, 0.6, 1.05, CONTAINER_COLORS[(r * 3 + (x > 0 ? 1 : 0) + layer * 2) % CONTAINER_COLORS.length]);
+    c.position.set(x, 0.96 + layer * 0.62, bz + 1.3 + r * 1.15);
     g.add(c);
     containers.push(c);
   }
