@@ -66,7 +66,7 @@ export const apiary: ModelFactory = (tier, _stage, quality) => {
   const flowerCount = [70, 100, 130, 160][tier] * (quality >= 1 ? 1 : 0.6) | 0;
   const flowerGeo = new THREE.IcosahedronGeometry(0.13, 0);
   flowerGeo.translate(0, 0.3, 0);
-  const flowers = new THREE.InstancedMesh(flowerGeo, makeSwayMaterial(0xffffff, 0.06), flowerCount);
+  const flowers = new THREE.InstancedMesh(flowerGeo, makeSwayMaterial(0xffffff, 0.06, false, 'indoor'), flowerCount);
   const fcol = [0x9b7fd6, 0xf5c23e, PAL.white, 0xf39bb5, 0x8a7bc8].map((c) => new THREE.Color(c));
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < flowerCount; i++) {
@@ -255,7 +255,7 @@ export const oliveGrove: ModelFactory = (tier) => {
   const trunks = new THREE.InstancedMesh(trunkGeo, mat(OLIVE_TRUNK), n * 2);
   const foliageGeo = crownGeometry(1.05);
   foliageGeo.scale(1.25, 0.7, 1.25);
-  const foliage = new THREE.InstancedMesh(foliageGeo, makeSwayMaterial(OLIVE_LEAF, 0.035), n * 3);
+  const foliage = new THREE.InstancedMesh(foliageGeo, makeSwayMaterial(OLIVE_LEAF, 0.035, false, 'evergreen'), n * 3);
   const oliveMat = makeGrowMaterial(OLIVE_DARK);
   const oliveGeo = new THREE.SphereGeometry(0.11, 6, 4);
   oliveGeo.scale(0.8, 1, 0.8);

@@ -152,8 +152,8 @@ async function boot() {
     }
     const working = BUILDINGS.filter((b) => game.state.buildings[b.id].running).map((b) => ({ id: b.id, x: b.position[0], z: b.position[1] }));
     return {
-      night: scene.atmosphere.night, rain: scene.atmosphere.rain, strikes: scene.atmosphere.strikes, stage: game.state.stage,
-      listener: { x: c.target.x, z: c.target.z, distance: c.distance, night: scene.atmosphere.night, rain: scene.atmosphere.rain },
+      night: scene.atmosphere.night, rain: scene.atmosphere.liquid, strikes: scene.atmosphere.strikes, stage: game.state.stage,
+      listener: { x: c.target.x, z: c.target.z, distance: c.distance, night: scene.atmosphere.night, rain: scene.atmosphere.liquid, cold: Math.max(scene.atmosphere.season.snow, scene.atmosphere.season.autumn * 0.5) },
       sources, working, panOf,
     };
   };

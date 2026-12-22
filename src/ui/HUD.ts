@@ -1,4 +1,4 @@
-import { BUILDINGS, REGIONS } from '../data';
+import { BUILDINGS, REGIONS, seasonAt } from '../data';
 import type { Game } from '../game/Game';
 import { xpForLevel } from '../game/economy';
 import { achievementTier, chapterOf, chapterRange, currentMainQuest, dailyProgress, dockOpen, isUnlockable, mainQuestProgress } from '../game/progression';
@@ -29,6 +29,7 @@ export class HUD {
         </div>
         <div class="hud-right">
           <div class="boost" data-ref="boost">${icon('boost')}<b data-ref="boostText"></b></div>
+          <button class="round-btn season" data-act="season" data-ref="season"></button>
           <button class="round-btn" data-act="settings" aria-label="Ayarlar">${icon('gear')}</button>
         </div>
       </div>
@@ -67,6 +68,10 @@ export class HUD {
     });
   }
 
+  private seasonShown: string | undefined = '';
+  /** The save the badge was drawn for: loading another one is not a change of season. */
+  private seasonOf: unknown = null;
+
   private ref(r: string) { return q(this.el, `[data-ref="${r}"]`); }
 
   update(dt: number) {
@@ -83,6 +88,20 @@ export class HUD {
     const boosting = g.now() < s.boosts.profitUntil;
     toggle(this.ref('boost'), 'show', boosting);
     if (boosting) setText(this.ref('boostText'), `×${s.boosts.profitMult} · ${fmtTime((s.boosts.profitUntil - g.now()) / 1000)}`);
+
+    // the season: its badge, and a word when a new one arrives
+    const on = s.settings.seasons !== false, now = on ? seasonAt(s.stats.playSeconds ?? 0).season : null;
+    if (now?.id !== this.seasonShown) {
+      const el = this.ref('season');
+      toggle(el, 'hidden', !now);
+      if (now) {
+        setHTML(el, icon(now.id === 'summer' ? 'sun' : now.id));
+        el.setAttribute('aria-label', `Mevsim: ${now.name}`); el.title = now.name;
+        if (this.seasonShown && this.seasonOf === s) g.toast(now.hello, 'info');
+      }
+      this.seasonShown = now?.id;
+    }
+    this.seasonOf = s;
 
     const mq = currentMainQuest(s);
     const tr = this.ref('tracker');

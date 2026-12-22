@@ -34,6 +34,8 @@ import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineG
 import { PAL } from '../src/render/materials';
 import { makeCart, makeShip, makeTrain, makeTruck } from '../src/render/models';
 import { meshGlows } from '../src/render/lightField';
+import { seasonAt, seasonLook } from '../src/data/seasons';
+import { villagerLine } from '../src/game/chatter';
 import { wetStep } from '../src/render/rain';
 import { stillWaterGeometry } from '../src/render/water';
 import { groundAt } from '../src/render/world/ground';
@@ -2097,9 +2099,27 @@ async function main() {
     assert(byRiver.river > 0.5 && far.river === 0, `river near the water (${byRiver.river.toFixed(2)} vs ${far.river.toFixed(2)})`);
     const nearCow = ambienceMix(L({ x: -26, z: 22, distance: 20 }), cows), farCow = ambienceMix(L({ x: 40, z: -10, distance: 20 }), cows);
     assert(nearCow.critters.cow > 0.5 && farCow.critters.cow === 0 && nearCow.nearest.cow === cows[0], 'cows are heard next to the barn only');
+    const winter = ambienceMix(L({ cold: 1 }), cows);
+    assert(winter.birds < day.birds && winter.wind > day.wind && ambienceMix(L({ night: 1, cold: 1 }), cows).crickets === 0, 'winter is quiet and windy');
     assert(ambienceMix(L({ x: 18, z: -47, night: 1 }), cows).critters.bee === 0, 'bees sleep at night');
     assert(ambienceMix(L({ distance: 110 }), []).wind > ambienceMix(L({ distance: 15 }), []).wind, 'more wind when zoomed out');
     for (const m of [day, night, wet, byRiver, nearCow]) for (const v of [m.wind, m.river, m.birds, m.crickets, ...Object.values(m.critters)]) assert(v >= 0 && v <= 1, 'levels 0..1');
+  });
+  await test('seasons follow play time and flow into each other without a jump', () => {
+    const L = CONFIG.seasons.seconds;
+    assert([0, L, 2 * L, 3 * L, 4 * L].map((t) => seasonAt(t).season.id).join() === 'spring,summer,autumn,winter,spring', 'order');
+    assert(seasonAt(L * 1.25).left === L * 0.75 && seasonAt(L * 1.25).next.id === 'autumn' && seasonAt(NaN).season.id === 'spring', 'time left');
+    let prev = seasonLook(0);
+    assert(prev.spring === 1 && prev.snow === 0 && prev.autumn === 0, 'a new farm starts in bloom, not in snow');
+    for (let t = 1; t < L * 9; t++) {
+      const l = seasonLook(t);
+      for (const k of ['spring', 'autumn', 'snow', 'cold', 'melt'] as const) assert(l[k] >= 0 && l[k] <= 1 && Math.abs(l[k] - prev[k]) < 0.12, `${k} jumps at ${t}`);
+      prev = l;
+    }
+    assert(seasonLook(L * 3.5).snow === 1 && seasonLook(L * 1.5).autumn === 0 && seasonLook(L * 2.5).autumn === 1 && seasonLook(L * 4.5).snow === 0, 'mid-season looks');
+    const s = createNewState(); s.stats.playSeconds = L * 3.5;
+    const said = new Set(Array.from({ length: 60 }, (_, i) => villagerLine(s, { style: 'kid', at: null, rain: 1, night: 0, tap: false, rand: () => i / 60 }).text));
+    assert([...said].some((x) => x.includes('kar yağıyor')) && ![...said].some((x) => x.includes('şemsiyesiz')), 'villagers talk about snow in winter');
   });
   await test('ground soaks in a shower and dries slowly after it', () => {
     const run = (wet: number, rain: number, night: number, seconds: number) => { for (let i = 0; i < seconds * 10; i++) wet = wetStep(wet, rain, night, 0.1); return wet; };

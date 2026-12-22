@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { CONFIG } from '../data';
+import { CONFIG, SUMMER_LOOK, type SeasonLook } from '../data';
+import { Flakes } from './flakes';
 import { PAL, cachedMaterials } from './materials';
 import { Rainbow, Splashes, Streaks, wetStep } from './rain';
 import { globalUniforms } from './shaders';
 
 /**
- * Day/night cycle and rain. Purely visual: it never touches game state, so
+ * Day/night cycle, rain and snow, and the look of the season. Purely visual: it never touches game state, so
  * offline progress and the simulation stay deterministic.
  *
  * The cycle is a list of keyframes over a 0..1 phase. Each keyframe sets the
@@ -62,6 +63,9 @@ export class Atmosphere {
   private rainTarget = 0;
   private nextWeather: number;
   private stars: THREE.Points;
+  /** The season's look, set by the scene every frame. */
+  season: SeasonLook = SUMMER_LOOK;
+  private flakes: Flakes;
   private streaks: Streaks;
   private splashes: Splashes;
   private bow = new Rainbow();
@@ -96,7 +100,8 @@ export class Atmosphere {
 
     this.streaks = new Streaks(t.quality);
     this.splashes = new Splashes(t.quality);
-    t.scene.add(this.streaks.mesh, this.splashes.points, this.bow.mesh);
+    this.flakes = new Flakes(t.quality);
+    t.scene.add(this.flakes.points, this.streaks.mesh, this.splashes.points, this.bow.mesh);
   }
 
   private randomBetween([a, b]: [number, number]) { return a + Math.random() * (b - a); }
@@ -106,6 +111,11 @@ export class Atmosphere {
   get phaseValue() { return this.phase; }
   /** Force rain on/off (debug); the weather timer takes over again afterwards. */
   setRain(on: boolean) { this.rainTarget = on ? 1 : 0; this.nextWeather = on ? this.randomBetween(CONFIG.dayNight.rainSeconds) : this.randomBetween(CONFIG.dayNight.rainEverySeconds); }
+
+  /** The part of the shower that falls as water (the rest is snow). */
+  get liquid() { return this.rain * (1 - this.season.cold); }
+  /** Winter opens with a long, soft snowfall. */
+  firstSnow() { if (this.enabled) { this.rainTarget = 0.85; this.nextWeather = 150; } }
 
   /** `pixels` = height of the drawing in pixels over 2·tan(fov/2). */
   update(dt: number, target: THREE.Vector3, camera: THREE.Vector3, distance: number, pixels: number) {
@@ -124,12 +134,14 @@ export class Atmosphere {
     this.rain += (this.rainTarget - this.rain) * Math.min(1, dt * 0.35);
     if (this.rain < 0.002) this.rain = 0;
 
-    this.wet = wetStep(this.wet, this.rain, this.night, dt);
-    globalUniforms.uRain.value = this.rain;
+    const { spring, autumn, snow, cold, melt } = this.season, liquid = this.liquid;
+    globalUniforms.uSeason.value.set(spring, autumn, snow);
+    this.wet = wetStep(this.wet, Math.max(liquid, melt * 0.6), this.night, dt);
+    globalUniforms.uRain.value = liquid;
     globalUniforms.uWet.value = this.wet;
     // heavy showers bring a distant storm: one soft flash, never a flicker
     this.flash = Math.max(0, this.flash - dt * 1.6);
-    if (this.rainTarget > 0.8 && this.rain > 0.7 && (this.nextStrike -= dt) <= 0) {
+    if (cold < 0.1 && this.rainTarget > 0.8 && this.rain > 0.7 && (this.nextStrike -= dt) <= 0) {
       this.nextStrike = this.randomBetween([14, 34]);
       this.strikes++;
       if (!this.calmMotion) this.flash = 1;
@@ -153,6 +165,12 @@ export class Atmosphere {
     mix(a.hemiSky, b.hemiSky, k, hemi.color);
     mix(a.hemiGround, b.hemiGround, k, hemi.groundColor);
     hemi.intensity = THREE.MathUtils.lerp(a.hemiI, b.hemiI, k) * (1 - r * 0.22) * (1 + this.flash * this.flash * 0.45);
+    // the light of the season: golden in autumn, pale and blue-white over snow
+    const day = 1 - this.night;
+    sun.color.lerp(ca.setHex(0xffd9a0), autumn * (1 - snow) * 0.35 * day).lerp(ca.setHex(0xf1f3ff), snow * 0.5 * day);
+    sun.intensity *= 1 - snow * 0.16 * day;
+    hemi.groundColor.lerp(ca.setHex(0xb9c6da), snow * 0.7 * (0.35 + 0.65 * day));
+    sky.uniforms.uTop.value.lerp(ca.setHex(0x8fbfe0), snow * 0.45 * day);
     this.sunOffset.set(
       THREE.MathUtils.lerp(a.sunDir[0], b.sunDir[0], k),
       THREE.MathUtils.lerp(a.sunDir[1], b.sunDir[1], k),
@@ -180,7 +198,10 @@ export class Atmosphere {
 
     this.streaks.update(target, distance, pixels);
     this.splashes.update(dt, target, distance, pixels);
-    if (this.rain > 0.5) this.bowDue = true;
+    // petals and leaves ride the breeze in dry daylight hours
+    const breeze = (1 - r) * (0.35 + 0.65 * day);
+    this.flakes.update(target, distance, pixels, this.rain * cold, spring * breeze, autumn * (1 - snow) * breeze);
+    if (liquid > 0.5) this.bowDue = true;
     if (this.bowDue && this.rainTarget === 0 && this.rain < 0.3) {
       this.bowDue = false;
       if (this.enabled && this.night < 0.2) this.bow.show(target, camera, distance);

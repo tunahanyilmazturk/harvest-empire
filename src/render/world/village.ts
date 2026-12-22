@@ -28,7 +28,7 @@ export function buildSquare(): THREE.Group {
       const x = sx * (hx - 1.3), z = sz * (hz - 0.95);
       g.add(box(1.3, 0.45, 1.3, PAL.woodDark, x, 0.1, z), box(1.1, 0.1, 1.1, PAL.soil, x, 0.5, z));
       const trunk = new THREE.Mesh(trunkGeometry(0.09, 0.14, 1.3, 2, 0.4), mat(PAL.trunk)); trunk.position.set(x, 0.55, z);
-      const crown = new THREE.Mesh(crownGeometry(0.85, 1, 4 + sx + sz), makeSwayMaterial(PAL.leafLight, 0.02)); crown.position.set(x, 2.3, z);
+      const crown = new THREE.Mesh(crownGeometry(0.85, 1, 4 + sx + sz), makeSwayMaterial(PAL.leafLight, 0.02, false, 'tree')); crown.position.set(x, 2.3, z);
       trunk.castShadow = crown.castShadow = true;
       g.add(trunk, crown);
       const lx = sx * 2.5, lz = sz * (hz - 0.6), head = roundSphere(0.17, PAL.yellow, lx, 2.2, lz, 8);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { globalUniforms } from './shaders';
-import { CLOUD_GLSL, LIGHT_GLSL, NOISE_GLSL, RINGS_GLSL, surfaceQuality } from './surface';
+import { CLOUD_GLSL, LIGHT_GLSL, NOISE_GLSL, RINGS_GLSL, SEASON_GLSL, surfaceQuality } from './surface';
 
 /**
  * Water (v0.42): the river, the lake, the bay and the pool under the falls
@@ -29,7 +29,7 @@ export const WATER_TONES = {
 const common = () => ({
   uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uCloud: globalUniforms.uCloud,
   uLf: globalUniforms.uLf, uLfRect: globalUniforms.uLfRect,
-  uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor, uRain: globalUniforms.uRain,
+  uSkyTop: globalUniforms.uSkyTop, uSkyHor: globalUniforms.uSkyHor, uRain: globalUniforms.uRain, uSeason: globalUniforms.uSeason,
 });
 const toneUniforms = (t: WaterTones) => ({ uA: { value: new THREE.Vector3(...t[0]) }, uB: { value: new THREE.Vector3(...t[1]) }, uD: { value: new THREE.Vector3(...t[2]) } });
 const noObstacles = (n: number) => Array.from({ length: n }, () => new THREE.Vector3());
@@ -38,6 +38,7 @@ const water = (obstacles: number) => /* glsl */ `
   uniform vec3 uLight, uSkyTop, uSkyHor, uA, uB, uD;
   uniform vec3 uObs[${obstacles}];
   ${NOISE_GLSL}
+  ${SEASON_GLSL}
   ${CLOUD_GLSL}
   ${LIGHT_GLSL}
   ${RINGS_GLSL}
@@ -81,6 +82,13 @@ const water = (obstacles: number) => /* glsl */ `
     float night = 1.0 - smoothstep(0.42, 0.9, lum);
     col = mix(col, dot(col, vec3(0.3, 0.5, 0.2)) * vec3(0.42, 0.74, 1.05), night * 0.6);
     vec3 lamps = vec3(0.0);
+    // winter: colder water, and a rim of cracked ice over the shallows
+    float ice = 0.0;
+    if (uSeason.z > 0.0) {
+      col = mix(col, col * vec3(0.66, 0.78, 0.90) + 0.03, uSeason.z * 0.85);
+      ice = uSeason.z * (1.0 - smoothstep(0.0, 0.06, depth - uSeason.z * (0.12 + 0.75 * sNoise(vW.xz * 0.5 + 5.0))));
+      calm *= 1.0 - ice;
+    }
     #if WQ > 0
       float px = max(fwidth(net.x), fwidth(net.y));
       // out in the deep the nets are too faint to pay for
@@ -122,6 +130,8 @@ const water = (obstacles: number) => /* glsl */ `
         lamps += nightLight(vec3(vW.x + rn.x * 2.2, vW.y, vW.z + rn.z * 2.2)) * (0.16 + 0.4 * chip);
       }
     #endif
+    if (ice > 0.0) col = mix(col, vec3(0.62, 0.78, 0.88) * (0.86 + 0.2 * sNoise(vW.xz * 1.9)) + 0.12 * smoothstep(0.06, 0.0, abs(sNoise(vW.xz * 1.1 + 20.0) - 0.5)), ice * 0.88);
+    foam *= 1.0 - ice * 0.8;
     // sparks: small four-pointed glints
     vec2 cell = floor(vW.xz * 1.1); float g = sHash(cell + 0.5);
     vec2 cp = abs(fract(vW.xz * 1.1) - 0.5 - (vec2(sHash(cell + 3.7), sHash(cell + 9.1)) - 0.5) * 0.5);

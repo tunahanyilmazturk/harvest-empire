@@ -102,6 +102,35 @@ export const RAIN_GLSL = /* glsl */ `
   }
 `;
 
+/** Snow lying on the land and the colours of the year; needs NOISE_GLSL. */
+export const SEASON_GLSL = /* glsl */ `
+  uniform vec3 uSeason;
+  float snowCover(vec2 p, float bias) {
+    if (uSeason.z <= 0.0) return 0.0;
+    float n = sNoise(p * 0.33 + 9.0) * 0.62 + sNoise(p * 1.7) * 0.38;
+    return smoothstep(0.0, 0.22, uSeason.z * 1.2 - n + bias);
+  }
+  vec3 snowTone(vec2 p) { return vec3(0.76, 0.83, 0.92) * (0.84 + 0.12 * sNoise(p * 0.13 + 3.0) + 0.10 * sNoise(p * 0.6 + 3.0)); }
+  vec3 seasonGrass(vec3 g) {
+    float l = dot(g, vec3(0.3, 0.6, 0.1));
+    g = mix(g, g * vec3(0.92, 1.14, 0.80), uSeason.x * 0.6);
+    return mix(g, vec3(1.45, 0.98, 0.30) * l, uSeason.y * 0.62);
+  }
+`;
+
+/** Gives a shader the season uniform; adds the helpers where `patchClouds` has not (low quality). */
+export function patchSeason(shader: { uniforms: Record<string, unknown>; fragmentShader: string }) {
+  shader.uniforms.uSeason = globalUniforms.uSeason;
+  if (!shader.fragmentShader.includes('uniform vec3 uSeason;')) {
+    // the noise may be defined further down: declare it, or bring it along
+    const noise = shader.fragmentShader.includes('float sNoise(') ? 'float sNoise(vec2 p);' : NOISE_GLSL;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${noise}\n${SEASON_GLSL}`);
+  }
+}
+
+/** Snow lies thinner where it slides, is swept or is walked on; surfaces not listed stay clear. */
+const SNOW_BIAS: Partial<Record<Surface, number>> = { roof: -0.5, turf: 0.2, soil: -0.35, paving: -0.52, concrete: -0.52, wood: -0.3, stone: -0.1, boards: -0.1, steel: -0.2, metal: -0.25 };
+
 /** Adds lamplight and the drifting cloud shadows to a Lambert shader. Chains with other patches. */
 export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) {
   if (level < 1) return;
@@ -111,6 +140,7 @@ export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexS
   shader.uniforms.uLfRect = globalUniforms.uLfRect;
   shader.uniforms.uRain = globalUniforms.uRain;
   shader.uniforms.uWet = globalUniforms.uWet;
+  shader.uniforms.uSeason = globalUniforms.uSeason;
   shader.uniforms.uRainSky = globalUniforms.uSkyHor;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
@@ -121,7 +151,7 @@ export function patchClouds(shader: { uniforms: Record<string, unknown>; vertexS
         #endif
         vWp = (modelMatrix * cw).xyz; }`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}\n${LIGHT_GLSL}\n${RAIN_GLSL}`)
+    .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}\n${CLOUD_GLSL}\n${LIGHT_GLSL}\n${RAIN_GLSL}\n${SEASON_GLSL}`)
     .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= cloudShade(vWp);\nif (uLfRect.w > 0.0) reflectedLight.directDiffuse += mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) + 0.07), 0.62) * nightLight(vWp);\n#include <aomap_fragment>');
 }
 
@@ -205,8 +235,24 @@ const PATTERN: Record<Surface, string> = {
 
 /** Patches a Lambert material with a surface. The result can still be merged (patterns use object space). */
 export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE.MeshLambertMaterial {
-  if (level < 1) return m;
+  if (level < 1) {
+    // low quality: only roofs and lawns take the season
+    if (kind !== 'roof' && kind !== 'turf') return m;
+    m.onBeforeCompile = (shader) => {
+      patchSeason(shader);
+      shader.uniforms.uTurf = { value: kind === 'turf' ? 1 : 0 };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = normal;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOn; uniform float uTurf;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb, seasonGrass(diffuseColor.rgb), uTurf);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.79, 0.90), uSeason.z * 0.85 * smoothstep(0.42, 0.62, normalize(vOn + 1e-5).y));`);
+    };
+    m.customProgramCacheKey = () => 'surface0';
+    return m;
+  }
   m.userData.surface = kind;
+  // plain colours: only level tops (fields, lawns, decks), and never the painted figures and vehicles
+  const bias = kind === 'plain' ? (m.vertexColors ? undefined : -0.3) : SNOW_BIAS[kind];
   const shiny = kind === 'glass' || kind === 'curtain' ? 1 : kind === 'metal' || kind === 'steel' ? 0.45 : 0;
   m.onBeforeCompile = (shader) => {
     patchClouds(shader);
@@ -226,11 +272,16 @@ export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE
           vec2 uv = side < 0.5 ? P.xz : (aN.x > aN.z ? P.zy : P.xy);
           vec3 c = diffuseColor.rgb;
           ${PATTERN[kind]}
+          ${kind === 'turf' ? 'c = seasonGrass(c);' : ''}
           if (uWet > 0.0) {
             sUp = clamp(N.y, 0.0, 1.0);
             c *= 1.0 - uWet * (0.08 + 0.20 * sUp);
             ${kind === 'paving' || kind === 'concrete' ? 'if (side < 0.5) sPud = puddle(vWp.xz, -0.06);' : ''}
           }
+          ${bias === undefined ? '' : `if (uSeason.z > 0.0) {
+            float sn = smoothstep(0.3, 0.7, snowCover(P.xz, ${bias.toFixed(2)})) * ${kind === 'plain' ? 'smoothstep(0.95, 0.99, N.y)' : 'smoothstep(0.42, 0.62, N.y)'};
+            c = mix(c, snowTone(P.xz), sn * 0.94); sPud *= 1.0 - sn; sUp *= 1.0 - sn;
+          }`}
           diffuseColor.rgb = c;
           sGlow = glow;
         }`)
@@ -252,6 +303,6 @@ export function applySurface(m: THREE.MeshLambertMaterial, kind: Surface): THREE
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `surface:${kind}:${level}`;
+  m.customProgramCacheKey = () => `surface:${kind}:${level}:${bias === undefined ? 0 : 1}`;
   return m;
 }

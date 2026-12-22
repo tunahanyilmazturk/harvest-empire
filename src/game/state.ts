@@ -211,6 +211,8 @@ export interface Settings {
   buyMode: BuyMode;
   /** Day/night cycle and weather (visual only). */
   dayNight: boolean;
+  /** v0.47: seasons pass (visual only); off = always summer. */
+  seasons: boolean;
 }
 
 export interface GameState {
@@ -336,7 +338,7 @@ export function createNewState(now: number = Date.now()): GameState {
     river: { nextCrateAt: 0, crate: null, seq: 0 },
     requests: { active: null, nextAt: 0, seq: 0 },
     shop: { purchases: {} },
-    settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true },
+    settings: { quality: 'auto', sfx: true, music: true, musicVol: 0.7, sfxVol: 0.8, ambVol: 0.6, buyMode: 1, dayNight: true, seasons: true },
     flags: {},
     tutorial: { intro: false, step: 0, done: false },
     keep: {},

@@ -2,6 +2,20 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.47.0] – 2026-12-22
+### Eklendi
+- **Dört mevsim:** her mevsim 20 dakikalık oyun süresi sürüyor; renkler ve kar ani değişmiyor, yavaşça geçiyor.
+  - **İlkbahar:** ağaçların bir kısmı çiçek açıyor, çimende papatyalar çıkıyor, havada taç yaprakları uçuşuyor.
+  - **Yaz:** vadinin bildiğimiz yemyeşil hâli.
+  - **Sonbahar:** her ağaç kendi zamanında sarı, turuncu ya da kırmızıya dönüyor; çimen sararıyor, yapraklar dökülüyor.
+  - **Kış:** lapa lapa kar yağıyor ve yerde birikiyor. Yollar kürenmiş görünüyor, çatılar ve ağaçlar karlanıyor, su kıyıları buzlanıyor. Bahar başında kar eriyip toprağı ıslatıyor.
+- Üst köşede mevsim rozeti: dokununca sonraki mevsime kalan süreyi söylüyor. Mevsim değişince kısa bir bildirim çıkıyor.
+- Ayarlar'a **Mevsimler** anahtarı eklendi; kapalıyken çiftlik hep yazda kalır.
+- Köylüler mevsimden söz ediyor; kışın kuşlar ve böcekler susuyor, rüzgâr artıyor.
+### Değişti
+- Pembe çiçekli ağaçlar artık yalnızca ilkbaharda pembe.
+- Oyun süresi zaten kaydedildiği için kayıt biçimi değişmedi.
+
 ## [0.46.0] – 2026-12-22
 ### Eklendi
 - **Islanan çiftlik (Orta ve Yüksek kalite):** yağmur başlayınca toprak, yollar ve çatılar yavaşça koyulaşıp parlıyor; su birikintileri büyüyor, gökyüzünü ve lambaları yansıtıyor. Yağmur dinince bir dakikadan biraz uzun sürede kuruyor, gece daha yavaş.

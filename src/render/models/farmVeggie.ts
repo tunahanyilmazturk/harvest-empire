@@ -30,7 +30,7 @@ export const greenhouse: ModelFactory = (tier) => {
 
   const glass = mat(PAL.glass, { opacity: 0.38 });
   const frame = PAL.white;
-  const leafMat = makeSwayMaterial(PAL.leaf, 0.03);
+  const leafMat = makeSwayMaterial(PAL.leaf, 0.03, false, 'indoor');
   const tomatoMat = makeGrowMaterial(TOMATO);
   const perRow = Math.round(len / 0.9);
   const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 0), leafMat, houses * 2 * perRow);

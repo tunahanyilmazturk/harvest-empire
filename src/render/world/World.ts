@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, cyl, gableRoof, group, panel, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
 import { surfaceQuality } from '../surface';
-import { globalUniforms, makeSwayMaterial } from '../shaders';
+import { globalUniforms, makeBloomMaterial, makeSwayMaterial } from '../shaders';
 import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
 import { buildGround } from './ground';
@@ -216,7 +216,7 @@ export class World {
     add(trunkGeo, mat(PAL.trunk), trunks);
     const leafColors = [PAL.leaf, PAL.leafLight, PAL.leafDark];
     // split round trees into colour variants for a livelier canopy
-    leafColors.forEach((c, k) => add(roundGeos[k], makeSwayMaterial(c, 0.05), round.filter((_, i) => i % 3 === k && i % 17 !== 5)));
+    leafColors.forEach((c, k) => add(roundGeos[k], makeSwayMaterial(c, 0.05, false, 'tree'), round.filter((_, i) => i % 3 === k && i % 17 !== 5)));
     // here and there one in blossom
     add(roundGeos[1], makeSwayMaterial(0xf2a9c4, 0.05, true), round.filter((_, i) => i % 17 === 5));
     add(pineGeo, makeSwayMaterial(0x3d8a4a, 0.03), pine);
@@ -239,7 +239,7 @@ export class World {
     const flowerGeo = new THREE.IcosahedronGeometry(0.12, 0); flowerGeo.translate(0, 0.25, 0);
     add(bushGeo, makeSwayMaterial(PAL.leafDark, 0.03), bushes);
     add(rockGeo, mat(PAL.stone), rocks);
-    [0xffffff, PAL.yellow, PAL.pink].forEach((c, k) => add(flowerGeo, mat(c), flowers[k], false));
+    [0xffffff, PAL.yellow, PAL.pink].forEach((c, k) => add(flowerGeo, makeBloomMaterial(c), flowers[k], false));
     // v0.33 meadow detail: grass tufts everywhere, flower clumps in drifts
     const tufts: THREE.Matrix4[][] = [[], []], clumps: THREE.Matrix4[][] = [[], [], [], []];
     const nTuft = q >= 2 ? 3200 : q === 1 ? 1700 : 0;
@@ -272,7 +272,7 @@ export class World {
     const tuftG = tuftGeo.index ? tuftGeo.toNonIndexed() : tuftGeo;
     add(tuftG, makeSwayMaterial(0x5a9a3a, 0.04), tufts[0], false);
     add(tuftG, makeSwayMaterial(0x9ccc5a, 0.04), tufts[1], false);
-    const clumpMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, flatShading: true });
+    const clumpMat = makeBloomMaterial(0xffffff, true);
     [0xffffff, PAL.yellow, 0xf08aa0, 0xa98ce0].forEach((c, k) => add(clumpGeo(c), clumpMat, clumps[k], false));
     const ts = treeShadows(blobs);
     if (ts) this.group.add(ts);

@@ -64,8 +64,8 @@ export const sunflowerField: ModelFactory = (tier, _stage, quality) => {
   const leafGeo = new THREE.IcosahedronGeometry(0.22, 0); leafGeo.scale(1.4, 0.35, 0.8);
   const headGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.07, 12); headGeo.rotateX(Math.PI / 2);
   const discGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.09, 9); discGeo.rotateX(Math.PI / 2); discGeo.translate(0, 0, 0.02);
-  const stems = instanced(stemGeo, makeSwayMaterial(0x5f8f34, 0.05), pts.length);
-  const leaves = instanced(leafGeo, makeSwayMaterial(PAL.leaf, 0.05), pts.length * 2);
+  const stems = instanced(stemGeo, makeSwayMaterial(0x5f8f34, 0.05, false, 'crop'), pts.length);
+  const leaves = instanced(leafGeo, makeSwayMaterial(PAL.leaf, 0.05, false, 'crop'), pts.length * 2);
   const headMat = mat(0xf7c51e);
   const heads = instanced(headGeo, headMat, pts.length);
   const discs = instanced(discGeo, mat(0x6b4a2e), pts.length);
@@ -465,7 +465,7 @@ export const teaGarden: ModelFactory = (tier, _stage, quality) => {
   const bushGeo = new THREE.SphereGeometry(0.55, 8, 6); bushGeo.scale(1, 0.75, 1);
   const tipGeo = new THREE.SphereGeometry(0.5, 7, 5); tipGeo.scale(1, 0.35, 1);
   const per = quality >= 2 ? 13 : 10;
-  const bushes = instanced(bushGeo, makeSwayMaterial(0x2f7a2f, 0.02), rows * per);
+  const bushes = instanced(bushGeo, makeSwayMaterial(0x2f7a2f, 0.02, false, 'evergreen'), rows * per);
   const tipMat = makeGrowMaterial(0x8fd14f);
   const tips = instanced(tipGeo, tipMat, rows * per);
   let i = 0;

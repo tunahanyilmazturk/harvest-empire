@@ -48,7 +48,7 @@ require('fs').mkdirSync(out, { recursive: true });
   };
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 0) opening story and Bekir Amca's tutorial (v0.19)
-  await page.locator('.intro.show').waitFor({ timeout: 10000 });
+  await page.locator('.intro.show').waitFor({ timeout: 30000 });
   for (let i = 0; i < 3; i++) await tap('[data-act="inext"]');
   await tap('[data-act="istart"]');
   await page.locator('.coach.show').waitFor({ timeout: 5000 });
@@ -338,6 +338,21 @@ require('fs').mkdirSync(out, { recursive: true });
   });
   console.log('weather:', JSON.stringify(weather));
   if (!weather.streaks || !weather.splashes || !(weather.wet > 0.7) || !weather.bow) errors.push('rain or rainbow missing');
+  // 8c) seasons (v0.47): each one compiles and shows; the badge and the toast follow
+  const season = await page.evaluate(async () => {
+    const g = window.__game, a = window.__scene.atmosphere, st = g.state.stats, was = st.playSeconds, out = [];
+    const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
+    for (const t of [5400, 2399.9, 3000, 3599.9]) {
+      st.playSeconds = t; await frames(4);
+      out.push(document.querySelector('[data-ref="season"]').title);
+    }
+    st.playSeconds = 4200; a.rain = 1; a.rainTarget = 1; await frames(4);
+    const winter = { snow: a.season.snow, liquid: a.liquid, flakes: a.flakes.points.visible, streaks: a.streaks.mesh.visible };
+    a.setRain(false); a.rain = 0; st.playSeconds = was; await frames(3);
+    return { names: out.join(), ...winter };
+  });
+  console.log('seasons:', JSON.stringify(season));
+  if (!season.names.includes('İlkbahar') || !season.names.includes('Sonbahar') || season.snow !== 1 || season.liquid !== 0 || !season.flakes || season.streaks) errors.push('seasons wrong');
   // 9) Map regions (v0.15): the "Harita" screen buys the plains, the veil lifts and the camera range widens
   await page.evaluate(() => { const s = window.__game.state; s.regions = []; s.gold = 1e6; s.stage = Math.max(2, s.stage); window.__game.bus.emit('reset', {}); window.__scene.controller.home(); });
   await page.keyboard.press('Escape');

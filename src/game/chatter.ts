@@ -9,7 +9,7 @@
  * Lines name buildings and goods only in the nominative, so no Turkish
  * suffix has to be guessed.
  */
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP } from '../data';
+import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, seasonAt, type SeasonId } from '../data';
 import type { GameState } from './state';
 import { buildingStatus } from './status';
 import { cartSupply, hasCart } from './systems/carts';
@@ -87,6 +87,13 @@ const STYLE_LINES: Record<ChatStyle, string[]> = {
   kid: ['Büyüyünce kamyon şoförü olacağım!', 'Okul bitti, oyun vakti!', 'Ördekleri gördün mü? Yüzüyorlar!'],
 };
 
+const SEASON_LINES: Record<SeasonId, string[]> = {
+  spring: ['Ağaçlar çiçek açmış, ne güzel kokuyor!', 'Bahar geldi, toprak uyandı.'],
+  summer: ['Yaz sıcağında bir ayran iyi giderdi.', 'Çeşmenin başı ne serin!'],
+  autumn: ['Yapraklar kızardı, kışa hazırlık vakti.', 'Avluyu süpür süpür, yaprak bitmiyor!'],
+  winter: ['Her yer bembeyaz oldu!', 'Eldivenimi unuttum, ellerim dondu.', 'Akşama salep yapacağım, gel iç.'],
+};
+
 /** What a villager says now. */
 export function villagerLine(s: GameState, c: ChatContext): ChatLine {
   if (c.tap) {
@@ -97,9 +104,12 @@ export function villagerLine(s: GameState, c: ChatContext): ChatLine {
   const pool: ChatLine[] = [];
   const add = (lines: string[], focus?: string, weight = 1) => { for (let k = 0; k < weight; k++) for (const text of lines) pool.push({ text, focus }); };
   if (c.recent && BUILDING_MAP[c.recent]) add([`Yeni ${BUILDING_MAP[c.recent].name} hayırlı olsun!`, `${BUILDING_MAP[c.recent].name} açılmış, gidip bakmalı.`], c.recent, 3);
-  if (c.rain > 0.35) add(['Şu yağmura bak, şemsiyesiz çıkılmıyor.', 'Yağmur tarlalara iyi gelir.', 'Islandım, sırılsıklam oldum!'], undefined, 2);
+  const season = s.settings.seasons === false ? null : seasonAt(s.stats.playSeconds ?? 0).season.id;
+  if (c.rain > 0.35 && season === 'winter') add(['Lapa lapa kar yağıyor!', 'Kardan adam yapalım mı?'], undefined, 2);
+  else if (c.rain > 0.35) add(['Şu yağmura bak, şemsiyesiz çıkılmıyor.', 'Yağmur tarlalara iyi gelir.', 'Islandım, sırılsıklam oldum!'], undefined, 2);
   else if (c.night > 0.6) add(['Geç oldu, eve gitmeliyim.', 'Yıldızlar ne parlak bu gece.', 'Fenerler yanınca kasaba bir başka güzel.'], undefined, 2);
-  else add(['Hava ne güzel bugün!', 'Güneş tam tarla havası.'], undefined, 1);
+  else add(['Hava ne güzel bugün!', ...(season === 'winter' ? [] : ['Güneş tam tarla havası.'])], undefined, 1);
+  if (season) add(SEASON_LINES[season]);
   if (c.at) add(atLines(c.at), c.at, 2);
   add(STYLE_LINES[c.style]);
   if (s.stage >= 3) add(['Kasaba büyüdükçe büyüyor, tanıyamıyorum!', 'Yeni yollar sayesinde pazara çabuk varıyorum.']);

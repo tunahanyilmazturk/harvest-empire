@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchClouds, surfaceQuality } from './surface';
+import { patchClouds, patchSeason, surfaceQuality } from './surface';
 
 /** Shared time uniform – updated once per frame by the renderer. */
 /** uLight: overall light tint for unlit shaders (water) – driven by the day/night cycle. */
@@ -9,7 +9,9 @@ export const globalUniforms = { uTime: { value: 0 }, uWind: { value: 1 }, uLight
   // v0.43: the lamplight map (see lightField.ts) and its corner x, z, 1/size and strength (0 = off)
   uLf: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) as THREE.Texture }, uLfRect: { value: new THREE.Vector4(0, 0, 1, 0) },
   // v0.46: rain falling now, and how soaked the ground is (0..1)
-  uRain: { value: 0 }, uWet: { value: 0 } };
+  uRain: { value: 0 }, uWet: { value: 0 },
+  // v0.47: spring blossom, turned leaves and lying snow (0..1 each, see data/seasons.ts)
+  uSeason: { value: new THREE.Vector3(0, 0, 0) } };
 
 /**
  * Wheat material: grows (scale Y), sways in the wind per instance and blends
@@ -21,6 +23,7 @@ export function makeWheatMaterial(): THREE.MeshLambertMaterial & { userData: { u
   m.userData.uGrowth = uGrowth;
   m.onBeforeCompile = (shader: any) => {
     patchClouds(shader);
+    patchSeason(shader);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uWind = globalUniforms.uWind;
     shader.uniforms.uGrowth = uGrowth;
@@ -46,6 +49,7 @@ export function makeWheatMaterial(): THREE.MeshLambertMaterial & { userData: { u
         vec3 c = mix(young, ripe, smoothstep(0.45, 1.0, uGrowth));
         c = mix(c, mix(young * 1.12, headRipe, smoothstep(0.35, 0.95, uGrowth)), vHead);
         c *= 0.75 + 0.25 * clamp(vH * 1.2, 0.0, 1.0);
+        c = mix(c, vec3(0.90, 0.94, 0.98), uSeason.z * 0.45 * smoothstep(0.3, 1.0, vH));
         vec4 diffuseColor = vec4(pow(c, vec3(2.2)), opacity);`);
   };
   return m;
@@ -71,13 +75,18 @@ export function makeGrowMaterial(color: number): THREE.MeshLambertMaterial & { u
  * slightly different hue. Shapes from foliage.ts bring their own shading, tones
  * and snow in `uv` (see there); other shapes get leaf clusters from noise.
  * `leaves` forces the leaf paint on for colours that are not green (blossom).
+ * `kind` says how it takes the seasons (v0.47): by default blue-greens are
+ * evergreens and other greens turn in autumn; some `tree`s blossom in spring;
+ * a `crop` only gets a dusting of snow, and nothing happens to `indoor` plants.
  */
-export function makeSwayMaterial(color: number, strength = 0.08, leaves = false): THREE.MeshLambertMaterial {
+export function makeSwayMaterial(color: number, strength = 0.08, leaves = false, kind?: 'tree' | 'leaf' | 'evergreen' | 'crop' | 'indoor'): THREE.MeshLambertMaterial {
   const r = (color >> 16) & 255, gr = (color >> 8) & 255, b = color & 255;
   const leafy = surfaceQuality() >= 1 && (leaves || (gr > r * 1.02 && gr > b * 1.12));
+  const k = kind ?? (leaves ? 'tree' : gr > r * 1.02 && gr > b * 1.12 ? (b > r * 1.05 ? 'evergreen' : 'leaf') : 'crop');
   const m = new THREE.MeshLambertMaterial({ color, flatShading: !leafy });
   m.onBeforeCompile = (shader) => {
     patchClouds(shader);
+    patchSeason(shader);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uWind = globalUniforms.uWind;
     shader.uniforms.uSway = { value: strength };
@@ -93,9 +102,31 @@ export function makeSwayMaterial(color: number, strength = 0.08, leaves = false)
         float sw = sin(uTime * 1.3 + wp0.x * 0.2 + wp0.z * 0.15) * uSway * uWind;
         transformed.x += sw * max(0.0, position.y + 0.5);
         transformed.z += sw * 0.6 * max(0.0, position.y + 0.5);`);
-    if (!leafy) return;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp; varying vec3 vLn; varying float vTint; varying vec2 vLeaf;');
+    // all kinds share one program (compiling shaders is most of the loading time): how much it turns, blossoms and holds snow, and 1 for pink trees
+    shader.uniforms.uPlant = { value: new THREE.Vector4(leaves || k === 'tree' ? 1 : k === 'leaf' ? 0.8 : 0, k === 'tree' && !leaves ? 1 : 0, k === 'indoor' ? 0 : k === 'crop' ? 0.45 : 0.94, leaves ? 1 : 0) };
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPlant;');
+    const turning = `if (uPlant.x > 0.0) {
+          float h = fract(vTint * 7.3);
+          // the pink trees blossom in spring and wear ordinary leaves for the rest of the year
+          c = mix(c, vec3(0.16, 0.45, 0.08), uPlant.w * (1.0 - uSeason.x));
+          float l = mix(dot(c, vec3(0.3, 0.6, 0.1)), 0.30, uPlant.w);
+          c = mix(c, mix(vec3(0.86, 0.36, 0.52), vec3(0.90, 0.78, 0.80), h), uSeason.x * uPlant.y * step(0.76, vTint));
+          c = mix(c, c * vec3(1.12, 1.16, 0.80), uSeason.x * 0.6);
+          vec3 pal = h < 0.4 ? vec3(1.0, 0.58, 0.07) : h < 0.75 ? vec3(0.98, 0.30, 0.04) : vec3(0.70, 0.10, 0.04);
+          // every tree turns at its own time, and is bare and brown under the snow
+          float turn = smoothstep(vTint * 0.5, vTint * 0.5 + 0.5, uSeason.y);
+          c = mix(c, mix(pal * l * 2.5, vec3(0.55, 0.40, 0.29) * (l * 1.1 + 0.06), uSeason.z), turn * uPlant.x);
+        }`;
+    if (!leafy) {
+      // low quality, and stalks and blades that are not leaves: flat tints
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 c = diffuseColor.rgb;
+          ${turning}
+          diffuseColor.rgb = mix(c, vec3(0.80, 0.87, 0.95), uSeason.z * uPlant.z * smoothstep(-0.1, 0.5, normalize(vLn + 1e-5).y)); }`);
+      return;
+    }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLp; varying vec3 vLn; varying float vTint; varying vec2 vLeaf;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec3 n = normalize(vLn + 1e-5);
@@ -104,6 +135,7 @@ export function makeSwayMaterial(color: number, strength = 0.08, leaves = false)
           float cl = smoothstep(0.38, 0.62, leaf * 0.62 + fine * 0.38);
           float top = smoothstep(-0.55, 0.9, n.y);
           vec3 c = diffuseColor.rgb;
+          ${turning}
           c *= mix(vec3(0.62, 0.74, 0.80), vec3(1.16, 1.12, 0.86), top);
           float snow = 0.0;
           if (vLeaf.x > 9.0) {
@@ -115,12 +147,29 @@ export function makeSwayMaterial(color: number, strength = 0.08, leaves = false)
           } else c *= mix(1.0, mix(0.76, 1.16, cl), 0.35 + 0.65 * fade);
           c *= mix(vec3(0.90, 0.97, 1.0), vec3(1.14, 1.04, 0.84), vTint);
           c *= 1.0 - 0.12 * uWet;
+          if (uSeason.z > 0.0) snow = max(snow, smoothstep(0.05, 0.45, n.y + (leaf - 0.5) * 0.9 + (uSeason.z - 1.0) * 1.8) * uPlant.z);
           diffuseColor.rgb = mix(c, vec3(0.88, 0.93, 1.0) * (0.86 + 0.14 * fine), snow);
         }`)
       // light shining through the leaves: the shaded side never goes black
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * 0.10;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => `sway2:${leafy ? 1 : 0}:${surfaceQuality()}`;
+  m.customProgramCacheKey = () => `sway3:${leafy ? 1 : 0}:${surfaceQuality()}`;
+  return m;
+}
+
+/** Meadow flowers: every one opens and fades at its own time; none stand in the snow. */
+export function makeBloomMaterial(color: number, vertexColors = false): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color, vertexColors, flatShading: true });
+  m.onBeforeCompile = (shader) => {
+    patchClouds(shader);
+    shader.uniforms.uBloom = globalUniforms.uSeason;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uBloom;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { float h = fract(sin(instanceMatrix[3].x * 12.9 + instanceMatrix[3].z * 78.2) * 437.5) * 0.6;
+          transformed *= max(0.0, 1.0 - smoothstep(h, h + 0.4, uBloom.y * 0.75 + uBloom.z)) * (1.0 + 0.25 * uBloom.x); }`);
+  };
+  m.customProgramCacheKey = () => `bloom:${surfaceQuality()}`;
   return m;
 }
 

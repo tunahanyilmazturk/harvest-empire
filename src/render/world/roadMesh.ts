@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NOISE_GLSL, patchClouds, surfaceQuality } from '../surface';
+import { NOISE_GLSL, patchClouds, surfaceQuality, patchSeason } from '../surface';
 import { junctions } from './junctions';
 import { resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, type P, type ResolvedRoad } from './roads';
 
@@ -317,6 +317,7 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}`);
   }
+  patchSeason(shader);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 aField; attribute vec4 aInfo; attribute float aZebra; varying vec4 vField; varying vec4 vInfo; varying float vZebra;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = aField; vInfo = aInfo; vZebra = aZebra;');
@@ -340,6 +341,13 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
           rPud = puddle(p, 0.10 * smoothstep(-1.0, -0.2, d) - 0.07) * step(d, 0.0) * alpha;
           slope *= 1.0 - rPud; bump *= 1.0 - rPud;
         }` : ''}
+        if (uSeason.z > 0.0) {
+          // ploughed: thin on the lanes, gone in the wheel tracks, banked up along the edge
+          float trk = min(1.0, rutAt(ax, 0.36, 0.22) + rutAt(ax, 0.90, 0.22)) * fade;
+          float bank = smoothstep(-0.30, 0.10, d + (n2 - 0.5) * 0.3);
+          float sn = max(snowCover(p, -0.42) * 0.55 * (1.0 - trk), snowCover(p, 0.25) * bank);
+          c = mix(c, snowTone(p), sn * 0.95); rPud *= 1.0 - sn; rFilm *= 1.0 - sn; slope *= 1.0 - sn; bump *= 1.0 - sn;
+        }
         diffuseColor = vec4(c, alpha);
         vec2 tilt = -vField.yz * slope + bump;
         normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.55);

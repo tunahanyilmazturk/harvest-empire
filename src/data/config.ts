@@ -30,6 +30,9 @@ export const CONFIG = {
   /** Day/night + weather (visual only; no effect on the simulation). */
   dayNight: { cycleSeconds: 600, rainEverySeconds: [240, 480] as [number, number], rainSeconds: [50, 90] as [number, number] },
 
+  /** v0.47: length of one season in seconds of play (visual only; see seasons.ts). */
+  seasons: { seconds: 1200 },
+
   /**
    * Export: each product's demand multiplier changes every window and blends
    * into the next one during the last `blendFraction` of the window.

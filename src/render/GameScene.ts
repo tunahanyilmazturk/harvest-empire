@@ -1,6 +1,6 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION } from '../data';
+import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -342,7 +342,7 @@ export class GameScene {
   /** Dust from vehicles inside building models (the field tractor) on soil. */
   private updateDusters(dt: number) {
     if (dt <= 0) return;
-    const wet = 1 - this.atmosphere.rain;
+    const wet = (1 - this.atmosphere.rain) * (1 - this.atmosphere.season.snow * 0.8);
     for (const v of this.views.values()) {
       for (const d of v.model?.dusters ?? []) {
         const st = (d.userData.dust ??= { x: NaN, z: NaN, acc: 0 }) as { x: number; z: number; acc: number };
@@ -362,6 +362,8 @@ export class GameScene {
     }
   }
 
+  private lastSeason: string | null = null;
+
   render(dt: number) {
     this.time += dt;
     globalUniforms.uTime.value = this.time;
@@ -376,6 +378,10 @@ export class GameScene {
     if (cam.right !== ext) { cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 220; cam.updateProjectionMatrix(); }
     this.atmosphere.enabled = s.settings.dayNight !== false;
     const pixels = this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+    const played = s.stats.playSeconds ?? 0, now = s.settings.seasons === false ? null : seasonAt(played).season.id;
+    this.atmosphere.season = now ? seasonLook(played) : SUMMER_LOOK;
+    if (now === 'winter' && this.lastSeason === 'autumn') this.atmosphere.firstSnow();
+    this.lastSeason = now;
     this.atmosphere.update(dt, tgt, this.camera.position, this.controller.distance, pixels);
     this.world.setWeather(this.atmosphere.rain, this.atmosphere.night);
     const so = this.atmosphere.sunOffset;
@@ -428,7 +434,7 @@ export class GameScene {
     this.post.watch();
     this.post.setMood(this.atmosphere.night, this.atmosphere.rain);
     const { night, rain } = this.atmosphere;
-    this.fireflies.update(tgt, Math.max(0, night - 0.5) * 2 * (1 - rain), pixels);
+    this.fireflies.update(tgt, Math.max(0, night - 0.5) * 2 * (1 - rain) * (1 - this.atmosphere.season.autumn), pixels);
     this.lights?.render(this.renderer, tgt, this.controller.distance, Math.max(night, rain * 0.35) * 1.55, dt);
     this.post.render();
   }

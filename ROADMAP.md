@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.46 (bu sürüm) ✅
+## v0.47 (bu sürüm) ✅
+- [x] Mevsimler: ilkbahar, yaz, sonbahar, kış; kar yağışı, mevsim rozeti ve ayarı
+
+## v0.46 ✅
 - [x] Yağmur: yeni damlalar, ıslak zemin ve birikintiler, su halkaları, gök gürültüsü, gökkuşağı
 
 ## v0.45 ✅

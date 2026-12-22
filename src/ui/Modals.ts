@@ -429,6 +429,7 @@ export class Modals {
             ${vol('musicVol', 'music', 'Müzik sesi')}${vol('sfxVol', 'sound', 'Efekt sesi')}${vol('ambVol', 'wheat', 'Çevre sesleri')}
             <p class="hint">Çevre sesleri: rüzgâr, nehir, kuşlar, gece böcekleri; yakınlaşınca hayvanlar ve çalışan binalar. Kameranın baktığı yere göre değişir.</p>
             <div class="set-row"><span>${icon('sun')}Gün-gece ve hava durumu</span><button class="switch ${s.dayNight ? 'on' : ''}" data-act="dayNight" aria-pressed="${s.dayNight}"><i></i></button></div>
+            <div class="set-row"><span>${icon('autumn')}Mevsimler</span><button class="switch ${s.seasons ? 'on' : ''}" data-act="seasons" aria-pressed="${s.seasons}"><i></i></button></div>
             <p class="hint">Yalnızca görseldir; üretimi etkilemez.</p>
             <div class="set-row col"><span>${icon('star')}Grafik kalitesi <small>(şu an: ${host.qualityLabel()})</small></span><div class="seg">${qBtn('auto', 'Otomatik')}${qBtn('low', 'Düşük')}${qBtn('medium', 'Orta')}${qBtn('high', 'Yüksek')}</div><small class="hint">Orta: renk düzenleme ve gece ışık parlaması. Yüksek: ayrıca ortam gölgesi. Kalite değişikliği oyunu yeniden yükleyerek uygulanır. İlerlemen kaydedilir.</small></div>
             <h3 class="sub">Kayıt</h3>
@@ -448,11 +449,11 @@ export class Modals {
           const ta = this.box.querySelector<HTMLTextAreaElement>('[data-ref="saveText"]');
           if (act === 'sfx') { s.sfx = !s.sfx; host.applySettings(); }
           if (act === 'music') { s.music = !s.music; host.applySettings(); }
-          if (act === 'dayNight') {
-            s.dayNight = !s.dayNight;
+          if (act === 'dayNight' || act === 'seasons') {
+            s[act] = !s[act];
             host.applySettings();
-            el?.classList.toggle('on', s.dayNight);
-            el?.setAttribute('aria-pressed', String(s.dayNight));
+            el?.classList.toggle('on', s[act]);
+            el?.setAttribute('aria-pressed', String(s[act]));
             host.sfx('click');
             return 'keep';
           }

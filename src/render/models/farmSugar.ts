@@ -33,7 +33,7 @@ export const beetField: ModelFactory = (tier) => {
   ];
   const plots = layouts[tier];
   const ROWS = 5, PER = 9;
-  const leafMat = makeSwayMaterial(PAL.leafDark, 0.05);
+  const leafMat = makeSwayMaterial(PAL.leafDark, 0.05, false, 'crop');
   const rootMat = makeGrowMaterial(BEET);
   const leafGeo = new THREE.IcosahedronGeometry(0.32, 0);
   leafGeo.scale(1, 1.5, 0.8);

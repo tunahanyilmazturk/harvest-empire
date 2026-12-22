@@ -1,4 +1,4 @@
-import { BUILDING_MAP, CHAPTERS, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES } from '../data';
+import { BUILDING_MAP, CHAPTERS, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -8,7 +8,7 @@ import { chapterOf, currentMainQuest, mainQuestProgress } from '../game/progress
 import { Guide } from './Guide';
 import { QuestPop } from './QuestPop';
 import { Tutorial } from './Tutorial';
-import { fmt } from '../core/format';
+import { fmt, fmtTime } from '../core/format';
 import { BuildingPanel } from './BuildingPanel';
 import { HUD } from './HUD';
 import { Modals, type ModalHost } from './Modals';
@@ -211,6 +211,11 @@ export class UI {
   }
 
   private hudAction(act: string, arg?: string) {
+    if (act === 'season') {
+      const { season, next, left } = seasonAt(this.game.state.stats.playSeconds ?? 0);
+      this.game.toast(`Mevsim: ${season.name}. ${next.name} ${fmtTime(left)} sonra.`, 'info');
+      return;
+    }
     if (act === 'cam') {
       const c = this.scene.controller;
       if (arg === 'in') c.zoom(0.72);

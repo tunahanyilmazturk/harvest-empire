@@ -17,6 +17,8 @@ export interface Listener {
   distance: number;
   night: number;
   rain: number;
+  /** 0 summer … 0.5 late autumn … 1 deep winter: birds and insects fall silent, the wind picks up. */
+  cold?: number;
 }
 
 export interface AmbienceMix {
@@ -52,16 +54,17 @@ export function ambienceMix(l: Listener, sources: AmbienceSource[]): AmbienceMix
 
   const riverD = Math.max(0, Math.abs(l.x - riverX(l.z)) - RIVER_HALF);
   const river = falloff(riverD, 2, reach + 8) * (0.45 + 0.55 * near);
-  const wind = 0.25 + 0.55 * (1 - near) + 0.2 * clamp01(l.rain);
-  const birds = day * dry * (0.5 + 0.5 * near);
-  const crickets = clamp01((l.night - 0.35) / 0.4) * (0.6 + 0.4 * dry) * (0.55 + 0.45 * near);
+  const cold = clamp01(l.cold ?? 0);
+  const wind = 0.25 + 0.55 * (1 - near) + 0.2 * clamp01(l.rain) + 0.2 * cold;
+  const birds = day * dry * (0.5 + 0.5 * near) * (1 - 0.75 * cold);
+  const crickets = clamp01((l.night - 0.35) / 0.4) * (0.6 + 0.4 * dry) * (0.55 + 0.45 * near) * (1 - cold);
 
   const critters: Record<Critter, number> = { cow: 0, sheep: 0, bee: 0, gull: 0 };
   const nearest: Partial<Record<Critter, AmbienceSource>> = {};
   for (const s of sources) {
     const d = Math.hypot(s.x - l.x, s.z - l.z);
     // animals are mostly quiet at night; bees and gulls sleep
-    const awake = s.kind === 'bee' || s.kind === 'gull' ? day * (s.kind === 'bee' ? dry : 1) : 0.25 + 0.75 * day;
+    const awake = s.kind === 'bee' || s.kind === 'gull' ? day * (s.kind === 'bee' ? dry * (1 - cold) : 1) : 0.25 + 0.75 * day;
     const g = falloff(d, 4, reach) * (0.35 + 0.65 * near) * awake;
     if (g > critters[s.kind]) { critters[s.kind] = g; nearest[s.kind] = s; }
   }

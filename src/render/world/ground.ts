@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchSeason } from '../surface';
 import { WORLD } from '../../data';
 import { globalUniforms } from '../shaders';
 import { patchClouds } from '../surface';
@@ -163,6 +164,7 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
   const map = { value: grassTexture() };
   material.onBeforeCompile = (s) => {
     patchClouds(s);
+    patchSeason(s);
     s.uniforms.uGrass = map;
     s.uniforms.uSky = globalUniforms.uSkyHor;
     s.vertexShader = s.vertexShader
@@ -174,7 +176,7 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
         float gFacet = 0.0, gWet = 0.0, gPud = 0.0;
         {
           vec2 p = vGp.xz;
-          vec3 gr = diffuseColor.rgb, ba = vBare.rgb;
+          vec3 gr = seasonGrass(diffuseColor.rgb), ba = vBare.rgb;
           float amt = vBare.a;
           vec3 blades = texture2D(uGrass, p * vec2(0.2, -0.2)).rgb;
           ${rich ? RICH : `gr *= blades; amt = smoothstep(0.25, 0.75, amt);`}
@@ -186,6 +188,12 @@ function groundMaterial(quality: number): THREE.MeshLambertMaterial {
             c *= 1.0 - uWet * mix(0.13, 0.30, bareK) * (1.0 - vKind.z * amt);
             gPud = puddle(p, mix(-0.17, -0.02, bareK)) * flatK * (1.0 - gWet) * (1.0 - vKind.z * amt) * smoothstep(0.1, 0.35, vGp.y + 0.3);
           }` : ''}
+          ${rich ? LITTER : ''}
+          if (uSeason.z > 0.0) {
+            // beaches and bare rock hold less; pools and cliffs none
+            float sn = snowCover(p, 0.22 - amt * (0.28 * vKind.y + 0.18 * vKind.x)) * smoothstep(0.62, 0.86, vGn.y) * (1.0 - min(1.0, gWet * 2.5)) * smoothstep(-0.65, -0.35, vGp.y);
+            c = mix(c, snowTone(p), sn * 0.96); gPud *= 1.0 - sn; gFacet *= 1.0 - sn;
+          }
           diffuseColor.rgb = c;
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -233,6 +241,21 @@ const RICH = /* glsl */ `
     soil = mix(soil, soil * vec3(1.22, 1.18, 1.1), peb * 0.6);
   }
   ba = rock * vKind.x + sand * vKind.y + snow * vKind.z + soil * max(0.0, 1.0 - vKind.x - vKind.y - vKind.z);
+`;
+
+/** Fallen leaves in autumn, daisies in spring: specks on the turf that fade out before they shimmer. */
+const LITTER = /* glsl */ `
+  float turf = (1.0 - amt) * sFade(p.x * 2.4);
+  if (turf * (uSeason.x + uSeason.y) > 0.01) {
+    vec2 q = p * 2.4, id = floor(q); float h = sHash(id + 3.0), h2 = sHash(id + 41.0);
+    vec2 o = fract(q) - 0.5 - (vec2(h2, sHash(id + 77.0)) - 0.5) * 0.5;
+    float drift = smoothstep(0.42, 0.75, sNoise(p * 0.22 + 60.0));
+    float a = h2 * 6.283; vec2 r = vec2(o.x * cos(a) - o.y * sin(a), o.x * sin(a) + o.y * cos(a));
+    float leaf = smoothstep(0.24, 0.16, length(r * vec2(1.0, 1.9))) * step(h, uSeason.y * (0.12 + 0.55 * drift));
+    c = mix(c, h2 < 0.5 ? vec3(0.80, 0.36, 0.05) : vec3(0.62, 0.17, 0.04), leaf * turf * 0.85);
+    float bud = smoothstep(0.15, 0.09, length(o)) * step(h, uSeason.x * 0.38 * drift);
+    c = mix(c, h2 < 0.45 ? vec3(0.92) : h2 < 0.8 ? vec3(0.95, 0.72, 0.10) : vec3(0.90, 0.45, 0.62), bud * turf);
+  }
 `;
 
 /** All levels: travertine basins and flooded rice fields, drawn along their terrace steps. */
