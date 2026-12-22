@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { pineGeometry, trunkGeometry, willowGeometry } from '../../foliage';
 import { box, cone, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
-import { globalUniforms, makeSwayMaterial } from '../../shaders';
+import { makeSwayMaterial } from '../../shaders';
+import { WATER_TONES, stillWater } from '../../water';
 import { WATER_Y } from '../river';
+import { RIVER_HALF, riverX } from '../roads';
 import { LAKE, lakeEdge, terrainHeight } from '../terrain';
 import { addAll, byQuality, drapedRect, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
@@ -21,9 +23,15 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
   const q = ctx.quality;
   const r = rng(71);
 
-  // ---- water: an ellipse a little larger than the basin; the shore hides its rim
-  const water = new THREE.Mesh(lakeGeometry(), lakeMaterial());
-  water.position.y = WATER_Y + 0.01;
+  // ---- water; at the river mouth it fades into the river. Boats and jetty piles wear foam.
+  const sailObs = new THREE.Vector3(0, 0, 0.8);
+  const obstacles = [sailObs];
+  for (let i = 0; i < 2; i++) obstacles.push(new THREE.Vector3(JETTY[0] + (i ? 1.8 : -1.8), JETTY[1] + 4 + i * 2.5, 0.75));
+  for (let i = 1; i <= 4; i++) for (const s of [-0.8, 0.8]) obstacles.push(new THREE.Vector3(JETTY[0] + s, JETTY[1] + i * 2.25, 0.14));
+  const water = stillWater(LAKE, WATER_Y + 0.01, {
+    tones: WATER_TONES.lake, deep: 9, heightAt: terrainHeight, obstacles,
+    opening: (x, z) => 1 - THREE.MathUtils.smoothstep(Math.abs(x - riverX(z)), RIVER_HALF - 1, RIVER_HALF + 0.6),
+  });
   water.renderOrder = -2000;
   g.add(water);
 
@@ -111,6 +119,7 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
       }
       const a = t * 0.035;
       const x = LAKE.x - 2 + Math.cos(a) * LAKE.rx * 0.5, z = LAKE.z + Math.sin(a) * LAKE.rz * 0.5;
+      sailObs.set(x, z, 0.8);
       sail.position.set(x, WATER_Y + 0.06 + Math.sin(t * 1.1) * 0.05, z);
       sail.rotation.y = -a; // bow along the circle
       sail.rotation.z = 0.06 + Math.sin(t * 0.8) * 0.03;
@@ -141,46 +150,4 @@ function sailBoat(): THREE.Group {
   b.add(jib, roundSphere(0.12, PAL.yellow, 0, 4.7, 0.2, 6));
   b.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   return b;
-}
-
-function lakeGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.CircleGeometry(1, 48, 0, Math.PI * 2);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, LAKE.x + pos.getX(i) * LAKE.rx * 1.14, 0, LAKE.z + pos.getZ(i) * LAKE.rz * 1.14);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Calm lake water: turquoise shallows, deep blue centre, slow ripples and sun glints. */
-function lakeMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uC: { value: new THREE.Vector4(LAKE.x, LAKE.z, LAKE.rx, LAKE.rz) } },
-    vertexShader: `
-      varying vec3 vW;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `
-      varying vec3 vW;
-      uniform float uTime; uniform vec3 uLight; uniform vec4 uC;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-      void main() {
-        float e = length((vW.xz - uC.xy) / uC.zw);
-        float depth = 1.0 - smoothstep(0.35, 1.0, e + (noise(vW.xz * 0.15) - 0.5) * 0.15);
-        vec3 col = mix(vec3(0.27, 0.66, 0.70), vec3(0.16, 0.58, 0.74), smoothstep(0.0, 0.35, depth));
-        col = mix(col, vec3(0.07, 0.34, 0.56), smoothstep(0.35, 1.0, depth));
-        float rip = noise(vW.xz * 0.6 + vec2(uTime * 0.12, uTime * 0.07)) * noise(vW.xz * 0.9 - vec2(uTime * 0.09, -uTime * 0.11));
-        col += smoothstep(0.32, 0.52, rip) * 0.1;
-        float lum = dot(uLight, vec3(0.333));
-        vec2 cell = floor(vW.xz * 2.2); float g = hash(cell);
-        vec2 cp = fract(vW.xz * 2.2) - 0.5;
-        float tw = sin(uTime * 2.6 + g * 40.0) * 0.5 + 0.5;
-        col += step(0.982, g) * smoothstep(0.8, 1.0, tw) * (1.0 - smoothstep(0.03, 0.08, length(cp))) * smoothstep(0.7, 0.95, lum) * 0.9;
-        col *= uLight;
-        gl_FragColor = vec4(col, mix(0.8, 0.93, depth) * (1.0 - smoothstep(1.04, 1.13, e)));
-        #include <colorspace_fragment>
-      }`,
-  });
 }

@@ -168,7 +168,7 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - **Köylü istekleri (v0.32, `CONFIG.requests`):** her 90–180 sn'de bir (yalnızca oyun açıkken). Miktar = max(3, üretim hızı × 20–40 sn); bahşiş = max(40, miktar × satış fiyatı × 3); %25 ihtimalle 1–2 elmas; 180 sn bekler. Saatte en fazla ≈ 27 istek; tipik değer bir siparişin ⅙'sı kadar, gelire etkisi küçük (aktif oyuncuya ≈ %1–3). Tempo botu istekleri kullanmıyor, süreler değişmedi.
 - **v0.33:** yalnızca görsel; ekonomi sayıları değişmedi.
 - **v0.34:** yalnızca görsel; ekonomi sayıları değişmedi.
-- **v0.35, v0.36, v0.37, v0.38, v0.39, v0.40, v0.41:** yalnızca görsel; ekonomi sayıları değişmedi.
+- **v0.35, v0.36, v0.37, v0.38, v0.39, v0.40, v0.41, v0.42:** yalnızca görsel; ekonomi sayıları değişmedi.
 - **v0.30, v0.31:** yalnızca arayüz, eğitim ve görsel cila; ekonomi sayıları değişmedi.
 - Tempo botu (sabit tohum) artık filoyu büyütüyor, kamyonları yükseltiyor, çift numaralı kamyonları şehre gönderiyor, kazak, tütsülenmiş balık ve pastayı trene veriyor: Aşama 2 29,0 dk · Aşama 3 56,8 dk (önce 57,6) · Aşama 4 2,75 sa (önce 2,98) · 8 saatte ≈ 783 Tn (önce 527) · ikinci turda Aşama 5 2,04 sa (önce 3,07). Tüm değerler test sınırları içinde; ilk tur ≈ 223 Altın Başak veriyor.
 

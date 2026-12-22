@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import { BEATS_PER_BAR, chordOf, composeBar, inKey, moodFor, tempo, triad, TONIC, type Mood } from '../src/audio/music';
 import { ambienceMix, type AmbienceSource } from '../src/audio/ambience';
 import { birchTrunkGeometry, crownGeometry, cypressGeometry, fernGeometry, pineGeometry, trunkGeometry, willowGeometry } from '../src/render/foliage';
+import { stillWaterGeometry } from '../src/render/water';
 import { groundAt } from '../src/render/world/ground';
 import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
 import { landState, nextLand } from '../src/ui/regions';
@@ -37,7 +38,7 @@ import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, 
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength } from '../src/render/world/truckPaths';
 import { nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
-import { BAY, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight } from '../src/render/world/terrain';
+import { BAY, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
 let passed = 0, failed = 0;
 /** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
@@ -1947,6 +1948,23 @@ async function main() {
         assert(Math.hypot(x, z) <= r && y >= lo && y <= hi, `${name}: reaches ${Math.hypot(x, z).toFixed(2)} wide at ${y.toFixed(2)}`);
         assert(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.15, `${name}: normal length`);
       }
+    }
+  });
+  await test('water: every spoke of a lake or bay ends at the real shore', () => {
+    for (const [name, e, y] of [['lake', LAKE, -0.44], ['bay', BAY, -0.45], ['falls pool', { x: FALLS_POOL.x, z: FALLS_POOL.z, rx: FALLS_POOL.r, rz: FALLS_POOL.r }, -0.45]] as const) {
+      const g = stillWaterGeometry(e, y, { heightAt: terrainHeight });
+      const p = g.getAttribute('position'), s = g.getAttribute('aShore'), n = g.getAttribute('normal');
+      let onLand = 0, dry = 0, edge = 0;
+      for (let i = 0; i < p.count; i++) {
+        assert(Number.isFinite(p.getX(i) + p.getZ(i) + s.getX(i)), `${name}: broken vertex`);
+        assert(n.getY(i) > 0.99, `${name}: surface faces down`);
+        const h = terrainHeight(p.getX(i), p.getZ(i));
+        if (s.getX(i) > 0.3 && s.getX(i) < 0.5) { edge++; if (h > y) dry++; }
+        if (s.getX(i) > 1 && h > y) onLand++;
+      }
+      assert(edge >= 90 && dry <= edge * 0.03, `${name}: ${dry} of ${edge} points just inside the shore are dry`);
+      assert(onLand === 0, `${name}: ${onLand} water points on land`);
+      assert(g.index!.count / 3 < 4000, `${name}: ${g.index!.count / 3} triangles`);
     }
   });
   await test('ground: every kind of land is made of the right stuff', () => {

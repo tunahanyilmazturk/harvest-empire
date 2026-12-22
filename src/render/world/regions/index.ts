@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HOME_REGION, REGIONS, REGION_MAP, type RegionScenery } from '../../../data';
-import { BAY } from '../terrain';
+import { BAY, terrainHeight } from '../terrain';
 import { buildCanyon } from './canyon';
 import { buildCoast } from './coast';
 import { buildFalls } from './falls';
@@ -16,7 +16,8 @@ import { RegionVeil } from './veil';
 import { mergeParts, probeDynamic } from '../../models/mergeStatic';
 import { buildSprings } from './springs';
 import { buildVineyard } from './vineyard';
-import { WATER_TONES, waterEllipse } from './water';
+import { WATER_TONES, stillWater } from '../../water';
+import { BAY_OBSTACLES } from './coast';
 import { buildWild } from './wild';
 
 /**
@@ -67,7 +68,7 @@ export class RegionLayer {
     }
     this.group.add(buildWild(quality));
     // the bay reaches past Mavi Körfez into the wild band, so its sea is always drawn
-    this.group.add(waterEllipse(BAY, -0.45, WATER_TONES.sea, true, 64));
+    this.group.add(stillWater(BAY, -0.45, { tones: WATER_TONES.sea, deep: 17, heightAt: terrainHeight, waves: true, obstacles: BAY_OBSTACLES, segments: 128 }));
   }
 
   /** Shows owned regions clear and the rest veiled; `animate` dissolves newly owned veils. */

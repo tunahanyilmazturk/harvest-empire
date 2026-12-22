@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { birchBark, birchTrunkGeometry, crownGeometry, fernGeometry, trunkGeometry } from '../../foliage';
 import { box, cyl } from '../../geom';
 import { PAL, mat } from '../../materials';
-import { globalUniforms, makeSwayMaterial } from '../../shaders';
+import { makeSwayMaterial } from '../../shaders';
+import { WATER_TONES, fallMaterial, sprayMist, stillWater } from '../../water';
 import { FALLS_POOL, fallsU, terrainHeight } from '../terrain';
 import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
-import { WATER_TONES, waterEllipse } from './water';
 
 /** Unit vector across the corner, from the inner corner out to the cliff. */
 const OUT = new THREE.Vector2(-Math.SQRT1_2, Math.SQRT1_2);
@@ -21,11 +21,12 @@ export function buildFalls(ctx: SceneryContext): SceneryBuild {
   const r = rng(733);
 
   // ---- the pool and the falling water
-  g.add(waterEllipse({ x: FALLS_POOL.x, z: FALLS_POOL.z, rx: FALLS_POOL.r, rz: FALLS_POOL.r }, -0.45, WATER_TONES.pool));
+  const foot = new THREE.Vector2(FALLS_POOL.x, FALLS_POOL.z).addScaledVector(OUT, FALLS_POOL.r - 2.5);
+  g.add(stillWater({ x: FALLS_POOL.x, z: FALLS_POOL.z, rx: FALLS_POOL.r, rz: FALLS_POOL.r }, -0.45, { tones: WATER_TONES.pool, deep: 4.5, heightAt: terrainHeight, splash: { x: foot.x, z: foot.y }, segments: 64 }));
   // the fall is a sheet draped over the cliff face (u 52 → pool), lifted off
   // the rock and fanning out as it drops, so it reads from any camera angle
   const width = 5.5;
-  const fallMat = fallMaterial(0.8, [0.55, 0.8, 0.9]);
+  const fallMat = fallMaterial(true);
   const poolU = fallsU(FALLS_POOL.x, FALLS_POOL.z);
   const across = new THREE.Vector2(OUT.y, -OUT.x);
   const fall = new THREE.Mesh(drapedSheet(poolU + FALLS_POOL.r - 1.5, poolU + 14, width, across), fallMat);
@@ -39,16 +40,12 @@ export function buildFalls(ctx: SceneryContext): SceneryBuild {
     const x = lip.x + OUT.x * d + Math.sin(d * 0.35) * 1.2 * Math.min(1, d / 6), z = lip.y + OUT.y * d + Math.cos(d * 0.3) * 1.2 * Math.min(1, d / 6);
     streamPts.push(new THREE.Vector3(x, terrainHeight(x, z) + 0.12, z));
   }
-  const stream = new THREE.Mesh(ribbon(streamPts, 3.4), fallMaterial(0.3, [0.3, 0.62, 0.78]));
+  const stream = new THREE.Mesh(ribbon(streamPts, 3.4), fallMaterial(false));
   stream.raycast = () => {};
   g.add(stream);
 
-  // ---- mist puffs at the foot of the fall (animated)
-  const mistMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
-  const mist = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mistMat, 10);
-  mist.raycast = () => {};
-  const foot = new THREE.Vector2(FALLS_POOL.x, FALLS_POOL.z).addScaledVector(OUT, FALLS_POOL.r - 2.5);
-  g.add(mist);
+  // ---- spray where it lands
+  g.add(sprayMist(foot.x, -0.3, foot.y, 1.7, byQuality(q, [10, 16, 26])));
 
   // ---- mossy boulders round the pool, ferns, broadleaf trees, birches
   const rocks: THREE.Matrix4[] = [];
@@ -89,22 +86,7 @@ export function buildFalls(ctx: SceneryContext): SceneryBuild {
   deck.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.add(deck);
 
-  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), qt = new THREE.Quaternion(), sc = new THREE.Vector3();
-  return {
-    group: g,
-    update(t) {
-      for (let i = 0; i < 10; i++) {
-        const k = ((t * 0.35 + i / 10) % 1);
-        const a = i * 2.4;
-        p.set(foot.x + Math.cos(a) * (1 + k * 3), 0.2 + k * 4, foot.y + Math.sin(a) * (1 + k * 3));
-        const s = 0.8 + k * 1.8;
-        m4.compose(p, qt, sc.set(s, s * 0.8, s));
-        mist.setMatrixAt(i, m4);
-      }
-      mist.instanceMatrix.needsUpdate = true;
-      mistMat.opacity = 0.35;
-    },
-  };
+  return { group: g };
 }
 
 /** The falling sheet: a grid over the cliff from u0 (bottom) to u1 (top), widening as it falls. */
@@ -149,31 +131,4 @@ function ribbon(pts: THREE.Vector3[], width: number): THREE.BufferGeometry {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
-}
-
-/** White-blue falling water: streaks scrolling down the uv, soft at the sides. */
-function fallMaterial(white: number, base: [number, number, number]): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: { uTime: globalUniforms.uTime, uLight: globalUniforms.uLight, uWhite: { value: white }, uBase: { value: new THREE.Vector3(...base) } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `
-      varying vec2 vUv;
-      uniform float uTime; uniform vec3 uLight; uniform float uWhite; uniform vec3 uBase;
-      float hash(float n) { return fract(sin(n) * 43758.5453); }
-      void main() {
-        float col = floor(vUv.x * 18.0);
-        float sp = 0.6 + hash(col) * 0.8;
-        float streak = fract(vUv.y * 3.0 + uTime * sp + hash(col + 3.0));
-        float s = smoothstep(0.0, 0.25, streak) * (1.0 - smoothstep(0.55, 1.0, streak));
-        vec3 c = mix(uBase, vec3(1.0), s * uWhite + 0.1);
-        float edge = smoothstep(0.0, 0.18, vUv.x) * (1.0 - smoothstep(0.82, 1.0, vUv.x));
-        gl_FragColor = vec4(c * uLight, (0.55 + s * 0.4) * edge);
-        #include <colorspace_fragment>
-      }`,
-  });
 }

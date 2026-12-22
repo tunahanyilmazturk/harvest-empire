@@ -2,6 +2,16 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.42.0] – 2026-12-22
+### Değişti
+- **Su yeniden yazıldı:** nehir, göl, körfez ve şelale havuzu artık aynı görünümü paylaşıyor. Kumlu sığlıklarda ışık ağları oynuyor, derin yerler gökyüzünü yansıtıyor, bulut gölgeleri suyun üstünden de geçiyor.
+- **Kıyılar gerçek kıyıyı izliyor:** su, arazinin sudan çıktığı yere kadar uzanıyor; köpük o çizgide gidip geliyor. Mavi Körfez'de dalgalar kıyıya yuvarlanıp kırılıyor.
+- Kayık, yelkenli ve iskele direklerinin çevresinde köpük ve yayılan halkalar var.
+- **Şelale:** düz çizgiler yerine akan su demetleri, dibinde köpük ve halkalar, top top sis yerine yumuşak su buğusu.
+### Düzeltildi
+- Gölle nehrin birleştiği yerdeki keskin çizgi kalktı; iki su birbirine karışıyor.
+- Nehrin akıntı çizgileri oyun uzadıkça kılcal çizgilere dönüşüyordu.
+
 ## [0.41.0] – 2026-12-22
 ### Değişti
 - **Ağaçlar yeniden modellendi:** taçlar pürüzsüz toplar değil, koyu bir iç hacmin üstünde yaprak kümeleri; dış çizgileri yapraklı, aralarına gölge düşüyor. Gövdelerin kökleri, hafif eğimi ve taca uzanan dalları var.

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.41 (bu sürüm) ✅
+## v0.42 (bu sürüm) ✅
+- [x] Yeni su: ışık ağları, gerçek kıyı köpüğü, kırılan dalgalar, akan şelale
+
+## v0.41 ✅
 - [x] Yapraklı ağaçlar ve belirgin türler: karlı çam, servi, salkım söğüt, huş, şemsiye çamı, çiçekli ağaç
 
 ## v0.40 ✅

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { box, cone, cyl, roundSphere, sphere } from '../geom';
 import { PAL, mat } from '../materials';
-import { WATER_OBSTACLES, makeSwayMaterial, makeWaterMaterial } from '../shaders';
+import { makeSwayMaterial } from '../shaders';
+import { WATER_OBSTACLES, makeWaterMaterial } from '../water';
 import { riverX, RIVER_HALF, nearestFootprint } from './roads';
 import { makeWorker, poseSit } from '../models/characters';
 import type { RoadNetwork } from './roadMesh';
@@ -305,9 +306,9 @@ export class River {
     const pts: P[] = [];
     for (let z = -270; z <= 270; z += 6) pts.push([riverX(z), z]);
     this.waterMat = makeWaterMaterial(WATER_W);
-    this.waterMat.uniforms.uLake.value.set(LAKE.x, LAKE.z, LAKE.rx * 1.04, LAKE.rz * 1.04);
+    this.waterMat.uniforms.uLake.value.set(LAKE.x, LAKE.z, LAKE.rx, LAKE.rz);
     this.water = waterRibbon(pts, WATER_W, WATER_Y, this.waterMat);
-    this.water.renderOrder = -2000; // under the (transparent) roads at the bridge approaches
+    this.water.renderOrder = -2001; // before the lake, and under the (transparent) roads at the bridge approaches
     this.group.add(this.water);
     this.bridgeGroup.position.set(BRIDGE_X, 0, BRIDGE_Z);
     this.bridgeGroup.rotation.y = BRIDGE_ROT;

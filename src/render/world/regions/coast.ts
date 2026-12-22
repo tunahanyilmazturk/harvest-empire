@@ -7,6 +7,8 @@ import { BAY, bayEdge, terrainHeight } from '../terrain';
 import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const SEA_Y = -0.45;
+/** Pier piles and boats, which the sea draws foam around (x, z, radius). Filled when the coast is built. */
+export const BAY_OBSTACLES: THREE.Vector3[] = [];
 
 /** A point on the shore line of the bay at angle `a` (0 = +x), `out` ellipse radii beyond it. */
 function shore(a: number, out = 0): [number, number] {
@@ -72,6 +74,10 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
     g.add(b);
     boats.push({ g: b, phase: r() * 6, base });
   }
+
+  BAY_OBSTACLES.length = 0;
+  for (const b of boats) BAY_OBSTACLES.push(new THREE.Vector3(b.base.x, b.base.z, 1.1));
+  for (let i = 3; i <= 7; i++) for (const s of [-0.95, 0.95]) BAY_OBSTACLES.push(new THREE.Vector3(px + i * (len / 8), pz - s, 0.16));
 
   // ---- beach: parasols and loungers along the sand, a fish restaurant behind
   const poles: THREE.Matrix4[] = [], shades: THREE.Matrix4[] = [], loungers: THREE.Matrix4[] = [], shadeColors: number[] = [];

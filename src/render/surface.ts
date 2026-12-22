@@ -43,7 +43,7 @@ export const NOISE_GLSL = /* glsl */ `
   float sFade(float c) { return 1.0 - smoothstep(0.25, 0.7, fwidth(c)); }
 `;
 
-const CLOUD_GLSL = /* glsl */ `
+export const CLOUD_GLSL = /* glsl */ `
   uniform float uTime; uniform float uCloud;
   float cloudShade(vec3 w) {
     vec2 p = w.xz * 0.021 + vec2(uTime * 0.011, uTime * 0.006);
