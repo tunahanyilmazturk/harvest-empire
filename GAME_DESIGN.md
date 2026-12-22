@@ -156,6 +156,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 
 ## Gün-gece ve hava durumu (v0.2)
 - 10 dakikalık döngü: uzun gündüz, altın saat gün batımı, kısa ve okunaklı mavi gece, pembe şafak. Gece pencereler ve sokak lambaları yanar, yıldızlar çıkar, nehir kararır.
+- **Yükleme ekranı (v0.48):** oyuncuyu kendi çiftliğine götürür: mevsimi, aşaması ve son ziyareti görünür. Beklemeyi uzatmaz; oyun hazır olunca hemen açılır.
 - **Mevsimler (v0.47):** bir yıl 80 dakikalık oyun; yeni oyun ilkbaharda başlar. Mevsimler çiftliği taze tutar ama üretimi ve fiyatları etkilemez. Kışın da çatı renkleri, yollar ve tabelalar seçilir kalmalı.
 - **Yağmur (v0.46):** kısa ve sevimli bir olay; gelişi zeminin koyulaşmasıyla, gidişi gökkuşağıyla anlatılır. Tabelalar ve binalar her zaman okunur kalır, üretimi etkilemez.
 - **Gece ışığı (v0.43):** serin, soluk ay ışığı ile sıcak lamba ışığı karşıtlığı kurulur; göz önce ışıklı binalara ve farları yanan araçlara gider, yani çalışan yerler gece de okunur. Ateş böcekleri yalnızca açık havada çıkar.

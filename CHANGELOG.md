@@ -2,6 +2,16 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.48.0] – 2026-12-22
+### Eklendi
+- **Yeni yükleme ekranı:** ilerleme çubuğunun yerinde bir buğday tarlası var. Biçerdöver soldan sağa ilerledikçe tarla biçiliyor, arkasında anız ve balyalar kalıyor.
+- **Senin çiftliğin:** ekran, kaydındaki mevsime göre çiçekli, yeşil, sarı ya da karlı açılıyor. Tabelada aşaman, seviyen ve en son ne zaman oynadığın yazıyor. 4. aşamadan sonra rüzgâr türbinleri, 5. aşamadan sonra sıcak hava balonu görünüyor.
+- **Bekir Amca'nın öğütleri:** yeni oyuncuya temel bilgiler, ilerlemiş oyuncuya ince ayarlar; arada mevsimine uygun bir atasözü. Dokununca sıradakine geçiyor.
+- Oyun indirilemezse, bağlantı çok yavaşsa ya da açılışta hata çıkarsa ne yapılacağını söyleyen bir mesaj ve **Yeniden dene** düğmesi.
+### Değişti
+- Yükleme bitince manzara aşağı kayıp altından gerçek çiftlik çıkıyor.
+- Animasyonlar oyun hazırlanırken takılmıyor.
+
 ## [0.47.0] – 2026-12-22
 ### Eklendi
 - **Dört mevsim:** her mevsim 20 dakikalık oyun süresi sürüyor; renkler ve kar ani değişmiyor, yavaşça geçiyor.

@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.47 (bu sürüm) ✅
+## v0.48 (bu sürüm) ✅
+- [x] Yükleme ekranı: biçerdöverli ilerleme tarlası, mevsime ve aşamaya göre manzara, Bekir Amca'nın öğütleri, hata mesajları
+
+## v0.47 ✅
 - [x] Mevsimler: ilkbahar, yaz, sonbahar, kış; kar yağışı, mevsim rozeti ve ayarı
 
 ## v0.46 ✅

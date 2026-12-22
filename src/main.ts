@@ -3,6 +3,7 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/styles.css';
+import './ui/loader.css';
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_MAP, CONFIG } from './data';
 import { Game } from './game/Game';
@@ -30,16 +31,18 @@ function storageAvailable(): boolean {
   try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch { return false; }
 }
 
-function setLoader(p: number, text?: string) {
-  const fill = document.getElementById('loader-fill');
-  if (fill) fill.style.width = `${Math.round(p * 100)}%`;
-  if (text) { const t = document.getElementById('loader-text'); if (t) t.textContent = text; }
-}
+/** The loading screen's own script (index.html): it is there before this bundle is. */
+interface Loader { go(p: number, seconds: number): void; text(t: string): void; started(): void; fail(t: string): void; leave(): void }
+const loader = (window as unknown as { __loader: Loader }).__loader;
+/** Drives the combine to `p` (0..1) of the field within `seconds`. */
+function setLoader(p: number, text: string, seconds = 0.5) { loader.go(p, seconds); loader.text(text); }
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+/** Waits until the frame is really on screen, so transitions start before the main thread is busy again. */
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
 
 async function boot() {
-  setLoader(0.1, 'Çiftlik defteri açılıyor…');
+  loader.started();
+  setLoader(0.4, 'Çiftlik defteri açılıyor…');
   const persistent = storageAvailable();
   const saves = new SaveManager(persistent ? new LocalStorageAdapter() : new MemoryStorageAdapter());
   const { state, source } = await saves.load();
@@ -49,7 +52,7 @@ async function boot() {
   // `?quality=low|medium|high` overrides the setting for one visit (screenshots, tests)
   const forced = QUALITY_LEVEL[new URLSearchParams(location.search).get('quality') as keyof typeof QUALITY_LEVEL];
   const q = forced ?? (state.settings.quality === 'auto' ? detectQuality() : QUALITY_LEVEL[state.settings.quality]);
-  setLoader(0.3, source === 'new' ? 'Vadi hazırlanıyor…' : 'Çiftliğine dönülüyor…');
+  setLoader(0.7, source === 'new' ? 'Vadi hazırlanıyor…' : 'Çiftliğine dönülüyor…', 6);
   await nextFrame();
 
   const canvas = document.getElementById('world') as HTMLCanvasElement;
@@ -58,11 +61,11 @@ async function boot() {
     scene = new GameScene(canvas, game, q);
   } catch (err) {
     console.error(err);
-    setLoader(1, 'Bu cihazda WebGL başlatılamadı. Lütfen güncel bir tarayıcı deneyin.');
+    loader.fail('Bu cihazda 3D görüntü (WebGL) başlatılamadı. Tarayıcını güncelleyip yeniden dene.');
     return;
   }
   (window as any).__scene = scene;
-  setLoader(0.75, 'İşçiler uyandırılıyor…');
+  setLoader(0.94, 'İşçiler uyandırılıyor…', 7);
   await nextFrame();
 
   const audio = new AudioManager();
@@ -185,12 +188,14 @@ async function boot() {
     }
     requestAnimationFrame(loop);
   };
-  setLoader(1, source === 'new' ? 'Hoş geldin!' : 'Tekrar hoş geldin!');
+  setLoader(1, source === 'new' ? 'Hoş geldin!' : 'Tekrar hoş geldin!', 0.6);
   requestAnimationFrame(loop);
-  setTimeout(() => document.getElementById('loader')?.classList.add('done'), 250);
-  setTimeout(() => { document.getElementById('loader')?.remove(); clearInterval((window as any).__loaderTips); }, 1200);
+  setTimeout(() => loader.leave(), 550);
   void scene;
 }
 
 window.addEventListener('error', (e) => console.error('[Harvest Empire] unhandled error', e.error ?? e.message));
-boot();
+boot().catch((err) => {
+  console.error('[Harvest Empire] boot failed', err);
+  loader.fail('Oyun açılırken bir sorun çıktı. Kaydın duruyor; yeniden dene.');
+});

@@ -3,6 +3,7 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
+import { readFileSync } from 'node:fs';
 import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, DISTRICTS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
@@ -2104,6 +2105,23 @@ async function main() {
     assert(ambienceMix(L({ x: 18, z: -47, night: 1 }), cows).critters.bee === 0, 'bees sleep at night');
     assert(ambienceMix(L({ distance: 110 }), []).wind > ambienceMix(L({ distance: 15 }), []).wind, 'more wind when zoomed out');
     for (const m of [day, night, wet, byRiver, nearCow]) for (const v of [m.wind, m.river, m.birds, m.crickets, ...Object.values(m.critters)]) assert(v >= 0 && v <= 1, 'levels 0..1');
+  });
+  await test('the loading screen greets a returning player with the real stage and season', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const src = html.slice(html.indexOf('/*guess*/'), html.indexOf('/*/guess*/'));
+    const guess = new Function(src + '; return farmGuess;')() as (raw: string | null, now: number) => { known: boolean; stage: number; season: string; hello: string; sub: string };
+    assert(html.includes(`localStorage.getItem('${CONFIG.saveKey}')`), 'save key');
+    const saves = new SaveManager(new MemoryStorageAdapter()), now = 1e12;
+    for (const st of STAGES) for (let k = 0; k < 5; k++) {
+      const state = createNewState();
+      state.stage = st.id; state.level = 9; state.stats.playSeconds = CONFIG.seasons.seconds * k + 5;
+      const g = guess(saves.serialize(state, now), now + 3 * 3600_000 + 5000), real = seasonAt(state.stats.playSeconds).season;
+      assert(g.known && g.stage === st.id && g.hello === st.name && g.season === real.id, `stage ${st.id}, season ${k}: ${JSON.stringify(g)}`);
+      assert(g.sub === `Seviye 9, mevsim ${real.name.toLocaleLowerCase('tr')}. 3 saat önce buradaydın`, g.sub);
+    }
+    const off = createNewState(); off.settings.seasons = false;
+    assert(guess(saves.serialize(off, now), now).season === 'summer', 'seasons switched off');
+    for (const bad of [null, '', '{', '{}', '{"data":null}']) assert(!guess(bad, now).known, 'unreadable save: ' + bad);
   });
   await test('seasons follow play time and flow into each other without a jump', () => {
     const L = CONFIG.seasons.seconds;

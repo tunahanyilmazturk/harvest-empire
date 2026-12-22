@@ -14,60 +14,123 @@
     <div id="app">
       <canvas id="world" aria-label="3D çiftlik"></canvas>
       <div id="ui"></div>
-      <div id="loader" role="status" aria-live="polite">
+      <div id="loader" data-season="spring">
         <div class="ld-sky" aria-hidden="true">
           <i class="ld-sun"></i>
           <i class="ld-cloud ld-c1"></i><i class="ld-cloud ld-c2"></i><i class="ld-cloud ld-c3"></i>
           <i class="ld-bird ld-b1"></i><i class="ld-bird ld-b2"></i>
         </div>
-        <svg class="ld-land" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <path d="M0 170 C180 110 330 120 470 160 S760 120 900 140 1120 110 1200 130 V360 H0Z" fill="#9fd36e"/>
-          <path d="M0 230 C160 180 300 190 430 215 S700 170 860 200 1080 180 1200 195 V360 H0Z" fill="#7cc04f"/>
-          <g class="ld-barn" transform="translate(700 146)">
-            <path d="M0 38 V14 L24 0 L48 14 V38Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M-4 16 L24 -2 L52 16" fill="none" stroke="#f4f1ea" stroke-width="4" stroke-linecap="round"/>
-            <rect x="17" y="20" width="14" height="18" fill="#f4f1ea" stroke="#3b2a1e" stroke-width="2.5"/>
-            <rect x="56" y="2" width="14" height="36" rx="7" fill="#e8e2d4" stroke="#3b2a1e" stroke-width="3"/>
-          </g>
-          <g transform="translate(445 112)">
-            <path d="M-9 62 L-5 4 H5 L9 62Z" fill="#f2e4c4" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M-8 6 L0 -6 L8 6Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
-            <g class="ld-blades"><path d="M0 0 L-4 -34 L4 -34Z M0 0 L34 -4 L34 4Z M0 0 L4 34 L-4 34Z M0 0 L-34 4 L-34 -4Z" fill="#fff8e6" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/><circle r="4" fill="#3b2a1e"/></g>
-          </g>
-          <path d="M0 290 C200 250 420 262 620 278 S1000 250 1200 262 V360 H0Z" fill="#5fae3c"/>
-          <g class="ld-rows" stroke="#3e8e28" stroke-width="5" stroke-linecap="round" opacity="0.55">
-            <path d="M80 330 L240 296 M150 344 L330 302 M230 356 L420 308 M860 306 L1040 342 M950 300 L1130 334"/>
-          </g>
+        <div class="ld-valley" aria-hidden="true">
+        <svg class="ld-land" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M0 132 L120 70 L210 118 L330 48 L450 122 L560 82 L690 128 L820 56 L930 116 L1050 74 L1200 130 V300 H0Z" fill="var(--far)"/>
+          <path class="ld-snow" d="M330 48 L372 74 L346 70 L330 82 L312 72 L290 78Z M820 56 L856 82 L834 78 L818 90 L802 80 L780 86Z M120 70 L148 84 L122 86 L96 84Z M1050 74 L1080 88 L1052 90 L1024 86Z" fill="#fff"/>
+          <path d="M0 158 C140 104 300 110 450 150 S760 118 900 138 1100 104 1200 126 V300 H0Z" fill="var(--hill1)"/>
+          <g transform="translate(300 146) scale(0.6)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g><g transform="translate(332 150) scale(0.75)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g><g transform="translate(840 142) scale(0.7)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g><g transform="translate(872 146) scale(0.55)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g><g transform="translate(60 150) scale(0.7)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g><g transform="translate(1120 130) scale(0.7)"><path d="M-3 0 V-10 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -62 L12 -40 H7 L18 -22 H11 L22 -7 H-22 L-11 -22 H-18 L-7 -40 H-12Z" fill="#3f8a4d" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -62 L12 -40 L4 -44 L-4 -39 L-12 -40Z M7 -36 L18 -22 L8 -27 L0 -22 L-10 -27 L-18 -22 L-7 -36Z" fill="#fff"/></g>
+          <g transform="translate(960 152)"><path d="M0 0 V-19 L17 -33 L34 -19 V0Z" fill="#f3e3c3" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M-4 -17 L17 -35 L38 -17 L35 -14 L17 -29 L-1 -14Z" fill="#4f7fb8" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M-4 -17 L17 -35 L38 -17 L17 -31Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="5" y="-13" width="7" height="6" fill="#ffe08a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="-12" width="8" height="12" fill="#8a5a32" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(1010 150)"><path d="M0 0 V-22 L20 -38 L40 -22 V0Z" fill="#fff8ec" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M-5 -20 L20 -41 L45 -20 L41 -16 L20 -34 L-1 -16Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M-5 -20 L20 -41 L45 -20 L20 -37Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="-15" width="8" height="7" fill="#ffe08a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><rect x="23" y="-14" width="10" height="14" fill="#8a5a32" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(1064 150)"><path d="M0 0 V-18 L16 -31 L32 -18 V0Z" fill="#f1d6b0" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M-4 -16 L16 -33 L36 -16 L33 -13 L16 -27 L-1 -13Z" fill="#5d9b50" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M-4 -16 L16 -33 L36 -16 L16 -29Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="5" y="-12" width="6" height="6" fill="#ffe08a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><rect x="19" y="-11" width="8" height="11" fill="#8a5a32" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></g>
+          <path d="M0 212 C160 168 300 176 430 196 S700 156 860 180 1080 162 1200 178 V300 H0Z" fill="var(--hill2)"/>
+          <path d="M690 300 C684 250 640 236 640 214 S700 196 742 178" fill="none" stroke="var(--path)" stroke-width="20" stroke-linecap="round"/>
+          <g transform="translate(398 200) scale(0.9)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf2)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(560 196) scale(0.75)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(236 190) scale(1)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(180 196) scale(0.8)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf2)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(850 190) scale(0.9)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(930 188) scale(1.05)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf2)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g>
+          <g transform="translate(470 208)"><path d="M-20 0 L-13 -66 H13 L20 0Z" fill="#f2e4c4" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M-19 -64 L0 -90 L19 -64Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M-19 -64 L0 -90 L19 -64 L8 -70 L0 -66 L-9 -71Z" fill="#fff"/><rect x="-6" y="-20" width="12" height="20" rx="6" fill="#8a5a32" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><circle cy="-42" r="5" fill="#ffe08a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></g>
+          <g transform="translate(700 190)"><path d="M0 0 V-34 L12 -56 H52 L64 -34 V0Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M-6 -32 L10 -60 H54 L70 -32" fill="none" stroke="#fff8ec" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path class="ld-snow" d="M-7 -32 L10 -62 H54 L71 -32 L58 -42 L46 -54 L32 -48 L18 -54 L6 -40Z" fill="#fff"/><path d="M20 0 V-26 H44 V0 M20 -26 L44 0 M44 -26 L20 0" fill="#a3342b" stroke="#fff8ec" stroke-width="3"/><path d="M76 0 V-58 C76 -72 98 -72 98 -58 V0Z" fill="#e8e2d4" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M76 -40 H98 M76 -20 H98" stroke="#d2483a" stroke-width="4"/></g>
+          <g class="ld-tur" stroke="#3b2a1e" stroke-width="2.5"><path d="M78 190 L82 92 H86 L90 190Z M1146 172 L1150 84 H1154 L1158 172Z" fill="#fff"/></g>
+          <path d="M0 262 C200 224 420 236 620 250 S1000 224 1200 238 V300 H0Z" fill="var(--hill3)"/>
+          <g fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M250 252 V232 M290 250 V230 M330 248 V228 M370 247 V227 M410 247 V227 M250 240 L410 234"/></g>
+          <g transform="translate(330 256)"><path d="M0 0 V-12 M24 0 V-12" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><rect x="-6" y="-28" width="36" height="18" rx="8" fill="#fff8ec" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M4 -27 C12 -30 14 -18 7 -17Z" fill="#3b2a1e"/><rect x="26" y="-34" width="16" height="13" rx="5" fill="#fff8ec" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></g>
+          <g transform="translate(800 262) scale(1.15)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(1040 254) scale(1.25)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf2)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(110 262) scale(1.2)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g><g transform="translate(560 262) scale(0.9)"><path d="M-3 0 V-16 H3 V0Z" fill="#7a4f2c" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M0 -58 C16 -58 24 -46 20 -36 C28 -28 20 -12 6 -13 H-6 C-20 -12 -28 -28 -20 -36 C-24 -46 -16 -58 0 -58Z" fill="var(--leaf2)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path class="ld-snow" d="M0 -58 C16 -58 24 -46 20 -37 C10 -42 4 -34 -4 -39 C-10 -43 -16 -36 -20 -37 C-24 -46 -16 -58 0 -58Z" fill="#fff"/></g>
         </svg>
-        <div class="loader-card">
+        <div class="ld-over"><svg class="ld-blades" viewBox="-40 -40 80 80"><path d="M0 0 L-5 -37 L5 -37Z M0 0 L37 -5 L37 5Z M0 0 L5 37 L-5 37Z M0 0 L-37 5 L-37 -5Z" fill="#fff8e6" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/><circle r="4.5" fill="#3b2a1e"/></svg></div>
+        </div>
+        <svg class="ld-balloon" viewBox="0 0 60 84" aria-hidden="true"><path d="M30 2 C50 2 58 16 58 28 C58 42 42 52 38 60 H22 C18 52 2 42 2 28 C2 16 10 2 30 2Z" fill="#f5b82e" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M30 2 C40 14 40 44 34 60 H26 C20 44 20 14 30 2Z" fill="#d2483a"/><path d="M24 60 V70 M36 60 V70" stroke="#3b2a1e" stroke-width="2"/><rect x="21" y="69" width="18" height="12" rx="3" fill="#8a5a32" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></svg>
+        <div class="ld-field" aria-hidden="true">
+          <svg class="ld-fill"><defs><pattern id="ld-stub" width="26" height="22" patternUnits="userSpaceOnUse"><path d="M5 20 V13 M12 12 V5 M20 21 V15" stroke="var(--stub2)" stroke-width="3" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#ld-stub)"/></svg>
+          <b class="ld-bale" style="left:9%"></b><b class="ld-bale" style="left:31%"></b><b class="ld-bale" style="left:54%"></b><b class="ld-bale" style="left:77%"></b>
+          <div class="ld-cut"><div class="ld-uncut"><div class="ld-wheat"><svg><defs>
+            <pattern id="ld-w1" width="28" height="150" patternUnits="userSpaceOnUse"><rect y="26" width="28" height="124" fill="var(--wheat3)"/><g stroke="var(--wheat2)" stroke-width="3"><path d="M7 28 V150 M21 38 V150"/></g><g fill="var(--wheat2)" stroke="#3b2a1e" stroke-width="1.6"><ellipse cx="7" cy="17" rx="4.6" ry="12"/><ellipse cx="21" cy="27" rx="4.6" ry="12"/></g></pattern>
+            <pattern id="ld-w2" width="34" height="150" patternUnits="userSpaceOnUse" patternTransform="translate(9 26)"><rect y="40" width="34" height="110" fill="var(--wheat2)"/><g stroke="var(--wheat3)" stroke-width="3"><path d="M9 34 V150 M26 44 V150"/></g><g fill="var(--wheat1)" stroke="#3b2a1e" stroke-width="1.8"><ellipse cx="9" cy="19" rx="5.4" ry="14"/><ellipse cx="26" cy="31" rx="5.4" ry="14"/></g><path d="M9 9 V29 M26 21 V41" stroke="var(--wheat3)" stroke-width="1.6"/></pattern></defs>
+            <rect width="100%" height="150" fill="url(#ld-w1)"/><rect y="26" width="100%" height="124" fill="url(#ld-w2)"/></svg></div></div></div>
+          <div class="ld-drive"><div class="ld-combine">
+            <i class="ld-chaff"></i><i class="ld-chaff"></i><i class="ld-chaff"></i><i class="ld-chaff"></i>
+            <div class="ld-body"><svg viewBox="0 0 180 120">
+              <path d="M8 62 L-4 78 L10 88 L22 78Z" fill="#a3342b" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M12 84 V52 L24 40 H98 V84Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M22 40 L16 24 H74 L68 40Z" fill="#f5b82e" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M20 26 C30 14 60 14 70 26Z" fill="var(--wheat1)" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M28 54 H78 M28 64 H78 M28 74 H60" stroke="#8f2b1d" stroke-width="4" stroke-linecap="round"/>
+              <path d="M94 84 V22 H124 L134 58 V84Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M100 54 V30 H119 L127 54Z" fill="#cdeefa" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/><path d="M88 22 H130" stroke="#3b2a1e" stroke-width="7" stroke-linecap="round"/>
+              <path d="M104 54 C104 46 120 46 120 54Z" fill="#6E8B3D"/><circle cx="112" cy="41" r="6" fill="#E9B98C" stroke="#3b2a1e" stroke-width="2"/><path d="M105 39 C106 31 118 31 119 38 L122 40Z" fill="#8A6A4A" stroke="#3b2a1e" stroke-width="1.6"/>
+              <path d="M84 40 V12" stroke="#3b2a1e" stroke-width="6" stroke-linecap="round"/>
+              <path d="M126 74 L150 92 H176 L180 104 H146 L122 86Z" fill="#f5b82e" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/></svg>
+              <svg class="ld-reel" viewBox="-24 -24 48 48"><g fill="none" stroke="#3b2a1e" stroke-width="4" stroke-linecap="round"><path d="M0 -20 V20 M-20 0 H20 M-14 -14 L14 14 M14 -14 L-14 14"/><circle r="19" stroke="#d2483a" stroke-width="5"/></g></svg></div>
+            <svg class="ld-wheel ld-w-big" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#3b2a1e"/><circle cx="20" cy="20" r="9.5" fill="#f5b82e"/><path d="M20 11 V29 M11 20 H29" stroke="#3b2a1e" stroke-width="3"/><path d="M20 2 V6 M20 34 V38 M2 20 H6 M34 20 H38" stroke="#8a7a6a" stroke-width="3"/></svg><svg class="ld-wheel ld-w-small" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#3b2a1e"/><circle cx="20" cy="20" r="9.5" fill="#f5b82e"/><path d="M20 11 V29 M11 20 H29" stroke="#3b2a1e" stroke-width="3"/><path d="M20 2 V6 M20 34 V38 M2 20 H6 M34 20 H38" stroke="#8a7a6a" stroke-width="3"/></svg>
+          </div></div>
+        </div>
+        <div class="ld-flakes" aria-hidden="true"></div>
+        <div class="ld-top">
           <div class="logo"><span class="logo-top">Harvest</span><span class="logo-bottom">Empire</span></div>
-          <div class="loader-bar"><i id="loader-fill"><b class="ld-tractor" aria-hidden="true"><svg viewBox="0 0 48 36"><path d="M6 24 V14 H22 L26 6 H36 V24Z" fill="#d2483a" stroke="#3b2a1e" stroke-width="2.6" stroke-linejoin="round"/><rect x="27" y="9" width="7" height="7" fill="#bfe6f5" stroke="#3b2a1e" stroke-width="2"/><path d="M12 14 V7" stroke="#3b2a1e" stroke-width="2.6" stroke-linecap="round"/><circle cx="31" cy="26" r="7.5" fill="#3b2a1e"/><circle cx="31" cy="26" r="3" fill="#f5b82e"/><circle cx="11" cy="28" r="5" fill="#3b2a1e"/><circle cx="11" cy="28" r="2" fill="#f5b82e"/></svg></b></i></div>
-          <p id="loader-text">Tohumlar ekiliyor…</p>
-          <div class="ld-tip"><b>İpucu</b><span id="loader-tip">Geliştir düğmesini basılı tutarsan art arda geliştirir.</span></div>
+          <div class="ld-sign"><b id="ld-hello">Dedenin çiftliği seni bekliyor</b><span id="ld-sub">Küçük bir tarladan koca bir imparatorluğa</span></div>
+        </div>
+        <div class="ld-soil">
+          <button type="button" class="ld-say" id="ld-say" aria-label="Sıradaki öğüt"><svg class="ld-bekir" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 30c0-5.5 4.6-8.6 11-8.6S27 24.5 27 30z" fill="#6E8B3D" stroke="#3b2a1e" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 21.6l3 4.2 3-4.2" fill="#F7F1E3" stroke="#3b2a1e" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="6.6" fill="#E9B98C" stroke="#3b2a1e" stroke-width="2.2"/><path d="M9.4 15.4c-1.6 0-2-2.6-.2-2.8M22.6 15.4c1.6 0 2-2.6.2-2.8" fill="#E9B98C" stroke="#3b2a1e" stroke-width="1.6"/><path d="M8.4 10.6c.4-3.6 3.6-5.6 7.6-5.6 4.4 0 7.4 2 7.8 5.4-.6.9-3.6 1.4-7.8 1.4-3.8 0-6.8-.4-7.6-1.2z" fill="#8A6A4A" stroke="#3b2a1e" stroke-width="2"/><path d="M8.6 10.8c2.8.9 11.8.9 15.2-.2l1.8 1.2c-1 .9-15 1.3-17.8.1z" fill="#6B5038" stroke="#3b2a1e" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.6 17.2c1.6-1.4 3.2-1 4.4 0 1.2-1 2.8-1.4 4.4 0-1 1.6-3 1.8-4.4.8-1.4 1-3.4.8-4.4-.8z" fill="#F4F1EA" stroke="#3b2a1e" stroke-width="1.4" stroke-linejoin="round"/><circle cx="13.4" cy="14.2" r="1" fill="#3b2a1e"/><circle cx="18.6" cy="14.2" r="1" fill="#3b2a1e"/><path d="M12 12.4h2.6M17.4 12.4H20" stroke="#E8E2D4" stroke-width="1.4" stroke-linecap="round"/></svg><span class="ld-bubble"><b>Bekir Amca</b><span id="loader-tip"></span></span></button>
+          <p id="loader-text" role="status" aria-live="polite">Biçerdöver çalışıyor…</p>
+          <button type="button" id="ld-retry" hidden>Yeniden dene</button>
         </div>
       </div>
       <script>
-        // rotating farm tips while the game downloads (main.ts stops it when the loader leaves)
+        // Runs while the game downloads: dresses the loading screen for the player's own farm and keeps the harvest moving.
+        // main.ts takes over through __loader and stops it when the screen leaves.
         (function () {
-          var tips = [
-            'Geliştir düğmesini basılı tutarsan art arda geliştirir.',
-            'İşçi alınca bina sen oyunda yokken de çalışır.',
-            'Ham ürünü işle, daha pahalıya sat: buğday › un › ekmek.',
-            'Ambar dolarsa tarla durur; kapasiteyi büyütmeyi unutma.',
-            'Nehirde akan sandığa dokun, içinden altın çıkar.',
-            'Görev kartındaki Göster, nereye basacağını gösterir.',
-            'Köylülere dokun; çiftlik için ipucu verirler.',
-            'Depo menüsünde ürün başına satış modunu seçebilirsin.',
-            'Sipariş ve sözleşmeler pazardan çok daha iyi öder.'
-          ];
-          var el = document.getElementById('loader-tip');
-          var i = Math.floor(Math.random() * tips.length);
-          el.textContent = tips[i];
-          window.__loaderTips = setInterval(function () {
-            i = (i + 1) % tips.length;
-            el.classList.add('swap');
-            setTimeout(function () { el.textContent = tips[i]; el.classList.remove('swap'); }, 220);
-          }, 3200);
+          /*guess*/
+          function farmGuess(raw, now) {
+            // a light look at the save, only for greeting; SaveManager does the real, checked loading
+            var names = ['Aile Çiftliği', 'Modern İşletme', 'Üretim Tesisleri', 'Endüstriyel Kompleks', 'Tarım İmparatorluğu', 'Tarım Hanedanı'];
+            var seasons = ['spring', 'summer', 'autumn', 'winter'], tr = ['ilkbahar', 'yaz', 'sonbahar', 'kış'], SEASON_SECONDS = 1200;
+            try {
+              var env = JSON.parse(raw), d = env.data, stage = Math.min(6, Math.max(1, d.stage | 0));
+              var on = !(d.settings && d.settings.seasons === false), t = d.stats && d.stats.playSeconds > 0 ? d.stats.playSeconds : 0;
+              var k = on ? Math.floor(t / SEASON_SECONDS) % 4 : 1, min = Math.floor((now - (d.lastSaved || env.savedAt)) / 60000);
+              var ago = !(min >= 2) ? '' : min < 60 ? min + ' dakika' : min < 1440 ? Math.floor(min / 60) + ' saat' : Math.floor(min / 1440) + ' gün';
+              return { known: true, stage: stage, season: seasons[k], hello: names[stage - 1], sub: 'Seviye ' + (d.level | 0 || 1) + (on ? ', mevsim ' + tr[k] : '') + (ago ? '. ' + ago + ' önce buradaydın' : '') };
+            } catch (e) { return { known: false, stage: 1, season: 'spring' }; }
+          }
+          /*/guess*/
+          var $ = function (id) { return document.getElementById(id); }, box = $('loader'), raw = null;
+          try { raw = localStorage.getItem('harvest-empire.save'); } catch (e) {}
+          var farm = farmGuess(raw, Date.now());
+          box.dataset.season = farm.season; box.dataset.stage = farm.stage;
+          if (farm.known) { $('ld-hello').textContent = farm.hello; $('ld-sub').textContent = farm.sub; }
+
+          // petals, leaves or snow
+          for (var f = 0, fl = ''; f < 22; f++) fl += '<i style="left:' + (f * 4.9 - 4).toFixed(1) + '%;animation-delay:-' + (f * 7.7 % 11).toFixed(1) + 's;animation-duration:' + (8 + f * 3.3 % 6).toFixed(1) + 's;--s:' + (0.7 + f * 0.37 % 0.7).toFixed(2) + '"></i>';
+          box.querySelector('.ld-flakes').innerHTML = fl;
+
+          // Bekir Amca: how the game works for new farms, finer points later on, a proverb now and then
+          var first = ['Geliştir düğmesini basılı tut, art arda geliştirsin.', 'Bir işçi tut; sen oyunda yokken de çalışır.', 'Buğdayı ham satma: önce un, sonra ekmek yap, kazancın katlansın.', 'Ambar dolarsa tarla durur. Kapasiteyi büyütmeyi unutma.', 'Takılırsan görev kartındaki Göster düğmesine dokun.', 'Nehirde sandık görürsen kaçırma, içinden altın çıkar.'];
+          var later = ['Depo menüsünden her ürünün nereye satılacağını sen seç.', 'Siparişler ve sözleşmeler pazardan çok daha iyi öder.', 'Köylülere dokun; çiftlikte neyin aksadığını onlar bilir.', 'Bir araba yetişemiyorsa motorunu ya da römorkunu geliştir.', 'Ambar dolarsa tarla durur. Kapasiteyi büyütmeyi unutma.', 'Mevsim rozetine dokun, sonraki mevsime ne kaldığını söyler.'];
+          var words = { spring: ['Ağaç yaşken eğilir, evlat.', 'Ne ekersen onu biçersin.'], summer: ['Damlaya damlaya göl olur.', 'Yazın gölge hoş, kışın çuval boş.'], autumn: ['Bağa bak üzüm olsun, yemeye yüzün olsun.', 'Ne ekersen onu biçersin.'], winter: ['Kar yılı, var yılı derler.', 'Damlaya damlaya göl olur.'] }[farm.season];
+          var tips = farm.known && farm.stage > 1 ? later : first, turn = Math.floor(Math.random() * tips.length), said = 0, el = $('loader-tip'), timer;
+          function say() {
+            el.textContent = said % 3 === 2 ? words[(said / 3 | 0) % words.length] : tips[turn++ % tips.length];
+            said++; clearInterval(timer); timer = setInterval(say, 5000);
+            // one step, no timer between fading out and in: the page may be busy for seconds, and the bubble must not stay empty
+            if (el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], 220);
+          }
+          $('ld-say').onclick = say;
+          say();
+
+          // the combine: compositor transitions, so it keeps driving while the game builds the valley on the main thread
+          function go(p, seconds) { box.style.setProperty('--t', seconds + 's'); box.style.setProperty('--p', p); }
+          function stuck(text) { clearInterval(timer); box.classList.add('stuck'); $('loader-text').textContent = text; $('ld-retry').hidden = false; }
+          $('ld-retry').onclick = function () { location.reload(); };
+          // the game file itself could not be fetched
+          window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') { clearTimeout(slow); stuck('Oyun indirilemedi. İnternet bağlantını kontrol edip yeniden dene.'); } }, true);
+          var slow = setTimeout(function () { stuck('Bağlantı yavaş görünüyor. Biraz daha bekleyebilir ya da yeniden deneyebilirsin.'); }, 25000);
+          box.getBoundingClientRect(); // so the first move is a transition too
+          go(0.34, 7);
+          window.__loader = {
+            known: farm.known, go: go,
+            text: function (t) { $('loader-text').textContent = t; },
+            started: function () { clearTimeout(slow); box.classList.remove('stuck'); $('ld-retry').hidden = true; },
+            fail: function (t) { clearTimeout(slow); stuck(t); },
+            leave: function () { clearInterval(timer); box.classList.add('done'); setTimeout(function () { box.remove(); }, 1000); }
+          };
         })();
       </script>
       <noscript>Bu oyun JavaScript gerektirir.</noscript>
