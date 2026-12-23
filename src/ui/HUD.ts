@@ -23,6 +23,9 @@ export class HUD {
   onAction?: (act: string, arg?: string) => void;
   private goldShown = 0;
   private trackerBottom = 0;
+  /** Phones: the quest note is one slim line; a tap unfolds its hint until then. */
+  private peekUntil = 0;
+  peekQuest(): void { this.peekUntil = performance.now() + 6000; }
   /** The guide is pointing at the current quest: show its hint. */
   guideOn = false;
 
@@ -167,7 +170,9 @@ export class HUD {
       setText(this.ref('qNum'), p.target > 1 ? `${fmt(p.value)}/${fmt(p.target)}` : '');
       this.ref('qBar').style.width = `${((p.value / p.target) * 100).toFixed(1)}%`;
       toggle(tr, 'done', p.done);
-      const showHint = this.guideOn && !p.done;
+      const peek = performance.now() < this.peekUntil;
+      const showHint = (this.guideOn || peek) && !p.done;
+      toggle(tr, 'peek', peek);
       toggle(tr, 'guiding', showHint);
       if (showHint) setText(this.ref('qHint'), questHint(mq, s));
     }

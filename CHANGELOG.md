@@ -2,6 +2,11 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.52.1] – 2026-12-23
+### Değişti
+- Telefonda görev kartı tek satırlık ince bir şerit oldu (yükseklik 109 yerine 44 piksel). Dokununca yeri gösterir, ipucu birkaç saniye açılır. Bölüm ve ödül Görevler penceresinde.
+- Telefonda "Görev tamamlandı" kartı da küçüldü.
+
 ## [0.52.0] – 2026-12-22
 ### Değişti
 - **Köylülerin kendi yolları var:** yol kenarından ve meydandan yürürler, yolu yalnızca karşıya geçmek için kullanırlar; köprüde korkuluğun yanından geçerler.

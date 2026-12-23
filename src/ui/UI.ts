@@ -251,6 +251,7 @@ export class UI {
     const q = currentMainQuest(s);
     if (!q) return;
     this.guide.show();
+    this.hud.peekQuest();
     this.sfx('click');
     const t = this.guide.resolve();
     if (t && 'world' in t) {

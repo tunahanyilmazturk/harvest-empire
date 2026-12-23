@@ -226,6 +226,23 @@
   .hud-top:has(.boost.show) .pill small { display: none; }
   .plate-body b { font-size: 13.5px; }
 }
+/* phones: the quest note is one slim line (v0.52.1); a tap points the way and unfolds the hint */
+@media (max-width: 640px), (max-height: 520px) and (orientation: landscape) {
+  .tracker { width: max-content; max-width: min(300px, calc(100vw - 20px)); min-height: 44px; gap: 8px; padding: 4px 6px 4px 5px; border-width: 2.5px; border-radius: 14px; }
+  .tracker-ic { width: 30px; height: 30px; } .tracker-ic .ic { width: 20px; height: 20px; }
+  .tracker-top { display: none; }
+  .tracker-body { gap: 2px; }
+  .tracker-title { font-size: 13.5px; line-height: 1.15; }
+  .tracker-row { font-size: 11px; }
+  .tracker.guiding .tracker-hint { display: none; }
+  .tracker.guiding.peek .tracker-hint { display: -webkit-box; font-size: 12.5px; }
+  .tracker-go { align-self: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; } .tracker-go span:not(.ic) { display: none; } .tracker-go .ic { width: 18px; height: 18px; }
+  .tracker-claim { flex-direction: row; gap: 4px; padding: 2px 8px; } .tracker-claim .ic { width: 20px; height: 20px; }
+  .quest-pop { width: min(300px, calc(100vw - 24px)); padding: 7px 10px; border-width: 2.5px; }
+  .qp-head > .ic { width: 24px; height: 24px; } .qp-head b, .qp-next b { font-size: 13px; }
+  .qp-next { gap: 8px; margin-top: 5px; padding-top: 5px; } .qp-next .coach-face { width: 30px; height: 30px; } .qp-next .coach-face .ic { width: 20px; height: 20px; }
+  .qp-next p { font-size: 12px; }
+}
 /* portrait phones: toasts sit left of the camera buttons instead of over them */
 @media (max-width: 899px) and (orientation: portrait) {
   .toasts { left: var(--edge-l); transform: none; width: calc(100vw - 84px - var(--safe-l) - var(--safe-r)); align-items: flex-start; }
@@ -236,7 +253,7 @@
   :root { --dock-h: 60px; --board-h: 40px; }
   .plate { height: 40px; } .plate-lvl { width: 48px; height: 48px; } .plate-lvl b { font-size: 18px; } .plate-body { gap: 3px; min-width: 110px; } .plate-body b { font-size: 14px; }
   .pill { height: 32px; } .round-btn { width: 40px; height: 40px; padding: 6px; }
-  .tracker { top: calc(var(--edge-t) + 52px); width: 300px; }
+  .tracker { top: calc(var(--edge-t) + 52px); }
   .toasts { top: calc(58px + var(--safe-t)); }
   .dock { left: var(--edge-l); transform: none; gap: 0; padding: 0 4px; }
   .dock button { width: 64px; }
