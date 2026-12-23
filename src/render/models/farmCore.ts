@@ -232,7 +232,7 @@ export const silo: ModelFactory = (tier) => {
   fx.vane(-1, 4.55, 0);
   if (tier >= 3) g.add(box(0.4, 0.3, 4.4, PAL.metalDark, 3.3, 6.8, 0.2));
   // v0.20 loading yard: gravel apron, a low ramp edge and a grain chute over each loading bay
-  g.add(box(6.5, 0.1, 3.5, PAL.road, -0.95, 0, 3.65));
+  g.add(box(6.5, 0.1, 3.5, metal ? PAL.asphalt : PAL.road, -0.95, 0, 3.65));
   g.add(box(5.2, 0.45, 0.7, PAL.stone, -1.6, 0.02, 2.25));
   const bays = [0, -1.85, -3.65];
   const chutes: THREE.Group[] = [];

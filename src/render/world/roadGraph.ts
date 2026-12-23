@@ -10,10 +10,13 @@
  * uses their length, the renderer their points, so both always agree.
  */
 import { BUILDING_MAP } from '../../data';
-import { FOOTPRINTS, edgePoint, footprintDistance, resolveRoads, type Footprint, type P } from './roads';
+import { FOOTPRINTS, BANK_X, YARD_Z, edgePoint, footprintDistance, resolveRoads, type Footprint, type P } from './roads';
 
 /** Tracks drawn by region scenery that lanes branch off (plains farm track). */
 export const TRACKS: P[][] = [[[64, 22], [76, 23.5], [88, 25], [100, 26.5]]];
+
+/** Where a building is entered when that is not simply the nearest bit of road (v0.54): the gate of its fence. */
+const GATE_AT: Record<string, P> = { wheat_field: [-26.2, 12], cow_barn: [-25.5, 12], beet_field: [BANK_X, -15.5], silo: [-6.5, YARD_Z], breakfast_house: [-1.5, -35] };
 
 const STEP = 1.5;
 /** A road end this close to another road joins it. */
@@ -47,6 +50,14 @@ function build(): Graph {
     ...resolveRoads().map((r) => ({ pts: r.pts, into: r.into })),
     ...TRACKS.map((t) => ({ pts: t, into: [null, null] as [null, null] })),
   ];
+  // a node exactly at every fixed gate, so the drive leaves the road squarely
+  for (const g of Object.values(GATE_AT)) for (const poly of polys) for (let i = 1; i < poly.pts.length; i++) {
+    const a = poly.pts[i - 1], b = poly.pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    const t = ((g[0] - a[0]) * dx + (g[1] - a[1]) * dz) / l;
+    if (t < 0.2 || t > l - 0.2 || Math.abs((g[0] - a[0]) * dz - (g[1] - a[1]) * dx) / l > 0.15) continue;
+    poly.pts = [...poly.pts.slice(0, i), g, ...poly.pts.slice(i)];
+    break;
+  }
   for (const poly of polys) {
     const ids: number[] = [];
     for (let i = 0; i < poly.pts.length; i++) {
@@ -97,7 +108,12 @@ export function gateOf(id: string): Gate {
   const f = FOOTPRINTS.find((x) => x.id === id) as Footprint;
   const { pts } = roadGraph();
   let best = 0, bd = Infinity;
-  for (let i = 0; i < pts.length; i++) {
+  const fixed = GATE_AT[id];
+  if (fixed) {
+    let nd = Infinity;
+    pts.forEach((p, i) => { const d = Math.hypot(p[0] - fixed[0], p[1] - fixed[1]); if (d < nd) { nd = d; best = i; } });
+    bd = footprintDistance(f, pts[best][0], pts[best][1]);
+  } else for (let i = 0; i < pts.length; i++) {
     const d = footprintDistance(f, pts[i][0], pts[i][1]);
     // inside the yard is as good as on the edge; prefer the point nearest the centre then
     const score = d < 0 ? d * 0.01 : d;

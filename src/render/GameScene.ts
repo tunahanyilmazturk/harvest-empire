@@ -204,6 +204,14 @@ export class GameScene {
     for (const id of this.views.keys()) this.syncView(id);
     this.stage = this.game.state.stage;
     this.world.setStage(this.stage);
+    this.syncDrives();
+  }
+
+  /** Drives run from the road to each standing building, as deep as its model needs. */
+  private syncDrives() {
+    const s = this.game.state, tiers = new Map<string, number>();
+    for (const id of this.views.keys()) if (s.buildings[id].built) tiers.set(id, buildingTier(s, id));
+    this.world.setBuilt(tiers);
   }
 
   private bindEvents() {
@@ -224,7 +232,7 @@ export class GameScene {
       const v = this.views.get(building)!;
       v.bounce = Math.max(v.bounce, tierChanged ? 1 : 0.35);
       this.effects.ring(v.root.position, v.def.radius * 1.1);
-      if (tierChanged) { this.syncView(building, true); this.effects.sparkle(v.root.position.clone().setY(3), 40); }
+      if (tierChanged) { this.syncView(building, true); this.syncDrives(); this.effects.sparkle(v.root.position.clone().setY(3), 40); }
     });
     bus.on('built', ({ building }) => {
       this.syncAll();

@@ -454,6 +454,9 @@ export class World {
 
   setFarmName(name: string) { this.signs.setFarmName(name); }
 
+  /** Drives of the buildings that stand (id → model tier). */
+  setBuilt(tiers: ReadonlyMap<string, number>) { this.roads.setBuilt(tiers); }
+
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
     // traffic lights come with the asphalt; before that, give-way signs

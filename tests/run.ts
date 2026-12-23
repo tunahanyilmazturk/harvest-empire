@@ -17,6 +17,7 @@ import { shipLoading } from '../src/game/systems/port';
 import { trainLoading } from '../src/game/systems/rail';
 import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
+import { drives } from '../src/render/world/drives';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
@@ -1698,6 +1699,21 @@ async function main() {
       assert(near <= 4, `${f.id} has no road nearby (${near.toFixed(1)})`);
     }
     for (const id of ['truck_depot', 'market', 'farmhouse', 'orchard', 'apiary']) assert(roads.some((r) => r.into.includes(id)), `a road runs into ${id}`);
+  });
+  await test('every valley yard joins its road: a road runs in or a drive bridges the gap (v0.54)', () => {
+    const ds = drives();
+    for (const b of BUILDINGS) {
+      if (b.region && b.region !== HOME_REGION) continue;
+      const gate = gateOf(b.id);
+      const own = ds.filter((d) => d.id === b.id && !d.end);
+      assert(own.length || roads.some((r) => r.into.includes(b.id)) || gate.spur < 0.3, `${b.id} is cut off from the road`);
+      for (const d of own) {
+        assert(d.len.every((l) => l > 0 && footprintDistance(fpOf(b.id), d.from[0] + d.dir[0] * l, d.from[1] + d.dir[1] * l) < 0), `${b.id}: the drive reaches the lot`);
+        const line = roadSamples[d.road].pts;
+        assert(Math.min(...line.map((p) => Math.hypot(p.x - d.from[0], p.z - d.from[1]))) < 0.4, `${b.id}: the drive starts on its road`);
+        for (const f of FOOTPRINTS) if (f.id !== b.id) for (let s = 1.3; s <= d.len[3]; s += 0.3) for (const o of [-d.w / 2, 0, d.w / 2]) assert(footprintDistance(f, d.from[0] + d.dir[0] * s - d.dir[1] * o, d.from[1] + d.dir[1] * s + d.dir[0] * o) >= 0, `${b.id}: the drive cuts into ${f.id}`);
+      }
+    }
   });
   await test('buildings stay out of the river (waterside piers excepted)', () => {
     for (const b of BUILDINGS) {

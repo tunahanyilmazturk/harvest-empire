@@ -31,9 +31,9 @@ export const cowBarn: ModelFactory = (tier) => {
   }
   // pasture
   const px0 = -0.5, px1 = 8.5, pz0 = -4.5, pz1 = 4.5;
-  g.add(fenceLine(px0, pz0, px1, pz0, PAL.white), fenceLine(px1, pz0, px1, pz1, PAL.white), fenceLine(px0, pz1, px1, pz1, PAL.white), fenceLine(px0, pz0, px0, -1.2, PAL.white), fenceLine(px0, 1.2, px0, pz1, PAL.white));
+  g.add(fenceLine(px0, pz0, 2.7, pz0, PAL.white), fenceLine(5.3, pz0, px1, pz0, PAL.white), fenceLine(px1, pz0, px1, pz1, PAL.white), fenceLine(px0, pz1, px1, pz1, PAL.white), fenceLine(px0, pz0, px0, -1.2, PAL.white), fenceLine(px0, 1.2, px0, pz1, PAL.white));
   // water trough
-  g.add(box(2, 0.6, 0.7, PAL.wood, 6.8, 0, -3.6), box(1.8, 0.05, 0.5, PAL.water, 6.8, 0.56, -3.6));
+  g.add(box(2, 0.6, 0.7, PAL.wood, 7, 0, -3.6), box(1.8, 0.05, 0.5, PAL.water, 7, 0.56, -3.6));
   const cows: ((t: number, dt: number) => void)[] = [];
   const n = [2, 3, 5, 7][tier];
   for (let i = 0; i < n; i++) {

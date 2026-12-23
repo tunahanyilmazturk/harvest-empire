@@ -58,7 +58,7 @@ export const sheepFarm: ModelFactory = (tier) => {
   const grassPatch = box(W, 0.06, D, PAL.grassLight, 0, 0, 0);
   grassPatch.castShadow = false;
   g.add(grassPatch);
-  g.add(fenceLine(x0, z0, x1, z0, fc), fenceLine(x0, z1, -1.2, z1, fc), fenceLine(1.2, z1, x1, z1, fc), fenceLine(x0, z0, x0, z1, fc), fenceLine(x1, z0, x1, z1, fc));
+  g.add(fenceLine(x0, z0, -1.2, z0, fc), fenceLine(1.2, z0, x1, z0, fc), fenceLine(x0, z1, -1.2, z1, fc), fenceLine(1.2, z1, x1, z1, fc), fenceLine(x0, z0, x0, z1, fc), fenceLine(x1, z0, x1, z1, fc));
   // gate posts
   g.add(box(0.2, 1.4, 0.2, PAL.woodDark, -1.2, 0, z1), box(0.2, 1.4, 0.2, PAL.woodDark, 1.2, 0, z1));
 

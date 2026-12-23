@@ -238,6 +238,7 @@
   .tracker.guiding.peek .tracker-hint { display: -webkit-box; font-size: 12.5px; }
   .tracker-go { align-self: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; } .tracker-go span:not(.ic) { display: none; } .tracker-go .ic { width: 18px; height: 18px; }
   .tracker-claim { flex-direction: row; gap: 4px; padding: 2px 8px; } .tracker-claim .ic { width: 20px; height: 20px; }
+  .toasts { gap: 4px; } .toasts .toast { padding: 5px 11px 5px 8px; border-width: 2.5px; border-radius: 13px; font-size: 13px; } .toasts .toast .ic { width: 20px; height: 20px; }
   .quest-pop { width: min(300px, calc(100vw - 24px)); padding: 7px 10px; border-width: 2.5px; }
   .qp-head > .ic { width: 24px; height: 24px; } .qp-head b, .qp-next b { font-size: 13px; }
   .qp-next { gap: 8px; margin-top: 5px; padding-top: 5px; } .qp-next .coach-face { width: 30px; height: 30px; } .qp-next .coach-face .ic { width: 20px; height: 20px; }

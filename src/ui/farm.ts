@@ -13,7 +13,7 @@ import { icon } from './icons';
 const KIND_ICON: Partial<Record<BuildingDef['kind'], string>> = { hq: 'home', storage: 'crate', logistics: 'truck', market: 'market', port: 'ship', station: 'train' };
 const defOf = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 
-const iconOf = (d: BuildingDef) => (d.id === 'silo' ? 'wheat' : d.recipe ? PRODUCT_MAP[d.recipe.outputs[0].product].icon : KIND_ICON[d.kind] ?? 'hammer');
+export const iconOf = (d: BuildingDef) => (d.id === 'silo' ? 'wheat' : d.recipe ? PRODUCT_MAP[d.recipe.outputs[0].product].icon : KIND_ICON[d.kind] ?? 'hammer');
 
 /** What needs the player: hand work waiting, a full store or missing input. */
 const NOTE: Record<string, [string, string]> = { ready: ['Topla', 'go'], full: ['Depo dolu', 'bad'], noInput: ['Hammadde bekliyor', 'bad'] };

@@ -79,7 +79,7 @@ export const beetField: ModelFactory = (tier) => {
   const fx0 = Math.min(...xs) - PW / 2 - 0.7, fx1 = Math.max(...xs) + PW / 2 + 0.7;
   const fz0 = Math.min(...zs) - PD / 2 - 0.7, fz1 = Math.max(...zs) + PD / 2 + 0.7;
   const fc = tier >= 3 ? PAL.white : PAL.wood;
-  g.add(fenceLine(fx0, fz0, fx1, fz0, fc), fenceLine(fx0, fz1, -1.4, fz1, fc), fenceLine(1.4, fz1, fx1, fz1, fc), fenceLine(fx0, fz0, fx0, fz1, fc), fenceLine(fx1, fz0, fx1, fz1, fc));
+  g.add(fenceLine(fx0, fz0, fx1, fz0, fc), fenceLine(fx0, fz1, fx1, fz1, fc), fenceLine(fx0, fz0, fx0, -1.3, fc), fenceLine(fx0, 1.3, fx0, fz1, fc), fenceLine(fx1, fz0, fx1, fz1, fc));
 
   // tool shed with a beet heap that grows when the harvest is waiting
   const shed = group(box(2.2, 1.6, 1.8, PAL.red, 0, 0, 0), gableRoof(2.2, 0.8, 1.8, PAL.roofGray, 0, 1.6, 0, 0.2), panel(0.8, 1.1, PAL.woodDark, 0, 0, 0.92));

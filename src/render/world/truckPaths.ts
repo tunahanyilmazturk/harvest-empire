@@ -9,7 +9,7 @@
  */
 import { BUILDING_MAP } from '../../data';
 import type { DockId, RouteId } from '../../data';
-import { CITY_ROUTE, DRIVE_X, EAST_X, STREET_Z, TRUCK_ROUTE, WEST_X, type P } from './roads';
+import { CITY_ROUTE, DRIVE_X, EAST_X, STREET_Z, TRUCK_ROUTE, WEST_X, YARD_Z, type P } from './roads';
 
 export interface Seg { pts: P[]; rev: boolean }
 export type Leg = Seg[];
@@ -21,9 +21,9 @@ export const DOCK_GEOM: Record<DockId, { bays: number[]; edge: number }> = {
 };
 
 /** Into the Ambar yard: up the west avenue, right at the city-road junction, along the ramps. */
-const YARD_IN: P[] = [[WEST_X, 13.2], [-14.2, 12.3], [-12, 12.7], [-10, 13]];
+const YARD_IN: P[] = [[WEST_X, 13.2], [-14.2, 12.3], [-12.4, 12.8], [-10.5, YARD_Z]];
 /** Out of the Ambar yard back to the junction (then south, or straight on to the city). */
-const yardOut = (e: P): P[] => [e, [e[0] - 1.7, 13.05], [-12, 12.7], [-14.4, 12.1]];
+const yardOut = (e: P): P[] => [e, [e[0] - 1.7, YARD_Z], [-12.4, 12.8], [-14.4, 12.1]];
 
 const add = (a: P, b: P, k = 1): P => [a[0] + b[0] * k, a[1] + b[1] * k];
 const norm = (a: P): P => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };

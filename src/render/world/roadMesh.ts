@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, patchClouds, surfaceQuality, patchSeason } from '../surface';
+import { driveDistance, drives, type Drive } from './drives';
 import { junctions } from './junctions';
 import { resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, type P, type ResolvedRoad } from './roads';
 
@@ -32,11 +33,13 @@ const TEE_BLEND = 1.7, NODE_BLEND = 1.0;
 export interface RoadNetwork {
   group: THREE.Group;
   setStage(stage: number): void;
+  /** Which buildings stand (id → model tier): their drives are drawn. */
+  setBuilt(tiers: ReadonlyMap<string, number>): void;
   /** Distance from (x, z) to the nearest road edge including shoulders (negative = on a road). */
   clearance(x: number, z: number): number;
 }
 
-interface Sampled { road: ResolvedRoad; pts: THREE.Vector3[]; /** centre line used for the surface: side roads start at the edge of the road they join */ line: THREE.Vector3[]; s0: number }
+interface Sampled { road: ResolvedRoad; pts: THREE.Vector3[]; /** centre line used for the surface: side roads start at the edge of the road they join */ line: THREE.Vector3[]; s0: number; /** a building's drive instead of a road, and its length */ drive?: Drive; len?: number }
 /** One road seen from a grid vertex: distance to its edge, position along it, offset across it. */
 interface Hit { d: number; s: number; x: number }
 
@@ -72,13 +75,33 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
     }
   }));
 
-  const geo = buildSurface(sampled, tee, node, heightAt);
+  // The streets are built once. Only the cells a drive can touch are kept in a mesh of their own,
+  // rebuilt when a building is finished or grows (a few ms instead of most of a second).
+  const near = cellsNearDrives(), ground = new Map<number, number[]>();
+  const yards = (tiers: ReadonlyMap<string, number>) => {
+    const all = sampled.slice(), t = tee.map((s) => new Set(s)), n = node.map((s) => new Set(s));
+    for (const d of drives()) {
+      const tier = tiers.get(d.id);
+      if (tier === undefined) continue;
+      const len = d.len[tier], i = all.length;
+      const pts = [0, len].map((k) => new THREE.Vector3(d.from[0] + d.dir[0] * k, 0, d.from[1] + d.dir[1] * k));
+      all.push({ road: { pts: [], w: d.w, main: true, into: [null, d.id] }, pts, line: pts, s0: 0, drive: d, len });
+      t.push(new Set(d.end ? [] : [d.road])); n.push(new Set(d.end ? [d.road] : []));
+      if (d.end) n[d.road].add(i);
+    }
+    return buildSurface(all, t, n, heightAt, ground, (k) => near.cells.has(k), near.verts);
+  };
+  const geo = buildSurface(sampled, tee, node, heightAt, ground, (k) => !near.cells.has(k));
+  let builtKey = '';
   const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'road-surface';
   mesh.receiveShadow = true;
   mesh.renderOrder = -1000; // before other transparent objects (contact shadows, clouds, effects)
-  group.add(mesh);
+  const yardMesh = mesh.clone();
+  yardMesh.name = 'road-yards';
+  yardMesh.geometry = yards(new Map());
+  group.add(mesh, yardMesh);
 
   let current: Style | null = null;
   material.onBeforeCompile = (shader) => patchRoad(shader, current ?? 'dirt');
@@ -91,8 +114,16 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
       current = style;
       material.needsUpdate = true;
     },
+    setBuilt(tiers) {
+      const key = [...tiers].map(([id, t]) => id + t).join();
+      if (key === builtKey) return;
+      builtKey = key;
+      yardMesh.geometry.dispose();
+      yardMesh.geometry = yards(tiers);
+    },
     clearance(x: number, z: number) {
       let best = Infinity;
+      for (const d of drives()) best = Math.min(best, driveDistance(d, Math.max(...d.len), x, z) - 0.45);
       for (const s of sampled) best = Math.min(best, nearest(s.pts, x, z) - outer(s.road) / 2);
       return best;
     },
@@ -108,11 +139,33 @@ function nearest(pts: THREE.Vector3[], x: number, z: number): number {
 /** Smooth minimum: like Math.min, but rounds the crease over a distance `k`. */
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
-function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[], heightAt: (x: number, z: number) => number): THREE.BufferGeometry {
-  const REACH = VERGE + TEE_BLEND;
-  const key = (i: number, j: number) => (i + 2000) * 4096 + (j + 2000);
+const REACH = VERGE + TEE_BLEND;
+const key = (i: number, j: number) => (i + 2000) * 4096 + (j + 2000);
+
+/** Cells within reach of a drive at its longest, and the grid vertices needed to build them. */
+function cellsNearDrives(): { cells: Set<number>; verts: Set<number> } {
+  const cells = new Set<number>(), verts = new Set<number>();
+  for (const d of drives()) {
+    const len = Math.max(...d.len), m = d.w / 2 + REACH + CELL;
+    const ex = d.from[0] + d.dir[0] * len, ez = d.from[1] + d.dir[1] * len;
+    for (let i = Math.floor((Math.min(d.from[0], ex) - m) / CELL); i <= (Math.max(d.from[0], ex) + m) / CELL; i++)
+      for (let j = Math.floor((Math.min(d.from[1], ez) - m) / CELL); j <= (Math.max(d.from[1], ez) + m) / CELL; j++) {
+        // a cell's middle is at most 0.71 cells from its corners
+        if (driveDistance(d, len, (i + 0.5) * CELL, (j + 0.5) * CELL) > REACH + CELL * 0.75) continue;
+        cells.add(key(i, j));
+        for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) verts.add(key(i + a, j + b));
+      }
+  }
+  return { cells, verts };
+}
+
+/**
+ * The road surface of the cells `cell` accepts. `only` limits the work to the
+ * vertices those cells need; `ground` remembers heights between calls.
+ */
+function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[], heightAt: (x: number, z: number) => number, ground: Map<number, number[]>, cell: (k: number) => boolean, only?: Set<number>): THREE.BufferGeometry {
   const verts = new Map<number, Map<number, Hit>>();
-  sampled.forEach(({ road, line, s0 }, r) => {
+  sampled.forEach(({ road, line, s0, drive, len }, r) => {
     const hw = road.w / 2, reach = hw + REACH;
     let along = s0;
     for (let n = 1; n < line.length; n++) {
@@ -121,9 +174,10 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
       const i0 = Math.floor((Math.min(a.x, b.x) - reach) / CELL), i1 = Math.ceil((Math.max(a.x, b.x) + reach) / CELL);
       const j0 = Math.floor((Math.min(a.z, b.z) - reach) / CELL), j1 = Math.ceil((Math.max(a.z, b.z) + reach) / CELL);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        if (only && !only.has(key(i, j))) continue;
         const px = i * CELL - a.x, pz = j * CELL - a.z;
         const t = (px * dx + pz * dz) / (l * l), tc = Math.max(0, Math.min(1, t));
-        const d = Math.hypot(px - dx * tc, pz - dz * tc) - hw;
+        const d = drive ? driveDistance(drive, len!, i * CELL, j * CELL) : Math.hypot(px - dx * tc, pz - dz * tc) - hw;
         if (d > REACH) continue;
         const k = key(i, j);
         let hits = verts.get(k);
@@ -170,17 +224,27 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
     const x = i * CELL, z = j * CELL, e = CELL;
     const f = (a: number, b: number) => field.get(key(a, b)) ?? REACH;
     const gx = f(i + 1, j) - f(i - 1, j), gz = f(i, j + 1) - f(i, j - 1), gl = Math.hypot(gx, gz) || 1;
-    const fp = nearestFootprint(x, z).d;
-    // yards are thin slabs: the road dips under their edge instead of lying on top of them
-    const lift = 0.05 + 0.15 * THREE.MathUtils.smoothstep(fp, 0.2, 1.4);
-    const h = (a: number, b: number) => Math.max(0, heightAt(a, b));
-    const nx = h(x - e, z) - h(x + e, z), nz = h(x, z - e) - h(x, z + e), nl = Math.hypot(nx, 2 * e, nz);
-    const cut = Math.min(fp + TUCK, Math.abs(x - riverX(z)) - RIVER_HALF - 1.2);
-    const v = [x, h(x, z) + lift, z, nx / nl, (2 * e) / nl, nz / nl, f(i, j), gx / gl, gz / gl, cut];
+    let g = ground.get(k);
+    if (!g) {
+      const fp = nearestFootprint(x, z).d;
+      const h = (a: number, b: number) => Math.max(0, heightAt(a, b));
+      const nx = h(x - e, z) - h(x + e, z), nz = h(x, z - e) - h(x, z + e), nl = Math.hypot(nx, 2 * e, nz), y = h(x, z);
+      // the ground mesh is coarser: in a hollow it cuts the corner and would cover the road
+      const sag = fp < 0.2 ? 0 : Math.max(0, (h(x - 1, z) + h(x + 1, z)) / 2 - y, (h(x, z - 1) + h(x, z + 1)) / 2 - y);
+      // yards are thin slabs: the road dips under their edge instead of lying on top of them
+      ground.set(k, (g = [y + 0.05 + 0.15 * THREE.MathUtils.smoothstep(fp, 0.2, 1.4) + sag, nx / nl, (2 * e) / nl, nz / nl, fp]));
+    }
+    const fp = g[4];
+    // drives run on into the lot, up to the gate or under the slab
+    let yard = fp + TUCK;
+    for (const [r, hit] of verts.get(k)!) if (sampled[r].drive && hit.d < VERGE) yard = Math.max(yard, 0.5);
+    const cut = Math.min(yard, Math.abs(x - riverX(z)) - RIVER_HALF - 1.2);
+    const v = [x, g[0], z, g[1], g[2], g[3], f(i, j), gx / gl, gz / gl, cut];
     cache.set(k, v);
     return v;
   };
   for (const k of verts.keys()) {
+    if (!cell(k)) continue;
     const i = Math.floor(k / 4096) - 2000, j = (k % 4096) - 2000;
     const cs: [number, number][] = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]];
     if (cs.some(([a, b]) => !field.has(key(a, b)))) continue;
@@ -203,7 +267,7 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
     const zebra = zebras[own].reduce((a, q) => (Math.abs(midS - q) < Math.abs(midS - a) ? q : a), -99);
     const corner = vs.map((v, c) => {
       const o = hits[c].get(own)!;
-      let fade = 1;
+      let fade = sampled[own].drive ? 0 : 1;
       for (const [r, h] of hits[c]) if (r !== own && !tee[r].has(own) && (tee[own].has(r) || node[own].has(r))) fade = Math.min(fade, THREE.MathUtils.smoothstep(h.d, 0.35, 1.5));
       return { v, s: o.s, x: o.x, fade, z: o.s - zebra };
     });

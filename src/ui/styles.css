@@ -66,17 +66,19 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .overlay .tut-pointer { visibility: hidden; }
 .bubble { position: absolute; left: 0; top: 0; display: none; pointer-events: auto; border: 3px solid var(--ink); background: var(--paper); box-shadow: var(--shadow); font-weight: 700; white-space: nowrap; will-change: transform; backface-visibility: hidden; }
 .bubble.show { display: flex; align-items: center; gap: 4px; }
-.bubble.collect { padding: 6px 12px 6px 8px; border-radius: 18px; font-size: 17px; animation: bob 1.2s ease-in-out infinite; }
-.bubble.collect::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: var(--paper); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
-.bubble.collect .ic { width: 30px; height: 30px; }
+.bubble.collect { padding: 4px 10px 4px 6px; border-width: 2.5px; border-radius: 16px; font-size: 15.5px; animation: bob 1.2s ease-in-out infinite; }
+.bubble.collect::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 11px; height: 11px; background: var(--paper); border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.bubble.collect .ic { width: 26px; height: 26px; }
+/* the tap area reaches a little past the picture */
+.bubble.collect::before, .bubble.chip::before { content: ''; position: absolute; inset: -7px; }
 .bubble.ship { background: #fff3c4; }
 .bubble.ship::after { background: #fff3c4; }
 .bubble.offer { background: #FFE9B8; animation-duration: 1.8s; }
 .bubble.offer::after { background: #FFE9B8; }
-.bubble.chip { padding: 3px; border-radius: 50%; }
+.bubble.chip { gap: 3px; padding: 2px 8px 2px 4px; border-width: 2.5px; border-radius: 14px; font-size: 12.5px; }
 /* v0.32 villager request: who asks, what and how much, and the tip */
-.bubble.request-tag { flex-direction: column; align-items: center; gap: 1px; padding: 4px 11px 5px; border-radius: 14px; background: #fff6e0; font-size: 15px; line-height: 1.1; cursor: pointer; }
-.bubble.request-tag::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; background: #fff6e0; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.bubble.request-tag { flex-direction: column; align-items: center; gap: 1px; padding: 3px 10px 4px; border-width: 2.5px; border-radius: 13px; background: #fff6e0; font-size: 15px; line-height: 1.1; cursor: pointer; }
+.bubble.request-tag::after { content: ''; position: absolute; left: 50%; bottom: -7.5px; width: 10px; height: 10px; background: #fff6e0; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
 .bubble.request-tag small { font-size: 11px; font-weight: 600; color: #7a5a3a; }
 .bubble.request-tag span { display: flex; align-items: center; gap: 3px; }
 .bubble.request-tag span .ic { width: 26px; height: 26px; }
@@ -85,18 +87,30 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .bubble.request-tag.ready::after { background: #e3f5d2; }
 .villager-req { background: #fff6e0; }
 .villager-req .req-who { display: flex; align-items: center; gap: 4px; font-weight: 600; color: #7a5a3a; }
-.bubble.chip .ic { width: 28px; height: 28px; }
-.bubble.chip.idle { opacity: 0.85; position: absolute; }
-.bubble.chip .badge { position: absolute; right: -6px; bottom: -4px; top: auto; display: inline-flex; width: 18px; height: 18px; min-width: 0; padding: 0; background: none; border: none; }
+.bubble.chip .ic { width: 22px; height: 22px; }
+.bubble.chip.idle { background: #f3e3d6; color: var(--barn-dark); }
 .bubble.chip.warn { animation: shake 1.6s ease-in-out infinite; background: #ffe7b8; }
-.bubble.sign { flex-direction: column; gap: 0; padding: 6px 12px; border-radius: 12px; font-size: 14px; background: #fffbe8; }
-.bubble.sign .ic { width: 26px; height: 26px; }
+/* v0.53 signs: a picture with a badge, name and one line beside it; .small leaves only the picture */
+.bubble.sign { gap: 7px; padding: 4px 11px 4px 4px; border-width: 2.5px; border-radius: 13px; font-size: 13.5px; line-height: 1.15; background: var(--paper); --badge: var(--wheat); --sign: var(--paper); }
+.bubble.sign::before { content: ''; position: absolute; inset: -6px; }
+.bubble.sign::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 9px; height: 9px; background: var(--sign); border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.lb-pic { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fff3c4; }
+.bubble.sign .lb-pic > .ic { width: 24px; height: 24px; }
+.lb-badge { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--badge); border: 1.5px solid var(--ink); }
+.lb-badge .ic { width: 11px; height: 11px; }
+.lb-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 .bubble.sign span { font-weight: 600; }
-.bubble.sign em { font-style: normal; display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--barn-dark); }
-.bubble.sign.afford { background: #e6f7d8; }
+.bubble.sign em { font-style: normal; display: flex; align-items: center; gap: 3px; font-size: 12.5px; color: var(--barn-dark); }
+.lb-bar { display: block; width: 100%; min-width: 58px; height: 5px; margin-top: 2px; border-radius: 3px; background: #e6d9bf; }
+.lb-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--wheat); }
+.bubble.sign.small { padding: 2px; border-radius: 12px; }
+.bubble.sign.afford { background: #e6f7d8; --sign: #e6f7d8; --badge: var(--meadow); }
+.bubble.sign.afford .lb-pic { background: #cdeeb4; }
 .bubble.sign.afford em { color: var(--meadow-dark); }
-.bubble.sign.locked { background: #ece6da; opacity: 0.9; }
-.bubble.sign.locked em { color: var(--ink-soft); }
+.bubble.sign.locked { background: #ece6da; --sign: #ece6da; --badge: #cfc4b0; }
+.bubble.sign.locked .lb-pic { background: #dcd3c2; }
+.bubble.sign.locked .lb-pic > .ic { opacity: 0.6; }
+.bubble.sign.locked em { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
 .truck-tag { position: absolute; left: 0; top: 0; will-change: transform; backface-visibility: hidden; display: none; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 10px; background: rgba(59, 42, 30, 0.85); color: #ffe39a; font-weight: 600; font-size: 13px; }
 .truck-tag.show { display: flex; }
 /* villager speech bubble (v0.26): white bubble with a tail; tips carry a "Göster" chip */
@@ -453,9 +467,6 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .route-line .stop .ic { width: 18px; height: 18px; }
 
 /* ------------------------------------------------------ Harita (v0.15) -- */
-.bubble.region-tag.sign { background: #fff1c4; border-width: 3px; }
-.bubble.region-tag.sign.afford { background: #e6f7d8; }
-.bubble.region-tag.sign.locked { background: #ece6da; }
 .modal.screen-regions { width: min(1040px, 100%); }
 .screen-regions .modal-body { padding: 14px 12px 12px; }
 .map-view { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 12px; align-items: stretch; }

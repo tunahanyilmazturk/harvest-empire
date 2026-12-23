@@ -6,7 +6,14 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.52 (bu sürüm) ✅
+## v0.54 (bu sürüm) ✅
+- [x] Yol ve bina uyumu: giriş yolları, Ambar–Depo servis yolu, yola bakan tarla ve ağıl kapıları
+
+## v0.53 ✅
+- [x] Telefonda ince görev şeridi
+- [x] Arsa, kilit ve bölge kartları ile balonlar: yeni tasarım, küçük boy, çakışma önleme
+
+## v0.52 ✅
 - [x] Köylüler için yaya yolları; hiçbir şeyin içinden geçmeden yürüme
 - [x] Araçlar ışınlanmadan gecikmeyi kapatıyor
 - [x] Nakliye Merkezi, istasyon ve limanda düzgün park yerleri

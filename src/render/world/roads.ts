@@ -50,6 +50,8 @@ export const EAST_X = 22;
 export const BANK_X = 39.5;
 /** Market street: past the Depo and the garage to the bridge. */
 export const STREET_Z = 21;
+/** Service lane between the Ambar and the Depo. */
+export const YARD_Z = 12.9;
 /** Depot drive, garage apron → market street. */
 export const DRIVE_X = 13;
 
@@ -70,9 +72,9 @@ export const ROADS: Road[] = [
   // 2 market street: west avenue → Depo and garage fronts → crossroads by the bridge
   { main: true, w: 2.4, pts: [[WEST_X, STREET_Z], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [DRIVE_X, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]] },
   // 3 wool street: sheep farm → spinning mill → textile workshop → port avenue
-  { w: 2.2, pts: [[-28, 35.5], [-27.8, 34.8], [-26.8, 34.1], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
+  { w: 2.2, pts: [[-28, 35.5], [-27.7, 34.8], [-26.8, 34.1], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
   // 4 east avenue: orchard gate → bread street → crossroads
-  { main: true, w: 2.4, pts: [[19.2, -15.6], [20.6, -14.4], [21.6, -12.6], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
+  { main: true, w: 2.4, pts: [[12.8, -15.6], [13, -14.7], [13.8, -14.1], [15.4, -13.9], [18.4, -13.95], [20.7, -13.6], [21.8, -12.3], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
   // 5 breakfast street: olive grove → oil press → konak → apiary, straight along the northern edge
   { w: 2.4, pts: [[-28, -36.3], [-27.8, -35.7], [-26.8, -35.1], [-25, -35], [-20, -35], [WEST_X, -35], [-6, -35], [4, -35], [11, -35], [14.5, -35.2], [16.4, -36], [17, -37]] },
   // 6 greenhouse street: west avenue → cannery → greenhouse
@@ -99,15 +101,15 @@ export const ROADS: Road[] = [
   // 16 Çam Ormanı: off the city road, between the chestnut grove and the confectioner
   { w: 2.2, pts: [[-87.5, 14.61], [-87.5, 6], [-88, 2]] },
   // 17 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 18 round it to the noodle house
-  { w: 2.2, pts: [[-30, 49.5], [-29, 58], [-28, 66]] },
+  { w: 2.2, pts: [[-28, 49.5], [-28.2, 53], [-29, 58], [-28, 66]] },
   { w: 2.2, pts: [[-29, 58], [-38, 62], [-40.5, 76], [-37, 91]] },
   // 19 Yayla: out of the apiary yard up to the tea factory; 20 on to the tea garden
   { w: 2.2, pts: [[16, -49.5], [14.5, -55], [10, -60.75], [4, -66]] },
   { w: 2.2, pts: [[10, -60.75], [11, -70], [10.5, -78], [8, -84.5]] },
   // 21 Mermer Ocağı: off the city road to the marble workshop
   { w: 2.4, pts: [[-145, 11.89], [-145, 22]] },
-  // 22 Ambar yard (v0.20): off the west avenue, along the loading ramps in front of the granary
-  { w: 2.4, pts: [[WEST_X, 12], [-12, 12.7], [-6.2, 13.1]] },
+  // 22 service lane: off the west avenue, along the Ambar's loading ramps and into the Depo yard (v0.54, before it ended in the grass)
+  { w: 2.4, pts: [[WEST_X, 12], [-13.8, 12.4], [-12.4, 12.8], [-10.5, YARD_Z], [-7, YARD_Z], [-4.6, YARD_Z]] },
 ];
 
 /** Where the city road crosses the railway (level crossing). */

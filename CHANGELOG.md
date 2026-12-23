@@ -2,6 +2,23 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.54.0] – 2026-12-23
+### Eklendi
+- **Giriş yolları:** her binanın avlusu artık önündeki yola bağlanıyor. Kaldırım girişte kıvrılıp avluya dönüyor; arabalar çimde değil kendi girişinde bekliyor. Yolun yüzeyi gibi toprak, taş ve asfalt olarak gelişiyor.
+### Değişti
+- **Ambar ile Depo arasında servis yolu:** Ambar'ın önündeki yol çimde bitmiyor, yükleme rampalarının önünden geçip Depo'nun avlusuna çıkıyor. Depo'nun ön cephesi de caddeye kadar kaplandı.
+- Buğday tarlası, pancar tarlası, inek ve koyun ağıllarının kapıları yolun geldiği yerde. Meyve bahçesinin yolu çite değil kapıya çıkıyor. Tarla küçükken yol kapıya kadar uzanıyor.
+### Düzeltildi
+- Arılığın kuzeyindeki yolun üstünde çim şeridi görünüyordu.
+
+## [0.53.0] – 2026-12-23
+### Değişti
+- **Yeni arsa kartları:** binanın ne ürettiğini gösteren resim, yanında adı ve fiyatı. Paran yetmiyorsa ince bir çubuk ne kadarının biriktiğini gösterir, yetince kart yeşile döner.
+- **Kilitli arsalar** uzaktan küçük bir jeton (ürün resmi ve kilit). Yakınlaşınca açılıp adını ve şartını yazar. Bölge tabelaları da aynı düzende.
+- Kartlar artık birbirinin üstüne binmiyor: yer yoksa daha az önemli olan jetona dönüşüyor.
+- Toplama, istek ve uyarı balonları küçüldü. Uyarılar ne olduğunu yazıyor: "Dolu", ya da eksik malın resmiyle "yok".
+- Telefonda bildirimler de küçüldü.
+
 ## [0.52.1] – 2026-12-23
 ### Değişti
 - Telefonda görev kartı tek satırlık ince bir şerit oldu (yükseklik 109 yerine 44 piksel). Dokununca yeri gösterir, ipucu birkaç saniye açılır. Bölüm ve ödül Görevler penceresinde.

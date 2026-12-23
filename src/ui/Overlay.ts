@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
+import { iconOf } from './farm';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
@@ -11,6 +12,17 @@ import { paintLabel, type LabelBitmap } from './labelPaint';
 import { flagHtml, icon } from './icons';
 
 interface Bubble { id: string; el: HTMLElement; kind: string }
+
+/** Closer than this the signs of locked plots open up to name and condition; further out they are small tokens. */
+const NEAR = 44;
+
+/** A sign (v0.53): picture with a badge; beside it the name, one short line and how much of the price is saved. */
+function card(ic: string, badge: string, name: string, line: string, saved: number, small: boolean): string {
+  const pic = `<i class="lb-pic">${icon(ic)}<i class="lb-badge">${icon(badge)}</i></i>`;
+  if (small) return pic;
+  const pct = Math.floor(saved * 20) * 5; // in steps, so the picture is not redrawn for every coin
+  return `${pic}<div class="lb-text"><span>${name}</span><em>${line}</em>${pct > 0 && pct < 100 ? `<i class="lb-bar"><i style="width:${pct}%"></i></i>` : ''}</div>`;
+}
 
 
 /**
@@ -46,6 +58,10 @@ export class Overlay {
   private ctx = this.canvas.getContext('2d')!;
   private paints = new Map<HTMLElement, { key: string; bmp: LabelBitmap | null; dirty: boolean; x: number; y: number }>();
   private fontEpoch = 0;
+  /** Signs shown as a token now: locked plots seen from afar, and whatever would cover another label. */
+  private small = new Set<string>();
+  /** Size of each sign when open, once it has been laid out. */
+  private open = new Map<string, [number, number]>();
   private time = 0;
   onSelect?: (id: string) => void;
   onAction?: (id: string, kind: string) => void;
@@ -152,25 +168,25 @@ export class Overlay {
     const b = s.buildings[id];
     if ((st === 'buildable' || st === 'locked') && !this.showsSign(id)) return { kind: '', html: '', cls: '' };
     if (st === 'buildable') {
-      const afford = s.gold >= def.buildCost;
-      return { kind: 'build', html: `${icon('hammer')}<span>${def.name}</span><em>${icon('coin', 'ic sm')}${fmt(def.buildCost)}</em>`, cls: `sign${afford ? ' afford' : ''}` };
+      const c = card(iconOf(def), 'hammer', def.name, `${icon('coin', 'ic xs')}${fmt(def.buildCost)}`, s.gold / def.buildCost, this.small.has(id));
+      return { kind: 'build', html: c, cls: `sign${this.small.has(id) ? ' small' : ''}${s.gold >= def.buildCost ? ' afford' : ''}` };
     }
     if (st === 'locked') {
       if (def.stageRequired > s.stage + 1) return { kind: '', html: '', cls: '' };
       // land not bought yet: the region's own "for sale" sign speaks for it
       if (def.region && def.region !== HOME_REGION && !s.regions.includes(def.region)) return { kind: '', html: '', cls: '' };
-      const need = s.stage < def.stageRequired ? `Aşama ${def.stageRequired}` : `Önce ${BUILDING_MAP[def.requires.find((r) => !s.buildings[r].built) ?? def.requires[0]].name}`;
-      return { kind: 'locked', html: `${icon('lock')}<span>${def.name}</span><em>${need}</em>`, cls: 'sign locked' };
+      const need = s.stage < def.stageRequired ? `${icon('star', 'ic xs')}Aşama ${def.stageRequired}` : `Önce ${BUILDING_MAP[def.requires.find((r) => !s.buildings[r].built) ?? def.requires[0]].name}`;
+      return { kind: 'locked', html: card(iconOf(def), 'lock', def.name, need, 0, this.small.has(id)), cls: `sign locked${this.small.has(id) ? ' small' : ''}` };
     }
     if (st === 'ready') {
       const p = Object.keys(b.pending)[0];
       return { kind: 'ready', html: `${icon(PRODUCT_MAP[p].icon)}<b>+${fmt(b.pending[p])}</b>`, cls: 'collect' };
     }
-    if (st === 'full') return { kind: 'full', html: icon('warn'), cls: 'chip warn' };
+    if (st === 'full') return { kind: 'full', html: `${icon('warn')}<b>Dolu</b>`, cls: 'chip warn' };
     if (st === 'noInput' && def.recipe && def.recipe.inputs.length) {
       // show the input that is actually missing (recipes may have several)
       const miss = def.recipe.inputs.find((i) => (b.input[i.product] ?? 0) < i.amount && s.inventory[i.product] < i.amount) ?? def.recipe.inputs.find((i) => (b.input[i.product] ?? 0) < i.amount) ?? def.recipe.inputs[0];
-      return { kind: 'noInput', html: `${icon(PRODUCT_MAP[miss.product].icon)}${icon('pause', 'ic sm badge')}`, cls: 'chip idle' };
+      return { kind: 'noInput', html: `${icon(PRODUCT_MAP[miss.product].icon)}<b>yok</b>`, cls: 'chip idle' };
     }
     if (def.kind === 'logistics' && s.deliveries.list.length > 0 && !b.manager && s.fleet.some((v) => v.phase === 'idle')) {
       return { kind: 'delivery', html: `${icon('gift')}<b>Teslimat</b>`, cls: 'collect offer' };
@@ -206,6 +222,7 @@ export class Overlay {
       if (b.el.className !== cls) b.el.className = cls;
       setHTML(b.el, c.html);
       placeAt(b.el, p.x, p.y);
+      if (c.kind === 'locked' || c.kind === 'build') b.el.setAttribute('aria-label', BUILDING_MAP[b.id].name);
     }
     // automated collections: aggregated floating numbers
     for (const [id, a] of this.autoAgg) {
@@ -261,12 +278,14 @@ export class Overlay {
       const need = r.requires?.find((n) => !s.regions.includes(n));
       const ready = s.stage >= r.stageRequired && !need;
       const afford = ready && s.gold >= r.cost;
-      const cls = p.visible ? `bubble ghost region-tag sign show${ready ? '' : ' locked'}${afford ? ' afford' : ''}` : 'bubble ghost region-tag';
+      const small = this.small.has(id);
+      const cls = p.visible ? `bubble ghost region-tag sign show${small ? ' small' : ''}${ready ? '' : ' locked'}${afford ? ' afford' : ''}` : 'bubble ghost region-tag';
       if (el.className !== cls) el.className = cls;
       if (!p.visible) continue;
       setHTML(el, ready
-        ? `${icon('map')}<span>${r.name}</span><em>${icon('coin', 'ic sm')}${fmt(r.cost)}</em>`
-        : `${icon('lock')}<span>${r.name}</span><em>${s.stage < r.stageRequired ? `Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`}</em>`);
+        ? card('map', 'coin', r.name, `${icon('coin', 'ic xs')}${fmt(r.cost)}`, s.gold / r.cost, small)
+        : card('map', 'lock', r.name, s.stage < r.stageRequired ? `${icon('star', 'ic xs')}Aşama ${r.stageRequired}` : `Önce ${REGIONS.find((x) => x.id === need)!.name}`, 0, small));
+      el.setAttribute('aria-label', r.name);
       placeAt(el, p.x, p.y);
     }
     // villager request: product and amount over the asker; it bobs once the goods are in stock
@@ -298,8 +317,40 @@ export class Overlay {
       const p = this.scene.project(a.setY(a.y + 3.2));
       this.ptr = p.visible ? p : null;
     } else this.ptr = null;
+    this.arrange();
     this.time += dt;
     this.draw();
+  }
+
+  /**
+   * Decide which signs may open: things to tap now come first, then plots for
+   * sale (cheapest first), then locked ones. A sign that would cover an earlier
+   * one stays a token; it needs some extra room to open, so nothing flickers.
+   */
+  private arrange(): void {
+    type Rect = [number, number, number, number];
+    const taken: Rect[] = [];
+    const rect = (el: HTMLElement, w: number, h: number): Rect => { const p = (el as any)._pos; return [p.x - w / 2, p.y - h, p.x + w / 2, p.y]; };
+    const signs: { id: string; el: HTMLElement; rank: number; locked: boolean }[] = [];
+    for (const b of this.bubbles.values()) {
+      if (!b.kind || !b.el.classList.contains('show')) continue;
+      if (b.kind === 'build' || b.kind === 'locked') {
+        const locked = b.kind === 'locked';
+        signs.push({ id: b.id, el: b.el, locked, rank: b.id === this.guideTarget ? -1 : (locked ? 1e30 : 0) + BUILDING_MAP[b.id].buildCost });
+      } else taken.push(rect(b.el, (b.el as any)._pw, (b.el as any)._ph));
+    }
+    for (const [id, el] of this.regionTags) if (el.classList.contains('show')) signs.push({ id, el, locked: el.classList.contains('locked'), rank: 1e29 });
+    signs.sort((a, b) => a.rank - b.rank);
+    const near = this.scene.controller.distance;
+    for (const g of signs) {
+      const was = this.small.has(g.id);
+      if (!was) this.open.set(g.id, [(g.el as any)._pw, (g.el as any)._ph]);
+      const [w, h] = this.open.get(g.id) ?? [130, 46], pad = was ? 10 : 0;
+      const r = rect(g.el, w + pad, h + pad);
+      const opens = (!g.locked || g.id === this.guideTarget || near < NEAR + (was ? 0 : 4)) && !taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+      if (opens) this.small.delete(g.id); else this.small.add(g.id);
+      taken.push(opens ? r : rect(g.el, 38, 42));
+    }
   }
 
   private ptr: { x: number; y: number } | null = null;
