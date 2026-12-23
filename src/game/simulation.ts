@@ -6,6 +6,7 @@ import { advanceCart, hasCart } from './systems/carts';
 import { advanceVehicle } from './systems/fleet';
 import { advanceShip, failContract } from './systems/port';
 import { advanceTrain } from './systems/rail';
+import { advanceCity } from './systems/city';
 import { advanceOrders } from './systems/orders';
 
 /**
@@ -34,6 +35,7 @@ export function simulate(ctx: SimContext, dt: number): void {
   for (const v of ctx.state.fleet) advanceVehicle(ctx, v, dt);
   advanceShip(ctx, dt);
   advanceTrain(ctx, dt);
+  advanceCity(ctx, dt);
   const con = ctx.state.contracts.active;
   // Once every unit is aboard the contract is safe; the payout arrives with the ship.
   if (con && !con.shipped && ctx.now > con.expiresAt) failContract(ctx, 'expired');

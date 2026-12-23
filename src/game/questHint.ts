@@ -1,7 +1,9 @@
-import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, STAGES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CITY_MAP, PRODUCT_MAP, STAGES } from '../data';
 import type { QuestDef } from '../data';
 import { fmt } from '../core/format';
 import type { GameState } from './state';
+import type { CityId } from '../data';
+import { cityBlocker, cityLevel } from './city';
 import { isUnlockable } from './progression';
 
 /** Producer building of a product. */
@@ -26,6 +28,11 @@ export function questHint(q: QuestDef, state?: GameState): string {
   if (g.type === 'stage' && state) {
     const st = STAGES.find((x) => x.id === g.amount);
     if (st && state.stage < st.id) return `Bu turda toplam ${fmt(st.earningsRequired)} altın kazanınca ${st.name} açılır. Şu an: ${fmt(state.run.earned)}. Geliştirmeye ve satmaya devam et.`;
+  }
+  if ((g.type === 'cityLevel' || g.type === 'cityPeople') && state) {
+    const id = g.type === 'cityPeople' ? 'city_homes' : g.target as CityId;
+    const why = cityBlocker(state, id);
+    if (why && cityLevel(state, 'city_hall') > 0) return `${CITY_MAP[id].name}: ${why}. Alttaki Şehir düğmesine dokun.`;
   }
   if (q.hint) return q.hint;
   switch (g.type) {
@@ -52,6 +59,9 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'signatures': return 'Uzak bölgelerdeki imza binalarını inşa et.';
     case 'taps': return 'Binaların üstündeki ürün baloncuklarına dokun.';
     case 'prestige': return 'Çiftlik Evi\'ne dokun ve Miras düğmesine bas. Yeterince kazandıysan Altın Başak alırsın.';
+    case 'cityLevel': return 'Alttaki Şehir düğmesine dokun ve binayı geliştir.';
+    case 'cityPeople': return 'Şehir penceresinde Konutlar\'ı geliştir.';
+    case 'emergencies': return 'İhbar gelince binanın üstündeki kırmızı balona dokun ve ekip yolla.';
     case 'sellModes': return 'Alttaki Depo düğmesine dokun ve bir ürünün satış modunu değiştir.';
     case 'crates': return 'Nehirde süzülen sandığın üstündeki etikete dokun.';
     case 'dailies': return 'Görevler penceresinin Günlük sekmesinde biten görevin Al düğmesine bas.';

@@ -130,7 +130,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(1200);
   const grown = await dockShown();
   console.log('dock:', early, '->', grown);
-  if ((stage < 2 && early.includes('regions')) || grown !== 'farm,inventory,logistics,orders,regions,quests') errors.push('dock buttons wrong');
+  if ((stage < 2 && early.includes('regions')) || grown !== 'farm,inventory,logistics,orders,city,regions,quests') errors.push('dock buttons wrong');
   for (const m of ['farm', 'quests', 'orders', 'inventory', 'logistics', 'regions', 'shop', 'settings']) {
     await tap(m === 'settings' ? '.round-btn[data-act="settings"]' : m === 'shop' ? '.pill.gem' : `.dock [data-act="${m}"]`);
     await page.waitForTimeout(450);
@@ -206,6 +206,29 @@ require('fs').mkdirSync(out, { recursive: true });
   if (heritage.owned.join() !== 'cats' || heritage.worn.cats) errors.push('bazaar purchase failed');
   await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
+  // 7c) Town centre: build the hall, collect the tax, send the fire brigade (v0.59)
+  const levels = await page.evaluate(() => { const s = window.__game.state; s.gold += 1e6; return { ...s.city.levels }; });
+  await tap('.dock [data-act="city"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: out + 'town.png' });
+  await tap('[data-act="cbuild"][data-arg="city_hall"]');
+  await page.waitForTimeout(500);
+  if (await page.evaluate((n) => window.__game.state.city.levels.city_hall !== (n.city_hall ?? 0) + 1, levels)) errors.push('town hall was not built');
+  await page.evaluate(() => {
+    const g = window.__game, c = g.state.city;
+    for (const id of ['city_homes', 'city_fire', 'city_bazaar']) c.levels[id] = 3;
+    c.purse = 1000; c.event = { kind: 'fire', at: 'city_bazaar', until: g.now() + 150000, phase: 'wait', t: 0, gold: 500, gems: 1 };
+    window.__ui.modals.open('city');
+  });
+  await page.waitForTimeout(300);
+  await tap('[data-act="tax"]');
+  await tap('[data-act="crew"]');
+  await page.waitForFunction(() => window.__scene.crewWorldPos(), null, { timeout: 15000 }).catch(() => errors.push('no fire engine on the road'));
+  await page.screenshot({ path: out + 'town-fire.png' });
+  await page.waitForFunction(() => !window.__game.state.city.event, null, { timeout: 60000 }).catch(() => errors.push('the fire was not put out'));
+  const town = await page.evaluate(() => [window.__game.state.city.purse, window.__game.state.stats.emergencies]);
+  console.log('town:', town.join(' '));
+  if (town[0] >= 1000 || !town[1]) errors.push('town tax or emergency failed');
   // 8) Port & export: build the port, mark canned goods for export via the port panel → inventory, send the ship
   await page.evaluate(() => {
     const g = window.__game; const s = g.state;
@@ -226,6 +249,7 @@ require('fs').mkdirSync(out, { recursive: true });
   }
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(800);
+  await page.screenshot({ path: out + 'port-panel.png' });
   console.log('port panel:', await page.locator('.sheet.open h2').textContent());
   // the sheet slides in: a tap during the animation can miss, so retry until the inventory modal is open
   for (let i = 0; i < 4; i++) {
@@ -420,10 +444,11 @@ require('fs').mkdirSync(out, { recursive: true });
     for (const id of Object.keys(s.buildings)) { if (id !== 'farmhouse') g.upgrade(id, 200); }
     const unbuilt = Object.keys(s.buildings).filter((id) => !s.buildings[id].built);
     if (unbuilt.length) throw new Error('could not build: ' + unbuilt.join(','));
+    for (const id of Object.keys(s.city.levels)) s.city.levels[id] = 12;
     g.bus.emit('reset', {});
     window.__scene.render(0.016);
     const bad = [];
-    for (const [id, v] of window.__scene.views) {
+    for (const [id, v] of [...window.__scene.views, ...window.__scene.city.views]) {
       if (!v.model) { bad.push(`${id} has no model`); continue; }
       const [x0, z0, x1, z1] = v.def.footprint;
       let worst = 0, at = '';

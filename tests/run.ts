@@ -3,15 +3,20 @@
  * Covers formulas, the production chain, offline catch-up, saves/migrations,
  * quests and a greedy-bot pacing check of the economy.
  */
+import { CITY, CITY_RULES, isCity } from '../src/data';
+import { cityBlocker, cityCost, cityLevel, cityMood, cityTax } from '../src/game/city';
+import { crewSeconds, payTax } from '../src/game/systems/city';
+import { cityEmergency } from '../src/game/actions/city';
+import { V23_QUESTS } from '../src/save/migrations';
 import { readFileSync } from 'node:fs';
 import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
-import { createNewState } from '../src/game/state';
+import { createNewState, createRunState, type GameState } from '../src/game/state';
 import {
   contractPayout, cycleTime, batchesPerCycle, exportDemand, exportPrice, sellReserve, sellableAmount, globalProfitMult, maxAffordable, offlineCapSeconds, sellPrice, shipCapacity, truckCapacity, upgradeCost, storageCapacityOf,
   nextFleetSlot, vehicleCapacity, vehiclePrice, vehicleTripTime, trainPrice, regionProfitMult, vehicleRoundTrip, dockOf, dockCount, loadSeconds, nextModule, keepAmount, legTime, trainCapacity,
 } from '../src/game/economy';
-import { fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
+import { simulate, fastForward, cartSource, cartCapacity, cartRound, cartLeg, cartSupply, hasCart, inputLimit, nextCartUpgrade } from '../src/game/simulation';
 import { advanceCart } from '../src/game/systems/carts';
 import { shipLoading } from '../src/game/systems/port';
 import { trainLoading } from '../src/game/systems/rail';
@@ -64,6 +69,9 @@ let passed = 0, failed = 0;
 const FILTER = process.env.TEST_FILTER;
 /** `npm run test:quick` (--quick or QUICK=1) skips the long economy simulations. */
 const QUICK = !!process.env.QUICK || process.argv.includes('--quick');
+/** The story as it was before the town centre (v0.59) added its own quests, and where a migrated save stands in it. */
+const OLD = MAIN_QUESTS.filter((q) => V23_QUESTS.includes(q.id));
+const nextOld = (s: GameState) => OLD.find((q) => !questDone(s, MAIN_QUESTS.indexOf(q)))?.id;
 const SLOW = ['bot reaches'];
 function test(name: string, fn: () => void | Promise<void>) {
   if (FILTER && !name.includes(FILTER)) return Promise.resolve();
@@ -467,7 +475,7 @@ async function main() {
     v9.version = 9;
     v9.quests.mainIndex = 23; // old "reach stage 3"
     const s = normalize(migrate(v9, 9));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
+    assert(nextOld(s) === 'q_stage3', `story position kept (${s.quests.mainIndex})`);
     assert(s.fleet.length === 1 && s.fleet[0].phase === 'out' && s.fleet[0].cargo.wheat === 5 && s.fleet[0].cls === 2 && s.fleet[0].route === 'market');
     assert((s as any).truck === undefined && s.train.phase === 'idle' && Array.isArray(s.deliveries.list));
   });
@@ -636,14 +644,14 @@ async function main() {
   });
   await test('villagers have a way between all buildings: through nothing, and across roads only to cross', () => {
     setProps(fixedProps({ x: 9.6, z: 5.2, hx: 7.4, hz: 3 }));
-    const ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id);
+    const ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id).concat(CITY.map((c) => c.id));
     let on = 0, n = 0;
     for (const a of ids) {
       assert(doorSpots(a).length >= 3, `${a}: places to stand`);
       for (const b of ids) {
         if (a === b) continue;
         const w = walkBetween(a, 0, b, 0);
-        assert(w, `${a} → ${b}`);
+        assert(w && w.pts.length > 1, `${a} → ${b}`);
         let run = 0;
         for (let s = 0; s <= w.L; s += 0.25) {
           const p = w.point(s);
@@ -824,29 +832,29 @@ async function main() {
     old.quests.mainIndex = v16.indexOf('q_cakes');
     const s = normalize(migrate(old, 16));
     assert(s.buildings.mill.cartUp.speed === 0 && s.buildings.mill.cartUp.cap === 0);
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_cakes', `still on q_cakes (${MAIN_QUESTS[s.quests.mainIndex].id})`);
+    assert(nextOld(s) === 'q_cakes', `still on q_cakes (${MAIN_QUESTS[s.quests.mainIndex].id})`);
     const early: any = createNewState(1); early.version = 16; early.quests.mainIndex = v16.indexOf('q_patisserie');
-    assert(MAIN_QUESTS[normalize(migrate(early, 16)).quests.mainIndex].id === 'q_patisserie');
+    assert(nextOld(normalize(migrate(early, 16))) === 'q_patisserie');
   });
   await test('migration v20 -> v21: reordered story pays every quest exactly once', () => {
-    assert([...V20_QUESTS].sort().join() === MAIN_QUESTS.map((q) => q.id).sort().join(), 'same quests, new order');
+    assert([...V20_QUESTS].sort().join() === OLD.map((q) => q.id).sort().join(), 'same quests, new order');
     for (let i = 0; i <= V20_QUESTS.length; i++) {
       const old: any = createNewState(1); old.version = 20; delete old.quests.skip; old.quests.mainIndex = i;
       const s = normalize(migrate(old, 20));
       const left: string[] = [];
-      for (let k = s.quests.mainIndex; k < MAIN_QUESTS.length; k++) if (!questDone(s, k)) left.push(MAIN_QUESTS[k].id);
+      for (let k = s.quests.mainIndex; k < MAIN_QUESTS.length; k++) if (!questDone(s, k) && OLD.includes(MAIN_QUESTS[k])) left.push(MAIN_QUESTS[k].id);
       assert(left.slice().sort().join() === V20_QUESTS.slice(i).sort().join(), `old index ${i}: ${left.length} quests left`);
       assert(i === V20_QUESTS.length || !questDone(s, s.quests.mainIndex), `old index ${i} stands on an open quest`);
     }
   });
   await test('migration v21 -> v22: the new story order keeps claimed quests claimed and open ones open', () => {
-    assert([...V21_QUESTS].sort().join() === MAIN_QUESTS.map((q) => q.id).sort().join(), 'same quests, new order');
+    assert([...V21_QUESTS].sort().join() === OLD.map((q) => q.id).sort().join(), 'same quests, new order');
     for (let i = 0; i <= V21_QUESTS.length; i++) {
       const old: any = createNewState(1); old.version = 21; old.quests.mainIndex = i;
       // one later quest was already claimed under an even older order
       const extra = V21_QUESTS[i + 5]; old.quests.skip = extra ? [extra] : [];
       const s = normalize(migrate(old, 21));
-      const left = MAIN_QUESTS.filter((_, k) => !questDone(s, k)).map((q) => q.id).sort().join();
+      const left = MAIN_QUESTS.filter((q, k) => !questDone(s, k) && OLD.includes(q)).map((q) => q.id).sort().join();
       assert(left === V21_QUESTS.slice(i).filter((id) => id !== extra).sort().join(), `old index ${i}`);
     }
   });
@@ -1012,7 +1020,7 @@ async function main() {
     v10.quests.mainIndex = 25; // v10 "reach stage 3"
     const m = normalize(migrate(v10, 10));
     assert(Array.isArray(m.regions) && m.regions.length === 0, 'regions added');
-    assert(MAIN_QUESTS[m.quests.mainIndex].id === 'q_stage3', `story position kept (${m.quests.mainIndex})`);
+    assert(nextOld(m) === 'q_stage3', `story position kept (${m.quests.mainIndex})`);
     const bad: any = createNewState(1);
     bad.regions = ['plains', 'plains', 'home', 'atlantis', 7];
     assert(JSON.stringify(normalize(bad).regions) === '["plains"]', 'normalize cleans the list');
@@ -1092,11 +1100,11 @@ async function main() {
     delete v2.buildings.greenhouse; delete v2.inventory.tomato; delete v2.prestige.spent; delete v2.prestige.perks; delete v2.settings.dayNight;
     v2.quests.mainIndex = 25; // old index of "reach stage 5"
     const s = normalize(migrate(v2, 2));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage5', `index ${s.quests.mainIndex}`);
     assert(s.buildings.greenhouse && !s.buildings.greenhouse.built && s.inventory.tomato === 0 && s.sell.canned === 'all');
     assert(s.prestige.spent === 0 && typeof s.prestige.perks === 'object' && s.settings.dayNight === true);
     const early: any = createNewState(1); early.quests.mainIndex = 10;
-    assert(MAIN_QUESTS[normalize(migrate(early, 2)).quests.mainIndex].id === 'q_bread', 'earlier quests untouched');
+    assert(nextOld(normalize(migrate(early, 2))) === 'q_bread', 'earlier quests untouched');
   });
 
   console.log('Quests & prestige');
@@ -1118,7 +1126,7 @@ async function main() {
       if (['build', 'level', 'hire'].includes(q.goal.type)) assert(t && BUILDING_MAP[t], `${q.id} building ${t}`);
       if (q.goal.type === 'hire') assert(BUILDING_MAP[t!].worker, `${q.id}: ${t} has no worker`);
       if (['produce', 'sell', 'collect'].includes(q.goal.type) && t) assert(PRODUCT_MAP[t], `${q.id} product ${t}`);
-      if (q.focus) assert(BUILDING_MAP[q.focus], `${q.id} focus ${q.focus}`);
+      if (q.focus) assert(BUILDING_MAP[q.focus] || isCity(q.focus), `${q.id} focus ${q.focus}`);
       assert(questHint(q).length > 10 && questHint(q, s).length > 10, `${q.id} hint`);
     }
     let prev = -1;
@@ -1151,10 +1159,10 @@ async function main() {
     delete v13.tutorial;
     v13.quests.mainIndex = 17; // v13 "reach Modern İşletme"
     const s = normalize(migrate(v13, 13));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage2', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage2', `index ${s.quests.mainIndex}`);
     assert(s.tutorial.done && s.tutorial.intro, 'started game skips the tutorial');
     const end: any = createNewState(1); end.quests.mainIndex = 74;
-    assert(normalize(migrate(end, 13)).quests.mainIndex === MAIN_QUESTS.length, 'finished story stays finished');
+    assert(nextOld(normalize(migrate(end, 13))) === undefined, 'finished story stays finished');
     const fresh: any = createNewState(1); delete fresh.tutorial;
     assert(!normalize(migrate(fresh, 13)).tutorial.done, 'untouched save still gets the tutorial');
     assert(!createNewState(1).tutorial.done, 'new game starts with the tutorial');
@@ -1282,6 +1290,82 @@ async function main() {
     }
   });
 
+  console.log('Town centre (v0.59)');
+  await test('town: levels wait for the town hall and the farm stage', () => {
+    const { g } = makeGame(); const s = g.state;
+    s.gold = 1e30;
+    assert(!g.buildCity('city_homes').ok, 'homes wait for the town hall');
+    assert(g.buildCity('city_hall').ok && g.buildCity('city_homes').ok && !g.buildCity('city_homes').ok, 'nothing outgrows the hall');
+    assert(g.buildCity('city_hall').ok && !g.buildCity('city_hall').ok, 'stage 1 allows two levels');
+    assert(!g.buildCity('city_police').ok, 'police wait for hall 3');
+    s.stage = 6;
+    for (const c of CITY) while (g.buildCity(c.id).ok);
+    assert(CITY.every((c) => cityLevel(s, c.id) === CITY_RULES.maxLevel) && cityBlocker(s, 'city_hall') !== null, 'all reach the top');
+    s.gold = 0; s.city.levels.city_hall = 0;
+    assert(!g.buildCity('city_hall').ok, 'gold is needed');
+  });
+  await test('town: services make people happy, happy people pay tax, tax waits in the safe', () => {
+    const { g } = makeGame(); const s = g.state, L = s.city.levels;
+    assert(cityTax(s) === 0, 'nobody lives there yet');
+    s.stage = 6; L.city_hall = 4; L.city_homes = 4;
+    const poor = cityMood(s), t0 = cityTax(s);
+    L.city_bazaar = 4; L.city_mosque = 4; L.city_police = 4; L.city_fire = 4;
+    assert(cityMood(s) > poor && cityMood(s) === 1 && cityTax(s) > t0, 'covered needs lift the mood');
+    assert(Math.abs(cityTax(s) - 4 * CITY_RULES.taxPerLevel) < 1e-9, 'full mood, full tax');
+    const ctx = g.ctx();
+    payTax(ctx, 1000);
+    assert(Math.abs(s.city.purse - 40) < 1e-6, `tax in the safe (${s.city.purse})`);
+    const gold = s.gold;
+    assert(g.takeTax().ok && s.gold === gold + 40 && !g.takeTax().ok, 'collected once');
+    L.city_hall = CITY_RULES.collectorLevel; payTax(ctx, 1e6);
+    simulate(ctx, CITY_RULES.collectorSeconds + 1);
+    assert(s.city.purse < 1 && s.stats.taxes > 40, 'the collector comes by');
+  });
+  await test('town: every building helps the farm', () => {
+    const { g } = makeGame(); const s = g.state, now = g.now();
+    s.stage = 3;
+    const read = () => [sellPrice(s, 'bread', now), offlineCapSeconds(s), -vehicleRoundTrip(s, s.fleet[0]), storageCapacityOf(s, 'silo'), -cycleTime(s, 'wheat_field')];
+    const a = read();
+    for (const c of CITY) s.city.levels[c.id] = 5;
+    read().forEach((v, i) => assert(v > a[i], `perk ${i}: ${a[i]} → ${v}`));
+  });
+  await test('town: an emergency is answered, or passes', () => {
+    const { g, advance } = makeGame(); const s = g.state;
+    s.city.levels.city_hall = 4;
+    const t = g.now();
+    cityEmergency(g, t, 10, () => 0.2);
+    assert(!s.city.nextEventAt, 'no crew, no reports');
+    s.city.levels.city_fire = 1;
+    cityEmergency(g, t, 10, () => 0.2);
+    cityEmergency(g, s.city.nextEventAt, 10, () => 0.2);
+    const e = s.city.event!;
+    assert(e && e.kind === 'fire' && e.phase === 'wait' && e.gems === 1, 'fire reported');
+    assert(g.sendCrew().ok && !g.sendCrew().ok, 'one crew');
+    const gold = s.gold;
+    e.gold = 5000;
+    advance(crewSeconds('city_fire', e.at) + CITY_RULES.event.workSeconds + 1, 0.2);
+    assert(!s.city.event && s.gold >= gold + 5000 && s.stats.emergencies === 1, 'put out and paid');
+    cityEmergency(g, 1e12, 10, () => 0.2);
+    cityEmergency(g, s.city.nextEventAt, 10, () => 0.2);
+    cityEmergency(g, s.city.event!.until + 1, 10, () => 0.2);
+    assert(!s.city.event, 'nobody came');
+  });
+  await test('town: broken saves are repaired, old saves get empty plots, a new run keeps the first levels', () => {
+    const { g } = makeGame(); const s = g.state;
+    s.city.levels.city_hall = 9; s.city.levels.city_homes = 1; s.city.purse = 50;
+    createRunState(s, g.now());
+    assert(s.city.levels.city_hall === CITY_RULES.keptLevel && s.city.levels.city_homes === 1 && s.city.purse === 0, 'founding levels stay');
+    const d = JSON.parse(JSON.stringify(s));
+    d.city = { levels: { city_hall: 99, city_homes: -3, nonsense: 4 }, purse: null, event: { kind: 'flood', at: 'x', phase: 'wait' } };
+    const n = normalize(d);
+    assert(n.city.levels.city_hall === 12 && n.city.levels.city_homes === 0 && !('nonsense' in n.city.levels) && n.city.purse === 0 && n.city.event === null, 'repaired');
+    const old = JSON.parse(JSON.stringify(createNewState())); delete old.city;
+    old.quests.mainIndex = V23_QUESTS.indexOf('q_barn');
+    const m = normalize(migrate(old, 23));
+    assert(m.city.levels.city_hall === 0 && MAIN_QUESTS[m.quests.mainIndex].id === 'q_city_hall', 'the town hall comes next');
+    assert(m.quests.skip.includes('q_vup') && !m.quests.skip.includes('q_barn'), 'claimed ones stay claimed');
+  });
+
   console.log('Port & export');
   await test('export demand is deterministic, bounded and blends between windows', () => {
     const W = CONFIG.export.demandWindowSeconds * 1000;
@@ -1380,7 +1464,7 @@ async function main() {
     delete v3.ship; delete v3.buildings.port;
     v3.quests.mainIndex = 28; // old index of "reach stage 5"
     const s = normalize(migrate(v3, 3));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage5', `index ${s.quests.mainIndex}`);
     assert(s.ship && s.ship.phase === 'idle' && s.buildings.port && !s.buildings.port.built);
   });
 
@@ -1412,11 +1496,11 @@ async function main() {
     delete v8.inventory.fish; delete v8.inventory.smoked_fish;
     v8.quests.mainIndex = 19; // old index of "hire your first manager"
     const s = normalize(migrate(v8, 8));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_manager', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_manager', `index ${s.quests.mainIndex}`);
     assert(s.buildings.fishing_pier && !s.buildings.fishing_pier.built && s.inventory.smoked_fish === 0);
     const early: any = createNewState(1);
     early.quests.mainIndex = 18; // still on "sell 100 cheese": unchanged
-    assert(MAIN_QUESTS[normalize(migrate(early, 8)).quests.mainIndex].id === 'q_cheese');
+    assert(nextOld(normalize(migrate(early, 8))) === 'q_cheese');
   });
 
   console.log('River crate');
@@ -1584,11 +1668,11 @@ async function main() {
     for (const id of ['sheep_farm', 'spinning_mill', 'textile']) delete v6.buildings[id];
     v6.quests.mainIndex = 23; // old index of "first Legacy investment" (moved later in v0.7 → lands on stage 4)
     const s = normalize(migrate(v6, 6));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage4', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage4', `index ${s.quests.mainIndex}`);
     assert(s.buildings.textile && !s.buildings.textile.built && s.inventory.sweater === 0);
     const early: any = createNewState(1);
     early.quests.mainIndex = 22; // still on "build the juicer": unchanged
-    assert(MAIN_QUESTS[normalize(migrate(early, 6)).quests.mainIndex].id === 'q_juicer');
+    assert(nextOld(normalize(migrate(early, 6))) === 'q_juicer');
   });
 
   console.log('Sugar chain');
@@ -1648,7 +1732,7 @@ async function main() {
     delete v5.inventory.cake;
     v5.quests.mainIndex = 31; // old index of "reach stage 5"
     const s = normalize(migrate(v5, 5));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage5', `index ${s.quests.mainIndex}`);
     assert(s.buildings.patisserie && !s.buildings.patisserie.built && s.inventory.cake === 0);
   });
 
@@ -1740,7 +1824,7 @@ async function main() {
     delete v4.contracts; delete v4.ship.contract;
     v4.quests.mainIndex = 30; // old index of "reach stage 5"
     const s = normalize(migrate(v4, 4));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_stage5', `index ${s.quests.mainIndex}`);
+    assert(nextOld(s) === 'q_stage5', `index ${s.quests.mainIndex}`);
     assert(s.contracts && Array.isArray(s.contracts.offers) && s.contracts.active === null && s.contracts.streak === 0 && s.ship.contract === false);
   });
 
@@ -1992,12 +2076,12 @@ async function main() {
     v7.quests.mainIndex = 40; // finished the old story
     v7.prestige.tokens = 38_950; v7.prestige.spent = 400; // one 607 Tn run under the old formula
     const s = normalize(migrate(v7, 7));
-    assert(MAIN_QUESTS[s.quests.mainIndex].id === 'q_apiary', `quest ${MAIN_QUESTS[s.quests.mainIndex]?.id}`);
+    assert(nextOld(s) === 'q_apiary', `quest ${MAIN_QUESTS[s.quests.mainIndex]?.id}`);
     assert(s.prestige.tokens >= 195 && s.prestige.tokens <= 200, `tokens ${s.prestige.tokens}`);
     assert(s.prestige.spent <= s.prestige.tokens && s.prestige.spent === 2, `spent ${s.prestige.spent}`);
     const mid: any = createNewState(1);
     mid.quests.mainIndex = 32; // old "build the port" (after the old index-27 Legacy quest)
-    assert(MAIN_QUESTS[normalize(migrate(mid, 7)).quests.mainIndex].id === 'q_port', 'quest after the moved Legacy quest shifts back');
+    assert(nextOld(normalize(migrate(mid, 7))) === 'q_port', 'quest after the moved Legacy quest shifts back');
     assert(s.buildings.breakfast_house && !s.buildings.breakfast_house.built && s.inventory.breakfast === 0 && s.sell.breakfast === 'all');
   });
 
@@ -2493,6 +2577,9 @@ function botSpend(g: Game) {
       const opts = (['speed', 'cap'] as const).map((k) => ({ k, n: nextCartUpgrade(s, d.id, k) })).filter((o) => o.n).sort((a, b) => a.n!.cost - b.n!.cost);
       if (opts[0] && opts[0].n!.cost <= s.gold * 0.3) g.buyCartUpgrade(d.id, opts[0].k);
     }
+    // v0.59: the town grows on the side
+    if (s.city.purse >= 1) g.takeTax();
+    for (const c of CITY) if (!cityBlocker(s, c.id) && cityCost(c.id, cityLevel(s, c.id)) <= s.gold * 0.5) g.buildCity(c.id);
     // grow and upgrade the truck fleet like a player would: when it is cheap next to the bank
     const slot = nextFleetSlot(s);
     if (slot && s.buildings.truck_depot.level >= slot.depotLevel && slot.cost <= s.gold * 0.3) g.buyVehicle();

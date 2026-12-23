@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP } from '../../data';
+import { BUILDINGS, BUILDING_MAP, CITY, CITY_MAP, type CityId } from '../../data';
 import { villagerLine, type ChatLine } from '../../game/chatter';
 import { makeVillager, poseIdle, poseTalk, poseWalk, poseWave, walkPhase, type VillagerStyle } from '../models';
 import { doorSpots, onRoad, walkable, walkBetween, walkKnown, type Walk } from '../world/footpaths';
@@ -7,6 +7,7 @@ import { roadGround } from './FleetView';
 import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
 
+const posOf = (id: string) => (BUILDING_MAP[id] ?? CITY_MAP[id as CityId]).position;
 const STYLES: VillagerStyle[] = ['farmer', 'scarf', 'elder', 'kid', 'farmer', 'scarf'];
 /** Most villagers that walk about. */
 export const MAX_VILLAGERS = 24;
@@ -192,7 +193,7 @@ export class PeopleView {
   /** Built buildings in the home valley with a road route: the places villagers visit. */
   private places(): string[] {
     const s = this.ctx.game.state;
-    return BUILDINGS.filter((b) => !b.region && s.buildings[b.id]?.built).map((b) => b.id);
+    return BUILDINGS.filter((b) => !b.region && s.buildings[b.id]?.built).map((b) => b.id).concat(CITY.filter((c) => s.city.levels[c.id] > 0).map((c) => c.id));
   }
 
   /** A place near building `id` nobody stands on or heads for. */
@@ -207,7 +208,7 @@ export class PeopleView {
     for (let tries = 0; tries < 6; tries++) {
       const to = places[Math.floor(this.rand() * places.length)];
       if (to === w.at) continue;
-      const [ax, az] = BUILDING_MAP[w.at].position, [bx, bz] = BUILDING_MAP[to].position;
+      const [ax, az] = posOf(w.at), [bx, bz] = posOf(to);
       if (Math.hypot(ax - bx, az - bz) > 60) continue;
       const spot = this.freeSpot(to);
       if (spot < 0) continue;
@@ -274,7 +275,7 @@ export class PeopleView {
     if (!walkable(wx, wz) || (onRoad(wx, wz) && !onRoad(nxt.x, nxt.z))) want = 0;
     const side = w.side + (want - w.side) * Math.min(1, f.dt * 6);
     let nx = nxt.x - nxt.dz * side, nz = nxt.z + nxt.dx * side;
-    if (w.s > 0) {
+    if (w.s > 0 || m.visible) {
       // at a corner the side step turns with the path: walk it, don't jump
       const d = Math.hypot(nx - here.x, nz - here.z), max = w.speed * f.dt * 2.2;
       if (d > max) { nx = here.x + ((nx - here.x) * max) / d; nz = here.z + ((nz - here.z) * max) / d; }

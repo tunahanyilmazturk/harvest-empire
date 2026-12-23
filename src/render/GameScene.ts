@@ -1,9 +1,10 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
+import { CITY_MAP, isCity, type CityId, COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
+import { cityTier } from '../game/city';
 import { Fireflies } from './fireflies';
 import { LightField } from './lightField';
 import { Atmosphere } from './Atmosphere';
@@ -30,6 +31,8 @@ import { QuayView } from './scene/QuayView';
 import { JunctionControl } from './scene/junctionControl';
 import { PeopleView } from './scene/PeopleView';
 import { RailView } from './scene/RailView';
+import { CityView } from './scene/CityView';
+import { cityModel } from './models/city';
 import { RiverTraffic } from './scene/RiverTraffic';
 
 interface BuildingView {
@@ -74,6 +77,7 @@ export class GameScene {
   private people: PeopleView;
   private rail: RailView;
   private river: RiverTraffic;
+  private city: CityView;
   /** Dust density by quality (fewer puffs on low). */
   private dustRate = 1;
   private lights?: LightField;
@@ -141,8 +145,10 @@ export class GameScene {
     this.people = new PeopleView(ctx, this.junctions);
     this.rail = new RailView(ctx);
     this.river = new RiverTraffic(ctx);
+    this.city = new CityView(ctx, this.world, this.junctions, MERGE_MODELS, disposeModel);
 
     this.post = new PostFX(this.renderer, this.scene, this.camera, quality);
+    for (const h of this.city.hits) this.post.registerPicker(h);
 
     this.controller = new CameraController(this.camera, canvas, this.game.cameraBounds());
     this.controller.heightAt = terrainHeight;
@@ -162,8 +168,7 @@ export class GameScene {
     const root = new THREE.Group();
     root.position.set(def.position[0], padHeight(def.id), def.position[1]);
     root.rotation.y = def.rotation;
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 7, 12), HIT_MATERIAL);
-    hit.position.y = 3.5;
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(def.radius, def.radius, 7, 12).translate(0, 3.5, 0), HIT_MATERIAL);
     hit.userData.buildingId = def.id;
     this.post?.registerPicker(hit);
     root.add(hit);
@@ -186,6 +191,7 @@ export class GameScene {
     v.key = key;
     if (v.model) { v.root.remove(v.model.group); v.model.dispose?.(); disposeModel(v.model.group); v.model = undefined; }
     if (v.site) { v.root.remove(v.site); v.site = undefined; }
+    v.hit.scale.y = 1;
     if (b.built) {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
       const paved = lotOf(id)?.kind === 'paved';
@@ -199,6 +205,8 @@ export class GameScene {
       if (blobs) v.model.group.add(blobs);
       v.root.add(v.model.group);
     } else if (!unbought) {
+      // an empty plot is flat: a tall tap area would cover the building behind it
+      v.hit.scale.y = 0.3;
       v.site = constructionSite(v.def.radius, status === 'locked');
       v.root.add(v.site);
     }
@@ -211,6 +219,7 @@ export class GameScene {
 
   private syncAll() {
     for (const id of this.views.keys()) this.syncView(id);
+    this.city.sync();
     this.stage = this.game.state.stage;
     this.world.setStage(this.stage);
     this.syncDrives();
@@ -260,11 +269,11 @@ export class GameScene {
       scene.add(new THREE.HemisphereLight(0xe4f2ff, 0xb8a888, 1.7), key);
       this.studio = { scene, camera: new THREE.PerspectiveCamera(24, 1, 0.1, 400), rt: new THREE.WebGLRenderTarget(N, N, { samples: 4 }) };
     }
-    const { scene, camera, rt } = this.studio, r = this.renderer, model = cosmeticModel(id);
+    const { scene, camera, rt } = this.studio, r = this.renderer, town = id.split('@'), model = town[1] ? cityPicture(town[0] as CityId, +town[1]) : cosmeticModel(id);
     scene.add(model);
     const ball = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
-    const flat = id === 'kites' || id === 'fireworks' || COSMETIC_MAP[id].slot === 'balloon';
-    camera.position.copy(ball.center).add(new THREE.Vector3(0.55, flat ? 0.12 : 0.5, 1).normalize().multiplyScalar(ball.radius * (COSMETIC_MAP[id].slot === 'over' ? 4.1 : 4.6)));
+    const slot = COSMETIC_MAP[id]?.slot, flat = id === 'kites' || id === 'fireworks' || slot === 'balloon';
+    camera.position.copy(ball.center).add(new THREE.Vector3(0.55, flat ? 0.12 : 0.5, 1).normalize().multiplyScalar(ball.radius * (slot === 'over' || town[1] ? 4.1 : 4.6)));
     camera.lookAt(ball.center);
     const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), old = r.getRenderTarget(), px = new Uint8Array(N * N * 4);
     r.setClearColor(0x000000, 0);
@@ -292,6 +301,7 @@ export class GameScene {
   private syncDrives() {
     const s = this.game.state, tiers = new Map<string, number>();
     for (const id of this.views.keys()) if (s.buildings[id].built) tiers.set(id, buildingTier(s, id));
+    for (const [id, t] of this.city.tiers()) tiers.set(id, t);
     this.world.setBuilt(tiers);
   }
 
@@ -384,7 +394,7 @@ export class GameScene {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...this.views.values()].filter((v) => !v.hit.userData.hidden).map((v) => v.hit), false);
+    const hits = this.raycaster.intersectObjects([...this.views.values()].filter((v) => !v.hit.userData.hidden).map((v) => v.hit).concat(this.city.hits), false);
     return hits.length ? (hits[0].object.userData.buildingId as string) : null;
   }
 
@@ -396,12 +406,16 @@ export class GameScene {
   select(id: string | null, focus = true, offset?: { x: number; y: number }, zoom = 1) {
     this.selected = id;
     if (id && focus) {
-      const v = this.views.get(id)!;
+      const v = { def: this.place(id) };
       this.controller.flyTo(v.def.position[0], v.def.position[1], Math.max(28, v.def.radius * 5) * zoom, offset);
     }
   }
 
+  /** Position and size of a building, the farm's or the town's. */
+  private place(id: string): { position: readonly number[]; radius: number } { return isCity(id) ? CITY_MAP[id] : this.views.get(id)!.def; }
+
   anchor(id: string): THREE.Vector3 {
+    if (isCity(id)) return this.city.anchor(id);
     const v = this.views.get(id)!;
     const y = v.model?.anchorY ?? 3.5;
     return this.tmpV.set(v.def.position[0], y + v.root.position.y, v.def.position[1]).clone();
@@ -506,7 +520,7 @@ export class GameScene {
     }
 
     if (this.selected) {
-      const v = this.views.get(this.selected)!;
+      const v = { def: this.place(this.selected), root: this.views.get(this.selected)?.root ?? { position: { y: 0 } } };
       this.selectRing.visible = true;
       this.selectRing.position.set(v.def.position[0], v.root.position.y + 0.25, v.def.position[1]);
       this.selectRing.scale.setScalar(v.def.radius * (1.05 + Math.sin(this.time * 4) * 0.03));
@@ -523,6 +537,8 @@ export class GameScene {
     this.quayTrucks.update(frame);
     this.quay.update();
     this.people.update(frame, this.atmosphere.night, this.camera.position);
+    if (this.city.sync()) this.syncDrives();
+    this.city.update(frame, (id) => this.anchor(id));
     this.updateDusters(dt);
     this.river.update(frame);
     this.world.river.setWaterside(this.river.waterside());
@@ -542,9 +558,14 @@ export class GameScene {
   /** Flies the camera over a region: owned land from its near half, locked land at its sign. */
   /** Frames a building without selecting it. */
   lookAt(id: string) {
-    const v = this.views.get(id);
-    if (v) this.controller.flyTo(v.def.position[0], v.def.position[1], Math.max(34, v.def.radius * 6));
+    if (!isCity(id) && !this.views.has(id)) return;
+    const { position: [x, z], radius } = this.place(id);
+    this.controller.flyTo(x, z, Math.max(34, radius * 6));
   }
+
+  /** The whole town centre. */
+  lookAtCity() { this.controller.flyTo(3, -23.5, 58); }
+  crewWorldPos(): THREE.Vector3 | null { return this.city.crewPos(); }
 
   /** The board in the yard with the farm's name on it. */
   lookAtSign() {
@@ -571,6 +592,13 @@ export class GameScene {
 
   buildingIds(): string[] { return [...this.views.keys()]; }
   getDef(id: string) { return BUILDING_MAP[id]; }
+}
+
+/** A town building as it looks at `level`, for its card. */
+function cityPicture(id: CityId, level: number): THREE.Group {
+  const m = cityModel(id, cityTier(level), level);
+  m.update?.(1, 0, {} as ViewInfo);
+  return m.group;
 }
 
 /** Frees per-model GPU resources (instanced buffers, custom shader materials). Shared cache entries stay. */

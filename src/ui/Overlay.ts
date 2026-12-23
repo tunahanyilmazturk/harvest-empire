@@ -1,3 +1,5 @@
+import { cityCollector } from '../game/city';
+import { EVENT_TEXT } from './city';
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
 import { iconOf } from './farm';
@@ -25,6 +27,9 @@ function card(ic: string, badge: string, name: string, line: string, saved: numb
 }
 
 
+/** The alarm floats above the building's own bubble. */
+const ALARM_UP = new THREE.Vector3(0, 3.2, 0);
+
 /**
  * World-anchored labels: collect bubbles, build signs, warnings, the truck and
  * ship cargo tags, the tutorial pointer and floating "+N" texts.
@@ -46,6 +51,11 @@ export class Overlay {
   private truckTags = Array.from({ length: 5 }, () => h('div', 'truck-tag ghost'));
   private trainTag = h('div', 'truck-tag train-cargo ghost');
   private shipTag = h('div', 'truck-tag ship-cargo');
+  /** v0.59: the town hall's full safe, and the place that needs help. */
+  private taxTag = h('button', 'bubble ghost tax-tag') as HTMLButtonElement;
+  private alarmTag = h('button', 'bubble ghost alarm-tag') as HTMLButtonElement;
+  onTax?: () => void;
+  onEmergency?: () => void;
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
   /** The villager request bubble (v0.32): what they want and the tip. */
   private requestTag = h('button', 'bubble ghost request-tag') as HTMLButtonElement;
@@ -77,6 +87,12 @@ export class Overlay {
     for (const t of this.truckTags) this.layer.appendChild(t);
     this.layer.appendChild(this.trainTag);
     this.layer.appendChild(this.shipTag);
+    for (const [tag, act] of [[this.taxTag, () => this.onTax?.()], [this.alarmTag, () => this.onEmergency?.()]] as const) {
+      tag.type = 'button';
+      tag.addEventListener('pointerdown', (e) => e.stopPropagation());
+      tag.addEventListener('click', (e) => { e.stopPropagation(); act(); });
+      this.layer.appendChild(tag);
+    }
     this.crateTag.type = 'button';
     this.crateTag.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.crateTag.addEventListener('click', (e) => { e.stopPropagation(); this.onCrate?.(); });
@@ -209,6 +225,22 @@ export class Overlay {
     return { kind: '', html: '', cls: '' };
   }
 
+  private townTags(): void {
+    const s = this.game.state, e = s.city.event;
+    const show = (el: HTMLElement, at: THREE.Vector3 | null, cls: string, html: string) => {
+      const p = at && this.scene.project(at);
+      if (!p?.visible) { toggle(el, 'show', false); return; }
+      const c = `bubble ghost show ${cls}`;
+      if (el.className !== c) el.className = c;
+      setHTML(el, html);
+      placeAt(el, p.x, p.y);
+    };
+    // worth a tap once it holds a few seconds of income
+    const worth = s.city.purse >= Math.max(10, this.game.incomePerSecond() * 3) && !cityCollector(s);
+    show(this.taxTag, worth ? this.scene.anchor('city_hall') : null, 'collect tax-tag', `${icon('coin')}<b>+${fmt(Math.floor(s.city.purse))}</b>`);
+    show(this.alarmTag, e ? this.scene.anchor(e.at).add(ALARM_UP) : null, `alarm-tag${e?.phase === 'wait' ? ' warn' : ' going'}`, e ? `${icon(EVENT_TEXT[e.kind].icon)}<b>${e.phase === 'wait' ? EVENT_TEXT[e.kind].send : e.phase === 'drive' ? 'Yolda' : 'İş başında'}</b>` : '');
+  }
+
   update(dt: number) {
     const s = this.game.state;
     for (const b of this.bubbles.values()) {
@@ -224,6 +256,7 @@ export class Overlay {
       placeAt(b.el, p.x, p.y);
       if (c.kind === 'locked' || c.kind === 'build') b.el.setAttribute('aria-label', BUILDING_MAP[b.id].name);
     }
+    this.townTags();
     // automated collections: aggregated floating numbers
     for (const [id, a] of this.autoAgg) {
       a.t += dt;
@@ -407,7 +440,7 @@ export class Overlay {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, ...this.regionTags.values(), ...this.chatTags, this.requestTag];
+    const els = [...[...this.bubbles.values()].map((b) => b.el), ...this.truckTags, this.trainTag, this.shipTag, this.crateTag, this.taxTag, this.alarmTag, ...this.regionTags.values(), ...this.chatTags, this.requestTag];
     for (const el of els) {
       if (!el.classList.contains('show')) continue;
       const pos = (el as any)._pos as { x: number; y: number } | undefined;

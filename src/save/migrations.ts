@@ -31,6 +31,21 @@ export const V21_QUESTS = [
   'q_konak50', 'q_contracts10', 'q_prestige3', 'q_stage6', 'q_land_corner', 'q_signature1', 'q_land_corners', 'q_signature4',
   'q_trains50', 'q_land_all', 'q_signature8',
 ];
+/** Story order of v0.49 to v0.58 (save versions 22 and 23). */
+export const V23_QUESTS = [
+  'q_harvest1', 'q_ship1', 'q_field3', 'q_hire_field', 'q_mill', 'q_flour', 'q_driver', 'q_upgrades10',
+  'q_silo5', 'q_hire_mill', 'q_bakery', 'q_bread', 'q_warehouse5', 'q_crate', 'q_field10', 'q_market5',
+  'q_hire_bakery', 'q_orders3', 'q_daily1', 'q_truck2', 'q_vup', 'q_delivery1', 'q_stage2', 'q_barn',
+  'q_hire_barn', 'q_creamery', 'q_milk', 'q_cheese', 'q_ach1', 'q_pier', 'q_smokehouse', 'q_smoked',
+  'q_land_plains', 'q_sunflower', 'q_roastery', 'q_depot10', 'q_manager', 'q_stage3', 'q_orchard', 'q_juicer',
+  'q_juice', 'q_station', 'q_sellmode', 'q_train5', 'q_sheep', 'q_spinning', 'q_textile', 'q_sweaters',
+  'q_land_forest', 'q_chestnut', 'q_confectioner', 'q_managers3', 'q_stage4', 'q_greenhouse', 'q_cannery', 'q_canned',
+  'q_port', 'q_port10', 'q_voyages', 'q_contract', 'q_land_lake', 'q_beet', 'q_sugar', 'q_patisserie',
+  'q_cart1', 'q_cakes', 'q_duck', 'q_noodle', 'q_prestige', 'q_perk', 'q_stage5', 'q_apiary',
+  'q_honey', 'q_olive', 'q_oilpress', 'q_konak', 'q_land_highland', 'q_tea_garden', 'q_tea', 'q_baskets',
+  'q_konak50', 'q_contracts10', 'q_prestige3', 'q_stage6', 'q_land_corner', 'q_signature1', 'q_land_corners', 'q_signature4',
+  'q_trains50', 'q_land_all', 'q_signature8',
+];
 /** Moves a save from one story order to another with the same quests: the first unclaimed quest is next. */
 function reorderStory(d: any, from: string[], to: string[]): any {
   if (d.quests && typeof d.quests.mainIndex === 'number') {
@@ -245,12 +260,14 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
    */
   20: (d) => reorderStory(d, V20_QUESTS, V21_QUESTS),
   // v0.49 again a better order: the truck driver and the worker come before the long lists of upgrades
-  21: (d) => reorderStory(d, V21_QUESTS, MAIN_QUESTS.map((q) => q.id)),
+  21: (d) => reorderStory(d, V21_QUESTS, V23_QUESTS),
   // v0.58 heritage: families that already invested get beads for it
   22: (d) => {
     d.heritage = { beads: (d.prestige?.count ?? 0) * HERITAGE.migrated, spent: 0, owned: [], worn: {}, goals: [] };
     return d;
   },
+  // v0.59 the town centre (empty plots, filled by normalize) brought quests of its own
+  23: (d) => reorderStory(d, V23_QUESTS, MAIN_QUESTS.map((q) => q.id)),
 };
 
 /** Story order up to v0.18 (save version 13). */

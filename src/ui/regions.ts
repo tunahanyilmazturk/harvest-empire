@@ -1,3 +1,4 @@
+import { CITY, type CityId } from '../data';
 import { BUILDINGS, HOME_REGION, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, type RegionDef } from '../data';
 import type { Game } from '../game/Game';
 import { regionProfitMult } from '../game/economy';
@@ -86,10 +87,10 @@ export function regionsHtml(): string {
 export function regionsParts(g: Game, focus: string): Record<string, string> {
   const s = g.state;
   const state = (id: string) => landState(g, REGION_MAP[id]);
-  const built = (id: string) => s.buildings[id]?.built;
+  const built = (id: string) => s.buildings[id]?.built || (s.city.levels[id as CityId] ?? 0) > 0;
   const owned = lands.filter((r) => s.regions.includes(r.id)).length;
   const bonus = Math.round((regionProfitMult(s) - 1) * 100);
-  const key = REGIONS.map((r) => state(r.id)).join() + BUILDINGS.filter((b) => built(b.id)).map((b) => b.id).join();
+  const key = REGIONS.map((r) => state(r.id)).join() + [...BUILDINGS, ...CITY].filter((b) => built(b.id)).map((b) => b.id).join();
   if (key !== art.key) art = { key, land: landSvg(state, built), live: liveSvg(state, built) };
   return {
     land: art.land, live: art.live, pins: pins(g),

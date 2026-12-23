@@ -6,7 +6,7 @@
  * (roadMesh.ts), so their kerbs run round into the street in one curve. They
  * are not roads: traffic uses the gates (roadGraph.ts) they follow.
  */
-import { BUILDINGS } from '../../data';
+import { BUILDINGS, CITY } from '../../data';
 import { gateOf } from './roadGraph';
 import { MARKET_STREET, STREET_Z, resolveRoads, type P } from './roads';
 
@@ -37,7 +37,7 @@ const DEPTH: Record<string, number[]> = {
 };
 /** The same for roads that end at a building (`N`/`S`: the side they come from). */
 const END_DEPTH: Record<string, number[]> = {
-  'orchard S': [4.2, 2.4, 2.4, 0.7],
+  'orchard N': [4.2, 2.4, 2.4, 0.7],
   'duck_farm N': [1.4, 1.4, 1.4, 1.4],
   'sheep_farm N': [1.8, 1.6, 1.1, 0.8],
   'sheep_farm S': [2.8, 2.6, 2.1, 1.8],
@@ -59,7 +59,7 @@ export function drives(): Drive[] {
     return best;
   };
   for (const f of FRONTS) out.push({ id: f.id, road: f.id === 'warehouse' ? roads.findIndex((r) => r.pts[0] === MARKET_STREET.pts[0]) : roadAt(f.from), end: false, from: f.from, dir: f.dir, w: f.w, len: [f.len, f.len, f.len, f.len] });
-  for (const b of BUILDINGS) {
+  for (const b of [...BUILDINGS, ...CITY]) {
     if (FRONTS.some((f) => f.id === b.id)) continue;
     const { at, door, spur } = gateOf(b.id);
     // a road that runs into the yard needs no drive

@@ -44,7 +44,7 @@ export function buildSquare(): THREE.Group {
   return g;
 }
 
-function signTexture(name: string, color: string): THREE.CanvasTexture {
+export function signTexture(name: string, color: string): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 128;
   const c = cv.getContext('2d')!;
@@ -84,7 +84,7 @@ export class DistrictSigns {
       g.rotation.y = Math.PI / 4; // towards the resting camera
       mergeParts(g, new Set());
       g.traverse((o) => { o.raycast = () => {}; });
-      this.signs.push({ g, stage: Math.min(...d.buildings.map((b) => BUILDING_MAP[b].stageRequired)) });
+      this.signs.push({ g, stage: Math.min(...(d.buildings.length ? d.buildings : ['farmhouse']).map((b) => BUILDING_MAP[b].stageRequired)) });
       this.group.add(g);
     }
   }

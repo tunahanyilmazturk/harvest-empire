@@ -1,3 +1,6 @@
+import type { CityId } from '../data';
+import { cityTier } from '../game/city';
+import { cityHtml, cityParts } from './city';
 import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, COSMETICS, COSMETIC_MAP, HERITAGE_GOALS, HERITAGE_RANKS, CHAPTERS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
@@ -38,6 +41,8 @@ export interface ModalHost {
   sfx(name: string): void;
   focusBuilding(id: string): void;
   focusRegion(id: string): void;
+  /** Flies to a building without opening its panel. */
+  lookAtTown(id: string): void;
   /** Picture of a bazaar item, once drawn; showing one in the valley for a while (v0.58). */
   picture(id: string): string | undefined;
   tryOut(id: string): void;
@@ -74,7 +79,7 @@ interface Screen {
 }
 
 /** Windows that sell something: they show the purse in their header. */
-const SPENDS = new Set(['shop', 'logistics', 'regions', 'orders', 'inventory', 'farm']);
+const SPENDS = new Set(['city', 'shop', 'logistics', 'regions', 'orders', 'inventory', 'farm']);
 
 /** Modal window manager + every full-screen menu of the game. */
 export class Modals {
@@ -133,6 +138,7 @@ export class Modals {
     this.confirmPrestige = false;
     this.renderFrame();
     this.backdrop.classList.add('open');
+    if (name === 'city' && tab) { const c = this.box.querySelector(`[data-town="${tab}"]`); c?.classList.add('picked'); c?.scrollIntoView({ block: 'center' }); }
     this.host.sfx('open');
   }
 
@@ -350,6 +356,24 @@ export class Modals {
           if (act === 'tsend' && this.fail(g.dispatchTrain())) host.sfx('whistle');
           if (act === 'rail') { g.setSell(arg!, g.state.sell[arg!] === 'rail' ? PRODUCT_MAP[arg!].defaultSell : 'rail'); host.sfx('click'); }
           if (act === 'focus' || act === 'goto') { const b = act === 'focus' ? arg! : buildingProducing(arg!); if (b) { this.close(); host.focusBuilding(b); } }
+        },
+      },
+
+      // the "tab" is the building tapped on the map
+      city: {
+        title: 'Şehir Merkezi', icon: 'city', tone: 'teal',
+        body: () => cityHtml(),
+        parts: () => cityParts(G(), (id) => host.picture(id)),
+        act: (act, arg) => {
+          if (act === 'tax' && this.fail(G().takeTax())) return;
+          if (act === 'crew' && this.fail(G().sendCrew())) { const e = S().city.event; this.close(); if (e) host.lookAtTown(e.at); return; }
+          if (act === 'cgo') { this.close(); host.lookAtTown(arg!); return; }
+          if (act === 'cbuild') {
+            const from = S().city.levels[arg as CityId] ?? 0;
+            if (!this.fail(G().buildCity(arg!))) return;
+            // a new look is worth watching from the street
+            if (arg === 'city_homes' || cityTier(from) !== cityTier(from + 1)) { this.close(); host.lookAtTown(arg!); }
+          }
         },
       },
 
@@ -582,7 +606,7 @@ export class Modals {
           const gain = G().prestigeAvailable(), beads = G().prestigeBeads();
           const curBonus = Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100);
           const newBonus = Math.round((s.prestige.tokens + gain) * CONFIG.prestige.profitPerToken * 100);
-          return `${rankHtml()}<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, geliştirmeler, süsler, <b>Altın Başaklar</b> ve <b>Nazar Boncukları</b> kalır.</p>
+          return `${rankHtml()}<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, geliştirmeler, süsler, şehrin ilk iki seviyesi, <b>Altın Başaklar</b> ve <b>Nazar Boncukları</b> kalır.</p>
             <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${fmt(gain)} Altın Başak</b><small>Kâr bonusu: +%${fmt(curBonus)} → +%${fmt(newBonus)}</small></div></div>
             <div class="prestige-card bead">${icon('bead', 'ic lg')}<div><b>+${fmt(beads)} Nazar Boncuğu</b><small>Süs çarşısında harcanır. Yüksek aşamada ve rütbede daha çok gelir.</small></div></div>
             <div class="kv"><span>Bu turda kazanılan</span><b>${fmt(s.run.earned)}</b></div>

@@ -246,6 +246,13 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 - Rütbe eşikleri (toplam kazanılan boncuk): 0, 60, 180, 400, 800, 1.400, 2.200. Yeni rütbe `rütbe × 10` elmas verir.
 - Çarşının tamamı ≈ 2.055 boncuk; hedef, 5–7 kuşakta tamamlanmasıdır.
 
+## Şehir merkezi (v0.59)
+- Veriler: `src/data/city.ts`. Seviye fiyatı: 2,5B, 10B, 200B, 1,5Mn, 800Mn, 7Mr, 3Tn, 30Tn, 2e16, 8e17, 5e21, 1e23 (bina ağırlığıyla çarpılır). Belediye her aşamada 2 seviye izin verir, diğer binalar belediyeyi geçemez.
+- Vergi = satış × konut seviyesi × %1 × mutluluk (en çok %12). Mutluluk %40'tan başlar; her hizmetin seviyesi konutlarınkine yetişince %100 olur.
+- Seviye başına katkı: Ana Pazar +%1 fiyat, Cami +10 dk çevrimdışı, Karakol +%2 kamyon hızı, İtfaiye +%4 depo, Okul +%5 sipariş, Hastane +%1 üretim hızı.
+- Acil durum: 220–380 sn'de bir, yalnızca oyun açıkken; 50 sn'lik gelir (en az 200 altın), %35 ihtimalle 1 elmas. Kaçırmanın cezası yoktur.
+- Tempo botu şehri de kurar (altının en çok yarısıyla); ikinci turda Aşama 5 ≈ 107 dk (alt sınır 90).
+
 ## Darboğaz tasarımı
 - Ortak depolar: ham ürünler Ambar'ı paylaşır (buğday, süt, elma) → depo geliştirmesi şart.
 - Buğday hem değirmene hem ahıra gider → seviye dengesi önemli.

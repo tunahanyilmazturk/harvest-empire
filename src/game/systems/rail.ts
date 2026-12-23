@@ -1,3 +1,4 @@
+import { payTax } from './city';
 import { CONFIG, PRODUCT_MAP } from '../../data';
 import { trainCapacity, trainPrice, trainTripTime } from '../economy';
 import { advanceFeeders, boardPlatform, platformTotal, trainLoadTime } from './yard';
@@ -50,6 +51,7 @@ function sellTrainCargo(ctx: SimContext): void {
   }
   addStat(s, 'railEarned', revenue);
   earnGold(ctx, revenue);
+  payTax(ctx, revenue);
   addXp(ctx, xp);
   ctx.bus?.emit('trainSold', { revenue, cargo: tr.cargo });
   tr.cargo = {};

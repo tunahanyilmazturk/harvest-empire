@@ -11,7 +11,7 @@ export const FRUIT: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'apple', amount: 2 }], cycleTime: 8 },
     worker: { name: 'Emre', title: 'Bahçıvan', cost: 5_000_000, description: 'Elmaları otomatik toplar ve ağaçları budar.' },
     manager: { name: 'Leyla', title: 'Ziraat Mühendisi', cost: 200_000_000, levelRequired: 25, description: 'Damla sulama ile hasadı hızlandırır.', effect: { type: 'speed', mult: 1.5 } },
-    milestones: PRODUCER_MILESTONES, model: 'orchard', position: [12.8, -25.2], rotation: 0, radius: 10, footprint: [-8.4, -8.4, 10.4, 8.4],
+    milestones: PRODUCER_MILESTONES, model: 'orchard', position: [-41, 44.2], rotation: Math.PI, radius: 10, footprint: [-8.4, -8.4, 10.4, 8.4],
   },
   {
     id: 'juicer', name: 'Meyve Suyu Tesisi', chain: 'fruit', kind: 'producer',

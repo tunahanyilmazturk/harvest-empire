@@ -1,4 +1,4 @@
-import type { ProductId } from '../data';
+import type { CityEventKind, ProductId } from '../data';
 
 export interface GameEvents extends Record<string, unknown> {
   collected: { building: string; product: ProductId; amount: number; manual: boolean };
@@ -48,6 +48,13 @@ export interface GameEvents extends Record<string, unknown> {
   requestNew: { id: number; name: string; product: string; amount: number };
   requestDelivered: { id: number; name: string; gold: number; gems: number };
   requestMissed: { id: number; name: string };
+  /** v0.59 town centre. */
+  cityBuilt: { building: string; level: number; tierChanged: boolean };
+  cityTax: { gold: number; auto: boolean };
+  cityEvent: { kind: CityEventKind; at: string };
+  cityCrew: { kind: CityEventKind; at: string };
+  cityEventDone: { kind: CityEventKind; at: string; gold: number; gems: number };
+  cityEventMissed: { kind: CityEventKind; at: string };
   toast: { text: string; kind: 'info' | 'good' | 'warn' };
   /** Whole state replaced (load, prestige, reset). Views must rebuild. */
   reset: Record<string, never>;

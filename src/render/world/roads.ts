@@ -7,7 +7,7 @@
  * building's footprint and cut just inside its edge, so every lane runs up to
  * a yard, a gate or a pad instead of ending in the grass.
  */
-import { BUILDINGS } from '../../data';
+import { BUILDINGS, CITY } from '../../data';
 
 export type P = [number, number];
 
@@ -52,6 +52,8 @@ export const EAST_X = 22;
 export const BANK_X = 39.5;
 /** Market street: past the Depo and the garage to the bridge. */
 export const STREET_Z = 21;
+/** The town centre's main street (v0.59). */
+export const CITY_Z = -24.7;
 /** Country lanes (v0.55): the plains lane, the forest lane and the lake road pass their buildings on these lines. */
 export const PLAINS_X = 93.5, FOREST_X = -87.5, LAKE_X = -41.6;
 /** Service lane between the Ambar and the Depo. */
@@ -75,10 +77,10 @@ export const ROADS: Road[] = [
   { main: true, w: 2.4, pts: [[WEST_X, -35], [WEST_X, -24], [WEST_X, -13.4], [WEST_X, 0], [WEST_X, 12], [WEST_X, STREET_Z], [WEST_X, 34]] },
   // 2 market street: west avenue → Depo and garage fronts → crossroads by the bridge
   { main: true, w: 2.4, pts: [[WEST_X, STREET_Z], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [DRIVE_X, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]] },
-  // 3 wool street: sheep farm → spinning mill → textile workshop → port avenue
-  { w: 2.2, pts: [[-28, 35.5], [-27.7, 34.8], [-26.8, 34.1], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
-  // 4 east avenue: orchard gate → bread street → crossroads
-  { main: true, w: 2.4, pts: [[12.8, -15.6], [13, -14.7], [13.8, -14.1], [15.4, -13.9], [18.4, -13.95], [20.7, -13.6], [21.8, -12.3], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
+  // 3 wool street: orchard → sheep farm → spinning mill → textile workshop → port avenue
+  { w: 2.2, pts: [[-41, 34.8], [-40.6, 34.3], [-39.6, 34], [-36, 34], [-31, 34], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
+  // 4 the town's main street: west avenue → town hall and bazaar → down the east avenue → bread street → crossroads
+  { main: true, w: 2.4, pts: [[WEST_X, CITY_Z], [-6, CITY_Z], [4, CITY_Z], [12, CITY_Z], [18.2, CITY_Z], [20.4, -24.3], [21.6, -23.1], [EAST_X, -21], [EAST_X, -16], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
   // 5 breakfast street: olive grove → oil press → konak → apiary, straight along the northern edge
   { w: 2.4, pts: [[-28, -36.3], [-27.8, -35.7], [-26.8, -35.1], [-25, -35], [-20, -35], [WEST_X, -35], [-6, -35], [4, -35], [11, -35], [14.5, -35.2], [16.4, -36], [17, -37]] },
   // 6 greenhouse street: west avenue → cannery → greenhouse
@@ -106,8 +108,8 @@ export const ROADS: Road[] = [
   { land: true, w: 2.2, pts: [[PLAINS_X, 26.2], [PLAINS_X, 14.6], [PLAINS_X, 8], [PLAINS_X, 0], [91.5, -8], [89, -18], [89.5, -35], [92.5, -54], [95.4, -68], [96, -77.4]] },
   // 16 Çam Ormanı: between the chestnut grove and the confectioner, round the clearing, up to the snow peak
   { land: true, w: 2.2, pts: [[FOREST_X, 14.61], [FOREST_X, 7], [FOREST_X, 2.6], [FOREST_X, -8], [-83.5, -16], [-79.5, -26], [-79.5, -40], [-85, -52], [-92, -59], [-94, -65.4]] },
-  // 17 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 18 past the noodle house to the rice mill
-  { land: true, w: 2.2, pts: [[-28, 49.5], [-28.2, 53], [-29, 58], [-28, 66]] },
+  // 17 Göl Kıyısı: off wool street, between the orchard and the sheep farm, down to the duck farm; 18 past the noodle house to the rice mill
+  { land: true, w: 2.2, pts: [[-31, 34], [-31, 40], [-31, 48], [-30.4, 53], [-29, 58], [-28, 66]] },
   { land: true, w: 2.2, pts: [[-29, 58], [-37, 62], [-40.6, 74], [LAKE_X, 90], [LAKE_X, 99.9], [-40.2, 106], [-34, 112], [-23, 116.4], [-12, 118], [-3.4, 118.8], [0.8, 120], [2, 122.4]] },
   // 19 Yayla: out of the apiary yard up to the tea factory; 20 past the tea garden to the mineral springs
   { land: true, w: 2.2, pts: [[16, -49.5], [14.5, -55], [10.4, -60.4], [6, -62.4], [3, -63.8], [2.2, -66.2]] },
@@ -141,8 +143,8 @@ export const BREAD_STREET = ROADS[0], WEST_AVENUE = ROADS[1], MARKET_STREET = RO
 
 export interface Footprint { id: string; x: number; z: number; cos: number; sin: number; cx: number; cz: number; hx: number; hz: number }
 
-/** World-space building footprints (oriented rectangles) from the building data. */
-export const FOOTPRINTS: Footprint[] = BUILDINGS.map((b) => {
+/** World-space building footprints (oriented rectangles) from the building data, the town centre's included. */
+export const FOOTPRINTS: Footprint[] = [...BUILDINGS, ...CITY.map((c) => ({ ...c, rotation: 0 }))].map((b) => {
   const [x0, z0, x1, z1] = b.footprint;
   return { id: b.id, x: b.position[0], z: b.position[1], cos: Math.cos(b.rotation), sin: Math.sin(b.rotation), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
 });

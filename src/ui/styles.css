@@ -148,6 +148,7 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid #fff; o
 .chain-bread .packet, .packet.chain-bread, .tone-gold.packet { background: var(--wheat); --band: var(--wheat); }
 .chain-dairy .packet, .packet.chain-dairy, .tone-blue.packet { background: var(--sky); --band: var(--sky); }
 .chain-fruit .packet, .packet.chain-fruit, .tone-red.packet { background: var(--barn); --band: var(--barn); }
+.tone-teal.packet { background: #1f8f8a; --band: #1f8f8a; }
 .chain-core .packet, .packet.chain-core, .tone-green.packet { background: var(--meadow); --band: var(--meadow); }
 .chain-veggie .packet, .packet.chain-veggie { background: #e0703f; --band: #e0703f; }
 .chain-wool .packet, .packet.chain-wool { background: #8a7bc8; --band: #8a7bc8; }
@@ -735,3 +736,41 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .ware-lock { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
 .spoils { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .spoils .prestige-card { margin: 0; }
+
+/* ---- town centre (v0.59) ---- */
+.town-top { display: grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap: 8px; }
+.town-stat { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-md); background: var(--paper-2); }
+.town-stat .ic { flex: none; width: 34px; height: 34px; }
+.town-stat span, .town-safe > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.town-stat small, .need small { font-size: 12.5px; color: var(--ink-soft); }
+.town-stat b { font-size: 19px; }
+.town-safe { justify-content: space-between; gap: 8px; text-align: left; }
+.town-safe small { font-size: 12px; font-weight: 600; }
+.town-safe b { display: flex; align-items: center; gap: 4px; font-size: 17px; }
+.town-safe em, .town-card em { font-style: normal; }
+.town-needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px 12px; margin-top: 10px; }
+.town-needs .hint { grid-column: 1 / -1; margin: 0; }
+.need i { display: block; height: 9px; margin-top: 3px; border-radius: 5px; border: 2px solid var(--ink); background: #fff; overflow: hidden; }
+.need u { display: block; height: 100%; background: var(--meadow); }
+.need.low u { background: #ef8a3a; }
+.town-event { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: var(--r-md); background: #ffe1d6; }
+.town-event > div { flex: 1; display: flex; flex-direction: column; }
+.town-event .ic { flex: none; }
+.town-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.town-card.picked { box-shadow: 0 0 0 3px var(--wheat); }
+.town-card .ware-pic.plan img { filter: saturate(0.25) opacity(0.45); }
+.town-card > small { display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; }
+.town-next { font-style: normal; color: #3f7a24; font-weight: 600; }
+.town-card .ware-lock { line-height: 1.2; }
+.town-card > .btn { gap: 5px; }
+.bubble.alarm-tag { display: flex; align-items: center; gap: 5px; padding: 4px 11px 4px 6px; border: 2.5px solid var(--ink); border-radius: 16px; background: #ffd2c4; font-size: 15px; animation: shake 1.6s ease-in-out infinite; }
+.bubble.alarm-tag .ic { width: 27px; height: 27px; }
+.bubble.alarm-tag.going { animation: none; background: #dff0ff; }
+@media (max-width: 620px) {
+  .town-top { grid-template-columns: repeat(3, 1fr); }
+  .town-stat { flex-direction: column; gap: 2px; padding: 6px 4px; text-align: center; }
+  .town-stat .ic { width: 28px; height: 28px; }
+  .town-stat b { font-size: 17px; }
+  .town-safe { grid-column: 1 / -1; }
+  .town-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}

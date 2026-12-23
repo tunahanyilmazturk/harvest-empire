@@ -1,3 +1,4 @@
+import { payTax } from './city';
 import { CONFIG, PRODUCT_MAP, TRUCK_TRIP } from '../../data';
 import type { DockId } from '../../data';
 import type { DeliveryState, GameState, VehicleState } from '../state';
@@ -206,6 +207,7 @@ function sellCargo(ctx: SimContext, v: VehicleState): void {
     ctx.bus?.emit('deliveryDone', { id: v.id, customer: job.customer, product: job.product, gold: revenue, gems });
   } else if (v.route === 'city') addStat(s, 'cityTrips', 1);
   earnGold(ctx, revenue);
+  payTax(ctx, revenue);
   addXp(ctx, xp);
   if (revenue > 0) ctx.bus?.emit('sold', { id: v.id, revenue, cargo: v.cargo, route: v.job ? 'delivery' : v.route });
   v.cargo = {};

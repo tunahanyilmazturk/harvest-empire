@@ -1,3 +1,4 @@
+import { cityReady } from './city';
 import { BUILDINGS, REGIONS, STAGES, seasonAt } from '../data';
 import type { GoalType } from '../data';
 import type { HudPart } from './Tutorial';
@@ -70,6 +71,7 @@ export class HUD {
         <button data-act="inventory"><span class="coin">${icon('crate')}</span><span>Depo</span><i class="badge warn" data-ref="bInv"></i></button>
         <button data-act="logistics"><span class="coin">${icon('truck')}</span><span>Nakliye</span><i class="badge" data-ref="bLog"></i></button>
         <button data-act="orders"><span class="coin">${icon('orders')}</span><span>Siparişler</span><i class="badge" data-ref="bOrders"></i></button>
+        <button data-act="city"><span class="coin">${icon('city')}</span><span>Şehir</span><i class="badge" data-ref="bCity"></i></button>
         <button data-act="regions" title="Harita (M)"><span class="coin">${icon('map')}</span><span>Harita</span><i class="badge" data-ref="bMap"></i></button>
         <button data-act="quests"><span class="coin">${icon('calendar')}</span><span>Görevler</span><i class="badge" data-ref="bQuests"></i></button>
       </nav>`;
@@ -183,8 +185,9 @@ export class HUD {
     const bottom = !tr.offsetWidth ? Math.max(this.el.querySelector('.plate')!.getBoundingClientRect().bottom, this.ref('pGold').getBoundingClientRect().bottom) : tr.getBoundingClientRect().bottom;
     if (Math.abs(bottom - this.trackerBottom) > 0.5) { this.trackerBottom = bottom; this.el.parentElement?.style.setProperty('--tracker-bottom', `${Math.round(bottom)}px`); }
 
-    for (const id of ['orders', 'regions'] as const) this.reveal(this.dockBtn(id), dockOpen(s, id));
+    for (const id of ['orders', 'regions', 'city'] as const) this.reveal(this.dockBtn(id), dockOpen(s, id));
     this.badge('bFarm', BUILDINGS.filter((b) => !s.buildings[b.id].built && s.gold >= b.buildCost && isUnlockable(s, b.id).ok).length);
+    this.badge('bCity', dockOpen(s, 'city') ? cityReady(g) + (s.city.event?.phase === 'wait' ? 1 : 0) : 0);
     const dailies = s.quests.daily.list.filter((d) => !d.claimed && dailyProgress(s, d) >= d.amount).length;
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);

@@ -59,9 +59,15 @@ export const farmhouse: ModelFactory = (_tier, stage) => {
     windowsRow(g, 1, 2.2, 3.5, 1.82);
   }
   if (s >= 4) {
-    // glass office annex
-    g.add(box(4, 4.5, 4, PAL.glass, 4.8, 0.3, -0.3), box(4.2, 0.3, 4.2, PAL.white, 4.8, 4.8, -0.3));
-    for (let y = 1.4; y < 4.8; y += 1.1) g.add(box(4.05, 0.08, 4.05, PAL.white, 4.8, y, -0.3));
+    // two-storey family wing: windows to the front and the garden side, a balcony over the terrace
+    const wing = new THREE.Group(), side = new THREE.Group();
+    wing.position.set(4.8, 0, -0.3);
+    side.rotation.y = Math.PI / 2;
+    wing.add(box(4.1, 0.35, 4.1, PAL.stone, 0, 0, 0), box(3.9, 3.9, 3.9, PAL.cream, 0, 0.3, 0), box(4, 0.16, 4, PAL.woodDark, 0, 2.2, 0), gableRoof(3.9, 1.7, 3.9, PAL.roofBlue, 0, 4.2, 0), side);
+    for (const y of [1.3, 3.2]) { windowsRow(wing, 2, 3.7, y, 1.97); windowsRow(side, 2, 3.7, y, 1.97); }
+    wing.add(box(3.3, 0.12, 0.8, PAL.woodLight, 0, 2.3, 2.3), box(3.3, 0.08, 0.08, PAL.white, 0, 2.95, 2.66));
+    for (let i = 0; i < 7; i++) wing.add(box(0.07, 0.6, 0.07, PAL.white, -1.6 + i * 0.533, 2.4, 2.66));
+    g.add(wing);
   }
   // flag pole – company colours, gets taller each stage
   const poleH = 4 + s;

@@ -238,6 +238,10 @@ export class Effects {
     const back = speed * (0.25 + Math.random() * 0.2);
     this.dustPool.puff(pos, -fx * back - fz * side * 0.9, 0.4 + Math.random() * 0.9, -fz * back + fx * side * 0.9, (0.55 + Math.min(1, speed / 8) * 0.6) * scale, 1.4 + Math.random() * 0.6, color);
   }
+  /** Dark smoke of a fire. */
+  smoke(pos: THREE.Vector3) {
+    this.dustPool.puff(pos, (Math.random() - 0.5) * 1.4, 4 + Math.random() * 2.5, (Math.random() - 0.5) * 1.4, 0.55 + Math.random() * 0.5, 2 + Math.random(), Math.random() < 0.5 ? 0x6d6865 : 0x8d8885);
+  }
   ring(pos: THREE.Vector3, radius: number, color = 0xffe27a) {
     this.rings.emit(pos, radius, color);
   }

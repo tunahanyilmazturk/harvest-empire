@@ -1,5 +1,5 @@
-import { BUILDINGS, CONFIG, PRODUCTS } from '../data';
-import type { BuildingId, DockId, ProductId, RouteId, SellMode, StorageModuleId } from '../data';
+import { BUILDINGS, CITY, CITY_RULES, CONFIG, PRODUCTS } from '../data';
+import type { CityEventKind, CityId, BuildingId, DockId, ProductId, RouteId, SellMode, StorageModuleId } from '../data';
 
 export interface BuildingState {
   built: boolean;
@@ -220,6 +220,18 @@ export interface Settings {
   seasons: boolean;
 }
 
+export interface CityEventState {
+  kind: CityEventKind;
+  /** Building it happens at (the farm's or the town's own). */
+  at: string;
+  phase: 'wait' | 'drive' | 'work';
+  /** Seconds into the phase once the crew is on its way. */
+  t: number;
+  /** A report nobody answers is gone at this time (ms). */
+  until: number;
+  gold: number; gems: number;
+}
+
 export interface GameState {
   version: number;
   createdAt: number;
@@ -253,6 +265,11 @@ export interface GameState {
    * spent: used in the bazaar. worn: slot → item on show. goals: paid in this generation.
    */
   heritage: { beads: number; spent: number; owned: string[]; worn: Record<string, string>; goals: string[] };
+  /**
+   * v0.59 town centre. levels: 0 = empty plot; a new generation finds the first levels standing.
+   * purse: tax waiting in the town hall; event: the emergency reported now.
+   */
+  city: { levels: Record<CityId, number>; purse: number; collectT: number; event: CityEventState | null; nextEventAt: number };
   quests: {
     mainIndex: number;
     /** Quests further down the story that were claimed before v0.44 reordered it. */
@@ -307,7 +324,7 @@ export function createVehicle(id: number, cls = 0): VehicleState {
   return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, stops: [], stop: 0, sub: 0, plan: {} };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts' | 'storage'>, now: number): void {
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts' | 'storage' | 'city'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -328,6 +345,11 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
   state.deliveries = { list: [], nextAt: 0, seq: state.deliveries?.seq ?? 0 };
   state.regions = [];
   state.ship = { phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, country: '', contract: false, platform: {}, feeders: [] };
+  const town = (state.city?.levels ?? {}) as Partial<Record<CityId, number>>;
+  state.city = {
+    levels: Object.fromEntries(CITY.map((c) => [c.id, Math.min(CITY_RULES.keptLevel, town[c.id] ?? 0)])) as Record<CityId, number>,
+    purse: 0, collectT: 0, event: null, nextEventAt: 0,
+  };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
   state.contracts = {
     offers: [], active: null, nextOfferAt: now + CONFIG.contracts.firstOfferDelaySeconds * 1000,

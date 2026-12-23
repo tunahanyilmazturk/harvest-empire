@@ -1,3 +1,4 @@
+import { cityBlocker, cityLevel } from '../game/city';
 import { BUILDINGS, BUILDING_MAP, type QuestDef } from '../data';
 import type { Game } from '../game/Game';
 import type { GameState } from '../game/state';
@@ -110,6 +111,13 @@ export class Guide {
     const g = q.goal;
     const flow = MODAL_FLOWS[g.type];
     if (flow) return this.flowTarget(flow);
+    if (g.type === 'cityLevel' || g.type === 'cityPeople') {
+      const id = g.type === 'cityPeople' ? 'city_homes' : g.target;
+      // the building itself, or what it waits for
+      const open = document.querySelector(`.backdrop.open [data-act="cbuild"][data-arg="${id}"]`);
+      return this.flowTarget({ modal: 'city', sel: `[data-act="cbuild"][data-arg="${open ? id : 'city_hall'}"]` });
+    }
+    if (g.type === 'emergencies') { const c = document.querySelector<HTMLElement>('.alarm-tag.show:not(.going)'); return visible(c) ? { el: c } : cityLevel(s, 'city_police') ? null : this.flowTarget({ modal: 'city', sel: `[data-act="cbuild"][data-arg="${cityBlocker(s, 'city_police') ? 'city_hall' : 'city_police'}"]` }); }
     if (g.type === 'crates') { const c = document.querySelector<HTMLElement>('.crate-tag.show'); return visible(c) ? { el: c } : null; }
     const b = questBuilding(q, s);
     if (!b) return null;

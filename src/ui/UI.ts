@@ -1,3 +1,7 @@
+import { CITY_MAP, isCity, type CityId } from '../data';
+import { placeName } from '../game/chatter';
+import { dockOpen } from '../game/progression';
+import { EVENT_TEXT } from './city';
 import { BUILDING_MAP, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, HERITAGE_RANKS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
@@ -30,12 +34,12 @@ export class UI {
   private quietReward = false;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'picture' | 'tryOut' | 'focusSign'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'picture' | 'tryOut' | 'focusSign' | 'lookAtTown'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), picture: (id) => scene.picture(id), tryOut: (id) => { this.deselect(); scene.tryOut(id); }, focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), lookAtTown: (id) => { this.deselect(); scene.lookAt(id); }, picture: (id) => scene.picture(id), tryOut: (id) => { this.deselect(); scene.tryOut(id); }, focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
 
     this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);
@@ -60,6 +64,8 @@ export class UI {
     };
     this.overlay.onSelect = (id) => this.select(id);
     this.overlay.onCrate = () => { game.claimCrate(); };
+    this.overlay.onTax = () => { game.takeTax(); };
+    this.overlay.onEmergency = () => { const at = game.state.city.event?.at; if (game.sendCrew().ok && at) scene.lookAt(at); };
     this.overlay.onRequest = () => this.answerRequest();
     this.overlay.onRegion = (id) => { this.sfx('click'); this.modals.open('regions', id); };
     this.overlay.onAction = (id, kind) => {
@@ -87,6 +93,13 @@ export class UI {
     // v0.58 heritage
     bus.on('heritageGoal', ({ title, beads }) => { this.sfx('reward'); this.toasts.show(`${title} tamam · +${beads} Nazar Boncuğu`, 'good', 'bead'); });
     bus.on('heritageRank', ({ rank, gems }) => this.toasts.show(`Hanenin yeni rütbesi: ${HERITAGE_RANKS[rank - 1].name} · +${gems} elmas`, 'good', 'trophy'));
+    // v0.59 town centre
+    bus.on('cityBuilt', ({ building, level }) => { this.sfx(level === 1 ? 'build' : 'upgrade'); this.toasts.show(level === 1 ? `${placeName(building)} açıldı!` : `${placeName(building)} ${level}. seviyede`, 'good', CITY_MAP[building as CityId].icon); });
+    bus.on('cityTax', ({ gold, auto }) => { if (!auto) { this.sfx('coin'); this.toasts.show(`Belediye kasası · +${fmt(gold)} altın`, 'good', 'city'); } });
+    bus.on('cityEvent', ({ kind, at }) => { this.sfx('error'); this.toasts.show(`${EVENT_TEXT[kind].title}: ${placeName(at)}. Balona dokun, ekip yola çıksın`, 'warn', EVENT_TEXT[kind].icon); });
+    bus.on('cityCrew', () => this.sfx('horn'));
+    bus.on('cityEventDone', ({ kind, gold, gems }) => { this.sfx('reward'); this.toasts.show(`${EVENT_TEXT[kind].done} · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', EVENT_TEXT[kind].icon); });
+    bus.on('cityEventMissed', ({ kind }) => this.toasts.show(EVENT_TEXT[kind].missed, 'info', EVENT_TEXT[kind].icon));
     bus.on('generation', (r) => this.modals.showGeneration(r));
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
     // the first trips are worth watching: clear the view and follow the loading at the silo ramp
@@ -173,12 +186,20 @@ export class UI {
   }
 
   select(id: string) {
+    if (isCity(id)) { this.openTown(id); return; }
     // open first so the panel can be measured, then frame the building in the space it leaves free
     this.panel.open(id);
     const f = this.freeArea();
     if (this.game.state.buildings[id].built) this.audio.playBuilding(id, this.panOf(id));
     this.scene.select(id, true, f.offset, f.zoom);
     this.sfx('open');
+  }
+
+  /** A town building was tapped: the window, once the story gets there. */
+  private openTown(id: string): void {
+    if (!dockOpen(this.game.state, 'city')) { this.game.toast('Şehir merkezi: belediye görevi gelince burada bir şehir kurulacak.', 'info'); return; }
+    this.panel.close();
+    this.modals.open('city', id);
   }
 
   /** Centre of the screen area not covered by the building panel, and how much to zoom out for it. */

@@ -19,6 +19,7 @@ import * as logistics from './actions/logistics';
 import * as regions from './actions/regions';
 import * as storage from './actions/storage';
 import * as carts from './actions/carts';
+import * as city from './actions/city';
 import * as heritage from './actions/heritage';
 
 export interface OfflineReport {
@@ -85,6 +86,7 @@ export class Game {
     }
     this.riverCrate(now);
     this.villagerRequest(now);
+    city.cityEmergency(this, now, this.incomePerSecond());
     logistics.deliveryBoard(this, now);
     refreshDailies(s, now);
     heritage.checkGoals(this);
@@ -233,6 +235,11 @@ export class Game {
   regionBlocker(id: string) { return regions.regionBlocker(this.state, id); }
   regionOwned(id: string) { return regions.regionOwned(this.state, id); }
   cameraBounds() { return regions.cameraBounds(this.state); }
+
+  // town centre (actions/city.ts)
+  buildCity(id: string) { return city.buildCity(this, id); }
+  takeTax() { return city.takeTax(this); }
+  sendCrew() { return city.sendCrew(this); }
 
   // logistics (actions/logistics.ts)
   dispatchTruck() { return logistics.dispatchTruck(this); }

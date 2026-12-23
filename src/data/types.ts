@@ -156,6 +156,8 @@ export type GoalType =
   | 'regions' // land regions owned in this run
   | 'signatures' // signature buildings built in stage 6 regions (v0.17)
   | 'taps' // manual collections
+  | 'cityLevel' // level of a town building (v0.59)
+  | 'cityPeople' | 'emergencies'
   | 'sellModes' // sell mode changed by the player (v0.19)
   | 'crates' // river crates claimed
   | 'dailies' // daily quest rewards claimed

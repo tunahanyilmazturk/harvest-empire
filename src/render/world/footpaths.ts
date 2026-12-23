@@ -6,7 +6,7 @@
  * trucks are closed, the verge beside a road is the easiest going and the
  * carriageway is so dear that it is only ever crossed, straight over.
  */
-import { BUILDINGS, BUILDING_MAP, DISTRICTS } from '../../data';
+import { BUILDINGS, BUILDING_MAP, CITY, DISTRICTS } from '../../data';
 import { junctions, segDist } from './junctions';
 import { PADS } from './bays';
 import { gateOf } from './roadGraph';
@@ -76,6 +76,7 @@ function build() {
   };
   for (const r of resolveRoads()) lane(r.pts, r.w / 2);
   for (const b of BUILDINGS) if (!b.region) { const g = gateOf(b.id); if (g.spur > 0.1) lane([g.at, g.door], 1); }
+  for (const c of CITY) { const g = gateOf(c.id); if (g.spur > 0.1) lane([g.at, g.door], 1); }
   for (const leg of truckWays()) for (const seg of leg) lane(seg.pts, 1);
   const js = junctions();
   for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) {

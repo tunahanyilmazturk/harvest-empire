@@ -8,7 +8,7 @@ export const HOMESTEAD: BuildingDef[] = [
     description: 'Şirketinizin kalbi. Çiftliğin gelişim aşamasını ve uzun vadeli hedefleri buradan izleyin.',
     stageRequired: 1, requires: [], buildCost: 0,
     upgrade: { baseCost: 0, growth: 1, maxLevel: 1 },
-    milestones: [], model: 'farmhouse', position: [-4, -14.5], rotation: 0, radius: 6, footprint: [-6.7, -3.3, 7.8, 3.8],
+    milestones: [], model: 'farmhouse', position: [-4, -13.2], rotation: 0, radius: 6, footprint: [-6.7, -3.3, 7.8, 3.8],
   },
   {
     id: 'wheat_field', name: 'Buğday Tarlası', chain: 'bread', kind: 'producer',

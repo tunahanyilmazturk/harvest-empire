@@ -2,6 +2,21 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.59.0] – 2026-12-23
+### Eklendi
+- **Şehir Merkezi:** vadinin tam ortasında, çiftlik evinin arkasında kendi caddesiyle bir şehir. Belediye, Konutlar, Ana Pazar, Cami, Karakol, İtfaiye, Okul ve Hastane 12'şer seviye gelişir; görünüşleri dört kez değişir, Konutlar neredeyse her seviyede bir ev daha büyür.
+- **Nüfus, mutluluk ve vergi:** konutlar halkı getirir, halk hizmet ister (alışveriş, huzur, güvenlik…). Mutlu şehir her satıştan daha çok vergi öder; vergi belediye kasasında birikir, 5. seviyede tahsildar kendi toplar.
+- **Acil durumlar:** yangın, hırsızlık ve acil hasta ihbarları. Balona dokununca itfaiye, polis ya da ambulans yanan tepe lambasıyla yola çıkar; iş bitince altın, bazen elmas gelir.
+- Her hizmet binası çiftliğe de yarar: satış fiyatı, çevrimdışı süre, kamyon hızı, depo, sipariş ödülü, üretim hızı.
+- Alt menüde **Şehir** düğmesi, şehir penceresi, 8 yeni hikâye görevi; haritada şehir evleri; köylüler şehre de uğruyor.
+### Değişti
+- Meyve bahçesi, ağıl, iplik atölyesi, tekstil ve çiftlik evi şehre yer açmak için taşındı; doğu ve batı caddesi artık şehir caddesiyle bağlı.
+- Çiftlik evinin cam ek binası iki katlı, balkonlu bir aile kanadı oldu.
+- Miras yatırımında şehrin ilk iki seviyesi kalır (kayıt v24).
+### Düzeltildi
+- Boş arsaların dokunma alanı arkadaki binayı kapatıyordu.
+- Köylüler kapıda yeni yola başlarken bazen bir adım ışınlanıyordu.
+
 ## [0.58.0] – 2026-12-23
 ### Eklendi
 - **Nazar Boncuğu:** yeni kalıcı para. Miras yatırımından ve her kuşakta yeniden başlayan 14 **kuşak hedefinden** gelir. Ulaşılan aşama ve hane rütbesi arttıkça yatırım daha çok boncuk verir.

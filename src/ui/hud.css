@@ -221,8 +221,8 @@
   .tabs button { font-size: 14px; padding: 6px 4px; }
 }
 @media (max-width: 389px) {
-  .dock button { width: calc((100vw - 28px) / 6); }
-  .dock button > span:nth-child(2) { font-size: 11.5px; }
+  .dock button { width: calc((100vw - 28px) / 7); }
+  .dock button > span:nth-child(2) { font-size: 11px; letter-spacing: -0.1px; }
   .hud-top:has(.boost.show) .pill small { display: none; }
   .plate-body b { font-size: 13.5px; }
 }

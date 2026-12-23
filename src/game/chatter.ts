@@ -9,6 +9,7 @@
  * Lines name buildings and goods only in the nominative, so no Turkish
  * suffix has to be guessed.
  */
+import { CITY_MAP, type CityId } from '../data';
 import { BUILDINGS, BUILDING_MAP, PRODUCT_MAP, seasonAt, type SeasonId } from '../data';
 import type { GameState } from './state';
 import { buildingStatus } from './status';
@@ -117,3 +118,6 @@ export function villagerLine(s: GameState, c: ChatContext): ChatLine {
   if (s.stage >= 4) add(['Trafik lambası da geldi, artık şehir olduk!']);
   return pick(pool, c.rand);
 }
+
+/** Name of a building of the farm or the town. */
+export const placeName = (id: string): string => (BUILDING_MAP[id] ?? CITY_MAP[id as CityId])?.name ?? '';

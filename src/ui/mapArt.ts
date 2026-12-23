@@ -1,4 +1,4 @@
-import { BUILDINGS, REGIONS, HOME_REGION, type RegionDef, type RegionScenery } from '../data';
+import { BUILDINGS, CITY, REGIONS, HOME_REGION, type RegionDef, type RegionScenery } from '../data';
 import { RAIL_X, ROADS, riverX, type P } from '../render/world/roads';
 import { BAY, LAKE } from '../render/world/terrain';
 
@@ -204,6 +204,8 @@ export function landSvg(state: (id: string) => LandState, built: (id: string) =>
       const [u, v] = project(d.position[0], d.position[1]);
       things.push([v, `<g transform="translate(${n1(u)} ${n1(v)})">${house(...(CHAIN[d.chain] ?? DEFAULT_CHAIN), d.id === 'farmhouse' ? 1.25 : 1)}</g>`]);
     }
+    // the town: a teal civic house for each building, a little bigger for the hall
+    if (r.id === HOME_REGION) for (const c of CITY) if (built(c.id)) { const [u, v] = project(c.position[0], c.position[1]); things.push([v, `<g transform="translate(${n1(u)} ${n1(v)})">${house('#fff3da', '#dfc99f', '#1f8f8a', '#176d69', c.hall ? 1.2 : 0.9)}</g>`]); }
     if (r.id === HOME_REGION) { const [u, v] = project(47, 32); things.push([v, use('flag', u, v, 1.3)]); }
     things.sort((p, q) => p[0] - q[0]);
     const mist = st === 'owned' ? '' : `<path class="mist" d="${outline(r, 0.9)}"/>`;

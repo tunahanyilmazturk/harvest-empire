@@ -1,5 +1,6 @@
 import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, STORAGE_MODULES, TRUCK_TRIP, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CountryDef, DockId, LegacyEffect, Milestone, ProductCategory, StorageModuleId } from '../data';
+import { cityPerk } from './city';
 import { cartCapacity } from './systems/carts';
 import type { GameState, VehicleState } from './state';
 
@@ -118,7 +119,7 @@ export function globalProfitMult(state: GameState, now: number): number {
   const stage = STAGES.find((s) => s.id === state.stage);
   const tokens = 1 + state.prestige.tokens * CONFIG.prestige.profitPerToken;
   const boost = now < state.boosts.profitUntil ? state.boosts.profitMult : 1;
-  return (stage?.profitMult ?? 1) * tokens * boost * regionProfitMult(state);
+  return (stage?.profitMult ?? 1) * tokens * boost * regionProfitMult(state) * (1 + cityPerk(state, 'price'));
 }
 
 /** Combined profit bonus of the map regions bought this run (v0.15). */
@@ -135,7 +136,7 @@ export function cycleTime(state: GameState, id: string): number {
   const b = state.buildings[id];
   if (!def.recipe) return Infinity;
   const m = milestoneMults(def, b.level);
-  return def.recipe.cycleTime / (m.speed * managerMult(def, b.manager, 'speed') * legacySpeedMult(state));
+  return def.recipe.cycleTime / (m.speed * managerMult(def, b.manager, 'speed') * legacySpeedMult(state) * (1 + cityPerk(state, 'speed')));
 }
 
 /** Batches the building processes per cycle at full input supply. */
@@ -167,7 +168,7 @@ export function storageCapacityOf(state: GameState, id: string, level?: number):
   const b = state.buildings[id];
   if (!def.storage) return 0;
   const lv = level ?? b.level;
-  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state) * racksMult(state, id));
+  return Math.floor((def.storage.baseCapacity + def.storage.perLevel * (lv - 1)) * milestoneMults(def, lv).output * managerMult(def, b.manager, 'capacity') * legacyStorageMult(state) * racksMult(state, id) * (1 + cityPerk(state, 'storage')));
 }
 
 // ---- Storage modules (v0.20) --------------------------------------------------
@@ -259,7 +260,7 @@ export function truckCapacity(state: GameState, level?: number): number {
 function truckTripTime(state: GameState, level?: number): number {
   const def = BUILDING_MAP.truck_depot;
   const lv = level ?? state.buildings.truck_depot.level;
-  return def.logistics!.tripTime / (milestoneMults(def, lv).speed * managerMult(def, state.buildings.truck_depot.manager, 'speed'));
+  return def.logistics!.tripTime / (milestoneMults(def, lv).speed * managerMult(def, state.buildings.truck_depot.manager, 'speed') * (1 + cityPerk(state, 'trips')));
 }
 
 // ---- Truck fleet (v0.14) ------------------------------------------------------
@@ -504,7 +505,7 @@ export function prestigeTokensClaimable(state: GameState): number {
 export function offlineCapSeconds(state: GameState): number {
   const extra = (state.shop.purchases['offline_cap'] ?? 0) * 7200;
   const p = perkOf(state, 'offlineCap');
-  return CONFIG.offline.baseCapSeconds + extra + (p ? p.level * p.effect.secondsPerLevel : 0);
+  return CONFIG.offline.baseCapSeconds + extra + (p ? p.level * p.effect.secondsPerLevel : 0) + cityPerk(state, 'offline');
 }
 
 /** Cycle time at an arbitrary level (for "next level" previews). */
@@ -512,7 +513,7 @@ function cycleTimeAt(state: GameState, id: string, level: number): number {
   const def = BUILDING_MAP[id];
   if (!def.recipe) return Infinity;
   const m = milestoneMults(def, level);
-  return def.recipe.cycleTime / (m.speed * managerMult(def, state.buildings[id].manager, 'speed') * legacySpeedMult(state));
+  return def.recipe.cycleTime / (m.speed * managerMult(def, state.buildings[id].manager, 'speed') * legacySpeedMult(state) * (1 + cityPerk(state, 'speed')));
 }
 
 /** Output units per second at an arbitrary level, full input supply. */

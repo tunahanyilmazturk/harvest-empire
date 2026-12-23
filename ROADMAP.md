@@ -6,7 +6,13 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.58 (bu sürüm) ✅
+## v0.60 (sırada)
+- [ ] Çok daha büyük bir dünya: şehir ortada kalır, topraklar çevresinde büyür
+
+## v0.59 (bu sürüm) ✅
+- [x] Şehir merkezi: 8 bina, nüfus, mutluluk, vergi ve acil durum ekipleri
+
+## v0.58 ✅
 - [x] Gelişmiş prestij: Nazar Boncuğu, hane rütbeleri, kuşak hedefleri
 - [x] Süs çarşısı: 14 süs, 10 görünüm, vadide önizleme
 

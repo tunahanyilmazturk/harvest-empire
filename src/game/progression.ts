@@ -1,3 +1,5 @@
+import type { CityId } from '../data';
+import { cityLevel, cityPeople, cityPerk } from './city';
 import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
 import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
@@ -27,6 +29,7 @@ function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
     case 'deliveries': return 'deliveries';
     case 'trainTrips': return 'trainTrips';
     case 'sellModes': return 'sellModes';
+    case 'emergencies': return 'emergencies';
     case 'crates': return 'crates';
     case 'dailies': return 'dailiesClaimed';
     case 'achievements': return 'achievementsClaimed';
@@ -46,6 +49,8 @@ function goalProgress(state: GameState, goal: Goal, baseline: number): number {
     case 'level': return b?.built ? b.level : 0;
     case 'hire': return goal.target ? (b?.worker ? 1 : 0) : Object.values(state.buildings).filter((x) => x.worker).length;
     case 'stage': return state.stage;
+    case 'cityLevel': return cityLevel(state, goal.target as CityId);
+    case 'cityPeople': return cityPeople(state);
     case 'vehicles': return state.fleet.length;
     case 'regions': return state.regions.length;
     case 'signatures': return SIGNATURE_IDS.filter((id) => state.buildings[id]?.built).length;
@@ -74,11 +79,12 @@ export function questDone(state: GameState, index: number): boolean {
   return index < state.quests.mainIndex || state.quests.skip.includes(MAIN_QUESTS[index]?.id);
 }
 
-export type DockId = 'farm' | 'quests' | 'orders' | 'inventory' | 'logistics' | 'regions';
+export type DockId = 'farm' | 'quests' | 'orders' | 'inventory' | 'logistics' | 'regions' | 'city';
 /** The menu bar grows with the farm (v0.44): orders come with the first bread, the map with stage 2. */
 export function dockOpen(state: GameState, id: DockId): boolean {
   if (state.prestige.count > 0 || state.stage >= 2) return true;
   if (id === 'orders') return questReached(state, 'q_bread') || (state.stats.orders ?? 0) > 0;
+  if (id === 'city') return questReached(state, 'q_city_hall') || cityLevel(state, 'city_hall') > 0;
   return id !== 'regions';
 }
 
@@ -196,7 +202,7 @@ export function makeOrder(state: GameState, now: number, rand: () => number = Ma
   const made = outputRate(state, producer), used = BUILDINGS.reduce((a, d) => a + (state.buildings[d.id].built && d.recipe?.inputs.some((i) => i.product === product) ? inputRate(state, d.id, product) : 0), 0);
   const rate = Math.max(0.05, made / 3, made - used), [lo, hi] = CONFIG.orders.amountSeconds;
   const amount = Math.max(5, niceRound(rate * (lo + rand() * (hi - lo))));
-  const gold = niceRound(amount * sellPrice(state, product, now) * CONFIG.orders.rewardMult * legacyOrderMult(state));
+  const gold = niceRound(amount * sellPrice(state, product, now) * CONFIG.orders.rewardMult * legacyOrderMult(state) * (1 + cityPerk(state, 'orders')));
   const gems = rand() < CONFIG.orders.gemChance ? 2 + Math.floor(rand() * 3) : 0;
   state.orders.seq += 1;
   return { id: `o${state.orders.seq}`, packed: 0, packing: false, product, amount, gold, gems, expiresAt: now + CONFIG.orders.expireSeconds * 1000 };

@@ -1,3 +1,4 @@
+import { CITY, CITY_RULES, isCity } from '../data';
 import { cleanFarmName } from '../game/farmName';
 import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, COSMETIC_MAP, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
@@ -146,6 +147,12 @@ export function normalize(data: any): GameState {
   her.goals = strings(her.goals);
   if (typeof her.worn !== 'object' || Array.isArray(her.worn)) her.worn = {};
   for (const k of Object.keys(her.worn)) if (!her.owned.includes(her.worn[k]) || COSMETIC_MAP[her.worn[k]].slot !== k) delete her.worn[k];
+  const town = data.city;
+  for (const c of CITY) { const lv = town.levels[c.id]; town.levels[c.id] = Number.isInteger(lv) && lv > 0 ? Math.min(lv, CITY_RULES.maxLevel) : 0; }
+  for (const k of Object.keys(town.levels)) if (!isCity(k)) delete town.levels[k];
+  for (const k of ['purse', 'collectT', 'nextEventAt']) if (!(town[k] >= 0 && isFinite(town[k]))) town[k] = 0;
+  const ev = town.event;
+  if (ev && !(['wait', 'drive', 'work'].includes(ev.phase) && CITY.some((c) => c.answers === ev.kind) && (BUILDING_MAP[ev.at] || isCity(ev.at)) && ev.t >= 0 && ev.gold >= 0 && ev.gems >= 0 && ev.until >= 0)) town.event = null;
   data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const b of BUILDINGS) {

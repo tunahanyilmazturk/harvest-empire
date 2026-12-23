@@ -19,11 +19,12 @@ export interface DistrictDef {
 
 const HOME: DistrictDef[] = [
   { id: 'center', name: 'Çiftlik Merkezi', color: '#6fbf4b', buildings: ['farmhouse', 'silo', 'warehouse'], sign: [-9.8, 18.2] },
+  { id: 'city', name: 'Şehir Merkezi', color: '#1f8f8a', buildings: [], sign: [-12.9, -16] },
   { id: 'bread', name: 'Ekmek Sokağı', color: '#f5b82e', buildings: ['wheat_field', 'mill', 'bakery'], sign: [-0.4, 2.3] },
   { id: 'town', name: 'Kasaba ve Nakliye', color: '#4a8cc0', buildings: ['truck_depot', 'market', 'rail_station', 'port'], sign: [58.4, 22.6] },
   { id: 'dairy', name: 'Süt Mahallesi', color: '#5fb6e0', buildings: ['cow_barn', 'creamery'], sign: [-18.4, 15.2] },
   { id: 'fish', name: 'Balıkçı Kıyısı', color: '#3a9bb0', buildings: ['fishing_pier', 'smokehouse'], sign: [37.2, -23] },
-  { id: 'fruit', name: 'Meyve Bahçesi', color: '#c8452f', buildings: ['orchard', 'juicer'], sign: [19.2, 2.4] },
+  { id: 'fruit', name: 'Meyve Bahçesi', color: '#c8452f', buildings: ['orchard', 'juicer'], sign: [-28.4, 28.2] },
   { id: 'wool', name: 'Yün Sokağı', color: '#8a7bc8', buildings: ['sheep_farm', 'spinning_mill', 'textile'], sign: [-9.8, 31.2] },
   { id: 'veggie', name: 'Sera Sokağı', color: '#e0703f', buildings: ['greenhouse', 'cannery'], sign: [-21.2, -10.8] },
   { id: 'sugar', name: 'Şeker Kıyısı', color: '#d9719a', buildings: ['beet_field', 'sugar_mill', 'patisserie'], sign: [37.4, 3] },

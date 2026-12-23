@@ -1,3 +1,4 @@
+import { payTax } from './city';
 import { CONFIG, PRODUCT_MAP } from '../../data';
 import type { GameState } from '../state';
 import { contractPayout, exportCountry, exportPrice, shipCapacity, shipTripTime } from '../economy';
@@ -73,6 +74,7 @@ function sellShipCargo(ctx: SimContext): void {
   const revenue = sh.cargoValue;
   addStat(s, 'exportEarned', revenue);
   earnGold(ctx, revenue);
+  payTax(ctx, revenue);
   addXp(ctx, xp);
   ctx.bus?.emit('shipSold', { revenue, cargo: sh.cargo, country: sh.country });
   const con = s.contracts.active;
