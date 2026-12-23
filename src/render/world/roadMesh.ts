@@ -43,7 +43,7 @@ interface Sampled { road: ResolvedRoad; pts: THREE.Vector3[]; /** centre line us
 /** One road seen from a grid vertex: distance to its edge, position along it, offset across it. */
 interface Hit { d: number; s: number; x: number }
 
-export function buildRoadNetwork(heightAt: (x: number, z: number) => number): RoadNetwork {
+export function buildRoadNetwork(heightAt: (x: number, z: number) => number, drawnAt = heightAt): RoadNetwork {
   const group = new THREE.Group();
   group.name = 'roads';
   const roads = resolveRoads();
@@ -89,9 +89,9 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number): Ro
       t.push(new Set(d.end ? [] : [d.road])); n.push(new Set(d.end ? [d.road] : []));
       if (d.end) n[d.road].add(i);
     }
-    return buildSurface(all, t, n, heightAt, ground, (k) => near.cells.has(k), near.verts);
+    return buildSurface(all, t, n, heightAt, ground, (k) => near.cells.has(k), drawnAt, near.verts);
   };
-  const geo = buildSurface(sampled, tee, node, heightAt, ground, (k) => !near.cells.has(k));
+  const geo = buildSurface(sampled, tee, node, heightAt, ground, (k) => !near.cells.has(k), drawnAt);
   let builtKey = '';
   const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
   const mesh = new THREE.Mesh(geo, material);
@@ -163,7 +163,8 @@ function cellsNearDrives(): { cells: Set<number>; verts: Set<number> } {
  * The road surface of the cells `cell` accepts. `only` limits the work to the
  * vertices those cells need; `ground` remembers heights between calls.
  */
-function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[], heightAt: (x: number, z: number) => number, ground: Map<number, number[]>, cell: (k: number) => boolean, only?: Set<number>): THREE.BufferGeometry {
+function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[], heightAt: (x: number, z: number) => number, ground: Map<number, number[]>, cell: (k: number) => boolean, drawnAt: (x: number, z: number) => number, only?: Set<number>): THREE.BufferGeometry {
+  const heights = new Map<number, number>();
   const verts = new Map<number, Map<number, Hit>>();
   sampled.forEach(({ road, line, s0, drive, len }, r) => {
     const hw = road.w / 2, reach = hw + REACH;
@@ -227,10 +228,11 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
     let g = ground.get(k);
     if (!g) {
       const fp = nearestFootprint(x, z).d;
-      const h = (a: number, b: number) => Math.max(0, heightAt(a, b));
-      const nx = h(x - e, z) - h(x + e, z), nz = h(x, z - e) - h(x, z + e), nl = Math.hypot(nx, 2 * e, nz), y = h(x, z);
+      // neighbours are grid vertices too, so every height is worked out once
+      const h = (a: number, b: number) => { const q = key(a, b); let v = heights.get(q); if (v === undefined) heights.set(q, (v = Math.max(0, heightAt(a * CELL, b * CELL)))); return v; };
+      const nx = h(i - 1, j) - h(i + 1, j), nz = h(i, j - 1) - h(i, j + 1), nl = Math.hypot(nx, 2 * e, nz), y = h(i, j);
       // the ground mesh is coarser: in a hollow it cuts the corner and would cover the road
-      const sag = fp < 0.2 ? 0 : Math.max(0, (h(x - 1, z) + h(x + 1, z)) / 2 - y, (h(x, z - 1) + h(x, z + 1)) / 2 - y);
+      const sag = fp < 0.2 ? 0 : Math.max(0, drawnAt(x, z) - y);
       // yards are thin slabs: the road dips under their edge instead of lying on top of them
       ground.set(k, (g = [y + 0.05 + 0.15 * THREE.MathUtils.smoothstep(fp, 0.2, 1.4) + sag, nx / nl, (2 * e) / nl, nz / nl, fp]));
     }

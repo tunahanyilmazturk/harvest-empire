@@ -9,7 +9,7 @@ import { surfaceQuality } from '../surface';
 import { globalUniforms, makeBloomMaterial, makeSwayMaterial } from '../shaders';
 import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
-import { buildGround } from './ground';
+import { buildGround, drawnHeight } from './ground';
 import { hash, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
 import { junctions, walkOut, yieldSigns } from './junctions';
@@ -101,7 +101,7 @@ export class World {
   }
 
   private buildRoads() {
-    this.roads = buildRoadNetwork(terrainHeight);
+    this.roads = buildRoadNetwork(terrainHeight, drawnHeight);
     this.group.add(this.roads.group);
     this.group.add(buildRailway(terrainHeight, this.quality));
     this.yieldGroup = buildYieldSigns();

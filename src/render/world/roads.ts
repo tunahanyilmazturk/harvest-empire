@@ -27,6 +27,8 @@ export interface Road {
   w: number;
   /** Main roads get a centre line once they are paved. */
   main?: boolean;
+  /** Country lane: the ground is levelled along it (v0.55). */
+  land?: boolean;
 }
 
 /** A road after automatic connection: which building (if any) each end runs into. */
@@ -50,6 +52,8 @@ export const EAST_X = 22;
 export const BANK_X = 39.5;
 /** Market street: past the Depo and the garage to the bridge. */
 export const STREET_Z = 21;
+/** Country lanes (v0.55): the plains lane, the forest lane and the lake road pass their buildings on these lines. */
+export const PLAINS_X = 93.5, FOREST_X = -87.5, LAKE_X = -41.6;
 /** Service lane between the Ambar and the Depo. */
 export const YARD_Z = 12.9;
 /** Depot drive, garage apron → market street. */
@@ -94,22 +98,28 @@ export const ROADS: Road[] = [
   { w: 2.6, pts: [[WEST_X, 12], [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
   // 13 station forecourt: city road → station
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
-  // ---- v0.17 regional chains (lanes in the bought regions)
-  // 14, 15 Nehir Ötesi Ovası: off the farm track to the seed roastery and the sunflower field
-  { w: 2.2, pts: [[88, 25.2], [87, 19]] },
-  { w: 2.2, pts: [[100, 26.6], [103, 17.5]] },
-  // 16 Çam Ormanı: off the city road, between the chestnut grove and the confectioner
-  { w: 2.2, pts: [[-87.5, 14.61], [-87.5, 6], [-88, 2]] },
-  // 17 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 18 round it to the noodle house
-  { w: 2.2, pts: [[-28, 49.5], [-28.2, 53], [-29, 58], [-28, 66]] },
-  { w: 2.2, pts: [[-29, 58], [-38, 62], [-40.5, 76], [-37, 91]] },
-  // 19 Yayla: out of the apiary yard up to the tea factory; 20 on to the tea garden
-  { w: 2.2, pts: [[16, -49.5], [14.5, -55], [10, -60.75], [4, -66]] },
-  { w: 2.2, pts: [[10, -60.75], [11, -70], [10.5, -78], [8, -84.5]] },
-  // 21 Mermer Ocağı: off the city road to the marble workshop
-  { w: 2.4, pts: [[-145, 11.89], [-145, 22]] },
+  // ---- country lanes (v0.55): every region building stands on a road. The ground is levelled under
+  // them (terrain.ts), and they reach a yard at its front or side, never through the back wall.
+  // 14 Nehir Ötesi Ovası: round the market square, across the plain and on to the salt works on the coast
+  { land: true, w: 2.4, pts: [[BANK_X, 20.8], [39.4, 25], [39.5, 29.4], [40.5, 31.9], [43, 32.8], [50, 32.8], [58, 32.8], [66, 31.4], [75, 27.6], [84, 26], [PLAINS_X, 26.2], [101, 28.2], [106, 33], [112, 36.6], [119, 36.4], [128, 35.2], [137, 35], [142.6, 35], [145.2, 34.4], [146, 32.8]] },
+  // 15 plains lane: seed roastery and sunflower field, past the windmill into the Kızıl Kanyon
+  { land: true, w: 2.2, pts: [[PLAINS_X, 26.2], [PLAINS_X, 14.6], [PLAINS_X, 8], [PLAINS_X, 0], [91.5, -8], [89, -18], [89.5, -35], [92.5, -54], [95.4, -68], [96, -77.4]] },
+  // 16 Çam Ormanı: between the chestnut grove and the confectioner, round the clearing, up to the snow peak
+  { land: true, w: 2.2, pts: [[FOREST_X, 14.61], [FOREST_X, 7], [FOREST_X, 2.6], [FOREST_X, -8], [-83.5, -16], [-79.5, -26], [-79.5, -40], [-85, -52], [-92, -59], [-94, -65.4]] },
+  // 17 Göl Kıyısı: out of the sheep farm yard down to the duck farm; 18 past the noodle house to the rice mill
+  { land: true, w: 2.2, pts: [[-28, 49.5], [-28.2, 53], [-29, 58], [-28, 66]] },
+  { land: true, w: 2.2, pts: [[-29, 58], [-37, 62], [-40.6, 74], [LAKE_X, 90], [LAKE_X, 99.9], [-40.2, 106], [-34, 112], [-23, 116.4], [-12, 118], [-3.4, 118.8], [0.8, 120], [2, 122.4]] },
+  // 19 Yayla: out of the apiary yard up to the tea factory; 20 past the tea garden to the mineral springs
+  { land: true, w: 2.2, pts: [[16, -49.5], [14.5, -55], [10.4, -60.4], [6, -62.4], [3, -63.8], [2.2, -66.2]] },
+  { land: true, w: 2.2, pts: [[10.4, -60.4], [11.6, -70], [14.6, -79], [17.6, -88], [18, -98], [16.8, -109], [13.4, -119], [12, -127.4]] },
+  // 21 Mermer Ocağı: off the city road, round the side of the marble workshop
+  { land: true, w: 2.4, pts: [[-137, 12.3], [-137, 20], [-137, 28], [-137.6, 31.6], [-138.6, 32.8]] },
   // 22 service lane: off the west avenue, along the Ambar's loading ramps and into the Depo yard (v0.54, before it ended in the grass)
   { w: 2.4, pts: [[WEST_X, 12], [-13.8, 12.4], [-12.4, 12.8], [-10.5, YARD_Z], [-7, YARD_Z], [-4.6, YARD_Z]] },
+  // 23 Şelale Vadisi: off the city road through the forest glade to the trout farm
+  { land: true, w: 2.2, pts: [[-70, 12.6], [-69.6, 22], [-70, 40], [-70.5, 56], [-68, 70], [-62.8, 80], [-61.2, 90], [-61.8, 96], [-63.6, 99], [-66, 100], [-68, 99.6], [-68.8, 98.2]] },
+  // 24 Güneşli Bağlar: off the plains road down between the vines to the pekmez house
+  { land: true, w: 2.2, pts: [[75, 27.6], [72.6, 40], [73.6, 56], [78, 70], [79.6, 84], [78.8, 98], [79.2, 107.4], [80.6, 110.6]] },
 ];
 
 /** Where the city road crosses the railway (level crossing). */

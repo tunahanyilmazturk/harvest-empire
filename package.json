@@ -1,6 +1,6 @@
 {
   "name": "harvest-empire",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "description": "Bereket Vadisi - 3D idle farming tycoon (browser first)",
   "scripts": {
     "dev": "vite",

@@ -92,6 +92,23 @@ const TILES = 8;
 const SKIRT = 1.4;
 
 /** The terrain: tiles are culled one by one, and are finer where the land is steep. */
+interface Tile { n: number; W: number; H: Float32Array }
+let tiles: Tile[] = [];
+/**
+ * Height of the ground as it is drawn: the mesh is coarser than the terrain and
+ * cuts across hollows. Roads lie on this, or grass would show through them.
+ */
+export function drawnHeight(x: number, z: number): number {
+  const side = WORLD.size / TILES, u = (x - WORLD.centerX + WORLD.size / 2) / side, v = (z - WORLD.centerZ + WORLD.size / 2) / side;
+  const t = tiles[Math.floor(v) * TILES + Math.floor(u)];
+  if (!t || u < 0 || u >= TILES || v < 0) return terrainHeight(x, z);
+  const fx = (u - Math.floor(u)) * t.n, fz = (v - Math.floor(v)) * t.n, i = Math.min(t.n - 1, Math.floor(fx)), j = Math.min(t.n - 1, Math.floor(fz));
+  const at = (j + 1) * t.W + i + 1, a = t.H[at], b = t.H[at + 1], c = t.H[at + t.W], d = t.H[at + t.W + 1], s = fx - i, r = fz - j;
+  // the same diagonal as the mesh below
+  if (Math.abs(a - d) < Math.abs(b - c)) return r > s ? a + (c - a) * r + (d - c) * s : a + (b - a) * s + (d - b) * r;
+  return s + r < 1 ? a + (b - a) * s + (c - a) * r : d + (c - d) * (1 - s) + (b - d) * (1 - r);
+}
+
 export function buildGround(quality: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'ground';
@@ -99,6 +116,7 @@ export function buildGround(quality: number): THREE.Group {
   const [fine, normal, coarse] = ([[24, 18, 13], [42, 30, 20], [62, 42, 28]] as const)[quality];
   const side = WORLD.size / TILES, x0 = WORLD.centerX - WORLD.size / 2, z0 = WORLD.centerZ - WORLD.size / 2;
   const info: Ground = groundAt(0, 0, 0, 0);
+  tiles = [];
   for (let tj = 0; tj < TILES; tj++) for (let ti = 0; ti < TILES; ti++) {
     const tx = x0 + ti * side, tz = z0 + tj * side;
     let wild = 1, rough = 0;
@@ -111,6 +129,7 @@ export function buildGround(quality: number): THREE.Group {
     const cell = side / n, W = n + 3;
     const H = new Float32Array(W * W);
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = terrainHeight(tx + (i - 1) * cell, tz + (j - 1) * cell);
+    tiles.push({ n, W, H });
     const pos: number[] = [], nor: number[] = [], col: number[] = [], bare: number[] = [], kind: number[] = [], step: number[] = [], idx: number[] = [];
     const vertex = (i: number, j: number, drop: number) => {
       const x = tx + i * cell, z = tz + j * cell, at = (j + 1) * W + i + 1, h = H[at];

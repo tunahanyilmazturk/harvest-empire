@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_MAP, REGIONS, type RegionScenery } from '../../data';
-import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, CITY_ROAD as CITY, nearestFootprint, riverX } from './roads';
+import { RAIL_X, RIVER_HALF, ROAD_TUNNEL_X, CITY_ROAD as CITY, nearestFootprint, resolveRoads, riverX } from './roads';
 import { RAIL_BED_HALF, RAIL_END } from './railway';
 
 type P = [number, number];
@@ -207,7 +207,56 @@ export function padHeight(id: string): number {
   return y;
 }
 
-export function terrainHeight(x: number, z: number): number {
+// ---- country lanes (v0.55): an even bed along every lane, with the slopes beside it eased in
+
+interface Bed { x: number; z: number; h: number }
+/** Half width of the level bed, and how far beside it the ground is reshaped at most. */
+const BED = 3.2, BED_REACH = 13, BED_CELL = 8;
+let beds: Map<number, Bed[]> | null = null;
+const bedKey = (i: number, j: number) => (i + 500) * 1000 + j + 500;
+
+function laneBeds(): Map<number, Bed[]> {
+  if (beds) return beds;
+  beds = new Map();
+  for (const r of resolveRoads()) if (r.land) {
+    const curve = new THREE.CatmullRomCurve3(r.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    const pts = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.6));
+    // measured on the ground as shaped so far: a lane branching off another starts level with it
+    let h = pts.map((p, i) => Math.max(0, i < 4 || i > pts.length - 5 ? bedded(p.x, p.z, beds!) : landHeight(p.x, p.z)));
+    const fixed = pts.map((p, i) => i < 3 || i > pts.length - 4 || nearestFootprint(p.x, p.z).d < 2);
+    // ease the hills and dips out of the lane; its ends keep the level of the road or yard they meet
+    for (let k = h.length < 80 ? 1600 : 240; k > 0; k--) h = h.map((v, i) => (fixed[i] ? v : (h[i - 2] + h[i - 1] + v + h[i + 1] + h[i + 2]) / 5));
+    pts.forEach((p, i) => {
+      const b: Bed = { x: p.x, z: p.z, h: h[i] };
+      for (let a = Math.floor((p.x - BED_REACH) / BED_CELL); a <= (p.x + BED_REACH) / BED_CELL; a++)
+        for (let c = Math.floor((p.z - BED_REACH) / BED_CELL); c <= (p.z + BED_REACH) / BED_CELL; c++) {
+          const k = bedKey(a, c), list = beds!.get(k);
+          if (list) list.push(b); else beds!.set(k, [b]);
+        }
+    });
+  }
+  return beds;
+}
+
+/** Ground height: the land with the beds of the country lanes cut into it. */
+export function terrainHeight(x: number, z: number): number { return bedded(x, z, laneBeds()); }
+
+function bedded(x: number, z: number, lanes: Map<number, Bed[]>): number {
+  const h = landHeight(x, z);
+  const list = lanes.get(bedKey(Math.floor(x / BED_CELL), Math.floor(z / BED_CELL)));
+  if (!list) return h;
+  // height of the nearest stretch, blended over its neighbours so side slopes have no steps
+  let d = Infinity, sum = 0, w = 0;
+  for (const b of list) d = Math.min(d, Math.hypot(b.x - x, b.z - z));
+  if (d >= BED_REACH) return h;
+  for (const b of list) { const e = Math.hypot(b.x - x, b.z - z) - d; if (e < 3) { const k = (1 - e / 3) ** 2; sum += b.h * k; w += k; } }
+  const bed = sum / w;
+  // the higher the bank, the wider its slope; building plots, the river and the railway keep their own level
+  const ease = Math.min(BED_REACH, BED + 2.5 + Math.abs(h - bed) * 1.3);
+  return THREE.MathUtils.lerp(bed, h, Math.max(smooth(d, BED, ease), 1 - smooth(nearestFootprint(x, z).d, 0, 1.2), 1 - smooth(Math.abs(x - riverX(z)), RIVER_HALF, RIVER_HALF + 1.8), 1 - smooth(Math.abs(x - RAIL_X), RAIL_BED_HALF + 1, RAIL_BED_HALF + 4.5)));
+}
+
+function landHeight(x: number, z: number): number {
   let h = naturalHeight(x, z);
   // level ground under buildings, blending back over a few metres, so pads,
   // yards and road ends sit flush instead of grass poking through them

@@ -103,10 +103,10 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
     instanced(hedgeGeo, makeSwayMaterial(PAL.leafDark, 0.03), hedges),
   );
 
-  // ---- farm tracks: from the town edge to the farmstead and the windmill
+  // ---- farm tracks: off the paved lanes to the farmstead and the windmill
   const track = mat(PAL.dirt, { flat: false });
-  g.add(drapedStrip([[x0, 22], [x0 + 12, 23.5], [88, 25], [100, 26.5], [FARMSTEAD[0] - 6, FARMSTEAD[1]]], 2.4, track, 0.07));
-  g.add(drapedStrip([[88, 25], [90, 10], [93, -4], [WINDMILL[0] - 3.5, WINDMILL[1] + 2]], 1.8, track, 0.07));
+  g.add(drapedStrip([[99.5, 27.4], [103, 26.4], [FARMSTEAD[0] - 6.4, FARMSTEAD[1] - 0.8]], 2.2, track, 0.07));
+  g.add(drapedStrip([[90, -12.4], [92.4, -13.6], [WINDMILL[0] - 3, WINDMILL[1] + 1.6]], 1.8, track, 0.07));
 
   // ---- the old stone windmill, sails turning slowly
   const mill = new THREE.Group();
@@ -135,7 +135,7 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
   farm.add(box(7, 4.2, 6, PAL.red, 4, 0, -2), gableRoof(7, 2.6, 6, PAL.roofGray, 4, 4.2, -2));
   farm.add(panel(2.6, 3, PAL.white, 4, 0, 1.02), panel(2.2, 2.6, PAL.redDark, 4, 0.1, 1.04));
   farm.add(cyl(1.4, 1.4, 7, PAL.metal, 9.5, 0, -4, 12), cone(1.6, 1.2, PAL.metalDark, 9.5, 7, -4, 12));
-  for (let i = 0; i <= 8; i++) {
+  for (let i = 4; i <= 8; i++) { // the lane to the coast passes its near end
     farm.add(box(0.14, 1.1, 0.14, PAL.woodDark, -9 + i * 1.6, 0, -6));
     if (i < 8) farm.add(box(1.6, 0.1, 0.08, PAL.wood, -8.2 + i * 1.6, 0.8, -6));
   }

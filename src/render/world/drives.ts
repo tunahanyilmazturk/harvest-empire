@@ -30,11 +30,15 @@ const YARD = [1.2, 1.2, 1.2, 1.2];
 const DEPTH: Record<string, number[]> = {
   wheat_field: [12.2, 6.4, 0.6, 0.6],
   beet_field: [4.2, 0.8, 0.8, 0.8],
+  sunflower_field: [5, 1.2, 1.2, 1.2],
+  chestnut_grove: [3, 2.4, 1.6, 1.2],
+  tea_garden: [3, 2.4, 1.6, 1.2],
   cow_barn: [0.7, 0.7, 0.7, 0.7],
 };
 /** The same for roads that end at a building (`N`/`S`: the side they come from). */
 const END_DEPTH: Record<string, number[]> = {
   'orchard S': [4.2, 2.4, 2.4, 0.7],
+  'duck_farm N': [1.4, 1.4, 1.4, 1.4],
   'sheep_farm N': [1.8, 1.6, 1.1, 0.8],
   'sheep_farm S': [2.8, 2.6, 2.1, 1.8],
 };
@@ -58,8 +62,8 @@ export function drives(): Drive[] {
   for (const b of BUILDINGS) {
     if (FRONTS.some((f) => f.id === b.id)) continue;
     const { at, door, spur } = gateOf(b.id);
-    // far regions are reached across country; a road that runs into the yard needs no drive
-    if (spur < 0.3 || spur > 6) continue;
+    // a road that runs into the yard needs no drive
+    if (spur < 0.3) continue;
     const depth = DEPTH[b.id] ?? YARD;
     out.push({ id: b.id, road: roadAt(at), end: false, from: at, dir: [(door[0] - at[0]) / spur, (door[1] - at[1]) / spur], w: WIDTH, len: depth.map((d) => spur - 0.4 + d) });
   }

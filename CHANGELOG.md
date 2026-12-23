@@ -2,6 +2,16 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.55.0] – 2026-12-23
+### Eklendi
+- **Bölge yolları:** satın aldığın bölgelerdeki bütün binalar artık vadinin yol ağına bağlı. Yeni yollar ovadan Kızıl Kanyon'a, sahile ve bağlara; ormandan Karlı Zirve'ye; Şelale Vadisi'ne, pirinç tarlalarına ve kaplıcalara gidiyor.
+- **Pazarın arkasından ova yolu:** köprü başından çıkıp meydanın çevresinden dolaşıyor. Bölge arabaları Ambar'a ve Depo'ya artık yoldan geliyor.
+- Yolların altındaki arazi düzleniyor: tepelerde yol yumuşak bir eğimle çıkıyor, kenarları şevle araziye karışıyor.
+### Değişti
+- Yollar binaların arkasından değil önünden ya da yanından giriyor (erişte evi, çay fabrikası, mermer atölyesi). Ayçiçeği tarlası ile ördek çiftliğinin kapıları yola bakıyor.
+### Düzeltildi
+- Ovadaki yollar çimin ortasında kesiliyordu; ova ve bağlardaki toprak patikalar hiç görünmüyordu.
+
 ## [0.54.0] – 2026-12-23
 ### Eklendi
 - **Giriş yolları:** her binanın avlusu artık önündeki yola bağlanıyor. Kaldırım girişte kıvrılıp avluya dönüyor; arabalar çimde değil kendi girişinde bekliyor. Yolun yüzeyi gibi toprak, taş ve asfalt olarak gelişiyor.

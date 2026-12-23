@@ -54,7 +54,7 @@ import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, 
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength, slotPoint } from '../src/render/world/truckPaths';
 import { nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
-import { BAY, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
+import { BAY, bayEdge, lakeEdge, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
 let passed = 0, failed = 0;
 /** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
@@ -758,9 +758,6 @@ async function main() {
     for (const b of BUILDINGS) for (const i of b.recipe?.inputs ?? []) for (const src of [...(prodOf[i.product] ?? []), 'silo', 'warehouse']) {
       const r = routeBetween(b.id, src);
       assert(r.len > 0 && r.pts.length >= 2, `${b.id}→${src} has a route`);
-      if (b.id === 'ice_cream_parlor') continue; // Karlı Zirve: no road reaches the corner region
-      // regional lanes join the valley only through the region's scenery: the stores may be cross-country
-      if ((src === 'silo' || src === 'warehouse') && b.region && b.region !== HOME_REGION) continue;
       assert(r.road, `${b.id} reaches ${src} by road`);
       assert(gateOf(b.id).spur < 5 && gateOf(src).spur < 5, `${b.id}/${src} gate next to the building`);
     }
@@ -1687,10 +1684,7 @@ async function main() {
     }
   });
   await test('every building is reached by a road', () => {
-    // signature buildings of the far stage 6 regions have their own yard and stand by the region's tracks
-    const remote = new Set(BUILDINGS.filter((b) => b.chain === 'signature' && b.id !== 'marble_workshop').map((b) => b.id));
     for (const f of FOOTPRINTS) {
-      if (remote.has(f.id)) continue;
       let near = Infinity;
       for (const { r, pts } of roadSamples) {
         if (r.into.includes(f.id)) near = -1;
@@ -1700,10 +1694,9 @@ async function main() {
     }
     for (const id of ['truck_depot', 'market', 'farmhouse', 'orchard', 'apiary']) assert(roads.some((r) => r.into.includes(id)), `a road runs into ${id}`);
   });
-  await test('every valley yard joins its road: a road runs in or a drive bridges the gap (v0.54)', () => {
+  await test('every yard joins its road: a road runs in or a drive bridges the gap (v0.54, regions v0.55)', () => {
     const ds = drives();
     for (const b of BUILDINGS) {
-      if (b.region && b.region !== HOME_REGION) continue;
       const gate = gateOf(b.id);
       const own = ds.filter((d) => d.id === b.id && !d.end);
       assert(own.length || roads.some((r) => r.into.includes(b.id)) || gate.spur < 0.3, `${b.id} is cut off from the road`);
@@ -1712,6 +1705,16 @@ async function main() {
         const line = roadSamples[d.road].pts;
         assert(Math.min(...line.map((p) => Math.hypot(p.x - d.from[0], p.z - d.from[1]))) < 0.4, `${b.id}: the drive starts on its road`);
         for (const f of FOOTPRINTS) if (f.id !== b.id) for (let s = 1.3; s <= d.len[3]; s += 0.3) for (const o of [-d.w / 2, 0, d.w / 2]) assert(footprintDistance(f, d.from[0] + d.dir[0] * s - d.dir[1] * o, d.from[1] + d.dir[1] * s + d.dir[0] * o) >= 0, `${b.id}: the drive cuts into ${f.id}`);
+      }
+    }
+  });
+  await test('country lanes climb gently and stay dry (v0.55)', () => {
+    for (const { r, pts } of roadSamples) {
+      if (!r.land) continue;
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i], q = pts[i - 1], at = `(${p.x.toFixed(1)}, ${p.z.toFixed(1)})`;
+        assert(Math.abs(terrainHeight(p.x, p.z) - terrainHeight(q.x, q.z)) / p.distanceTo(q) < 0.6, `lane too steep at ${at}`);
+        assert(lakeEdge(p.x, p.z) > 0.1 && bayEdge(p.x, p.z) > 0.1 && paddyWet(p.x, p.z) < 0.6 && springsWet(p.x, p.z) < 0.5, `lane under water at ${at}`);
       }
     }
   });

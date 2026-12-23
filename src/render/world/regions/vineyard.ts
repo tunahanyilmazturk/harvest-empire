@@ -20,8 +20,8 @@ export function buildVineyard(ctx: SceneryContext): SceneryBuild {
   const r = rng(311);
   const [x0, z0, x1, z1] = ctx.region.rect;
 
-  // ---- tracks: one from the plains side to the house, one across
-  const main: [number, number][] = [[70, 60], [80, 70], [90, 82], [98, 92], [WINERY[0] - 4, WINERY[1] - 4]];
+  // ---- tracks: one from the lane to the house, one across
+  const main: [number, number][] = [[80, 82], [88, 85], [96, 91], [WINERY[0] - 4, WINERY[1] - 4]];
   const cross: [number, number][] = [[x0 + 4, 92], [86, 90], [102, 76], [x1 - 6, 66]];
   const trackMat = mat(0xc9a77a);
   g.add(drapedStrip(main, 3, trackMat, 0.07), drapedStrip(cross, 2.6, trackMat, 0.07));

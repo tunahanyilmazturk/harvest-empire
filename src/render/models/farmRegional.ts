@@ -97,7 +97,7 @@ export const sunflowerField: ModelFactory = (tier, _stage, quality) => {
   cart.add(load);
   cart.position.set(fx1 - 1.2, 0, Math.min(fz1 + 0.9, 6.3));
   g.add(cart);
-  g.add(fenceLine(fx0 - 0.4, fz0 - 0.4, fx1 + 0.4, fz0 - 0.4, PAL.wood), fenceLine(fx0 - 0.4, fz0 - 0.4, fx0 - 0.4, fz1 + 0.3, PAL.wood));
+  g.add(fenceLine(fx0 - 0.4, fz0 - 0.4, fx1 + 0.4, fz0 - 0.4, PAL.wood), fenceLine(fx0 - 0.4, fz0 - 0.4, fx0 - 0.4, -1.3, PAL.wood), fenceLine(fx0 - 0.4, 1.3, fx0 - 0.4, fz1 + 0.3, PAL.wood));
 
   // tier 1+: scarecrow; tier 2+: drying rack of heads; tier 3: a seed sack pile
   if (tier >= 1) {
@@ -372,7 +372,7 @@ export const duckFarm: ModelFactory = (tier) => {
   eggs.position.set(-4.6, 0.1, 3.6);
   g.add(box(0.95, 0.2, 0.95, PAL.woodLight, -4.35, 0.1, 3.85), eggs);
   if (tier >= 1) for (let k = 0; k < 3; k++) g.add(box(0.9, 0.35, 0.6, PAL.woodLight, -2.4 + k * 1, 0.1, 4.6));
-  g.add(fenceLine(-6.6, -5.6, 6.6, -5.6, PAL.white), fenceLine(-6.6, 5.6, 6.6, 5.6, PAL.white), fenceLine(-6.6, -5.6, -6.6, 5.6, PAL.white), fenceLine(6.6, -5.6, 6.6, 5.6, PAL.white));
+  g.add(fenceLine(-6.6, -5.6, -1.2, -5.6, PAL.white), fenceLine(1.2, -5.6, 6.6, -5.6, PAL.white), fenceLine(-6.6, 5.6, 6.6, 5.6, PAL.white), fenceLine(-6.6, -5.6, -6.6, 5.6, PAL.white), fenceLine(6.6, -5.6, 6.6, 5.6, PAL.white));
   const keeper = equip(makeWorker(0x3f9fc4, PAL.yellow), 'feed');
   g.add(keeper);
   const walk = patrol(keeper, [new THREE.Vector3(-2.4, 0.1, -3), new THREE.Vector3(-2.4, 0.1, 3.6)], 0.9, 2, Math.PI / 2);
@@ -422,9 +422,9 @@ export const noodleHouse: ModelFactory = (tier) => {
   const strands = new THREE.Group();
   for (let r = 0; r < nr; r++) {
     const z = 1.3 + r * 1.15;
-    g.add(box(0.1, 1.9, 0.1, PAL.wood, -3.8, 0.15, z), box(0.1, 1.9, 0.1, PAL.wood, 3.8, 0.15, z), box(7.7, 0.08, 0.08, PAL.woodDark, 0, 2.0, z));
+    g.add(box(0.1, 1.9, 0.1, PAL.wood, -1.7, 0.15, z), box(0.1, 1.9, 0.1, PAL.wood, 3.8, 0.15, z), box(5.6, 0.08, 0.08, PAL.woodDark, 1.05, 2.0, z)); // clear of the cart's bay on the left
     for (let k = 0; k < 24; k++) {
-      const s = box(0.11, 1.2, 0.05, strandMat, -3.5 + k * 0.3, 0.82, z);
+      const s = box(0.11, 1.2, 0.05, strandMat, -1.5 + k * 0.22, 0.82, z);
       s.castShadow = false;
       strands.add(s);
     }

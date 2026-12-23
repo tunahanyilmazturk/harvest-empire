@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.54 (bu sürüm) ✅
+## v0.55 (bu sürüm) ✅
+- [x] Bölge yolları: her bölge binası yol ağına bağlı, arazi yola göre düzleniyor
+
+## v0.54 ✅
 - [x] Yol ve bina uyumu: giriş yolları, Ambar–Depo servis yolu, yola bakan tarla ve ağıl kapıları
 
 ## v0.53 ✅

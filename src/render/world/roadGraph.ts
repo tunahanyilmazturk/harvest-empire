@@ -1,8 +1,7 @@
 /**
  * Drivable road graph (v0.21, pure – no Three.js) for the building carts.
  *
- * Every drawn road (after auto-connection) plus the scenery tracks that roads
- * branch off is sampled into nodes at most `STEP` apart. Shared points merge,
+ * Every drawn road (after auto-connection) is sampled into nodes at most `STEP` apart. Shared points merge,
  * a road end that meets another road mid-way is linked to its nearest node,
  * and road ends that run into the same building yard are linked through it.
  * Each building gets a gate: the node nearest to its footprint. Routes are
@@ -10,13 +9,10 @@
  * uses their length, the renderer their points, so both always agree.
  */
 import { BUILDING_MAP } from '../../data';
-import { FOOTPRINTS, BANK_X, YARD_Z, edgePoint, footprintDistance, resolveRoads, type Footprint, type P } from './roads';
-
-/** Tracks drawn by region scenery that lanes branch off (plains farm track). */
-export const TRACKS: P[][] = [[[64, 22], [76, 23.5], [88, 25], [100, 26.5]]];
+import { FOOTPRINTS, BANK_X, FOREST_X, LAKE_X, PLAINS_X, YARD_Z, edgePoint, footprintDistance, resolveRoads, type Footprint, type P } from './roads';
 
 /** Where a building is entered when that is not simply the nearest bit of road (v0.54): the gate of its fence. */
-const GATE_AT: Record<string, P> = { wheat_field: [-26.2, 12], cow_barn: [-25.5, 12], beet_field: [BANK_X, -15.5], silo: [-6.5, YARD_Z], breakfast_house: [-1.5, -35] };
+const GATE_AT: Record<string, P> = { wheat_field: [-26.2, 12], cow_barn: [-25.5, 12], beet_field: [BANK_X, -15.5], silo: [-6.5, YARD_Z], seed_roastery: [PLAINS_X, 14.6], sunflower_field: [PLAINS_X, 8], chestnut_grove: [FOREST_X, 2.6], chestnut_confectioner: [FOREST_X, 2.6], noodle_house: [LAKE_X, 99.9], tea_garden: [17.6, -88.6], breakfast_house: [-1.5, -35] };
 
 const STEP = 1.5;
 /** A road end this close to another road joins it. */
@@ -48,7 +44,6 @@ function build(): Graph {
   const lines: { ids: number[]; into: [string | null, string | null] }[] = [];
   const polys: { pts: P[]; into: [string | null, string | null] }[] = [
     ...resolveRoads().map((r) => ({ pts: r.pts, into: r.into })),
-    ...TRACKS.map((t) => ({ pts: t, into: [null, null] as [null, null] })),
   ];
   // a node exactly at every fixed gate, so the drive leaves the road squarely
   for (const g of Object.values(GATE_AT)) for (const poly of polys) for (let i = 1; i < poly.pts.length; i++) {

@@ -110,7 +110,7 @@ export function drapedStrip(pts: [number, number][], width: number, material: TH
       const x = p.x + nx * side * width / 2, z = p.z + nz * side * width / 2;
       pos.push(x, Math.max(terrainHeight(x, z), -0.3) + lift, z);
     }
-    if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
