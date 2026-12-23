@@ -1,5 +1,6 @@
 import type { ModelFactory } from './types';
-import { bakery, farmhouse, market, mill, silo, truckDepot, warehouse, wheatField } from './farmCore';
+import { market } from './market';
+import { bakery, farmhouse, mill, silo, truckDepot, warehouse, wheatField } from './farmCore';
 import { cowBarn, creamery, juicer, orchard } from './farmExpansion';
 import { cannery, greenhouse } from './farmVeggie';
 import { beetField, patisserie, sugarMill } from './farmSugar';

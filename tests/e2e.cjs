@@ -229,6 +229,26 @@ require('fs').mkdirSync(out, { recursive: true });
   const town = await page.evaluate(() => [window.__game.state.city.purse, window.__game.state.stats.emergencies]);
   console.log('town:', town.join(' '));
   if (town[0] >= 1000 || !town[1]) errors.push('town tax or emergency failed');
+  // 7c) town market (v0.61): open a stall, call the fair, read the price board and the ledger
+  await page.evaluate(() => {
+    const g = window.__game, s = g.state;
+    s.gold = 1e12; s.stage = Math.max(3, s.stage); s.buildings.market.level = Math.max(30, s.buildings.market.level); s.market.stalls.dairy = 0; s.market.fairReadyAt = 0;
+    s.market.book.bread = 500;
+    window.__ui.modals.close(); window.__ui.panel.open('market');
+  });
+  await page.waitForTimeout(400);
+  await tap('[data-act="stall"][data-arg="dairy"]');
+  await tap('[data-act="fair"]');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: out + 'market.png' });
+  const mk = await page.evaluate(() => [window.__game.state.market.stalls.dairy, window.__game.state.market.fairUntil > window.__game.now(), !!document.querySelector('.mk-fair.on')]);
+  await tap('[data-act="mktab"][data-arg="prices"]');
+  const lines = await page.evaluate(() => document.querySelectorAll('.mk-board tbody tr').length);
+  await tap('[data-act="mktab"][data-arg="book"]');
+  const ledger = await page.evaluate(() => document.querySelectorAll('.mk-book li').length);
+  console.log('market:', mk.join(' '), lines, ledger);
+  if (mk[0] !== 1 || !mk[1] || !mk[2] || !lines || !ledger) errors.push('town market failed');
+  await tap('.sheet [data-act="close"]');
   // 8) Port & export: build the port, mark canned goods for export via the port panel → inventory, send the ship
   await page.evaluate(() => {
     const g = window.__game; const s = g.state;

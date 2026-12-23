@@ -7,9 +7,10 @@ import { CITY, CITY_RULES, isCity } from '../src/data';
 import { cityPerk, cityBlocker, cityCost, cityLevel, cityMood, cityTax } from '../src/game/city';
 import { crewSeconds, payTax } from '../src/game/systems/city';
 import { cityEmergency } from '../src/game/actions/city';
-import { V23_QUESTS } from '../src/save/migrations';
+import { V23_QUESTS, V24_QUESTS } from '../src/save/migrations';
+import { fairRemaining, hotProducts, marketPrice, stallBlocker, stallCost, stallLevel } from '../src/game/market';
 import { readFileSync } from 'node:fs';
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, MARKET, STALLS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState, createRunState, type GameState } from '../src/game/state';
 import {
@@ -1380,8 +1381,81 @@ async function main() {
     const old = JSON.parse(JSON.stringify(createNewState())); delete old.city;
     old.quests.mainIndex = V23_QUESTS.indexOf('q_barn');
     const m = normalize(migrate(old, 23));
-    assert(m.city.levels.city_hall === 0 && MAIN_QUESTS[m.quests.mainIndex].id === 'q_city_hall', 'the town hall comes next');
+    assert(m.city.levels.city_hall === 0 && MAIN_QUESTS[m.quests.mainIndex].id === 'q_stall1' && !m.quests.skip.includes('q_city_hall'), 'the quests added since come next');
     assert(m.quests.skip.includes('q_vup') && !m.quests.skip.includes('q_barn'), 'claimed ones stay claimed');
+  });
+
+  console.log('Town market (v0.61)');
+  await test('market: every product belongs to one stall', () => {
+    const all = STALLS.flatMap((d) => d.products);
+    assert(new Set(all).size === all.length, 'no product twice');
+    for (const p of Object.keys(PRODUCT_MAP)) assert(all.includes(p), `${p} has a stall`);
+    assert(all.every((p) => PRODUCT_MAP[p]), 'known products only');
+  });
+  await test('market: a stall costs gold, waits for the market and pays only on the town road', () => {
+    const { g } = makeGame(); const s = g.state, now = g.now(), v = s.fleet[0];
+    s.gold = 1e15;
+    assert(!g.buyStall('bakery').ok, 'market level 5 first');
+    s.buildings.market.level = 5;
+    const town = vehiclePrice(s, v, 'bread', now), wool = vehiclePrice(s, v, 'wool', now);
+    v.route = 'city'; const city = vehiclePrice(s, v, 'bread', now); v.route = 'market';
+    assert(g.buyStall('bakery').ok && s.gold === 1e15 - STALLS[0].cost && s.stats.stallLevels === 1, 'paid');
+    assert(!g.buyStall('bakery').ok && !g.buyStall('craft').ok && !g.buyStall('nope').ok, 'level, stage and id are checked');
+    assert(Math.abs(vehiclePrice(s, v, 'bread', now) / town - 1.06) < 1e-9 && vehiclePrice(s, v, 'wool', now) === wool, 'its own goods only');
+    v.route = 'city'; assert(vehiclePrice(s, v, 'bread', now) === city, 'the city keeps its price');
+    s.buildings.market.level = 200; s.stage = 6;
+    for (const d of STALLS) while (g.buyStall(d.id).ok);
+    s.gold = 1e99; for (const d of STALLS) while (g.buyStall(d.id).ok);
+    assert(STALLS.every((d) => s.market.stalls[d.id] === MARKET.maxStall), 'all grown');
+  });
+  await test('market: favourites change every few minutes and only name goods the farm makes', () => {
+    const { g } = makeGame(); const s = g.state, W = MARKET.hotSeconds * 1000, t = Math.ceil(g.now() / W) * W;
+    for (const id of ['mill', 'bakery']) s.buildings[id].built = true;
+    assert(hotProducts(s, t).length === 0, 'market level 5 first');
+    s.buildings.market.level = 5;
+    const seen = new Set<string>();
+    for (let k = 0; k < 60; k++) {
+      const hot = hotProducts(s, t + k * W);
+      assert(hot.length === 1 && hot[0] === hotProducts(s, t + k * W + W - 1)[0] && hot[0] === hotProducts(s, t + (k - 1) * W, 1)[0], 'steady in its window, known ahead');
+      seen.add(hot[0]);
+    }
+    assert(seen.size === 3, `each gets a turn (${[...seen]})`);
+    const p = hotProducts(s, t)[0];
+    assert(Math.abs(vehiclePrice(s, s.fleet[0], p, t) / sellPrice(s, p, t) - 1.5) < 1e-9, '+50%');
+    for (const b of BUILDINGS) s.buildings[b.id].built = true;
+    assert(hotProducts(s, t).length === 2, 'two once the farm makes more');
+  });
+  await test('market: the fair doubles prices for a while, then rests', () => {
+    const { g, setTime } = makeGame(); const s = g.state, v = s.fleet[0], t = g.now();
+    assert(!g.startFair().ok, 'market level 10 first');
+    s.buildings.market.level = 10;
+    const { total } = marketPrice(s, 'wheat', t);
+    assert(g.startFair().ok && !g.startFair().ok && s.stats.fairs === 1);
+    assert(marketPrice(s, 'wheat', t).total === total * MARKET.fairMult && vehiclePrice(s, v, 'wheat', t) > sellPrice(s, 'wheat', t));
+    setTime(t + MARKET.fairSeconds * 1000 + 1);
+    assert(fairRemaining(s, g.now()) === 0 && !g.startFair().ok, 'over, the drummers rest');
+    setTime(t + (MARKET.fairSeconds + MARKET.fairRestSeconds) * 1000 + 1);
+    assert(g.startFair().ok, 'again');
+    setTime(t - 86_400_000);
+    assert(fairRemaining(s, g.now()) === 0 && g.startFair().ok, 'a clock set back neither stretches nor blocks it');
+  });
+  await test('market: the ledger adds up to what the trucks earned, saves are repaired, a new run starts empty', () => {
+    const { g, advance } = makeGame(); const s = g.state;
+    s.inventory.wheat = 10;
+    assert(g.dispatchTruck().ok); advance(vehicleRoundTrip(s, s.fleet[0], ['silo']) + 1);
+    assert(s.market.book.wheat > 9.9 && Math.abs(s.market.book.wheat - s.gold) < 1e-6, `book ${s.market.book.wheat} gold ${s.gold}`);
+    const d = JSON.parse(JSON.stringify(s));
+    d.market = { stalls: { bakery: 99, dairy: -2, x: 3 }, fairUntil: null, fairReadyAt: 'a', book: { wheat: 5, nope: 7, bread: null } };
+    const n = normalize(d);
+    assert(n.market.stalls.bakery === MARKET.maxStall && n.market.stalls.dairy === 0 && !('x' in n.market.stalls) && n.market.fairUntil === 0 && n.market.fairReadyAt === 0, 'repaired');
+    assert(Object.keys(n.market.book).join() === 'wheat', 'book cleaned');
+    s.market.stalls.bakery = 3;
+    createRunState(s, g.now());
+    assert(s.market.stalls.bakery === 0 && Object.keys(s.market.book).length === 0, 'a new generation opens its own');
+    const old = JSON.parse(JSON.stringify(createNewState())); delete old.market;
+    old.quests.mainIndex = V24_QUESTS.indexOf('q_barn');
+    const m = normalize(migrate(old, 24));
+    assert(m.market.stalls.bakery === 0 && MAIN_QUESTS[m.quests.mainIndex].id === 'q_stall1' && m.quests.skip.includes('q_city_hall'), 'old saves get the new quest');
   });
 
   console.log('Port & export');
@@ -2597,6 +2671,8 @@ function botSpend(g: Game) {
     }
     // v0.59: the town grows on the side
     if (s.city.purse >= 1) g.takeTax();
+    for (const d of STALLS) if (!stallBlocker(s, d.id) && stallCost(d.id, stallLevel(s, d.id)) <= s.gold * 0.4) g.buyStall(d.id);
+    if (g.now() % 60_000 < 5_000) g.startFair();
     for (const c of CITY) if (!cityBlocker(s, c.id) && cityCost(c.id, cityLevel(s, c.id)) <= s.gold * 0.5) g.buildCity(c.id);
     // grow and upgrade the truck fleet like a player would: when it is cheap next to the bank
     const slot = nextFleetSlot(s);

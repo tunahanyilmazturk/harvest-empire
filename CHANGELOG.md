@@ -2,6 +2,19 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.61.0] – 2026-12-23
+### Eklendi
+- **Kasaba Pazarı baştan kuruldu:** Fırıncı, Sütçü, Manav, Balıkçı, Kuruyemişçi ve El İşi tezgâhları. Her biri 8 seviye gelişir, kendi ürünlerinin pazar fiyatını seviye başına %6 artırır.
+- **Gözde ürünler:** pazar 5. seviyeden sonra her 5 dakikada bir iki ürün %50 daha pahalıya gider; sıradakiler önceden görünür.
+- **Pazar şenliği:** 10. seviyeden sonra oyuncu başlatır, 90 saniye boyunca pazar fiyatları ikiye katlanır. Davulcu, zurnacı, balonlar ve kalabalık gelir.
+- **Yeni pazar penceresi:** çizgili tente başlığı, mini tezgâh kartları, kara tahta fiyat listesi (pazar ve şehir yan yana) ve kazanç defteri.
+- **Yeni meydan modeli:** boş yerden kulübeye dört görünüşlü tezgâhlar, kuyudan mermer çeşmeye, sundurmadan saat kuleli hale büyüyen yapı, bayraklar ve ışık dizileri.
+- 3 yeni hikâye görevi, "Pazarcı" başarımı, haritada şenlik balonu.
+### Değişti
+- Kayıt v25: pazar durumu ve yeni görev sırası; eski kayıtlar tezgâhlar kapalı başlar.
+### Düzeltildi
+- Gezen işçilerin ve müşterilerin yerdeki gölge lekesi ilk durdukları yerde kalıyordu.
+
 ## [0.60.0] – 2026-12-23
 ### Eklendi
 - **Çok daha büyük dünya:** harita 13 topraktan 25 toprağa çıktı ve tam bir kareye tamamlandı. Şehir ve çiftlik ortada kaldı.

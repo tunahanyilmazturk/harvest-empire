@@ -1,6 +1,7 @@
 import { BUILDING_MAP, CONFIG, COUNTRIES, FLEET_SLOTS, LEGACY_PERKS, PRODUCT_MAP, REGION_MAP, ROUTES, STAGES, STORAGE_MODULES, TRUCK_TRIP, VEHICLE_CLASSES } from '../data';
 import type { BuildingDef, CountryDef, DockId, LegacyEffect, Milestone, ProductCategory, StorageModuleId } from '../data';
 import { cityPerk } from './city';
+import { marketPrice } from './market';
 import { cartCapacity } from './systems/carts';
 import type { GameState, VehicleState } from './state';
 
@@ -314,10 +315,10 @@ export function vehicleRoundTrip(state: GameState, v: VehicleLike, stops: DockId
   return t + legTime(state, v, at, 'dest') + T.unloadSeconds + legTime(state, v, at, 'home');
 }
 
-/** What one unit sells for with this truck: route price × cold-chain bonus. */
+/** What one unit sells for with this truck: route price × cold-chain bonus × the town market's stalls, favourites and fair. */
 export function vehiclePrice(state: GameState, v: Pick<VehicleState, 'cls' | 'route'>, productId: string, now: number): number {
   const cold = PRODUCT_MAP[productId].cold ? VEHICLE_CLASSES[v.cls].coldMult : 1;
-  return sellPrice(state, productId, now) * ROUTES[v.route].priceMult * cold;
+  return sellPrice(state, productId, now) * ROUTES[v.route].priceMult * cold * (v.route === 'market' ? marketPrice(state, productId, now).total : 1);
 }
 
 /** The next fleet slot (undefined when all five trucks are bought). */

@@ -264,6 +264,13 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 - Rütbe eşikleri (toplam kazanılan boncuk): 0, 60, 180, 400, 800, 1.400, 2.200. Yeni rütbe `rütbe × 10` elmas verir.
 - Çarşının tamamı ≈ 2.055 boncuk; hedef, 5–7 kuşakta tamamlanmasıdır.
 
+## Kasaba Pazarı (v0.61)
+- Pazar rotası fiyatı = satış fiyatı × (1 + 0,06 × tezgâh seviyesi) × gözde (1,5) × şenlik (2). Değerler `data/market.ts` içinde `MARKET`.
+- Tezgâh ücreti = ilk ücret × 30^seviye. İlk ücret: Fırıncı 400, Sütçü 40B, Balıkçı 80B, Kuruyemişçi 150B, Manav 3Mn, El İşi 20Mn. n. seviye için pazar 5n. seviyede olmalı; en çok 8 seviye (+%48).
+- Gözde ürün: pazar 5. seviyeden sonra, 5 dakikalık pencereler; 3–5 çeşit üretimde bir, 6 ve üstünde iki ürün. Zamandan hesaplanır, kayda yazılmaz.
+- Şenlik: pazar 10. seviyeden sonra, 90 sn sürer, bittikten 10 dk sonra yeniden başlatılabilir. Boşaltma şenliğe denk gelen sefer iki kat öder.
+- Tempo botu (altının en çok %40'ıyla tezgâh açar): ilk turda Aşama 4 177 dk (v0.60: 195), ikinci turda Aşama 5 138 dk (v0.60: 128).
+
 ## Şehir merkezi (v0.59)
 - Veriler: `src/data/city.ts`. Seviye fiyatı: 2,5B, 10B, 200B, 1,5Mn, 800Mn, 7Mr, 3Tn, 30Tn, 2e16, 8e17, 5e21, 1e23 (bina ağırlığıyla çarpılır). Belediye her aşamada 2 seviye izin verir, diğer binalar belediyeyi geçemez.
 - Vergi = satış × konut seviyesi × %1 × mutluluk (en çok %12). Mutluluk %40'tan başlar; her hizmetin seviyesi konutlarınkine yetişince %100 olur.

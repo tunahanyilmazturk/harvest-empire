@@ -1,14 +1,15 @@
 import { cityCollector } from '../game/city';
 import { EVENT_TEXT } from './city';
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, MARKET, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
 import { iconOf } from './farm';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
 import { buildingStatus } from '../game/status';
 import { sellableAmount, shipCapacity, trainCapacity } from '../game/economy';
 import { platformTotal } from '../game/systems/yard';
-import { fmt } from '../core/format';
+import { fmt, fmtTime } from '../core/format';
+import { fairReady, fairRemaining } from '../game/market';
 import { h, setHTML, toggle, placeAt, escapeHtml, wrapLines } from './dom';
 import { paintLabel, type LabelBitmap } from './labelPaint';
 import { flagHtml, icon } from './icons';
@@ -54,6 +55,9 @@ export class Overlay {
   /** v0.59: the town hall's full safe, and the place that needs help. */
   private taxTag = h('button', 'bubble ghost tax-tag') as HTMLButtonElement;
   private alarmTag = h('button', 'bubble ghost alarm-tag') as HTMLButtonElement;
+  /** v0.61: the fair can be called, or how long it still runs. */
+  private fairTag = h('button', 'bubble ghost fair-tag') as HTMLButtonElement;
+  onFair?: () => void;
   onTax?: () => void;
   onEmergency?: () => void;
   private crateTag = h('button', 'bubble ghost crate-tag') as HTMLButtonElement;
@@ -87,7 +91,7 @@ export class Overlay {
     for (const t of this.truckTags) this.layer.appendChild(t);
     this.layer.appendChild(this.trainTag);
     this.layer.appendChild(this.shipTag);
-    for (const [tag, act] of [[this.taxTag, () => this.onTax?.()], [this.alarmTag, () => this.onEmergency?.()]] as const) {
+    for (const [tag, act] of [[this.taxTag, () => this.onTax?.()], [this.alarmTag, () => this.onEmergency?.()], [this.fairTag, () => this.onFair?.()]] as const) {
       tag.type = 'button';
       tag.addEventListener('pointerdown', (e) => e.stopPropagation());
       tag.addEventListener('click', (e) => { e.stopPropagation(); act(); });
@@ -235,6 +239,8 @@ export class Overlay {
       setHTML(el, html);
       placeAt(el, p.x, p.y);
     };
+    const now = this.game.now(), left = fairRemaining(s, now);
+    show(this.fairTag, left || (s.buildings.market.built && fairReady(s, now)) ? this.scene.anchor('market') : null, left ? 'fair-tag going' : 'collect offer fair-tag', `${icon('market')}<b>${left ? `Şenlik ×${MARKET.fairMult} ${fmtTime(Math.ceil(left))}` : 'Şenlik'}</b>`);
     // worth a tap once it holds a few seconds of income
     const worth = s.city.purse >= Math.max(10, this.game.incomePerSecond() * 3) && !cityCollector(s);
     show(this.taxTag, worth ? this.scene.anchor('city_hall') : null, 'collect tax-tag', `${icon('coin')}<b>+${fmt(Math.floor(s.city.purse))}</b>`);

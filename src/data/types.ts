@@ -158,6 +158,8 @@ export type GoalType =
   | 'taps' // manual collections
   | 'cityLevel' // level of a town building (v0.59)
   | 'cityPeople' | 'emergencies'
+  | 'stalls' // market stalls opened (v0.61)
+  | 'fairs' // market fairs held
   | 'sellModes' // sell mode changed by the player (v0.19)
   | 'crates' // river crates claimed
   | 'dailies' // daily quest rewards claimed

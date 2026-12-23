@@ -1,4 +1,4 @@
-import { BUILDINGS, CITY, CITY_RULES, CONFIG, PRODUCTS } from '../data';
+import { BUILDINGS, CITY, CITY_RULES, CONFIG, PRODUCTS, STALLS, type StallId } from '../data';
 import type { CityEventKind, CityId, BuildingId, DockId, ProductId, RouteId, SellMode, StorageModuleId } from '../data';
 
 export interface BuildingState {
@@ -270,6 +270,11 @@ export interface GameState {
    * purse: tax waiting in the town hall; event: the emergency reported now.
    */
   city: { levels: Record<CityId, number>; purse: number; collectT: number; event: CityEventState | null; nextEventAt: number };
+  /**
+   * v0.61 town market. Stall levels, when the fair ends and when the next one may start (ms),
+   * and what each product has earned there; all of it starts afresh with a new generation.
+   */
+  market: { stalls: Record<StallId, number>; fairUntil: number; fairReadyAt: number; book: Record<ProductId, number> };
   quests: {
     mainIndex: number;
     /** Quests further down the story that were claimed before v0.44 reordered it. */
@@ -324,7 +329,7 @@ export function createVehicle(id: number, cls = 0): VehicleState {
   return { id, cls, route: 'market', job: null, phase: 'idle', t: 0, waited: 0, cargo: {}, cargoValue: 0, stops: [], stop: 0, sub: 0, plan: {} };
 }
 
-export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts' | 'storage' | 'city'>, now: number): void {
+export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' | 'sell' | 'fleet' | 'ship' | 'train' | 'deliveries' | 'regions' | 'run' | 'stage' | 'gold' | 'orders' | 'contracts' | 'storage' | 'city' | 'market'>, now: number): void {
   state.gold = CONFIG.startGold;
   state.stage = 1;
   state.run = { earned: 0, startedAt: now };
@@ -350,6 +355,7 @@ export function createRunState(state: Pick<GameState, 'buildings' | 'inventory' 
     levels: Object.fromEntries(CITY.map((c) => [c.id, Math.min(CITY_RULES.keptLevel, town[c.id] ?? 0)])) as Record<CityId, number>,
     purse: 0, collectT: 0, event: null, nextEventAt: 0,
   };
+  state.market = { stalls: Object.fromEntries(STALLS.map((d) => [d.id, 0])) as Record<StallId, number>, fairUntil: 0, fairReadyAt: 0, book: {} };
   state.orders = { list: [], nextRefreshAt: now + 20_000, seq: state.orders?.seq ?? 0 };
   state.contracts = {
     offers: [], active: null, nextOfferAt: now + CONFIG.contracts.firstOfferDelaySeconds * 1000,

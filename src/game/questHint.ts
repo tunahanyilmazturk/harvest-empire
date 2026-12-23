@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_MAP, CITY_MAP, PRODUCT_MAP, STAGES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CITY_MAP, MARKET, PRODUCT_MAP, STAGES } from '../data';
 import type { QuestDef } from '../data';
 import { fmt } from '../core/format';
 import type { GameState } from './state';
@@ -62,6 +62,8 @@ export function questHint(q: QuestDef, state?: GameState): string {
     case 'cityLevel': return 'Alttaki Şehir düğmesine dokun ve binayı geliştir.';
     case 'cityPeople': return 'Şehir penceresinde Konutlar\'ı geliştir.';
     case 'emergencies': return 'İhbar gelince binanın üstündeki kırmızı balona dokun ve ekip yolla.';
+    case 'stalls': return 'Kasaba Pazarı\'na dokun ve Tezgâhlar sekmesinde bir tezgâh aç.';
+    case 'fairs': return `Pazar ${MARKET.fairLevel}. seviyeye gelince üstündeki Şenliği başlat düğmesine bas.`;
     case 'sellModes': return 'Alttaki Depo düğmesine dokun ve bir ürünün satış modunu değiştir.';
     case 'crates': return 'Nehirde süzülen sandığın üstündeki etikete dokun.';
     case 'dailies': return 'Görevler penceresinin Günlük sekmesinde biten görevin Al düğmesine bas.';

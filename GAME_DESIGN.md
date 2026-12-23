@@ -115,6 +115,14 @@ Aşama 5'ten sonra oyunun bir hedefi kalmıyordu ve harita dört bölgede bitiyo
 - Her bölgenin kendine özgü bir manzarası ve hareketli bir öğesi var: bağ evi, sıcak hava balonları, şelale ve sis, zirve bayrağı ve dağ evi bacası, deniz feneri ve tekneler, akbalıkçıllar, mermer vinci, buharı tüten travertenler.
 - Gökyüzünde Aşama 6'nın simgesi olarak şirketin zeplini dolaşır.
 
+## Kasaba Pazarı (v0.61)
+Pazar yalnızca bir çarpan değil, oyuncunun karar verdiği bir yerdir. Dört katmanı var:
+- **Tezgâhlar:** her ürün altı tezgâhtan birine aittir. Oyuncu hangi zinciri büyütüyorsa o tezgâhı geliştirir; meydandaki görünüşü boş yer, masa, tezgâh ve kulübe diye ilerler.
+- **Gözde ürünler:** kısa süreli fırsat. Yalnızca kurulu binaların ürünleri seçilir, sıradaki de görünür, böylece plan yapılabilir.
+- **Pazar şenliği:** oyuncunun kendi seçtiği an. Depo doluyken başlatmak en kârlısıdır.
+- **Kasa defteri:** bu kuşakta hangi ürünün ne kazandırdığını gösterir.
+Bu bonuslar yalnızca kasaba rotasında geçer. Şehir rotası sabit ×1,35 öder ama uzundur; gelişmiş bir pazar şehri geçebilir. Miras yatırımıyla pazar sıfırdan kurulur.
+
 ## Uzak topraklar (v0.60)
 Harita elmas biçiminde bitiyordu. 12 yeni toprak onu 5×5'lik bir kareye tamamlar; çiftlik ve şehir tam ortadadır.
 - **Kilit:** Aşama 6 ve iki komşu toprak. Köşelere (Mercan Adaları, Vaha Çölü, Dev Ağaçlar, Yıldız Tepesi) en son ulaşılır.

@@ -55,6 +55,9 @@ export interface GameEvents extends Record<string, unknown> {
   cityCrew: { kind: CityEventKind; at: string };
   cityEventDone: { kind: CityEventKind; at: string; gold: number; gems: number };
   cityEventMissed: { kind: CityEventKind; at: string };
+  /** v0.61 town market. */
+  stallBought: { stall: string; level: number; lookChanged: boolean };
+  fair: { seconds: number };
   toast: { text: string; kind: 'info' | 'good' | 'warn' };
   /** Whole state replaced (load, prestige, reset). Views must rebuild. */
   reset: Record<string, never>;

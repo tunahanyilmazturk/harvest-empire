@@ -1,9 +1,10 @@
 import type { CityId } from '../data';
 import { cityLevel, cityPeople, cityPerk } from './city';
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP, STALLS } from '../data';
 import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState, VillagerRequest } from './state';
+import { stallLevel } from './market';
 import { legacyOrderMult, inputRate, outputRate, portPriceMult, sellPrice, shipCapacity, shipTripTime, vehicleCapacity } from './economy';
 
 /** Buildings of the stage 6 regions (one signature product each). */
@@ -30,6 +31,7 @@ function counterStat(goal: Pick<Goal, 'type' | 'target'>): string | undefined {
     case 'trainTrips': return 'trainTrips';
     case 'sellModes': return 'sellModes';
     case 'emergencies': return 'emergencies';
+    case 'fairs': return 'fairs';
     case 'crates': return 'crates';
     case 'dailies': return 'dailiesClaimed';
     case 'achievements': return 'achievementsClaimed';
@@ -51,6 +53,7 @@ function goalProgress(state: GameState, goal: Goal, baseline: number): number {
     case 'stage': return state.stage;
     case 'cityLevel': return cityLevel(state, goal.target as CityId);
     case 'cityPeople': return cityPeople(state);
+    case 'stalls': return STALLS.filter((d) => stallLevel(state, d.id) > 0).length;
     case 'vehicles': return state.fleet.length;
     case 'regions': return state.regions.length;
     case 'signatures': return SIGNATURE_IDS.filter((id) => state.buildings[id]?.built).length;

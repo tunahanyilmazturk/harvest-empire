@@ -20,6 +20,7 @@ import * as regions from './actions/regions';
 import * as storage from './actions/storage';
 import * as carts from './actions/carts';
 import * as city from './actions/city';
+import * as market from './actions/market';
 import * as heritage from './actions/heritage';
 
 export interface OfflineReport {
@@ -240,6 +241,10 @@ export class Game {
   buildCity(id: string) { return city.buildCity(this, id); }
   takeTax() { return city.takeTax(this); }
   sendCrew() { return city.sendCrew(this); }
+
+  // town market (actions/market.ts)
+  buyStall(id: string) { return market.buyStall(this, id); }
+  startFair() { return market.startFair(this); }
 
   // logistics (actions/logistics.ts)
   dispatchTruck() { return logistics.dispatchTruck(this); }

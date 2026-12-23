@@ -192,7 +192,9 @@ function sellCargo(ctx: SimContext, v: VehicleState): void {
   let xp = 0;
   for (const p in v.cargo) {
     const n = v.cargo[p];
-    revenue += v.job ? 0 : n * vehiclePrice(s, v, p, ctx.now);
+    const gold = v.job ? 0 : n * vehiclePrice(s, v, p, ctx.now);
+    revenue += gold;
+    if (gold && v.route === 'market') s.market.book[p] = (s.market.book[p] ?? 0) + gold;
     xp += n * PRODUCT_MAP[p].xp;
     addStat(s, `sold_${p}`, n);
     addStat(s, 'sold_total', n);

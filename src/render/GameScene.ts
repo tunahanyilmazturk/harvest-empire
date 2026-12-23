@@ -1,6 +1,6 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { CITY_MAP, isCity, type CityId, COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
+import { CITY_MAP, isCity, type CityId, COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook, STALLS } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -15,6 +15,8 @@ import { contactShadows, isContactGeometry, isContactMaterial } from './contact'
 import { HIT_MATERIAL, isSharedMaterial } from './materials';
 import { isSharedGeometry } from './geom';
 import { setSurfaceQuality } from './surface';
+import { fairRemaining, stallLevel, stallLook } from '../game/market';
+import { PITCHES } from './models/market';
 import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } from './models';
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
@@ -185,7 +187,8 @@ export class GameScene {
     const tier = b.built ? buildingTier(s, id) : 0;
     // plots in land not bought yet stay hidden under the region's veil
     const unbought = !b.built && !!v.def.region && v.def.region !== HOME_REGION && !s.regions.includes(v.def.region);
-    const key = b.built ? `b${tier}s${v.def.kind === 'hq' ? s.stage : 0}` : unbought ? 'hidden' : status === 'buildable' ? 'site' : 'locked';
+    const looks = id === 'market' ? STALLS.map((d) => stallLook(stallLevel(s, d.id))) : undefined;
+    const key = b.built ? `b${tier}s${v.def.kind === 'hq' ? s.stage : 0}${looks?.join('') ?? ''}` : unbought ? 'hidden' : status === 'buildable' ? 'site' : 'locked';
     if (key === v.key) return;
     const firstBuild = v.key !== '' && !v.key.startsWith('b') && key.startsWith('b');
     v.key = key;
@@ -193,7 +196,7 @@ export class GameScene {
     if (v.site) { v.root.remove(v.site); v.site = undefined; }
     v.hit.scale.y = 1;
     if (b.built) {
-      v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
+      v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality, looks);
       const paved = lotOf(id)?.kind === 'paved';
       const lift = paved ? settleOnLot(v.model.group) : 0;
       const solid = paved ? solidParts(v.model.group) : undefined;
@@ -324,6 +327,16 @@ export class GameScene {
       v.bounce = Math.max(v.bounce, tierChanged ? 1 : 0.35);
       this.effects.ring(v.root.position, v.def.radius * 1.1);
       if (tierChanged) { this.syncView(building, true); this.syncDrives(); this.effects.sparkle(v.root.position.clone().setY(3), 40); }
+    });
+    bus.on('stallBought', ({ stall, lookChanged }) => {
+      const v = this.views.get('market')!, [x, z] = PITCHES[STALLS.findIndex((d) => d.id === stall)];
+      const p = v.root.position.clone().add(new THREE.Vector3(x, 1.6, z));
+      if (lookChanged) { this.syncView('market'); this.effects.dust(p.clone().setY(0.3), 1.6); }
+      this.effects.sparkle(p, lookChanged ? 40 : 18);
+    });
+    bus.on('fair', () => {
+      const c = this.views.get('market')!.root.position;
+      for (const [x, z] of [[-5, 3], [5, 3], [0, 0]]) this.effects.confetti(new THREE.Vector3(c.x + x, 4, c.z + z));
     });
     bus.on('built', ({ building }) => {
       this.syncAll();
@@ -507,6 +520,7 @@ export class GameScene {
           status: buildingStatus(s, id), progress: buildingProgress(s, id), level: b.level, tier: buildingTier(s, id),
           worker: b.worker, manager: b.manager, stage: s.stage, fill: storageFill(s, id),
           storage: id === 'silo' || id === 'warehouse' ? { ...this.fleet.dockActivity(id), mods: s.storage[id] } : undefined,
+          fair: id === 'market' && fairRemaining(s, this.game.now()) > 0,
           loading: id === 'port' ? s.ship.phase === 'loading' : id === 'rail_station' ? s.train.phase === 'loading' : false,
         };
         v.model.update(this.time, dt, info);

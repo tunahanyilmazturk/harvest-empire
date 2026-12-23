@@ -9,7 +9,11 @@ Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve
 ## Sırada (fikir)
 - [ ] Uzak topraklara üretim binaları ve zincirler
 
-## v0.60 (bu sürüm) ✅
+## v0.61 (bu sürüm) ✅
+- [x] Kasaba Pazarı: altı uzman tezgâh, gözde ürünler, pazar şenliği, kasa defteri
+- [x] Yeni meydan modeli ve pazar penceresi
+
+## v0.60 ✅
 - [x] Çok daha büyük bir dünya: 12 uzak toprak, toplam 25 parça; şehir ortada
 - [x] Toprak ayrıcalıkları ve satın almadan gezme
 

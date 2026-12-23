@@ -355,6 +355,7 @@ export function poseCycle(w: Figure, phase: number): void {
  * `face` is the heading they turn to while working (towards the field, the stall…).
  */
 export function patrol(w: Figure, points: THREE.Vector3[], speed = 1.4, pause = 1.6, face?: number) {
+  w.userData.roams = true; // no contact shadow left behind
   let i = 0, wait = Math.random() * pause, phase = 0;
   const dir = new THREE.Vector3();
   w.position.copy(points[0]);

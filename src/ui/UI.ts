@@ -1,4 +1,4 @@
-import { CITY_MAP, isCity, type CityId } from '../data';
+import { CITY_MAP, MARKET, STALL_MAP, isCity, type CityId, type StallId } from '../data';
 import { placeName } from '../game/chatter';
 import { dockOpen } from '../game/progression';
 import { EVENT_TEXT } from './city';
@@ -68,6 +68,8 @@ export class UI {
     this.overlay.onSelect = (id) => this.select(id);
     this.overlay.onCrate = () => { game.claimCrate(); };
     this.overlay.onTax = () => { game.takeTax(); };
+    // the button to start it is in the market's own window
+    this.overlay.onFair = () => this.overlay.onSelect?.('market');
     this.overlay.onEmergency = () => { const at = game.state.city.event?.at; if (game.sendCrew().ok && at) scene.lookAt(at); };
     this.overlay.onRequest = () => this.answerRequest();
     this.overlay.onRegion = (id) => { this.sfx('click'); this.modals.open('regions', id); };
@@ -103,6 +105,9 @@ export class UI {
     bus.on('cityCrew', () => this.sfx('horn'));
     bus.on('cityEventDone', ({ kind, gold, gems }) => { this.sfx('reward'); this.toasts.show(`${EVENT_TEXT[kind].done} · +${fmt(gold)} altın${gems ? `, +${gems} elmas` : ''}`, 'good', EVENT_TEXT[kind].icon); });
     bus.on('cityEventMissed', ({ kind }) => this.toasts.show(EVENT_TEXT[kind].missed, 'info', EVENT_TEXT[kind].icon));
+    // v0.61 town market
+    bus.on('stallBought', ({ stall, level, lookChanged }) => { this.sfx(level === 1 ? 'build' : 'upgrade'); if (lookChanged) this.toasts.show(level === 1 ? `${STALL_MAP[stall as StallId].name} tezgâhı açıldı!` : `${STALL_MAP[stall as StallId].name} tezgâhı büyüdü`, 'good', STALL_MAP[stall as StallId].icon); });
+    bus.on('fair', ({ seconds }) => { this.sfx('reward'); this.toasts.show(`Pazar şenliği başladı! ${seconds} saniye boyunca pazar fiyatları ×${MARKET.fairMult}`, 'good', 'market'); });
     bus.on('generation', (r) => this.modals.showGeneration(r));
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
     // the first trips are worth watching: clear the view and follow the loading at the silo ramp

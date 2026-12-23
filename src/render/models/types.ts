@@ -22,6 +22,8 @@ export interface ViewInfo {
   storage?: { docks: number; bays: number[]; mods: Record<string, number> };
   /** Port / station (v0.28): the ship or train is being loaded right now. */
   loading?: boolean;
+  /** Town market (v0.61): the fair is on. */
+  fair?: boolean;
 }
 
 export interface BuildingModel {
@@ -36,4 +38,5 @@ export interface BuildingModel {
   dispose?(): void;
 }
 
-export type ModelFactory = (tier: number, stage: number, quality: number) => BuildingModel;
+/** `looks`: the town market's stalls, 0 (empty pitch) to 3 each. */
+export type ModelFactory = (tier: number, stage: number, quality: number, looks?: number[]) => BuildingModel;

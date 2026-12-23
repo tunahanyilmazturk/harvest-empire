@@ -61,15 +61,16 @@ const rel = new THREE.Matrix4();
 /**
  * Builds the contact shadows for one building model: a blob under every
  * solid part that stands on the ground (walls, silos, tanks, vehicles), not
- * under thin posts, flat pads or crops. `floor`: height of the ground it stands on.
+ * under thin posts, flat pads, crops or people who walk about. `floor`: height of the ground it stands on.
  */
 export function contactShadows(model: THREE.Object3D, floor = 0.14): THREE.InstancedMesh | null {
   model.updateMatrixWorld(true);
   inv.copy(model.matrixWorld).invert();
   const boxes: THREE.Box3[] = [];
+  const roams = (o: THREE.Object3D | null): boolean => !!o && o !== model && (!o.visible || o.userData.roams === true || roams(o.parent));
   model.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.visible) return;
+    if (!m.isMesh || roams(m) || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.visible) return;
     const mt = m.material as THREE.Material;
     if (!mt || (mt as THREE.MeshBasicMaterial).visible === false || mt.transparent) return;
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();

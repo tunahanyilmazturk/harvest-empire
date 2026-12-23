@@ -13,7 +13,7 @@ import { icon } from './icons';
 
 /** What a quest asks for, at a glance. */
 const GOAL_ICON: Partial<Record<GoalType, string>> = {
-  taps: 'wheat', collect: 'wheat', produce: 'gear', sell: 'coin', earn: 'coin', trips: 'truck', vehicles: 'truck', vehicleUpgrades: 'truck', deliveries: 'gift',
+  stalls: 'market', fairs: 'market', taps: 'wheat', collect: 'wheat', produce: 'gear', sell: 'coin', earn: 'coin', trips: 'truck', vehicles: 'truck', vehicleUpgrades: 'truck', deliveries: 'gift',
   build: 'hammer', signatures: 'hammer', level: 'up', upgrades: 'up', cartUpgrades: 'up', hire: 'worker', hireManager: 'manager', orders: 'orders', contracts: 'contract',
   voyages: 'ship', trainTrips: 'train', regions: 'map', stage: 'trophy', achievements: 'trophy', dailies: 'calendar', sellModes: 'crate', crates: 'crate', prestige: 'sheaf', perks: 'sheaf',
 };
