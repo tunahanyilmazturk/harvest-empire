@@ -237,7 +237,10 @@ export type LegacyEffect =
   | { type: 'orderReward'; perLevel: number }
   | { type: 'offlineCap'; secondsPerLevel: number }
   | { type: 'productionSpeed'; perLevel: number }
-  | { type: 'exportPrice'; perLevel: number };
+  | { type: 'exportPrice'; perLevel: number }
+  /** Buildings that stand from the first day, one more per level. */
+  | { type: 'startBuildings'; ids: string[] }
+  | { type: 'beads'; perLevel: number };
 
 export interface LegacyPerkDef {
   id: string;

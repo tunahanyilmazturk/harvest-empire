@@ -1,5 +1,5 @@
 import { cleanFarmName } from '../game/farmName';
-import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, COSMETIC_MAP, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
 import { createBuildingState, createCart, createNewState, createVehicle, type GameState } from '../game/state';
@@ -139,6 +139,13 @@ export function normalize(data: any): GameState {
     tr.feeders = tr.feeders.filter((f: any) => f && ['idle', 'out', 'load', 'back', 'unload'].includes(f.phase) && f.t >= 0 && (f.phase === 'idle' || f.src === 'silo' || f.src === 'warehouse'))
       .map((f: any) => ({ phase: f.phase, t: f.t, src: f.phase === 'idle' ? null : f.src, cargo: f.cargo && typeof f.cargo === 'object' ? Object.fromEntries(Object.entries(f.cargo).filter(([k, v]) => PRODUCT_MAP[k] && (v as number) > 0)) : {} }));
   }
+  const her = data.heritage, strings = (a: unknown) => (Array.isArray(a) ? [...new Set(a.filter((x): x is string => typeof x === 'string'))] : []);
+  her.beads = her.beads > 0 && isFinite(her.beads) ? her.beads : 0;
+  her.spent = her.spent > 0 ? Math.min(her.spent, her.beads) : 0;
+  her.owned = strings(her.owned).filter((x) => COSMETIC_MAP[x]);
+  her.goals = strings(her.goals);
+  if (typeof her.worn !== 'object' || Array.isArray(her.worn)) her.worn = {};
+  for (const k of Object.keys(her.worn)) if (!her.owned.includes(her.worn[k]) || COSMETIC_MAP[her.worn[k]].slot !== k) delete her.worn[k];
   data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const b of BUILDINGS) {

@@ -73,6 +73,18 @@ function legacyExportMult(state: GameState): number {
   return 1 + (p ? p.level * p.effect.perLevel : 0);
 }
 
+/** Multiplier on the evil-eye beads of an investment. */
+export function legacyBeadMult(state: GameState): number {
+  const p = perkOf(state, 'beads');
+  return 1 + (p ? p.level * p.effect.perLevel : 0);
+}
+
+/** Buildings that stand when a generation begins. */
+export function legacyStartBuildings(state: GameState): string[] {
+  const p = perkOf(state, 'startBuildings');
+  return p ? p.effect.ids.slice(0, p.level) : [];
+}
+
 export function legacyOrderMult(state: GameState): number {
   const p = perkOf(state, 'orderReward');
   return 1 + (p ? p.level * p.effect.perLevel : 0);

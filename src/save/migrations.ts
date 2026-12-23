@@ -1,4 +1,4 @@
-import { MAIN_QUESTS } from '../data';
+import { HERITAGE, MAIN_QUESTS } from '../data';
 
 /** Story order up to save version 16: today's story without the quests added since. */
 /** Story order up to v0.43 (save versions 17–20). */
@@ -246,6 +246,11 @@ export const MIGRATIONS: Record<number, (data: any) => any> = {
   20: (d) => reorderStory(d, V20_QUESTS, V21_QUESTS),
   // v0.49 again a better order: the truck driver and the worker come before the long lists of upgrades
   21: (d) => reorderStory(d, V21_QUESTS, MAIN_QUESTS.map((q) => q.id)),
+  // v0.58 heritage: families that already invested get beads for it
+  22: (d) => {
+    d.heritage = { beads: (d.prestige?.count ?? 0) * HERITAGE.migrated, spent: 0, owned: [], worn: {}, goals: [] };
+    return d;
+  },
 };
 
 /** Story order up to v0.18 (save version 13). */

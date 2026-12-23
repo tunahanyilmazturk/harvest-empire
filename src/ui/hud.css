@@ -179,7 +179,7 @@
   #ui:has(.sheet.open) .cam-ctl { right: calc(430px + var(--safe-r)); }
   #ui:has(.sheet.open) .coach { left: calc((100vw - 430px) / 2); }
 }
-@media (min-width: 900px) and (max-width: 1279px) { .toasts, .quest-pop { top: calc(74px + var(--safe-t)); } }
+@media (min-width: 900px) and (max-width: 1599px) { .toasts, .quest-pop { top: calc(74px + var(--safe-t)); } }
 
 @media (max-width: 899px) {
   /* the bottom sheet needs the top of the screen for the building itself */
@@ -273,3 +273,9 @@
   .letter .letter-sign { margin-bottom: 2px; } .letter .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .coach.pop, .dock.fresh, .dock button.fresh, .letter { animation: none; } }
+
+/* evil-eye beads (v0.58) */
+.pill.bead { padding-right: 14px; }
+@media (max-width: 640px) {
+  .pill.gem { padding-right: 12px; } .pill.gem .pill-plus { display: none; }
+}

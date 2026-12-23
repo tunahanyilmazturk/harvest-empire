@@ -6,7 +6,11 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.57 (bu sürüm) ✅
+## v0.58 (bu sürüm) ✅
+- [x] Gelişmiş prestij: Nazar Boncuğu, hane rütbeleri, kuşak hedefleri
+- [x] Süs çarşısı: 14 süs, 10 görünüm, vadide önizleme
+
+## v0.57 ✅
 - [x] Kaldırım süsleri: çiçek kasası, bank, çalı çit, sokak ağacı
 
 ## v0.56 ✅

@@ -108,9 +108,21 @@ export function decorSpots(props: Prop[]): Map<string, Spot[]> {
 /** Small leaves are plain facets: the detailed crowns cost more than all the buildings together here. */
 const tuft = (r: number, detail = 1) => new THREE.IcosahedronGeometry(r, detail);
 
-const MODELS: Record<DecorKind, () => THREE.Group> = {
-  flowers: () => flowerBox([PAL.red, PAL.yellow, 0xffffff]),
-  blooms: () => flowerBox([PAL.pink, 0x9a6fd0, 0xffffff]),
+/** Looks from the bazaar (v0.58): ids of what the flower boxes and the street trees wear. */
+export interface DecorStyle { flowers?: string; trees?: string }
+const FLOWERS: Record<string, [number[], number[]]> = {
+  '': [[PAL.red, PAL.yellow, 0xffffff], [PAL.pink, 0x9a6fd0, 0xffffff]],
+  fl_rose: [[0xc81e3a, 0xe8456a, 0xc81e3a], [0xf3a3b8, 0xfbdde4, 0xe8456a]],
+  fl_lavender: [[0x8a5fc8, 0xa984e0, 0x8a5fc8], [0xb79af0, 0x7a4fb8, 0xd9c8fa]],
+};
+const TREES: Record<string, [color: number, leaves: boolean]> = { '': [PAL.leafLight, false], st_sakura: [0xf2a9c4, true], st_orange: [PAL.leafDark, false], st_maple: [0xd9502a, true] };
+
+/** One piece of street furniture in a given look. */
+export const styledPart = (kind: DecorKind, style: DecorStyle): THREE.Group => MODELS[kind](style);
+
+const MODELS: Record<DecorKind, (style: DecorStyle) => THREE.Group> = {
+  flowers: (s) => flowerBox(FLOWERS[s.flowers ?? ''][0]),
+  blooms: (s) => flowerBox(FLOWERS[s.flowers ?? ''][1]),
   bench: () => group(
     box(1.5, 0.08, 0.42, PAL.wood, 0, 0.42, 0.04), box(1.5, 0.34, 0.07, PAL.wood, 0, 0.56, -0.2),
     box(0.1, 0.42, 0.42, 0x3a4a44, -0.58, 0, 0.02), box(0.1, 0.42, 0.42, 0x3a4a44, 0.58, 0, 0.02)),
@@ -125,11 +137,13 @@ const MODELS: Record<DecorKind, () => THREE.Group> = {
     g.add(ball);
     return g;
   },
-  tree: () => {
+  tree: (s) => {
+    const [leaf, leaves] = TREES[s.trees ?? ''];
     const g = group(box(0.95, 0.05, 0.95, 0x7a746a, 0, 0, 0), box(0.75, 0.07, 0.75, PAL.soil, 0, 0, 0));
     const trunk = new THREE.Mesh(trunkGeometry(0.08, 0.13, 1.6, 3, 0.5), mat(PAL.trunk));
-    const crown = new THREE.Mesh(crownGeometry(0.95, 1.05, 12), makeSwayMaterial(PAL.leafLight, 0.03, false, 'tree')); crown.position.y = 2.35;
+    const crown = new THREE.Mesh(crownGeometry(0.95, 1.05, 12), makeSwayMaterial(leaf, 0.03, leaves, leaves ? undefined : 'tree')); crown.position.y = 2.35;
     g.add(trunk, crown);
+    if (s.trees === 'st_orange') for (let k = 0; k < 16; k++) { const f = 1 - (2 * (k + 0.5)) / 16, a = k * 2.4, r = Math.sqrt(1 - f * f) * 0.95; g.add(sphere(0.11, PAL.orange, Math.cos(a) * r, 2.35 + f * 0.9, Math.sin(a) * r, 1)); }
     return g;
   },
 };
@@ -157,13 +171,32 @@ export class LotDecor {
     this.group.name = 'lot-decor';
     this.spots = decorSpots(props);
     for (const list of this.spots.values()) for (const s of list) if (s.kind === 'tree') this.props.push([s.x, s.z, 0.35]);
-    for (const kind of Object.keys(MODELS) as DecorKind[]) {
-      const g = MODELS[kind](), list: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; m: THREE.Matrix4 }[] = [];
-      mergeParts(g, new Set());
-      g.updateMatrixWorld(true);
-      g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) list.push({ geo: m.geometry, mat: m.material, m: m.matrixWorld.clone() }); });
-      this.parts.set(kind, list);
-    }
+    for (const kind of Object.keys(MODELS) as DecorKind[]) this.parts.set(kind, this.partsOf(kind, {}));
+  }
+
+  private style: DecorStyle = {};
+  private made = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; m: THREE.Matrix4 }[]>();
+
+  /** Changes the look of the flower boxes and the street trees; shows at once. */
+  setStyle(style: DecorStyle): void {
+    if (style.flowers === this.style.flowers && style.trees === this.style.trees) return;
+    this.style = { ...style };
+    this.parts.set('flowers', this.partsOf('flowers', { flowers: style.flowers }));
+    this.parts.set('blooms', this.partsOf('blooms', { flowers: style.flowers }));
+    this.parts.set('tree', this.partsOf('tree', { trees: style.trees }));
+    this.dirty = true;
+    this.flush();
+  }
+
+  private partsOf(kind: DecorKind, style: DecorStyle) {
+    const key = `${kind}|${style.flowers ?? ''}|${style.trees ?? ''}`, hit = this.made.get(key);
+    if (hit) return hit;
+    const g = MODELS[kind](style), list: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; m: THREE.Matrix4 }[] = [];
+    mergeParts(g, new Set());
+    g.updateMatrixWorld(true);
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) list.push({ geo: m.geometry, mat: m.material, m: m.matrixWorld.clone() }); });
+    this.made.set(key, list);
+    return list;
   }
 
   /** The building's model changed: `solid` are the boxes of its parts in its own frame, null when it is gone. */

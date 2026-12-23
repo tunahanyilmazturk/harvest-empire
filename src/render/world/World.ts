@@ -9,6 +9,7 @@ import { surfaceQuality } from '../surface';
 import { globalUniforms, makeBloomMaterial, makeSwayMaterial } from '../shaders';
 import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
+import { COSMETIC_PLOTS, COSMETIC_PROPS, Cosmetics, buildBalloon, type BalloonStyle } from './cosmetics';
 import { LotDecor } from './lotDecor';
 import { nearestLot } from './lots';
 import { buildGround, drawnHeight } from './ground';
@@ -69,7 +70,9 @@ export class World {
   private signs = new DistrictSigns();
   private clouds: THREE.Group[] = [];
   private turbines: THREE.Object3D[] = [];
-  private balloon?: THREE.Group;
+  private balloonHolder = new THREE.Group();
+  private balloonStyle: BalloonStyle;
+  private stage = 1;
   private zeppelin?: THREE.Group;
   private zeppelinProp?: THREE.Object3D;
   private birds: THREE.Group[] = [];
@@ -82,6 +85,7 @@ export class World {
 
   /** Benches, flowers and hedges on the paved lots (v0.57). */
   decor!: LotDecor;
+  cosmetics!: Cosmetics;
   /** What people have to walk round (v0.52). */
   private props: Prop[] = fixedProps(SQUARE);
 
@@ -188,6 +192,8 @@ export class World {
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
     if (Math.abs(x - SQUARE.x) < SQUARE.hx + margin && Math.abs(z - SQUARE.z) < SQUARE.hz + margin) return true;
     if (DISTRICTS.some((d) => d.sign && Math.hypot(x - d.sign[0] - 1.5, z - d.sign[1] - 1.5) < 3 + margin)) return true;
+    // room for what the bazaar sells, and a clear view of it from where the camera starts
+    if (COSMETIC_PLOTS.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + margin + 0.6 || Math.hypot(x - px - r, z - pz - r) < r + margin)) return true;
     if (x > 38 && x < 54 && z > -54 && z < -44) return true; // solar field
     if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 1.5 + margin) return true; // railway
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
@@ -415,16 +421,10 @@ export class World {
     }
     // Stage 5: hot-air balloon in company colours
     const s5 = new THREE.Group();
-    const balloon = new THREE.Group();
-    const env = roundSphere(3.2, PAL.gold, 0, 0, 0, 16);
-    env.scale.y = 1.2;
-    balloon.add(env);
-    for (let k = 0; k < 4; k++) { const stripe = roundSphere(3.25, PAL.red, 0, 0, 0, 16); stripe.scale.set(0.25, 1.2, 1.02); stripe.rotation.y = (k * Math.PI) / 4; balloon.add(stripe); }
-    balloon.add(box(1.2, 0.9, 1.2, PAL.woodDark, 0, -5.2, 0));
-    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) balloon.add(box(0.05, 2.2, 0.05, PAL.black, x, -4.3, z));
-    balloon.scale.setScalar(0.8);
-    s5.add(balloon);
-    this.balloon = balloon;
+    this.balloonHolder.scale.setScalar(0.8);
+    this.balloonHolder.visible = false;
+    this.balloonHolder.add(buildBalloon(undefined));
+    this.group.add(this.balloonHolder);
     // Stage 6 (v0.16): the company zeppelin on a slow tour over the whole map
     const s6 = new THREE.Group();
     const zep = new THREE.Group();
@@ -445,7 +445,10 @@ export class World {
     s6.add(zep);
     this.zeppelin = zep;
     this.zeppelinProp = prop;
-    this.group.add(buildSquare(), this.signs.group);
+    const square = buildSquare();
+    this.cosmetics = new Cosmetics(square.getObjectByName('fountain')!);
+    this.group.add(square, this.signs.group, this.cosmetics.group);
+    this.props.push(...COSMETIC_PROPS);
     this.stageGroups = [s2, s3, s4, s5, s6];
     for (const g of this.stageGroups) { g.visible = false; this.group.add(g); }
   }
@@ -461,10 +464,27 @@ export class World {
 
   setFarmName(name: string) { this.signs.setFarmName(name); }
 
+  /** What the family has on show (v0.58): slot → item. */
+  setCosmetics(worn: Readonly<Record<string, string>>) {
+    this.cosmetics.show(worn);
+    this.decor.setStyle({ flowers: worn.flowers, trees: worn.trees });
+    const style = worn.balloon as BalloonStyle;
+    if (style !== this.balloonStyle) {
+      this.balloonStyle = style;
+      this.balloonHolder.clear();
+      this.balloonHolder.add(buildBalloon(style));
+    }
+    this.balloonHolder.visible = this.stage >= 5 || !!style;
+  }
+  /** Keeps the balloon over the middle of the valley while it is being tried out. */
+  balloonHeld = false;
+
   /** Drives of the buildings that stand (id → model tier). */
   setBuilt(tiers: ReadonlyMap<string, number>) { this.roads.setBuilt(tiers); this.decor.flush(); }
 
   setStage(stage: number) {
+    this.stage = stage;
+    this.balloonHolder.visible = stage >= 5 || !!this.balloonStyle;
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
     // traffic lights come with the asphalt; before that, give-way signs
     this.signalGroup.visible = stage >= SIGNAL_STAGE;
@@ -491,11 +511,12 @@ export class World {
       }
     }
     for (const r of this.turbines) r.rotation.z -= dt * 1.2;
-    if (this.balloon) {
+    if (this.balloonHolder.visible) {
       // Slow loop around the edge of the farm, high enough to stay clear of the buildings.
       const a = t * 0.018;
-      this.balloon.position.set(8 + Math.sin(a) * 62, 28 + Math.sin(t * 0.4) * 1.2, 2 + Math.cos(a) * 52);
-      this.balloon.rotation.y = t * 0.05;
+      this.balloonHolder.position.set(8 + Math.sin(a) * 62, 28 + Math.sin(t * 0.4) * 1.2, 2 + Math.cos(a) * 52);
+      if (this.balloonHeld) this.balloonHolder.position.set(4, 19 + Math.sin(t * 0.4) * 1.2, 6);
+      this.balloonHolder.rotation.y = t * 0.05;
     }
     if (this.zeppelin?.parent?.visible) {
       // a wide loop over the first ring of lands, nose along the direction of travel

@@ -96,6 +96,24 @@ export class FleetView {
     return { docks: dockCount(s, dock), bays };
   }
 
+  /** Paints the whole fleet one colour (v0.58), or each truck its own again. */
+  setPaint(paint: number | undefined) {
+    if (paint === this.paint) return;
+    this.paint = paint;
+    let slot = 0;
+    for (const v of this.trucks.values()) {
+      const group = this.make(v.model, slot++);
+      group.position.copy(v.group.position); group.quaternion.copy(v.group.quaternion);
+      this.ctx.scene.remove(v.group);
+      this.ctx.scene.add(group);
+      v.group = group;
+    }
+  }
+  /** Where one of the trucks is now. */
+  anyTruck(): THREE.Vector3 | undefined { return this.trucks.values().next().value?.group.position; }
+  private paint: number | undefined;
+  private make(model: number, slot: number) { return makeTruck(model, this.paint ?? (model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined)); }
+
   clear() {
     for (const v of this.trucks.values()) this.ctx.scene.remove(v.group);
     this.trucks.clear();
@@ -114,7 +132,7 @@ export class FleetView {
       const model = [0, 1, 3, 4][veh.cls] ?? 0;
       if (!view || view.model !== model) {
         if (view) this.ctx.scene.remove(view.group);
-        const group = makeTruck(model, model === 0 ? TRUCK_PAINT[slot % TRUCK_PAINT.length] : undefined);
+        const group = this.make(model, slot);
         this.ctx.scene.add(group);
         view = { group, model, odo: 0, dust: 0, legs: new LegQueue(), kind: '', backing: false, held: 0, lastBay: view?.lastBay ?? 0, yaw: Math.PI, speed: 0, accel: 0, roll: 0, pitch: 0 };
         this.trucks.set(veh.id, view);

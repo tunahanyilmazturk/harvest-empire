@@ -10,16 +10,17 @@ import { terrainHeight } from './terrain';
 /** The farm square (v0.44): paved ground between bread street and the Depo. Kept free of trees. */
 export const SQUARE = { x: 9.6, z: 5.2, hx: 7.4, hz: 3 };
 
-/** Paving, a fountain, benches, lanterns, flower beds and four trimmed trees. */
+/** Paving, a fountain (a child of its own named `fountain`: the bazaar can replace it), benches, lanterns, flower beds and four trimmed trees. */
 export function buildSquare(): THREE.Group {
-  const g = new THREE.Group(), { hx, hz } = SQUARE;
+  const g = new THREE.Group(), fountain = new THREE.Group(), { hx, hz } = SQUARE;
+  fountain.name = 'fountain';
   g.add(box(hx * 2, 0.12, hz * 2, PAL.stone, 0, 0, 0), box(hx * 2 - 0.6, 0.16, hz * 2 - 0.6, 0xe6dcc4, 0, 0, 0));
   for (let i = -5; i <= 5; i++) for (let k = -2; k <= 2; k++) if ((i + k) % 2 && Math.hypot(i * 1.2, k * 1.05) > 2.2) g.add(box(1.14, 0.18, 1, 0xd6c8a8, i * 1.2, 0, k * 1.05));
   // the fountain
   const water = cyl(1.35, 1.35, 0.06, 0x7fd0e8, 0, 0.5, 0, 20);
-  g.add(cyl(1.75, 1.85, 0.5, PAL.stone, 0, 0.1, 0, 20), cyl(1.42, 1.42, 0.52, 0x9aa4a8, 0, 0.1, 0, 20), cyl(1.8, 1.8, 0.1, 0xf0ead8, 0, 0.58, 0, 20), water);
+  fountain.add(cyl(1.75, 1.85, 0.5, PAL.stone, 0, 0.1, 0, 20), cyl(1.42, 1.42, 0.52, 0x9aa4a8, 0, 0.1, 0, 20), cyl(1.8, 1.8, 0.1, 0xf0ead8, 0, 0.58, 0, 20), water);
   water.position.y += 0.13;
-  g.add(cyl(0.2, 0.3, 1.2, 0xf0ead8, 0, 0.5, 0, 10), cyl(0.7, 0.3, 0.22, 0xf0ead8, 0, 1.6, 0, 14), cyl(0.58, 0.58, 0.05, 0x7fd0e8, 0, 1.8, 0, 14), roundSphere(0.2, PAL.gold, 0, 2, 0, 10));
+  fountain.add(cyl(0.2, 0.3, 1.2, 0xf0ead8, 0, 0.5, 0, 10), cyl(0.7, 0.3, 0.22, 0xf0ead8, 0, 1.6, 0, 14), cyl(0.58, 0.58, 0.05, 0x7fd0e8, 0, 1.8, 0, 14), roundSphere(0.2, PAL.gold, 0, 2, 0, 10));
   const bulb = mat(PAL.yellow, { emissive: 0x806010 });
   for (const sx of [-1, 1]) {
     // benches face the fountain
@@ -38,7 +39,8 @@ export function buildSquare(): THREE.Group {
     }
   }
   g.position.set(SQUARE.x, terrainHeight(SQUARE.x, SQUARE.z), SQUARE.z);
-  mergeParts(g, new Set());
+  g.add(fountain);
+  mergeParts(g, new Set([fountain]));
   return g;
 }
 

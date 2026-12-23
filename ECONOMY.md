@@ -235,8 +235,16 @@ Ayarlar: `CONFIG.contracts` (`src/data/config.ts`), üretim: `makeContract` (`sr
 | Gece Bekçisi | Çevrimdışı sınır +2 sa / sv | 6, 15, 40 |
 | Usta Eller (v0.7) | Tüm üretim hızı +%10 / sv | 25, 60, 150, 400, 1.000, 2.500 |
 | Dünya Markası (v0.7) | İhracat fiyatı +%15 / sv | 20, 50, 120, 300, 750 |
+| Köklü Çiftlik (v0.58) | Tura değirmen, sonra fırınla başla | 10, 30 |
+| Boncuk Ustası (v0.58) | Yatırımdan gelen boncuk +%10 / sv | 15, 40, 100, 250 |
 
 İlk miras genelde Aşama 4 sonunda, 8 saatlik bir turdan sonra (≈ 600 Tn ≈ 200 başak) yapılır: ilk tur Başlangıç Sermayesi + bir depolama/kamyon seviyesi alır; ikinci-üçüncü turda Sadık Çalışanlar erken oyunu otomatikleştirir. Harcama kâr bonusunu düşürmez (bkz. GAME_DESIGN.md).
+
+## Nazar Boncuğu (v0.58)
+- Veriler: `src/data/heritage.ts`. Yatırım: `⌊(4 · aşama² + 5 · log10(turKazancı / 20Mr)) · (1 + 0,05 · (rütbe − 1)) · (1 + 0,10 · Boncuk Ustası)⌋`.
+- Kuşak hedefleri: 14 hedef, tur başına en çok 430 boncuk; aşama 4'te biten bir tur en çok 220 boncuk hedef, ≈ 85 boncuk yatırım getirir.
+- Rütbe eşikleri (toplam kazanılan boncuk): 0, 60, 180, 400, 800, 1.400, 2.200. Yeni rütbe `rütbe × 10` elmas verir.
+- Çarşının tamamı ≈ 2.055 boncuk; hedef, 5–7 kuşakta tamamlanmasıdır.
 
 ## Darboğaz tasarımı
 - Ortak depolar: ham ürünler Ambar'ı paylaşır (buğday, süt, elma) → depo geliştirmesi şart.

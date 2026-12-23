@@ -27,7 +27,7 @@ Tarayıcıda `http://localhost:5173` adresini aç. Aynı ağdaki telefondan test
 | `npm run dev` | Geliştirme sunucusu (anında yenileme) |
 | `npm run build` | Tip kontrolü + üretim derlemesi (`dist/`) |
 | `npm run preview` | Derlenmiş sürümü `http://localhost:4173` üzerinde sunar |
-| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, kavşakta yol verme, trafik lambaları, yürüyen köylüler ve sohbet balonları, tren ve gemi yükleme turları, kamyonet geliştirmeleri, besteci ve doğa sesi testleri (150 test, ~20 sn) |
+| `npm test` | Oyun mantığı testleri (Node, tarayıcı gerekmez): formüller, üretim zinciri, çevrimdışı kazanç, kayıt/göç, görevler, prestij, Miras Mağazası, liman, ihracat ve sözleşmeler, balık, yün, şeker ve kahvaltı zincirleri, nehir sandığı ve iki turlu ekonomi tempo botu, yol ağının binalardan ve nehirden geçmediğini doğrulayan harita testleri, kavşakta yol verme, trafik lambaları, yürüyen köylüler ve sohbet balonları, tren ve gemi yükleme turları, kamyonet geliştirmeleri, besteci ve doğa sesi testleri (155 test, ~20 sn) |
 | `npm run test:quick` | Uzun ekonomi simülasyonu olmadan oyun mantığı testleri (~2 sn) |
 | `npm run test:browser` | Tarayıcı testi tek komutla: derler, sunucuyu açar, Playwright testini çalıştırır, kapatır (~2,5 dk) |
 | `npm run test:e2e` | Yalnızca Playwright testi (sunucu açıkken; `npm run preview`) |
@@ -51,6 +51,7 @@ Yükleme sırasında vadinin sabahı ve oyun ipuçları görünür. İlk açıl�
 8. Aşama 5'te kuzeydeki **Kahvaltı Vadisi** açılır: arılık (bal), zeytinlik → zeytinyağı fabrikası, ve hepsini fırının ekmeği ve mandıranın peyniriyle birleştirip dünyaya kahvaltı sepeti gönderen **Kahvaltı Konağı**.
 9. **Haritayı büyüt:** vadinin çevresindeki dört bölge (Ova, Çam Ormanı, Göl Kıyısı, Yayla) sis perdesinin ardında bekler. Kilitli bölgenin tabelasına ya da alt menüdeki **Harita** düğmesine (**M**) dokun, aşaması gelince altınla satın al: her bölge kalıcı kâr bonusu ve elmas verir, kamera yeni araziye uçar. **Aşama 6**'da dış halkadaki sekiz bölge (Bağ Tepeleri, Peri Bacaları, Şelale Vadisi, Karlı Zirve, Mavi Körfez, Çeltik Basamakları, Mermer Ocağı, Beyaz Travertenler) açılır; her biri önce bitişik iç bölgelerin alınmasını ister. Her bölgenin kendi binaları var: Ova'da ayçiçeği ve çekirdek, ormanda kestane şekeri, gölde ördek yumurtası ve erişte, yaylada çay; dış halkada her bölgede bir imza binası (pekmez, çömlek, alabalık, dondurma, deniz tuzu, pirinç, mermer, maden suyu).
 10. **Miras yatırımı** (Çiftlik Evi) ile yeniden başla, kalıcı kâr bonusu (Altın Başak) kazan; başaklarını **Miras Mağazası**'nda kalıcı geliştirmelere harca.
+11. Kuşak hedeflerinden ve yatırımdan kazandığın **Nazar Boncuğu** ile Mağaza'daki **süs çarşısından** vadini süsle.
 11. Vadide gün batar, gece pencereler ve sokak lambaları ışık saçar, ara sıra yağmur yağar (yalnızca görsel; Ayarlar'dan kapatılabilir).
     Grafik kalitesi Ayarlar'dan değişir; tek seferlik denemek için adrese `?quality=low|medium|high` ekle.
 

@@ -53,4 +53,9 @@ export interface GameEvents extends Record<string, unknown> {
   reset: Record<string, never>;
   storageFull: { category: string };
   legacy: { perk: string; level: number };
+  /** v0.58 heritage: looks bought or switched, a goal paid, a new family rank, a new generation. */
+  cosmetics: { id: string; bought: boolean };
+  heritageGoal: { title: string; beads: number };
+  heritageRank: { rank: number; gems: number };
+  generation: { count: number; sheaves: number; beads: number };
 }

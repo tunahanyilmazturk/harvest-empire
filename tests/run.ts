@@ -4,7 +4,7 @@
  * quests and a greedy-bot pacing check of the economy.
  */
 import { readFileSync } from 'node:fs';
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, DISTRICTS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState } from '../src/game/state';
 import {
@@ -18,6 +18,7 @@ import { trainLoading } from '../src/game/systems/rail';
 import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { drives } from '../src/render/world/drives';
+import { nearestLot } from '../src/render/world/lots';
 import { decorSpots } from '../src/render/world/lotDecor';
 import { LOT_IDS, lotDistance, lotOf, lots } from '../src/render/world/lots';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
@@ -1207,6 +1208,78 @@ async function main() {
     assert(base.product === boosted.product && base.amount === boosted.amount, 'same order');
     const ratio = boosted.gold / base.gold;
     assert(Math.abs(ratio - 1.3) < 0.06, `reward ratio ${ratio}`);
+  });
+
+  console.log('Heritage & bazaar');
+  await test('generation goals pay beads once and start over with the next generation', () => {
+    const { g, advance } = makeGame();
+    const s = g.state, first = HERITAGE_GOALS.filter((x) => x.metric === 'stage' && x.amount <= 2);
+    s.stage = 2;
+    advance(3);
+    const got = s.heritage.beads;
+    assert(first.length > 0 && got >= first.reduce((n, x) => n + x.beads, 0), `paid ${got}`);
+    advance(5);
+    assert(s.heritage.beads === got, 'not paid twice');
+    s.run.earned = 1e14;
+    assert(g.prestige().ok && s.heritage.goals.length === 0, 'goals start over');
+    assert(new Set(HERITAGE_GOALS.map((x) => x.id)).size === HERITAGE_GOALS.length);
+  });
+  await test('investment pays beads: more in a later stage, a higher rank and with the perk', () => {
+    const { g } = makeGame(), s = g.state;
+    assert(g.prestigeBeads() === 0, 'nothing before it opens');
+    s.run.earned = 1e14; s.stage = 3;
+    const a = g.prestigeBeads(); s.stage = 5;
+    const b = g.prestigeBeads(); s.heritage.beads = HERITAGE_RANKS[3].beads;
+    const c = g.prestigeBeads(); s.prestige.perks.lg_beads = 2;
+    const d = g.prestigeBeads();
+    assert(a > 0 && b > a && c > b && d > c, `${a} ${b} ${c} ${d}`);
+    const before = s.heritage.beads;
+    assert(g.prestige().ok && s.heritage.beads === before + d, 'paid in full');
+  });
+  await test('bazaar: rank and purse gate, one item per slot, kept through generations', () => {
+    const { g } = makeGame(), s = g.state, gems = s.gems;
+    const dear = COSMETICS.find((c) => c.rank > 1)!;
+    assert(!g.buyCosmetic('fl_rose').ok, 'no beads yet');
+    s.heritage.beads = 59; s.heritage.spent = 0;
+    assert(!g.buyCosmetic(dear.id).ok, 'rank too low');
+    assert(g.buyCosmetic('fl_rose').ok && s.heritage.worn.flowers === 'fl_rose' && !g.buyCosmetic('fl_rose').ok);
+    assert(g.buyCosmetic('fl_lavender').ok && (s.heritage.worn.flowers as string) === 'fl_lavender' && s.heritage.owned.length === 2, 'replaces the look, keeps both');
+    assert(g.toggleCosmetic('fl_rose').ok && s.heritage.worn.flowers === 'fl_rose');
+    assert(g.toggleCosmetic('fl_rose').ok && !s.heritage.worn.flowers, 'can be put away');
+    assert(!g.toggleCosmetic('ferris').ok, 'only what is owned');
+    assert(g.beadsAvailable() === 59 - COSMETIC_MAP.fl_rose.cost - COSMETIC_MAP.fl_lavender.cost && s.gems === gems);
+    s.run.earned = 1e14;
+    assert(g.prestige().ok && s.heritage.owned.length === 2 && s.gems > gems, 'kept; the new rank brought gems');
+  });
+  await test('Köklü Çiftlik: the new generation starts with a mill and a bakery', () => {
+    const { g, advance } = makeGame(), s = g.state;
+    s.prestige.perks.lg_roots = 2; s.run.earned = 1e14;
+    assert(g.prestige().ok && s.buildings.mill.built && s.buildings.bakery.built && !s.buildings.cow_barn.built);
+    advance(60);
+  });
+  await test('migration v22 -> v23: beads for past generations; broken bazaar data is repaired', () => {
+    const old: any = createNewState(1); delete old.heritage; old.prestige.count = 3;
+    const s = normalize(migrate(old, 22));
+    assert(s.heritage.beads === 180 && s.heritage.spent === 0 && s.heritage.owned.length === 0, `beads ${s.heritage.beads}`);
+    const bad: any = createNewState(1);
+    bad.heritage = { beads: 'x', owned: ['fl_rose', 'nope'], worn: { flowers: 'fl_rose', trees: 'st_maple' } };
+    const r = normalize(bad).heritage;
+    assert(r.beads === 0 && r.owned.join() === 'fl_rose' && r.worn.flowers === 'fl_rose' && !r.worn.trees && Array.isArray(r.goals));
+  });
+  await test('bazaar plots stand clear of roads, lots, buildings, the river and each other', () => {
+    const plots = COSMETICS.filter((c) => c.at);
+    const segs = resolveRoads().flatMap((r) => r.pts.slice(1).map((b, i) => [r.pts[i], b] as const));
+    for (const c of plots) {
+      const [x, z, r] = c.at!, body = r * 0.9;
+      for (const [a, b] of segs) {
+        const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        assert(Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) > body + 2, `${c.id} on a road`);
+      }
+      assert(nearestLot(x, z) > body - 0.3, `${c.id} on a lot (${nearestLot(x, z).toFixed(1)})`);
+      for (const f of FOOTPRINTS) assert(footprintDistance(f, x, z) > body - 0.3, `${c.id} in ${f.id}`);
+      assert(Math.abs(x - riverX(z)) > RIVER_HALF + body, `${c.id} in the river`);
+      for (const o of plots) if (o !== c && o.slot !== c.slot) assert(Math.hypot(x - o.at![0], z - o.at![1]) > r + o.at![2] - 0.8, `${c.id} and ${o.id}`);
+    }
   });
 
   console.log('Port & export');

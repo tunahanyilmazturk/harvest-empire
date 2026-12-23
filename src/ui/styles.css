@@ -711,3 +711,27 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 /* v0.51: an order being put aside, and one waiting to be handed over */
 .row-card.packing { background: #eef8e4; }
 .row-card.order.ready { background: #fff3c4; }
+
+/* ---------------------------------------------- heritage and bazaar (v0.58) -- */
+.prestige-card.bead { background: linear-gradient(135deg, #e4f1ff, #bcd9f7); margin-bottom: 12px; }
+.price.bead { color: #1f4fa8; font-size: 16px; }
+.rank-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r-md); border: 2px solid var(--ink); background: linear-gradient(135deg, #e4f1ff, #bcd9f7); }
+.rank-card > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rank-card small { color: #31507e; font-size: 13px; }
+.rank-ic { position: relative; flex: none; }
+.rank-ic .ic { width: 52px; height: 52px; display: block; }
+.rank-ic b { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; background: var(--wheat); border: 2px solid var(--ink); font-size: 13px; }
+.wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-top: 12px; }
+.ware { display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 8px; border-radius: var(--r-md); border: 2px solid var(--ink); background: #fff; text-align: center; }
+.ware.on { background: #eef8e6; box-shadow: inset 0 0 0 2px var(--meadow); }
+.ware > b { font-size: 15px; line-height: 1.2; margin-top: 2px; }
+.ware > small { flex: 1; font-size: 12.5px; line-height: 1.3; color: var(--ink-soft); }
+.ware > .btn { justify-content: center; }
+.btn.btn-plain { background: var(--paper-2); color: var(--ink); text-shadow: none; }
+.ware-pic { position: relative; display: grid; place-items: center; aspect-ratio: 1.15; padding: 0; overflow: hidden; border: 0; border-radius: 9px; background: radial-gradient(circle at 50% 38%, #f3fbff 0 18%, #c9e8f3 62%, #b2d9a0 63%); cursor: pointer; }
+.ware-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ware-pic span { position: absolute; left: 5px; bottom: 5px; display: flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(59, 42, 30, 0.82); color: #fff; font-size: 11.5px; font-weight: 600; }
+.ware.locked .ware-pic img { filter: saturate(0.35) brightness(0.95); }
+.ware-lock { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.spoils { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.spoils .prestige-card { margin: 0; }

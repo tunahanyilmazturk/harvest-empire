@@ -192,6 +192,20 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.screenshot({ path: out + 'legacy-shop.png' });
   await tap('.modal [data-act="close"]');
   await page.waitForTimeout(300);
+  // 7b) Bazaar: buy a decoration, see it stand in the valley, put it away again (v0.58)
+  await page.evaluate(() => { window.__game.state.tutorial.done = true; window.__game.state.heritage.beads = 500; window.__ui.modals.open('shop', 'decor'); });
+  await page.waitForFunction(() => document.querySelector('.ware-pic img'), null, { timeout: 30000 });
+  await tap('[data-act="ware"][data-arg="cats"]');
+  await page.waitForFunction(() => window.__scene.world.cosmetics.group.children.some((o) => o.visible), null, { timeout: 15000 }).catch(() => errors.push('bazaar item not shown'));
+  await page.screenshot({ path: out + 'bazaar.png' });
+  await page.evaluate(() => window.__ui.modals.open('shop', 'decor'));
+  await page.waitForTimeout(300);
+  await tap('[data-act="wear"][data-arg="cats"]');
+  const heritage = await page.evaluate(() => window.__game.state.heritage);
+  console.log('bazaar:', JSON.stringify(heritage));
+  if (heritage.owned.join() !== 'cats' || heritage.worn.cats) errors.push('bazaar purchase failed');
+  await tap('.modal [data-act="close"]');
+  await page.waitForTimeout(300);
   // 8) Port & export: build the port, mark canned goods for export via the port panel → inventory, send the ship
   await page.evaluate(() => {
     const g = window.__game; const s = g.state;

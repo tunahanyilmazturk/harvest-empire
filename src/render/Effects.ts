@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mat } from './materials';
 
-interface Particle { alive: boolean; pos: THREE.Vector3; vel: THREE.Vector3; life: number; max: number; size: number; spin: number; rot: number; gravity: number }
+interface Particle { alive: boolean; pos: THREE.Vector3; vel: THREE.Vector3; life: number; max: number; size: number; spin: number; rot: number; gravity: number; drag: number }
 
 /**
  * Pooled instanced particle system (coins, grains, sparkles, dust).
@@ -22,7 +22,7 @@ class ParticlePool {
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
     for (let i = 0; i < capacity; i++) {
-      this.ps.push({ alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, max: 1, size: 1, spin: 0, rot: 0, gravity: 0 });
+      this.ps.push({ alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, max: 1, size: 1, spin: 0, rot: 0, gravity: 0, drag: 0 });
       this.mesh.setColorAt(i, new THREE.Color(1, 1, 1));
       this.m4.makeScale(0, 0, 0);
       this.mesh.setMatrixAt(i, this.m4);
@@ -46,9 +46,21 @@ class ParticlePool {
       p.spin = (Math.random() - 0.5) * 12;
       p.rot = Math.random() * 6;
       p.gravity = opts.gravity ?? 14;
+      p.drag = 0;
       this.mesh.setColorAt(i, c);
     }
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+
+  /** A ball of sparks flying out in every direction and slowing down. */
+  burst(pos: THREE.Vector3, count: number, color: THREE.ColorRepresentation, speed: number, size: number, life: number) {
+    const first = this.cursor;
+    this.emit(pos, count, color, { life, size, gravity: 1.7, spread: 0 });
+    for (let n = 0; n < count; n++) {
+      const p = this.ps[(first + n) % this.capacity], f = 1 - (2 * (n + 0.5)) / count, a = n * 2.4, r = Math.sqrt(1 - f * f);
+      p.vel.set(Math.cos(a) * r, f, Math.sin(a) * r).multiplyScalar(speed * (0.85 + Math.random() * 0.25));
+      p.drag = 1.1;
+    }
   }
 
   update(dt: number) {
@@ -65,6 +77,7 @@ class ParticlePool {
         continue;
       }
       p.vel.y -= p.gravity * dt;
+      if (p.drag) p.vel.multiplyScalar(Math.max(0, 1 - p.drag * dt));
       p.pos.addScaledVector(p.vel, dt);
       if (p.pos.y < 0.1 && p.vel.y < 0) { p.pos.y = 0.1; p.vel.multiplyScalar(0.4); p.vel.y *= -0.5; }
       p.rot += p.spin * dt;
@@ -188,6 +201,8 @@ export class Effects {
   readonly group = new THREE.Group();
   private coins: ParticlePool;
   private bits: ParticlePool;
+  /** Fireworks glow by themselves; made with the first one. */
+  private sparks?: ParticlePool;
   private rings = new RingPool();
   private dustPool: DustPool;
   /** Breeze along +x for drifting dust (world units/s²). */
@@ -229,7 +244,17 @@ export class Effects {
   confetti(pos: THREE.Vector3) {
     for (const c of [0xf25c54, 0xf7b267, 0x7cc456, 0x4f7fb8, 0xffffff]) this.bits.emit(pos, 20, c, { speed: 8, up: 14, life: 2.4, size: 1.2, gravity: 6, spread: 4 });
   }
+  /** A burst high in the air, falling slowly. */
+  firework(pos: THREE.Vector3, color: number) {
+    if (!this.sparks) {
+      this.sparks = new ParticlePool(new THREE.IcosahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.7, 1.7), fog: false }), 340);
+      this.group.add(this.sparks.mesh);
+    }
+    this.sparks.burst(pos, 60, color, 6.5, 2.2, 3);
+    this.sparks.burst(pos, 22, 0xfff3c0, 3.6, 1.6, 2.2);
+  }
   update(dt: number) {
+    this.sparks?.update(dt);
     this.coins.update(dt);
     this.bits.update(dt);
     this.rings.update(dt);

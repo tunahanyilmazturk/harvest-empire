@@ -248,6 +248,11 @@ export interface GameState {
    * spent: sheaves spent in the Legacy shop. perks: perk id → level.
    */
   prestige: { tokens: number; count: number; spent: number; perks: Record<string, number> };
+  /**
+   * v0.58 heritage, survives prestige. beads: all evil-eye beads ever earned (family rank);
+   * spent: used in the bazaar. worn: slot → item on show. goals: paid in this generation.
+   */
+  heritage: { beads: number; spent: number; owned: string[]; worn: Record<string, string>; goals: string[] };
   quests: {
     mainIndex: number;
     /** Quests further down the story that were claimed before v0.44 reordered it. */
@@ -339,6 +344,7 @@ export function createNewState(now: number = Date.now()): GameState {
     xp: 0,
     level: 1,
     prestige: { tokens: 0, count: 0, spent: 0, perks: {} },
+    heritage: { beads: 0, spent: 0, owned: [], worn: {}, goals: [] },
     quests: { mainIndex: 0, skip: [], mainBaseline: 0, daily: { day: '', list: [] }, achievements: {} },
     stats: {},
     boosts: { profitMult: 1, profitUntil: 0 },

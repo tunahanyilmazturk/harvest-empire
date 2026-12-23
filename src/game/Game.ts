@@ -8,7 +8,7 @@ import { fmt, fmtTime } from '../core/format';
 import type { GameEvents } from './events';
 import { createRunState, type BuyMode, type GameState } from './state';
 import {
-  legacyAutoWorkers, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost, exportableAmount,
+  legacyAutoWorkers, legacyStartBuildings, legacyStartGold, maxAffordable, milestoneMults, offlineCapSeconds, perkLevel, prestigeTokensClaimable, sheavesAvailable, upgradeCost, exportableAmount,
 } from './economy';
 import { addStat, collectPending, dispatchShip, earnGold, failContract, fastForward, simulate, type SimContext } from './simulation';
 import {
@@ -19,6 +19,7 @@ import * as logistics from './actions/logistics';
 import * as regions from './actions/regions';
 import * as storage from './actions/storage';
 import * as carts from './actions/carts';
+import * as heritage from './actions/heritage';
 
 export interface OfflineReport {
   seconds: number;
@@ -86,6 +87,7 @@ export class Game {
     this.villagerRequest(now);
     logistics.deliveryBoard(this, now);
     refreshDailies(s, now);
+    heritage.checkGoals(this);
     const mp = mainQuestProgress(s);
     const q = currentMainQuest(s);
     if (q && mp?.done && this.lastQuestReady !== q.id) {
@@ -478,21 +480,37 @@ export class Game {
     const tokens = prestigeTokensClaimable(this.state);
     if (tokens <= 0) return fail(`En az ${fmt(CONFIG.prestige.minRunEarnings)} altın kazanmalısın`);
     const s = this.state;
+    const beads = this.prestigeBeads();
     s.prestige.tokens += tokens;
     s.prestige.count += 1;
     addStat(s, 'prestiges', 1);
     createRunState(s, this.now());
+    s.heritage.goals = [];
     this.applyRunPerks();
     // Counter quests keep their baseline; state quests re-evaluate naturally.
     this.bus.emit('reset', {});
-    this.toast(`${fmt(tokens)} Altın Başak kazandın! Tüm kârlar +%${Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100)}`, 'good');
+    heritage.earnBeads(this, beads);
+    this.bus.emit('generation', { count: s.prestige.count, sheaves: tokens, beads });
     return OK;
   }
+
+  /** Evil-eye beads an investment would pay now (v0.58). */
+  prestigeBeads(): number {
+    return heritage.prestigeBeads(this.state, this.prestigeAvailable(), CONFIG.prestige.minRunEarnings);
+  }
+  beadsAvailable(): number { return heritage.beadsAvailable(this.state); }
+  heritageRank(): number { return heritage.heritageRank(this.state); }
+  buyCosmetic(id: string): ActionResult { return heritage.buyCosmetic(this, id); }
+  toggleCosmetic(id: string): ActionResult { return heritage.toggleCosmetic(this, id); }
 
   /** Legacy perks that act at the start of every run. */
   private applyRunPerks(): void {
     const s = this.state;
     s.gold += legacyStartGold(s);
+    for (const id of legacyStartBuildings(s)) { 
+      s.buildings[id].built = true; s.buildings[id].level = 1;
+      for (const inp of BUILDING_MAP[id].recipe?.inputs ?? []) if (s.sell[inp.product] === 'all') s.sell[inp.product] = 'surplus'; // as when building it
+    }
     if (legacyAutoWorkers(s)) for (const id in s.buildings) if (s.buildings[id].built && BUILDING_MAP[id].worker) s.buildings[id].worker = true;
   }
 

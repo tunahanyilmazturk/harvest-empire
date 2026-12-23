@@ -1,6 +1,6 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
+import { COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -20,6 +20,7 @@ import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
 import { padHeight } from './world/terrain';
 import { LOT_Y, lotOf } from './world/lots';
 import { solidParts } from './world/lotDecor';
+import { Cosmetics, FLEET_PAINT, cosmeticModel } from './world/cosmetics';
 import { settleOnLot } from './models/settle';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
@@ -213,6 +214,78 @@ export class GameScene {
     this.stage = this.game.state.stage;
     this.world.setStage(this.stage);
     this.syncDrives();
+    this.syncCosmetics();
+  }
+
+  // ------------------------------------------------------- bazaar (v0.58) --
+
+  /** Item being tried out before buying, and until when. */
+  private trying: { id: string; until: number } | null = null;
+
+  private syncCosmetics() {
+    const worn = { ...this.game.state.heritage.worn };
+    if (this.trying) worn[COSMETIC_MAP[this.trying.id].slot] = this.trying.id;
+    this.world.balloonHeld = !!this.trying && COSMETIC_MAP[this.trying.id].slot === 'balloon';
+    this.world.setCosmetics(worn);
+    this.fleet.setPaint(FLEET_PAINT[worn.truck]);
+  }
+
+  /** Flies to an item of the bazaar and shows it for a while, owned or not. */
+  tryOut(id: string, seconds = 12) {
+    this.trying = { id, until: this.time + seconds };
+    this.syncCosmetics();
+    const [x, z, d] = Cosmetics.spot(id), slot = COSMETIC_MAP[id].slot, truck = this.fleet.anyTruck();
+    if (slot === 'balloon') this.controller.flyTo(4, 6, 58, undefined, 17);
+    else if (id === 'fireworks') this.controller.flyTo(x, z, d, undefined, 13);
+    else if (slot === 'truck' && truck) this.controller.flyTo(truck.x, truck.z, 30);
+    else this.controller.flyTo(x, z, d);
+  }
+
+  private pictures = new Map<string, string>();
+  private pictureQueue = new Set<string>();
+
+  /** Small picture of an item (data URL); undefined until it has been drawn, one per frame. */
+  picture(id: string): string | undefined {
+    const p = this.pictures.get(id);
+    if (!p) this.pictureQueue.add(id);
+    return p;
+  }
+
+  private studio?: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; rt: THREE.WebGLRenderTarget };
+  private drawPicture(id: string) {
+    const N = 224;
+    if (!this.studio) {
+      const scene = new THREE.Scene(), key = new THREE.DirectionalLight(0xfff0d8, 2.6);
+      key.position.set(3, 6, 5);
+      scene.add(new THREE.HemisphereLight(0xe4f2ff, 0xb8a888, 1.7), key);
+      this.studio = { scene, camera: new THREE.PerspectiveCamera(24, 1, 0.1, 400), rt: new THREE.WebGLRenderTarget(N, N, { samples: 4 }) };
+    }
+    const { scene, camera, rt } = this.studio, r = this.renderer, model = cosmeticModel(id);
+    scene.add(model);
+    const ball = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+    const flat = id === 'kites' || id === 'fireworks' || COSMETIC_MAP[id].slot === 'balloon';
+    camera.position.copy(ball.center).add(new THREE.Vector3(0.55, flat ? 0.12 : 0.5, 1).normalize().multiplyScalar(ball.radius * (COSMETIC_MAP[id].slot === 'over' ? 4.1 : 4.6)));
+    camera.lookAt(ball.center);
+    const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), old = r.getRenderTarget(), px = new Uint8Array(N * N * 4);
+    r.setClearColor(0x000000, 0);
+    r.setRenderTarget(rt);
+    r.clear();
+    r.render(scene, camera);
+    r.readRenderTargetPixels(rt, 0, 0, N, N, px);
+    r.setRenderTarget(old);
+    r.setClearColor(color, alpha);
+    scene.remove(model);
+    disposeModel(model);
+    // the target holds premultiplied linear light, bottom row first
+    const cv = document.createElement('canvas'), c = cv.getContext('2d')!, img = c.createImageData(N, N);
+    cv.width = cv.height = N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const s = ((N - 1 - y) * N + x) * 4, d = (y * N + x) * 4, a = px[s + 3] / 255;
+      for (let k = 0; k < 3; k++) img.data[d + k] = a ? 255 * Math.pow(Math.min(1, px[s + k] / 255 / a), 1 / 2.2) : 0;
+      img.data[d + 3] = px[s + 3];
+    }
+    c.putImageData(img, 0, 0);
+    this.pictures.set(id, cv.toDataURL('image/webp', 0.86));
   }
 
   /** Drives run from the road to each standing building, as deep as its model needs. */
@@ -252,6 +325,13 @@ export class GameScene {
       const v = this.views.get(building)!;
       this.effects.sparkle(v.root.position.clone().setY(3), 30, 0x9fe3ff);
       v.bounce = Math.max(v.bounce, 0.4);
+    });
+    bus.on('cosmetics', ({ id, bought }) => {
+      this.trying = null;
+      this.syncCosmetics();
+      if (!bought) return;
+      const [x, z] = Cosmetics.spot(id);
+      if (COSMETIC_MAP[id].kind === 'decor') { const p = new THREE.Vector3(x, 3, z); this.effects.confetti(p); this.effects.sparkle(p, 40); }
     });
     bus.on('stageUp', () => {
       this.syncAll();
@@ -447,6 +527,9 @@ export class GameScene {
     this.river.update(frame);
     this.world.river.setWaterside(this.river.waterside());
     this.world.update(this.time, dt, this.camera.position, this.controller.target);
+    if (this.trying && this.time > this.trying.until) { this.trying = null; this.syncCosmetics(); }
+    this.world.cosmetics.update(this.time, dt, this.atmosphere.night, this.effects, this.trying?.id === 'fireworks');
+    for (const id of this.pictureQueue) { this.pictureQueue.delete(id); this.drawPicture(id); break; }
     this.effects.update(dt);
     this.post.watch();
     this.post.setMood(this.atmosphere.night, this.atmosphere.rain);

@@ -1,4 +1,4 @@
-import { BUILDING_MAP, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
+import { BUILDING_MAP, DISTRICTS, COUNTRY_MAP, MAIN_QUESTS, DRIVERS, HERITAGE_RANKS, PRODUCT_MAP, REGION_MAP, VEHICLE_CLASSES, seasonAt } from '../data';
 import { buildingStatus } from '../game/status';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -30,12 +30,12 @@ export class UI {
   private quietReward = false;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'focusSign'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'picture' | 'tryOut' | 'focusSign'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), picture: (id) => scene.picture(id), tryOut: (id) => { this.deselect(); scene.tryOut(id); }, focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
 
     this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);
@@ -84,6 +84,10 @@ export class UI {
     });
 
     const bus = game.bus;
+    // v0.58 heritage
+    bus.on('heritageGoal', ({ title, beads }) => { this.sfx('reward'); this.toasts.show(`${title} tamam · +${beads} Nazar Boncuğu`, 'good', 'bead'); });
+    bus.on('heritageRank', ({ rank, gems }) => this.toasts.show(`Hanenin yeni rütbesi: ${HERITAGE_RANKS[rank - 1].name} · +${gems} elmas`, 'good', 'trophy'));
+    bus.on('generation', (r) => this.modals.showGeneration(r));
     bus.on('toast', ({ text, kind }) => this.toasts.show(text, kind));
     // the first trips are worth watching: clear the view and follow the loading at the silo ramp
     bus.on('truckDepart', () => { if (this.tutorial.quiet && currentMainQuest(game.state)?.goal.type === 'trips') { this.modals.close(); this.deselect(); scene.lookAt('silo'); } });

@@ -245,11 +245,15 @@ export class CameraController {
   /**
    * Animates to look at (x, z). `screenOffset` (pixels from the screen centre)
    * says where the point should end up — e.g. the middle of the area a panel
-   * leaves free — so the selected building is never hidden behind UI.
+   * leaves free — so the selected building is never hidden behind UI. `height`
+   * looks at a point that far up in the air instead of on the ground.
    */
-  flyTo(x: number, z: number, distance?: number, screenOffset?: { x: number; y: number }) {
+  flyTo(x: number, z: number, distance?: number, screenOffset?: { x: number; y: number }, height = 0) {
     this.goal.target.set(x, 0, z);
     if (distance) this.goal.distance = THREE.MathUtils.clamp(distance, this.minDistance, this.maxDistance);
+    const back = height / Math.tan(this.pitchFor(this.goal.distance));
+    this.goal.target.x -= Math.sin(this.goal.yaw) * back;
+    this.goal.target.z -= Math.cos(this.goal.yaw) * back;
     if (screenOffset) this.offsetGoal(-screenOffset.x, -screenOffset.y, this.goal.distance, this.goal.yaw, this.pitchFor(this.goal.distance));
     this.velocity.set(0, 0);
     this.clampGoal();

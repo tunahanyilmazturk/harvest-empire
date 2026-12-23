@@ -46,6 +46,16 @@ export const LEGACY_PERKS: LegacyPerkDef[] = [
     description: 'İhracat fiyatları her seviyede +%15.',
     costs: [20, 50, 120, 300, 750], effect: { type: 'exportPrice', perLevel: 0.15 },
   },
+  {
+    id: 'lg_roots', name: 'Köklü Çiftlik', icon: 'home',
+    description: 'Yeni tura değirmen, sonra da fırın kurulu olarak başla.',
+    costs: [10, 30], effect: { type: 'startBuildings', ids: ['mill', 'bakery'] },
+  },
+  {
+    id: 'lg_beads', name: 'Boncuk Ustası', icon: 'bead',
+    description: 'Miras yatırımından gelen Nazar Boncuğu her seviyede +%10.',
+    costs: [15, 40, 100, 250], effect: { type: 'beads', perLevel: 0.1 },
+  },
 ];
 
 export const LEGACY_MAP: Record<string, LegacyPerkDef> = Object.fromEntries(LEGACY_PERKS.map((p) => [p.id, p]));

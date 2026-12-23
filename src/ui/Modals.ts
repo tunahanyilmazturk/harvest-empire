@@ -1,6 +1,7 @@
-import { ACHIEVEMENTS, BUILDINGS, CHAPTERS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, COSMETICS, COSMETIC_MAP, HERITAGE_GOALS, HERITAGE_RANKS, CHAPTERS, REGIONS, CONFIG, LEGACY_PERKS, MAIN_QUESTS, PRODUCTS, PRODUCT_MAP, SHOP_ITEMS, STAGES } from '../data';
 import type { LegacyPerkDef, RouteId, SellMode } from '../data';
 import type { Game, OfflineReport } from '../game/Game';
+import { goalValue } from '../game/actions/heritage';
 import type { GameState } from '../game/state';
 import { categoryCapacity, categoryUsed, exportPrice, offlineCapSeconds, sellReserve, sellPrice, trainPrice } from '../game/economy';
 import { farmHtml } from './farm';
@@ -25,7 +26,8 @@ function legacyEffectText(p: LegacyPerkDef, lv: number): string {
       case 'autoWorkers': return l > 0 ? 'açık' : 'kapalı';
       case 'storageMult': case 'truckCapacity': case 'orderReward': return `+%${Math.round(l * e.perLevel * 100)}`;
       case 'offlineCap': return l > 0 ? `+${fmtTime(l * e.secondsPerLevel)}` : 'yok';
-      case 'productionSpeed': case 'exportPrice': return `+%${Math.round(l * e.perLevel * 100)}`;
+      case 'startBuildings': return l > 0 ? e.ids.slice(0, l).map((id) => BUILDING_MAP[id].name).join(', ') : 'yok';
+      case 'productionSpeed': case 'exportPrice': case 'beads': return `+%${Math.round(l * e.perLevel * 100)}`;
     }
   };
   return lv >= max ? `Şu an: ${at(lv)}` : `Şu an: ${at(lv)} → Sonraki: ${at(lv + 1)}`;
@@ -36,6 +38,9 @@ export interface ModalHost {
   sfx(name: string): void;
   focusBuilding(id: string): void;
   focusRegion(id: string): void;
+  /** Picture of a bazaar item, once drawn; showing one in the valley for a while (v0.58). */
+  picture(id: string): string | undefined;
+  tryOut(id: string): void;
   saveNow(): Promise<boolean>;
   exportSave(): string;
   importSave(text: string): boolean;
@@ -79,6 +84,7 @@ export class Modals {
   private tab = '';
   private screens: Record<string, Screen>;
   private offline?: OfflineReport;
+  private generation = { count: 0, sheaves: 0, beads: 0 };
   private stageShown = 0;
   private chapterShown = 1;
   /** Chapter expanded in the story tab (-1: none, undefined: the current one). */
@@ -138,6 +144,7 @@ export class Modals {
   }
 
   showOffline(r: OfflineReport) { this.offline = r; this.open('offline'); }
+  showGeneration(r: { count: number; sheaves: number; beads: number }) { this.generation = r; this.open('generation'); }
   showStage(stage: number) { this.stageShown = stage; this.open('stage'); }
   showChapter(id: number) { this.chapterShown = id; this.chapOpen = undefined; this.open('chapter'); }
 
@@ -163,7 +170,7 @@ export class Modals {
     if (!body) return;
     setHTML(body, sc.body(this.tab));
     const purse = this.box.querySelector('.purse'), s = this.host.game.state;
-    if (purse) setHTML(purse, `<span>${icon('coin', 'ic sm')}${fmt(s.gold)}</span><span>${icon('gem', 'ic sm')}${fmt(s.gems)}</span>`);
+    if (purse) setHTML(purse, `<span>${this.current === 'shop' ? `${icon('bead', 'ic sm')}${fmt(this.host.game.beadsAvailable())}` : `${icon('coin', 'ic sm')}${fmt(s.gold)}`}</span><span>${icon('gem', 'ic sm')}${fmt(s.gems)}</span>`);
     if (sc.tabCount) for (const b of this.box.querySelectorAll<HTMLElement>('.tabs [data-act="tab"]')) {
       const n = sc.tabCount(b.dataset.arg!), i = b.querySelector('.badge')!;
       setHTML(i, n ? String(n) : ''); toggle(i, 'show', n > 0);
@@ -194,6 +201,26 @@ export class Modals {
     const coin = (n: number) => `<span class="price">${icon('coin', 'ic sm')}${fmt(n)}</span>`;
     const gem = (n: number) => `<span class="price gem">${icon('gem', 'ic sm')}${fmt(n)}</span>`;
     const rewardHtml = (gold: number, gems: number) => `${gold > 0 ? coin(gold) : ''}${gems > 0 ? gem(gems) : ''}`;
+
+    /** The family's rank and the way to the next one. */
+    const rankHtml = () => {
+      const s = S(), r = G().heritageRank(), cur = HERITAGE_RANKS[r - 1], next = HERITAGE_RANKS[r];
+      return `<div class="rank-card"><div class="rank-ic">${icon('bead', 'ic lg')}<b>${r}</b></div><div><b>${cur.name}</b>
+        ${next ? `<div class="bar"><i style="width:${(((s.heritage.beads - cur.beads) / (next.beads - cur.beads)) * 100).toFixed(1)}%"></i></div><small>${next.name} için ${fmt(next.beads - s.heritage.beads)} boncuk daha kazan</small>` : '<small>En yüksek rütbe. Çarşının tamamı sana açık.</small>'}</div></div>`;
+    };
+    const wares = (kind: 'decor' | 'skin') => {
+      const s = S(), rank = G().heritageRank(), purse = G().beadsAvailable();
+      return `<div class="wares">${COSMETICS.filter((c) => c.kind === kind).map((c) => {
+        const own = s.heritage.owned.includes(c.id), on = s.heritage.worn[c.slot] === c.id, locked = !own && rank < c.rank, pic = host.picture(c.id);
+        return `<article class="ware${on ? ' on' : ''}${locked ? ' locked' : ''}">
+          <button class="ware-pic" data-act="try" data-arg="${c.id}" aria-label="${c.name}: vadide göster">${pic ? `<img src="${pic}" alt="">` : icon('shop', 'ic lg')}<span>Vadide gör</span></button>
+          <b>${c.name}</b><small>${c.description}</small>
+          ${own ? `<button class="btn ${on ? 'btn-plain' : 'btn-green'} sm" data-act="wear" data-arg="${c.id}">${on ? 'Kaldır' : 'Kullan'}</button>`
+            : locked ? `<span class="ware-lock">${icon('lock', 'ic xs')}${HERITAGE_RANKS[c.rank - 1].name}</span>`
+            : `<button class="btn btn-blue sm ${purse < c.cost ? 'poor' : ''}" data-act="ware" data-arg="${c.id}">${icon('bead', 'ic sm')}${c.cost}</button>`}
+        </article>`;
+      }).join('')}</div>`;
+    };
 
     return {
       quests: {
@@ -371,8 +398,11 @@ export class Modals {
 
       shop: {
         title: 'Mağaza', icon: 'shop', tone: 'blue',
-        body: () => {
+        tabs: [['decor', 'Süsler'], ['skin', 'Görünümler'], ['gems', 'Elmas']],
+        body: (tab) => {
           const s = S();
+          if (tab !== 'gems') return `${rankHtml()}<p class="hint">Nazar Boncuğu <b>kuşak hedeflerinden</b> ve <b>miras yatırımından</b> gelir. Aldıkların her kuşakta seninle kalır.</p>
+            <button class="btn btn-gold sm wide" data-act="goals">${icon('target', 'ic sm')}Kuşak hedeflerini göster</button>${wares(tab as 'decor' | 'skin')}`;
           return `<div class="gem-balance">${icon('gem', 'ic lg')}<b>${fmt(s.gems)}</b><small>Elmaslar görevlerden, başarımlardan, siparişlerden ve seviye atlayarak kazanılır.</small></div>
             ${SHOP_ITEMS.map((it) => {
               const cost = G().shopCost(it.id);
@@ -385,7 +415,13 @@ export class Modals {
               </div>`;
             }).join('')}`;
         },
-        act: (act, arg) => { if (act === 'buy' && this.fail(G().buyShopItem(arg!))) host.sfx('reward'); },
+        act: (act, arg) => {
+          if (act === 'buy' && this.fail(G().buyShopItem(arg!))) host.sfx('reward');
+          if (act === 'goals') this.open('prestige', 'goals');
+          if (act === 'wear' && this.fail(G().toggleCosmetic(arg!))) host.sfx('click');
+          if (act === 'ware' && this.fail(G().buyCosmetic(arg!))) { this.close(); host.sfx('build'); host.tryOut(arg!); G().toast(`${COSMETIC_MAP[arg!].name} artık vadinde!`, 'good'); }
+          if (act === 'try') { this.close(); host.tryOut(arg!); if (!S().heritage.owned.includes(arg!)) G().toast(`${COSMETIC_MAP[arg!].name}: kısa bir önizleme`, 'info'); }
+        },
       },
 
       name: {
@@ -518,9 +554,17 @@ export class Modals {
 
       prestige: {
         title: 'Miras yatırımı', icon: 'sheaf', tone: 'gold',
-        tabs: [['invest', 'Yatırım'], ['perks', 'Miras Mağazası']],
+        tabs: [['invest', 'Yatırım'], ['goals', 'Hedefler'], ['perks', 'Miras Mağazası']],
         body: (tab) => {
           const s = S();
+          if (tab === 'goals') return `${rankHtml()}<p class="hint">Bu hedefler her kuşakta yeniden başlar, ödülü kendiliğinden gelir.</p>
+            ${HERITAGE_GOALS.map((x) => {
+              const done = s.heritage.goals.includes(x.id), v = Math.min(x.amount, goalValue(s, x));
+              return `<div class="row-card goal${done ? ' claimed' : ''}"><div class="rc-ic">${icon(done ? 'check' : x.icon, 'ic lg')}</div>
+                <div class="rc-main"><b>${x.title}</b>${done ? '<small>Tamamlandı</small>' : `<div class="bar thin"><i style="width:${((v / x.amount) * 100).toFixed(1)}%"></i></div><small>${v} / ${x.amount}</small>`}</div>
+                <div class="rc-side"><span class="price bead">${icon('bead', 'ic sm')}${x.beads}</span></div></div>`;
+            }).join('')}
+            <button class="btn btn-blue wide" data-act="bazaar">${icon('shop', 'ic sm')}Süs çarşısına git</button>`;
           if (tab === 'perks') {
             const avail = G().sheavesAvailable();
             return `<div class="prestige-card">${icon('sheaf', 'ic lg')}<div><b>${fmt(avail)} Altın Başak harcanabilir</b><small>Harcamak kâr bonusunu düşürmez: bonus, şimdiye kadar kazandığın tüm başaklardan (${fmt(s.prestige.tokens)}) hesaplanır.</small></div></div>
@@ -535,21 +579,40 @@ export class Modals {
                 </div>`;
               }).join('')}`;
           }
-          const gain = G().prestigeAvailable();
+          const gain = G().prestigeAvailable(), beads = G().prestigeBeads();
           const curBonus = Math.round(s.prestige.tokens * CONFIG.prestige.profitPerToken * 100);
           const newBonus = Math.round((s.prestige.tokens + gain) * CONFIG.prestige.profitPerToken * 100);
-          return `<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, mağaza geliştirmeleri ve <b>Altın Başaklar</b> kalır.</p>
+          return `${rankHtml()}<p class="desc">Çiftliği varislerine devret ve yatırımcılarla yeniden başla. Altın, binalar, personel ve stoklar sıfırlanır; elmaslar, başarımlar, geliştirmeler, süsler, <b>Altın Başaklar</b> ve <b>Nazar Boncukları</b> kalır.</p>
             <div class="prestige-card big">${icon('sheaf', 'ic xl')}<div><b>+${fmt(gain)} Altın Başak</b><small>Kâr bonusu: +%${fmt(curBonus)} → +%${fmt(newBonus)}</small></div></div>
+            <div class="prestige-card bead">${icon('bead', 'ic lg')}<div><b>+${fmt(beads)} Nazar Boncuğu</b><small>Süs çarşısında harcanır. Yüksek aşamada ve rütbede daha çok gelir.</small></div></div>
             <div class="kv"><span>Bu turda kazanılan</span><b>${fmt(s.run.earned)}</b></div>
             <div class="kv"><span>Gerekli asgari kazanç</span><b>${fmt(CONFIG.prestige.minRunEarnings)}</b></div>
             <p class="hint">Daha fazla kazandıkça daha çok başak alırsın (kazancın karekökü ile artar). Her başak tüm satışlara kalıcı +%${CONFIG.prestige.profitPerToken * 100} ekler. Başaklarını <b>Miras Mağazası</b> sekmesinde kalıcı geliştirmelere de harcayabilirsin.</p>
             <button class="btn btn-gold wide big" data-act="prestige" ${gain > 0 ? '' : 'disabled'}>${icon('sheaf')}<b>${this.confirmPrestige ? 'Onaylıyor musun? Tekrar dokun' : 'Yatırım yap ve yeniden başla'}</b></button>`;
         },
         act: (act, arg) => {
+          if (act === 'bazaar') { this.open('shop', 'decor'); return; }
           if (act === 'perk') { if (this.fail(G().buyLegacy(arg!))) host.sfx('reward'); return; }
           if (act !== 'prestige') return;
           if (!this.confirmPrestige) { this.confirmPrestige = true; host.sfx('click'); return; }
-          if (this.fail(G().prestige())) { host.sfx('levelUp'); this.close(); }
+          if (this.fail(G().prestige())) host.sfx('levelUp');
+        },
+      },
+
+      generation: {
+        title: 'Yeni kuşak', icon: 'sheaf', tone: 'gold', static: true,
+        body: () => {
+          const g = this.generation;
+          return `<div class="stage-hero"><span class="num big">${g.count + 1}</span><h3>${HERITAGE_RANKS[G().heritageRank() - 1].name}</h3><p>Çiftlik ${g.count + 1}. kuşağa geçti. Toprak aynı, bereket daha büyük.</p></div>
+            <div class="spoils"><div class="prestige-card">${icon('sheaf', 'ic lg')}<div><b>+${fmt(g.sheaves)} Altın Başak</b><small>Tüm kârlar artık +%${fmt(Math.round(S().prestige.tokens * CONFIG.prestige.profitPerToken * 100))}</small></div></div>
+            <div class="prestige-card bead">${icon('bead', 'ic lg')}<div><b>+${fmt(g.beads)} Nazar Boncuğu</b><small>Harcanabilir: ${fmt(G().beadsAvailable())}</small></div></div></div>
+            <div class="btn-row center"><button class="btn btn-gold" data-act="perks">${icon('sheaf', 'ic sm')}Geliştir</button><button class="btn btn-blue" data-act="bazaar">${icon('shop', 'ic sm')}Süs çarşısı</button></div>
+            <button class="btn btn-green wide" data-act="ok">Tarlaya dön</button>`;
+        },
+        act: (act) => {
+          if (act === 'ok') this.close();
+          if (act === 'perks') this.open('prestige', 'perks');
+          if (act === 'bazaar') this.open('shop', 'decor');
         },
       },
 

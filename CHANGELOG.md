@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.58.0] – 2026-12-23
+### Eklendi
+- **Nazar Boncuğu:** yeni kalıcı para. Miras yatırımından ve her kuşakta yeniden başlayan 14 **kuşak hedefinden** gelir. Ulaşılan aşama ve hane rütbesi arttıkça yatırım daha çok boncuk verir.
+- **Hane rütbesi:** Yeni Hane'den Efsane Hane'ye 7 rütbe. Rütbe çarşıda yeni ürünler açar, elmas verir ve boncuk kazancını artırır.
+- **Süs çarşısı** (Mağaza): 14 süs (çardak, Hoca ve eşeği, nazar ağacı, nilüfer havuzu, saat kulesi, atlıkarınca, dönme dolap, havai fişek…) ve 10 görünüm (çiçekler, sokak ağaçları, kamyon boyası, balon). Resme dokununca ürün almadan önce vadide kısa süre denenir.
+- Miras Mağazası'na iki geliştirme: **Köklü Çiftlik** (değirmen ve fırınla başla) ve **Boncuk Ustası** (yatırımdan daha çok boncuk).
+- Yatırımdan sonra "Yeni kuşak" özeti; üst çubukta boncuk sayacı.
+### Değişti
+- Miras penceresi üç sekme: Yatırım, Hedefler, Miras Mağazası. Mağaza üç sekme: Süsler, Görünümler, Elmas.
+- Eski kayıtlar her geçmiş kuşak için 60 boncuk alır (kayıt v23).
+
 ## [0.57.0] – 2026-12-23
 ### Eklendi
 - **Süslü kaldırımlar:** binaların önünde çiçek kasaları, banklar ve saksı ağaçları; parsellerin yola bakmayan kenarlarında çalı çit; geniş kaldırımlarda gölge ağaçları.

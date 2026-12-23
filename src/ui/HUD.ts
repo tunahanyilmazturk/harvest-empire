@@ -38,7 +38,8 @@ export class HUD {
         </div>
         <div class="wallet">
           <div class="pill gold" data-act="inventory" role="button" tabindex="0" aria-label="Altın, depo ve satış" data-ref="pGold">${icon('coin', 'ic pill-ic')}<b data-ref="gold">0</b><small data-ref="income">0/sn</small></div>
-          <div class="pill gem" data-act="shop" role="button" tabindex="0" aria-label="Elmas mağazası" title="Mağaza" data-ref="pGems">${icon('gem', 'ic pill-ic')}<b data-ref="gems">0</b><i class="pill-plus">${icon('plus')}</i></div>
+          <div class="pill gem" data-act="shop" data-arg="gems" role="button" tabindex="0" aria-label="Elmas mağazası" title="Elmas mağazası" data-ref="pGems">${icon('gem', 'ic pill-ic')}<b data-ref="gems">0</b><i class="pill-plus">${icon('plus')}</i></div>
+          <div class="pill bead" data-act="shop" data-arg="decor" role="button" tabindex="0" aria-label="Nazar Boncuğu ve süs çarşısı" title="Süs çarşısı" data-ref="pBeads">${icon('bead', 'ic pill-ic')}<b data-ref="beads">0</b></div>
         </div>
         <div class="hud-right">
           <div class="boost" data-ref="boost">${icon('boost')}<b data-ref="boostText"></b></div>
@@ -113,6 +114,8 @@ export class HUD {
     setText(this.ref('gold'), fmt(this.goldShown));
     setText(this.ref('income'), fmtRate(g.incomePerSecond()));
     setText(this.ref('gems'), fmt(s.gems));
+    setText(this.ref('beads'), fmt(g.beadsAvailable()));
+    this.reveal(this.ref('pBeads'), s.tutorial.done && s.heritage.beads > 0);
     setText(this.ref('lvl'), String(s.level));
     this.el.style.setProperty('--xp', `${Math.min(100, (s.xp / xpForLevel(s.level)) * 100).toFixed(1)}%`);
     // the farm's name and how far it is from its next stage
