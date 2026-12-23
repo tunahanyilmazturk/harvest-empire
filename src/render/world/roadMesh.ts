@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { NOISE_GLSL, patchClouds, surfaceQuality, patchSeason } from '../surface';
 import { driveDistance, drives, type Drive } from './drives';
 import { junctions } from './junctions';
-import { resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, type P, type ResolvedRoad } from './roads';
+import { LOT_Y, lotDistance, lots, type Lot } from './lots';
+import { footprintDistance, resolveRoads, nearestFootprint, riverX, RIVER_HALF, TUCK, toWorld, type P, type ResolvedRoad } from './roads';
 
 /**
  * Road rendering (v0.35). The whole network is one mesh and one draw call.
@@ -75,24 +76,31 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number, dra
     }
   }));
 
-  // The streets are built once. Only the cells a drive can touch are kept in a mesh of their own,
-  // rebuilt when a building is finished or grows (a few ms instead of most of a second).
-  const near = cellsNearDrives(), ground = new Map<number, number[]>();
+  const net: Net = { sampled, tee, node, heightAt, drawnAt, ground: new Map(), zebras: crossings(sampled) };
+  // The streets are built once. The ground round the buildings is kept in one patch per building, and only
+  // the patches a finished or grown building touches are made again (a few ms instead of half a second).
+  const patches = lotPatches(), lotCells = new Set<number>(), lotVerts = new Set<number>();
+  for (const q of patches) { q.cells.forEach((k) => lotCells.add(k)); q.verts.forEach((k) => lotVerts.add(k)); }
+  const streets = hitsOf(sampled);
+  for (const q of patches) for (const k of q.verts) { const h = streets.get(k); if (h) q.hits.set(k, h); }
+  const geo = toGeometry([buildSurface(net, [], streets, [...streets.keys()].filter((k) => !lotCells.has(k)), [])]);
   const yards = (tiers: ReadonlyMap<string, number>) => {
-    const all = sampled.slice(), t = tee.map((s) => new Set(s)), n = node.map((s) => new Set(s));
-    for (const d of drives()) {
-      const tier = tiers.get(d.id);
-      if (tier === undefined) continue;
-      const len = d.len[tier], i = all.length;
-      const pts = [0, len].map((k) => new THREE.Vector3(d.from[0] + d.dir[0] * k, 0, d.from[1] + d.dir[1] * k));
-      all.push({ road: { pts: [], w: d.w, main: true, into: [null, d.id] }, pts, line: pts, s0: 0, drive: d, len });
-      t.push(new Set(d.end ? [] : [d.road])); n.push(new Set(d.end ? [d.road] : []));
-      if (d.end) n[d.road].add(i);
+    for (const q of patches) {
+      const near = q.near.filter((id) => tiers.has(id)), stamp = near.map((id) => id + tiers.get(id)).join();
+      if (q.stamp === stamp) continue;
+      q.stamp = stamp;
+      const own: Sampled[] = drives().filter((d) => near.includes(d.id)).map((d) => {
+        const len = d.len[tiers.get(d.id)!];
+        const pts = [0, len].map((k) => new THREE.Vector3(d.from[0] + d.dir[0] * k, 0, d.from[1] + d.dir[1] * k));
+        return { road: { pts: [], w: d.w, main: true, into: [null, d.id] }, pts, line: pts, s0: 0, drive: d, len };
+      });
+      const hits = new Map(q.hits);
+      for (const [k, h] of hitsOf(own, q.verts, sampled.length)) hits.set(k, new Map([...(hits.get(k) ?? []), ...h]));
+      q.data = buildSurface(net, own, hits, q.cells, lots().filter((l) => near.includes(l.id)));
     }
-    return buildSurface(all, t, n, heightAt, ground, (k) => near.cells.has(k), drawnAt, near.verts);
+    return toGeometry(patches.map((q) => q.data!));
   };
-  const geo = buildSurface(sampled, tee, node, heightAt, ground, (k) => !near.cells.has(k), drawnAt);
-  let builtKey = '';
+  let builtKey: string | null = null;
   const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'road-surface';
@@ -100,7 +108,7 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number, dra
   mesh.renderOrder = -1000; // before other transparent objects (contact shadows, clouds, effects)
   const yardMesh = mesh.clone();
   yardMesh.name = 'road-yards';
-  yardMesh.geometry = yards(new Map());
+  yardMesh.geometry = new THREE.BufferGeometry(); // made by the first setBuilt
   group.add(mesh, yardMesh);
 
   let current: Style | null = null;
@@ -142,31 +150,59 @@ const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.
 const REACH = VERGE + TEE_BLEND;
 const key = (i: number, j: number) => (i + 2000) * 4096 + (j + 2000);
 
-/** Cells within reach of a drive at its longest, and the grid vertices needed to build them. */
-function cellsNearDrives(): { cells: Set<number>; verts: Set<number> } {
-  const cells = new Set<number>(), verts = new Set<number>();
+/** The ground round one building: its cells, the vertices they need, and every building that shows on them. */
+interface Patch { cells: Set<number>; verts: Set<number>; near: string[]; hits: Hits; stamp: string | null; data: Surface | null }
+
+/** Shares out the cells within reach of a lot, or of a drive at its longest, among the buildings. */
+function lotPatches(): Patch[] {
+  const owners = new Map<number, Set<string>>();
+  const take = (i: number, j: number, id: string) => { const k = key(i, j), o = owners.get(k); if (o) o.add(id); else owners.set(k, new Set([id])); };
+  for (const l of lots()) eachLotCell(l, (i, j) => { if (lotDistance(l, (i + 0.5) * CELL, (j + 0.5) * CELL) < LOT_EDGE + CELL) take(i, j, l.id); });
   for (const d of drives()) {
     const len = Math.max(...d.len), m = d.w / 2 + REACH + CELL;
     const ex = d.from[0] + d.dir[0] * len, ez = d.from[1] + d.dir[1] * len;
     for (let i = Math.floor((Math.min(d.from[0], ex) - m) / CELL); i <= (Math.max(d.from[0], ex) + m) / CELL; i++)
       for (let j = Math.floor((Math.min(d.from[1], ez) - m) / CELL); j <= (Math.max(d.from[1], ez) + m) / CELL; j++) {
         // a cell's middle is at most 0.71 cells from its corners
-        if (driveDistance(d, len, (i + 0.5) * CELL, (j + 0.5) * CELL) > REACH + CELL * 0.75) continue;
-        cells.add(key(i, j));
-        for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) verts.add(key(i + a, j + b));
+        if (driveDistance(d, len, (i + 0.5) * CELL, (j + 0.5) * CELL) <= REACH + CELL * 0.75) take(i, j, d.id);
       }
   }
-  return { cells, verts };
+  const out = new Map<string, Patch & { ids: Set<string> }>();
+  for (const [k, ids] of owners) {
+    const first = ids.values().next().value!;
+    let q = out.get(first);
+    if (!q) out.set(first, (q = { cells: new Set(), verts: new Set(), near: [], ids: new Set(), hits: new Map(), stamp: null, data: null }));
+    q.cells.add(k);
+    ids.forEach((id) => q.ids.add(id));
+    for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) q.verts.add(k + a * 4096 + b);
+  }
+  return [...out.values()].map((q) => ({ ...q, near: [...q.ids] }));
 }
 
-/**
- * The road surface of the cells `cell` accepts. `only` limits the work to the
- * vertices those cells need; `ground` remembers heights between calls.
- */
-function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[], heightAt: (x: number, z: number) => number, ground: Map<number, number[]>, cell: (k: number) => boolean, drawnAt: (x: number, z: number) => number, only?: Set<number>): THREE.BufferGeometry {
-  const heights = new Map<number, number>();
-  const verts = new Map<number, Map<number, Hit>>();
-  sampled.forEach(({ road, line, s0, drive, len }, r) => {
+/** How far the worn grass reaches round a lot. */
+const LOT_EDGE = 0.6;
+/** Every grid cell of a box round the lot. */
+function eachLotCell(l: Lot, fn: (i: number, j: number) => void) {
+  const c = [[l.x0, l.z0], [l.x1, l.z0], [l.x0, l.z1], [l.x1, l.z1]].map(([x, z]) => toWorld(l.f, x, z));
+  const xs = c.map((p) => p[0]), zs = c.map((p) => p[1]), m = LOT_EDGE + CELL;
+  for (let i = Math.floor((Math.min(...xs) - m) / CELL); i <= (Math.max(...xs) + m) / CELL; i++)
+    for (let j = Math.floor((Math.min(...zs) - m) / CELL); j <= (Math.max(...zs) + m) / CELL; j++) fn(i, j);
+}
+
+/** What a grid vertex sees of each road, by index. */
+type Hits = Map<number, Map<number, Hit>>;
+interface Net {
+  sampled: Sampled[]; tee: Set<number>[]; node: Set<number>[]; zebras: number[][];
+  heightAt: (x: number, z: number) => number; drawnAt: (x: number, z: number) => number;
+  /** Heights by vertex, remembered between calls. */
+  ground: Map<number, number[]>;
+}
+
+/** Distances from the grid to the roads in `list`, numbered from `first`; `only`: the vertices that matter. */
+function hitsOf(list: Sampled[], only?: Set<number>, first = 0): Hits {
+  const verts: Hits = new Map();
+  list.forEach(({ road, line, s0, drive, len }, n0) => {
+    const r = first + n0;
     const hw = road.w / 2, reach = hw + REACH;
     let along = s0;
     for (let n = 1; n < line.length; n++) {
@@ -192,21 +228,11 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
       along += l;
     }
   });
+  return verts;
+}
 
-  // merged distance at every vertex
-  const field = new Map<number, number>();
-  for (const [k, hits] of verts) {
-    const list = [...hits];
-    let d = Math.min(...list.map(([, h]) => h.d));
-    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
-      const [ra, ha] = list[a], [rb, hb] = list[b];
-      const blend = tee[ra].has(rb) || tee[rb].has(ra) ? TEE_BLEND : node[ra].has(rb) ? NODE_BLEND : 0;
-      if (blend) d = Math.min(d, smin(ha.d, hb.d, blend));
-    }
-    field.set(k, d);
-  }
-
-  // zebra crossings: one across every way into a junction of three or more ways
+/** Zebra crossings: one across every way into a junction of three or more ways. */
+function crossings(sampled: Sampled[]): number[][] {
   const zebras = sampled.map(() => [] as number[]);
   for (const j of junctions()) if (j.arms.length >= 3) for (const arm of j.arms) {
     const s = sampled[arm.road];
@@ -215,8 +241,57 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
     const len = s.pts[0].distanceTo(s.pts[1]);
     if (best < 1 && at * len > 1 && (s.pts.length - 1 - at) * len > 1) zebras[arm.road].push(at * len);
   }
+  return zebras;
+}
 
-  const pos: number[] = [], nor: number[] = [], fieldA: number[] = [], info: number[] = [], zeb: number[] = [];
+/** Vertex data of a piece of the surface, one entry per attribute. */
+type Surface = Float32Array[];
+const ATTRIBUTES: [string, number][] = [['position', 3], ['normal', 3], ['aField', 4], ['aInfo', 4], ['aZebra', 1], ['aLot', 3]];
+
+function toGeometry(parts: Surface[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  ATTRIBUTES.forEach(([name, size], a) => {
+    const all = new Float32Array(parts.reduce((n, p) => n + p[a].length, 0));
+    let at = 0;
+    for (const p of parts) { all.set(p[a], at); at += p[a].length; }
+    g.setAttribute(name, new THREE.BufferAttribute(all, size));
+  });
+  return g;
+}
+
+/** The surface of `cells`: the streets, the drives in `own` (numbered after them) and the lots in `plots`. */
+function buildSurface(net: Net, own_: Sampled[], verts: Hits, cells: Iterable<number>, plots: Lot[]): Surface {
+  const { heightAt, drawnAt, ground } = net, sampled = [...net.sampled, ...own_], zebras = [...net.zebras, ...own_.map(() => [] as number[])];
+  const tee = net.tee.slice(), node = net.node.slice(), heights = new Map<number, number>();
+  own_.forEach(({ drive: d }) => {
+    const i = tee.length;
+    tee.push(new Set(d!.end ? [] : [d!.road])); node.push(new Set(d!.end ? [d!.road] : []));
+    if (d!.end) node[d!.road] = new Set([...node[d!.road], i]);
+  });
+  // the lot under each cell, and the vertices only a lot needs
+  const plot = new Map<number, Lot>(), plotD = new Map<number, number>();
+  for (const l of plots) eachLotCell(l, (i, j) => {
+    const d = lotDistance(l, (i + 0.5) * CELL, (j + 0.5) * CELL), k = key(i, j);
+    if (d > LOT_EDGE + CELL || d >= (plotD.get(k) ?? Infinity)) return;
+    plot.set(k, l); plotD.set(k, d);
+    for (const q of [k, key(i, j + 1), key(i + 1, j), key(i + 1, j + 1)]) if (!verts.has(q)) verts.set(q, new Map());
+  });
+  const pavedAt = (x: number, z: number) => plots.some((l) => l.kind === 'paved' && lotDistance(l, x, z) < 0.6);
+
+  // merged distance at every vertex
+  const field = new Map<number, number>();
+  for (const [k, hits] of verts) {
+    const list = [...hits];
+    let d = Math.min(REACH, ...list.map(([, h]) => h.d));
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+      const [ra, ha] = list[a], [rb, hb] = list[b];
+      const blend = tee[ra].has(rb) || tee[rb].has(ra) ? TEE_BLEND : node[ra].has(rb) ? NODE_BLEND : 0;
+      if (blend) d = Math.min(d, smin(ha.d, hb.d, blend));
+    }
+    field.set(k, d);
+  }
+
+  const pos: number[] = [], nor: number[] = [], fieldA: number[] = [], info: number[] = [], zeb: number[] = [], lotA: number[] = [];
   const cache = new Map<number, number[]>();
   /** x, y, z, normal, merged distance, its gradient, cut mask */
   const vertex = (i: number, j: number): number[] => {
@@ -234,24 +309,26 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
       // the ground mesh is coarser: in a hollow it cuts the corner and would cover the road
       const sag = fp < 0.2 ? 0 : Math.max(0, drawnAt(x, z) - y);
       // yards are thin slabs: the road dips under their edge instead of lying on top of them
-      ground.set(k, (g = [y + 0.05 + 0.15 * THREE.MathUtils.smoothstep(fp, 0.2, 1.4) + sag, nx / nl, (2 * e) / nl, nz / nl, fp]));
+      ground.set(k, (g = [y + 0.05 + 0.15 * THREE.MathUtils.smoothstep(fp, 0.2, 1.4) + sag, nx / nl, (2 * e) / nl, nz / nl, fp, y]));
     }
-    const fp = g[4];
+    const fp = g[4], paved = fp < 1.4 && pavedAt(x, z);
     // drives run on into the lot, up to the gate or under the slab
     let yard = fp + TUCK;
     for (const [r, hit] of verts.get(k)!) if (sampled[r].drive && hit.d < VERGE) yard = Math.max(yard, 0.5);
+    // on a paved lot the road and the yard are one level surface; elsewhere it stops at the edge
+    if (paved) yard = 9;
     const cut = Math.min(yard, Math.abs(x - riverX(z)) - RIVER_HALF - 1.2);
-    const v = [x, g[0], z, g[1], g[2], g[3], f(i, j), gx / gl, gz / gl, cut];
+    const v = [x, paved ? Math.max(g[0], g[5] + LOT_Y) : g[0], z, g[1], g[2], g[3], f(i, j), gx / gl, gz / gl, cut];
     cache.set(k, v);
     return v;
   };
-  for (const k of verts.keys()) {
-    if (!cell(k)) continue;
+  for (const k of cells) {
     const i = Math.floor(k / 4096) - 2000, j = (k % 4096) - 2000;
     const cs: [number, number][] = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]];
     if (cs.some(([a, b]) => !field.has(key(a, b)))) continue;
     const vs = cs.map(([a, b]) => vertex(a, b));
-    if (vs.every((v) => v[6] > VERGE) || vs.every((v) => v[9] < 0)) continue;
+    const lot = plot.get(k);
+    if (!lot && (vs.every((v) => v[6] > VERGE) || vs.every((v) => v[9] < 0))) continue;
     const hits = cs.map(([a, b]) => verts.get(key(a, b))!);
     // the road that owns this cell: a through road wins inside its own edges, otherwise the nearest one
     const common = [...hits[0].keys()].filter((r) => hits.every((h) => h.has(r)));
@@ -262,12 +339,14 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
       const a = mid(r), b = mid(own);
       if (tee[own].has(r) ? a < 0 : tee[r].has(own) ? b >= 0 && a < b : a < b) own = r;
     }
-    if (own < 0) continue;
-    const main = sampled[own].road.main ? 1 : 0;
+    if (own < 0 && !lot) continue;
+    const land = vs.map((v) => (lot ? [lotDistance(lot, v[0], v[2]), footprintDistance(lot.f, v[0], v[2]), lot.kind === 'paved' ? 1 : 0] : [9, 9, 0]));
+    const main = own >= 0 && sampled[own].road.main ? 1 : 0;
     // one crossing per cell: switching between its corners would draw a phantom line half way
-    const midS = hits.reduce((a, h) => a + h.get(own)!.s, 0) / 4;
-    const zebra = zebras[own].reduce((a, q) => (Math.abs(midS - q) < Math.abs(midS - a) ? q : a), -99);
+    const midS = own < 0 ? 0 : hits.reduce((a, h) => a + h.get(own)!.s, 0) / 4;
+    const zebra = own < 0 ? -99 : zebras[own].reduce((a, q) => (Math.abs(midS - q) < Math.abs(midS - a) ? q : a), -99);
     const corner = vs.map((v, c) => {
+      if (own < 0) return { v, s: 0, x: 9, fade: 0, z: 99 };
       const o = hits[c].get(own)!;
       let fade = sampled[own].drive ? 0 : 1;
       for (const [r, h] of hits[c]) if (r !== own && !tee[r].has(own) && (tee[own].has(r) || node[own].has(r))) fade = Math.min(fade, THREE.MathUtils.smoothstep(h.d, 0.35, 1.5));
@@ -276,16 +355,10 @@ function buildSurface(sampled: Sampled[], tee: Set<number>[], node: Set<number>[
     for (const c of [0, 1, 2, 0, 2, 3]) {
       const { v, s, x, fade, z } = corner[c];
       pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); fieldA.push(v[6], v[7], v[8], v[9]);
-      info.push(s, x, fade, main); zeb.push(z);
+      info.push(s, x, fade, main); zeb.push(z); lotA.push(...land[c]);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aField', new THREE.Float32BufferAttribute(fieldA, 4));
-  g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
-  g.setAttribute('aZebra', new THREE.Float32BufferAttribute(zeb, 1));
-  return g;
+  return [pos, nor, fieldA, info, zeb, lotA].map((a) => new Float32Array(a));
 }
 
 // --------------------------------------------------------------- shader --
@@ -376,6 +449,65 @@ const SURFACE: Record<Style, string> = {
     ${VERGE_GLSL(0x8a8557)}`,
 };
 
+/**
+ * The ground of a building's lot (v0.56): `q` is the distance to the lot's edge,
+ * `y` to the building's plot. Beyond the plot, towards the street, it is
+ * pavement. Same stones, same kerb for every building; they follow the roads.
+ */
+const PAVING: Record<Style, { yard: string; walk: string; kerb: [number, number] }> = {
+  dirt: {
+    yard: /* glsl */ `lc = mix(${col(0xc3a873)}, ${col(0xdcc697)}, 0.2 + 0.7 * n1) * (0.92 + 0.16 * n2);
+      lc = mix(lc, ${col(0xefe2c0)}, smoothstep(0.70, 0.92, sNoise(p * 7.0)) * 0.6 * sFade(p.x * 7.0));`,
+    walk: 'lc *= 0.94;',
+    kerb: [0xb9ab8c, 0x85775a],
+  },
+  stone: {
+    yard: slabs('1.10, 0.74', 0xd9ccab, 0xeadfc4, 0xa89a78),
+    walk: slabs('0.62, 0.62', 0xcfc3a6, 0xe0d5ba, 0xa39675),
+    kerb: [0xd6cdb8, 0x8f866f],
+  },
+  asphalt: {
+    yard: slabs('1.50, 1.50', 0xcfcabd, 0xdcd8cd, 0xa9a497),
+    walk: slabs('0.60, 0.60', 0xc3beb2, 0xd3cfc4, 0x9d988c),
+    kerb: [0xd9d5ca, 0x918c80],
+  },
+};
+function slabs(size: string, a: number, b: number, joint: number) {
+  return /* glsl */ `{ vec2 sz = vec2(${size}); vec2 u = p / sz; u.x += 0.5 * mod(floor(u.y), 2.0);
+      float j = min(sLine(u.x, 0.022), sLine(u.y, 0.022));
+      lc = mix(${col(a)}, ${col(b)}, sHash(floor(u) + 7.0)) * (0.93 + 0.14 * n1);
+      lc = mix(${col(joint)}, lc, j); }`;
+}
+const LOT_GLSL = (style: Style) => /* glsl */ `
+  float lq = vLot.x, ly = vLot.y, lk = step(0.5, vLot.z), laa = max(fwidth(lq), 0.01);
+  float onLot = 0.0;
+  if (lq < ${LOT_EDGE.toFixed(2)}) {
+    // the road and its kerb lie on top; inside the yard the kerb drops flush
+    float flush = lk * step(ly, -0.15);
+    float free = smoothstep(-0.02, 0.02, d - mix(${style === 'dirt' ? '0.10' : KERB_W.toFixed(2)}, 0.10, flush));
+    vec3 lc;
+    if (lk > 0.5) {
+      if (ly > 0.0) { ${PAVING[style].walk.startsWith('{') ? '' : PAVING[style].yard} ${PAVING[style].walk} } else { ${PAVING[style].yard} }
+      lc *= mix(0.86, 1.0, smoothstep(0.03, 0.09, abs(ly)));
+    } else {
+      // mown grass in stripes
+      float st = smoothstep(-0.12, 0.12, sin(p.x * 2.6));
+      lc = mix(${col(0x79b046)}, ${col(0x8abf55)}, st) * (0.90 + 0.20 * sNoise(p * 6.0));
+    }
+    // kerb stones round the lot
+    float stone = smoothstep(-0.26 - laa, -0.26 + laa, lq);
+    vec2 kq = p / 0.62; float kj2 = min(sLine(kq.x + 0.5, 0.03), 1.0) * min(sLine(kq.y + 0.5, 0.03), 1.0);
+    lc = mix(lc, mix(${col(PAVING[style].kerb[1])}, ${col(PAVING[style].kerb[0])}, kj2), stone);
+    lc *= 1.0 - 0.22 * smoothstep(-0.42, -0.27, lq) * (1.0 - stone);
+    onLot = free * (1.0 - smoothstep(-laa, laa, lq));
+    // worn soil just outside
+    float rag = lq + (sNoise(p * 5.0) - 0.5) * 0.35, soil = (1.0 - smoothstep(0.08, 0.42, rag)) * (1.0 - onLot) * step(${KERB_W}, d);
+    c = mix(c, ${col(0x96895a)} * (0.86 + 0.28 * n1), soil * (1.0 - alpha)); alpha = max(alpha, soil * 0.9);
+    c = mix(c, lc, onLot); alpha = mix(alpha, 1.0, onLot);
+    slope *= 1.0 - onLot; bump *= 1.0 - onLot;
+    if (flush > 0.5) slope *= smoothstep(0.0, -0.4, d);
+  }`;
+
 function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, style: Style) {
   patchClouds(shader);
   const wet = surfaceQuality() >= 1;
@@ -385,24 +517,27 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
   }
   patchSeason(shader);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute vec4 aField; attribute vec4 aInfo; attribute float aZebra; varying vec4 vField; varying vec4 vInfo; varying float vZebra;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = aField; vInfo = aInfo; vZebra = aZebra;');
+    .replace('#include <common>', '#include <common>\nattribute vec4 aField; attribute vec4 aInfo; attribute float aZebra; attribute vec3 aLot; varying vec3 vLot; varying vec4 vField; varying vec4 vInfo; varying float vZebra;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvField = aField; vInfo = aInfo; vZebra = aZebra; vLot = aLot;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vField; varying vec4 vInfo; varying float vZebra;\nfloat rutAt(float x, float at, float w) { float k = (x - at) / w; return exp(-k * k); }')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vLot; varying vec4 vField; varying vec4 vInfo; varying float vZebra;\nfloat rutAt(float x, float at, float w) { float k = (x - at) / w; return exp(-k * k); }')
     // colour, opacity and relief together, before the lights use the normal
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       float rPud = 0.0, rFilm = 0.0;
       {
-        if (vField.w < 0.0) discard;
-        float d = vField.x, S = vInfo.x, ax = abs(vInfo.y), fade = vInfo.z, alpha = 1.0, slope = 0.0;
+        if (vField.w < 0.0 && vLot.x > 0.0) discard;
+        float d = vField.w < 0.0 ? 9.0 : vField.x, S = vInfo.x, ax = abs(vInfo.y), fade = vInfo.z, alpha = 1.0, slope = 0.0;
         vec2 p = vWp.xz, bump = vec2(0.0);
         float n1 = sNoise(p * 0.7), n2 = sNoise(p * 2.9);
         vec3 c;
+        // every way in ends in one straight line just inside the yard
+        if (vLot.x < 0.0 && vLot.z > 0.5) d = max(d, -vLot.y - 1.2);
         ${SURFACE[style]}
+        ${LOT_GLSL(style)}
         if (alpha < 0.01) discard;
         ${wet ? `if (uWet > 0.0) {
           // water gathers along the gutters and stays off the crown of the road
-          rFilm = uWet * step(d, 0.24) * alpha;
+          rFilm = uWet * max(step(d, 0.24), onLot * lk * 0.8) * alpha;
           c *= 1.0 - uWet * ${style === 'dirt' ? '0.30' : '0.36'};
           rPud = puddle(p, 0.10 * smoothstep(-1.0, -0.2, d) - 0.07) * step(d, 0.0) * alpha;
           slope *= 1.0 - rPud; bump *= 1.0 - rPud;
@@ -412,6 +547,7 @@ function patchRoad(shader: { uniforms: Record<string, unknown>; vertexShader: st
           float trk = min(1.0, rutAt(ax, 0.36, 0.22) + rutAt(ax, 0.90, 0.22)) * fade;
           float bank = smoothstep(-0.30, 0.10, d + (n2 - 0.5) * 0.3);
           float sn = max(snowCover(p, -0.42) * 0.55 * (1.0 - trk), snowCover(p, 0.25) * bank);
+          sn = mix(sn, snowCover(p, lk > 0.5 ? -0.25 : 0.2), onLot);
           c = mix(c, snowTone(p), sn * 0.95); rPud *= 1.0 - sn; rFilm *= 1.0 - sn; slope *= 1.0 - sn; bump *= 1.0 - sn;
         }
         diffuseColor = vec4(c, alpha);

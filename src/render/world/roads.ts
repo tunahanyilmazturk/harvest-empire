@@ -147,11 +147,11 @@ export const FOOTPRINTS: Footprint[] = BUILDINGS.map((b) => {
   return { id: b.id, x: b.position[0], z: b.position[1], cos: Math.cos(b.rotation), sin: Math.sin(b.rotation), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
 });
 
-function toLocal(f: Footprint, x: number, z: number): P {
+export function toLocal(f: Footprint, x: number, z: number): P {
   const dx = x - f.x, dz = z - f.z;
   return [dx * f.cos - dz * f.sin, dx * f.sin + dz * f.cos];
 }
-function toWorld(f: Footprint, lx: number, lz: number): P {
+export function toWorld(f: Footprint, lx: number, lz: number): P {
   return [f.x + lx * f.cos + lz * f.sin, f.z - lx * f.sin + lz * f.cos];
 }
 

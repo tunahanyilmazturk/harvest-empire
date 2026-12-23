@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { box, cyl, group, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import type { RegionDef } from '../../../data';
+import { nearestLot } from '../lots';
 import { RAIL_X, RIVER_HALF, ROADS, nearestFootprint, riverX } from '../roads';
 import { RAIL_BED_HALF, RAIL_END } from '../railway';
 import { lakeEdge, terrainHeight } from '../terrain';
@@ -41,7 +42,7 @@ export function blockedLand(ctx: SceneryContext, x: number, z: number, roadMargi
   if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 3 && Math.abs(z) < RAIL_END + 4) return true;
   if (ctx.roadClearance(x, z) < roadMargin) return true;
   // building plots of the regional chains (v0.17), with room for their yards
-  if (nearestFootprint(x, z).d < roadMargin + 2.5) return true;
+  if (nearestFootprint(x, z).d < roadMargin + 2.5 || nearestLot(x, z) < roadMargin) return true;
   return false;
 }
 

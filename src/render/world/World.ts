@@ -9,6 +9,7 @@ import { surfaceQuality } from '../surface';
 import { globalUniforms, makeBloomMaterial, makeSwayMaterial } from '../shaders';
 import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
+import { nearestLot } from './lots';
 import { buildGround, drawnHeight } from './ground';
 import { hash, terrainHeight, vnoise } from './terrain';
 import { buildRoadNetwork, type RoadNetwork } from './roadMesh';
@@ -177,7 +178,7 @@ export class World {
       if (b.id === 'cow_barn') { if (Math.abs(x - (b.position[0] - 0.5)) < 11 && Math.abs(z - b.position[1]) < 7.5) return true; continue; }
       if (Math.hypot(x - b.position[0], z - b.position[1]) < r) return true;
     }
-    if (this.roads.clearance(x, z) < roadMargin) return true;
+    if (this.roads.clearance(x, z) < roadMargin || nearestLot(x, z) < margin) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2.5) return true;
     if (Math.abs(x - SQUARE.x) < SQUARE.hx + margin && Math.abs(z - SQUARE.z) < SQUARE.hz + margin) return true;
     if (DISTRICTS.some((d) => d.sign && Math.hypot(x - d.sign[0] - 1.5, z - d.sign[1] - 1.5) < 3 + margin)) return true;

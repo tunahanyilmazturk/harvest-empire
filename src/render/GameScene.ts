@@ -18,6 +18,8 @@ import { MODEL_FACTORIES, constructionSite, type BuildingModel, type ViewInfo } 
 import { makeSkyMaterial, globalUniforms } from './shaders';
 import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
 import { padHeight } from './world/terrain';
+import { LOT_Y, lotOf } from './world/lots';
+import { settleOnLot } from './models/settle';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
 import { CartView } from './scene/CartView';
@@ -184,7 +186,9 @@ export class GameScene {
     if (v.site) { v.root.remove(v.site); v.site = undefined; }
     if (b.built) {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
-      const blobs = contactShadows(v.model.group);
+      const paved = lotOf(id)?.kind === 'paved';
+      const lift = paved ? settleOnLot(v.model.group) : 0;
+      const blobs = contactShadows(v.model.group, paved ? LOT_Y + 0.03 - lift : undefined);
       // after the contact shadows, which measure the individual parts
       if (MERGE_MODELS) mergeStatic(v.model, tier, s.stage);
       if (blobs) v.model.group.add(blobs);

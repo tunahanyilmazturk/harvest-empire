@@ -61,9 +61,9 @@ const rel = new THREE.Matrix4();
 /**
  * Builds the contact shadows for one building model: a blob under every
  * solid part that stands on the ground (walls, silos, tanks, vehicles), not
- * under thin posts, flat pads or crops.
+ * under thin posts, flat pads or crops. `floor`: height of the ground it stands on.
  */
-export function contactShadows(model: THREE.Object3D): THREE.InstancedMesh | null {
+export function contactShadows(model: THREE.Object3D, floor = 0.14): THREE.InstancedMesh | null {
   model.updateMatrixWorld(true);
   inv.copy(model.matrixWorld).invert();
   const boxes: THREE.Box3[] = [];
@@ -88,7 +88,7 @@ export function contactShadows(model: THREE.Object3D): THREE.InstancedMesh | nul
   kept.forEach((b, i) => {
     const w = b.max.x - b.min.x + HALO * 2, d = b.max.z - b.min.z + HALO * 2;
     // sit on whatever the part stands on (grass or the building's own pad)
-    m4.makeScale(w, 1, d).setPosition((b.min.x + b.max.x) / 2, Math.max(0.14, b.min.y + 0.03), (b.min.z + b.max.z) / 2);
+    m4.makeScale(w, 1, d).setPosition((b.min.x + b.max.x) / 2, Math.max(floor, b.min.y + 0.03), (b.min.z + b.max.z) / 2);
     im.setMatrixAt(i, m4);
   });
   im.renderOrder = -500;

@@ -46,12 +46,14 @@ interface TruckView {
 /** Per-ramp activity for the storage models: -1 empty, else 0..1 share loaded (0 while manoeuvring). */
 export interface DockActivity { docks: number; bays: number[] }
 
+/** The road surface lies 0.2 above the terrain (roadMesh.ts); tyres sink in a little. */
+const WHEELS = 0.17;
 /** Height of the driving surface at (x, z): terrain, the bridge deck, or the tunnel floor. */
 export function roadGround(x: number, z: number): number {
   const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
-  if (x > bx - 0.5 && x < bx2 + 0.5 && Math.abs(z - 20.5) < 2.6) return Math.max(bridgeDeckY(x), Math.max(0, terrainHeight(x, z)) + 0.05);
-  if (x < ROAD_TUNNEL_X + 0.6) return Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, z)) + 0.05;
-  return Math.max(0, terrainHeight(x, z)) + 0.05;
+  if (x > bx - 0.5 && x < bx2 + 0.5 && Math.abs(z - 20.5) < 2.6) return Math.max(bridgeDeckY(x), Math.max(0, terrainHeight(x, z)) + WHEELS);
+  if (x < ROAD_TUNNEL_X + 0.6) return Math.max(0, terrainHeight(ROAD_TUNNEL_X + 0.6, z)) + WHEELS;
+  return Math.max(0, terrainHeight(x, z)) + WHEELS;
 }
 
 const total = (c: Record<string, number>) => { let n = 0; for (const p in c) n += c[p]; return n; };

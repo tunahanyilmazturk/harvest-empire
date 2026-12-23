@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.55 (bu sürüm) ✅
+## v0.56 (bu sürüm) ✅
+- [x] Parsel sistemi: bütün binalar tek tip zemin, bordür ve kaldırımla yola bağlı
+
+## v0.55 ✅
 - [x] Bölge yolları: her bölge binası yol ağına bağlı, arazi yola göre düzleniyor
 
 ## v0.54 ✅

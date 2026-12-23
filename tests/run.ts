@@ -18,6 +18,7 @@ import { trainLoading } from '../src/game/systems/rail';
 import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { drives } from '../src/render/world/drives';
+import { LOT_IDS, lotDistance, lotOf, lots } from '../src/render/world/lots';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
 import { JunctionControl, MAX_WAIT, SIGNAL, STOP } from '../src/render/scene/junctionControl';
@@ -53,7 +54,7 @@ import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '.
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { arriveLeg, destLeg, homeLeg, legLength, slotPoint } from '../src/render/world/truckPaths';
-import { nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
+import { toWorld, nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 import { BAY, bayEdge, lakeEdge, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
 let passed = 0, failed = 0;
@@ -1705,6 +1706,24 @@ async function main() {
         const line = roadSamples[d.road].pts;
         assert(Math.min(...line.map((p) => Math.hypot(p.x - d.from[0], p.z - d.from[1]))) < 0.4, `${b.id}: the drive starts on its road`);
         for (const f of FOOTPRINTS) if (f.id !== b.id) for (let s = 1.3; s <= d.len[3]; s += 0.3) for (const o of [-d.w / 2, 0, d.w / 2]) assert(footprintDistance(f, d.from[0] + d.dir[0] * s - d.dir[1] * o, d.from[1] + d.dir[1] * s + d.dir[0] * o) >= 0, `${b.id}: the drive cuts into ${f.id}`);
+      }
+    }
+  });
+  await test('every building stands on a lot that reaches its road and keeps off its neighbours (v0.56)', () => {
+    for (const id of LOT_IDS) {
+      const l = lotOf(id)!;
+      assert(!!l, `${id} has a lot`);
+      const { cx, cz, hx, hz } = l.f;
+      assert(l.x0 <= cx - hx && l.x1 >= cx + hx && l.z0 <= cz - hz && l.z1 >= cz + hz, `${id}'s lot covers its building`);
+      const touches = roadSamples.some(({ r, pts }) => pts.some((p) => lotDistance(l, p.x, p.z) < r.w / 2)) || drives().some((d) => d.id === id);
+      assert(touches, `${id}'s lot reaches a road`);
+    }
+    for (const l of lots()) for (const o of lots()) {
+      if (l === o) continue;
+      for (const sx of [-0.9, 0, 0.9]) for (const sz of [-0.9, 0, 0.9]) {
+        const [x, z] = toWorld(o.f, o.f.cx + o.f.hx * sx, o.f.cz + o.f.hz * sz);
+        const both = footprintDistance(l.f, x, z) < 0; // the Ambar and the Depo share a corner
+        assert(both || lotDistance(l, x, z) > -0.1, `${l.id}'s lot runs under ${o.id}`);
       }
     }
   });

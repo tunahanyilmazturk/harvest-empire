@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.56.0] – 2026-12-23
+### Eklendi
+- **Parsel sistemi:** her bina artık aynı tip parselde duruyor. Zemin yolla aynı yükseklikte, aynı bordürle çevrili ve öndeki kaldırıma kadar uzanıyor; bina ile yol arasında rastgele çim şeridi kalmadı.
+- Parseller yollarla birlikte gelişiyor: toprak yolda sıkıştırılmış çakıl, taş yolda taş döşeme, asfaltta beton plaka ve kaldırım taşı.
+- Tarla, bahçe ve ağıllar aynı bordürün içinde biçilmiş çimle duruyor.
+### Değişti
+- Modellerin kendi temel plakaları (farklı boy, renk ve kalınlıkta) kalktı; yan yana binaların parselleri birleşiyor.
+- Bütün araç girişleri bahçenin hemen içinde düz bir çizgide bitiyor.
+### Düzeltildi
+- Araçlar ve köylüler yol yüzeyine hafifçe gömülü duruyordu.
+
 ## [0.55.0] – 2026-12-23
 ### Eklendi
 - **Bölge yolları:** satın aldığın bölgelerdeki bütün binalar artık vadinin yol ağına bağlı. Yeni yollar ovadan Kızıl Kanyon'a, sahile ve bağlara; ormandan Karlı Zirve'ye; Şelale Vadisi'ne, pirinç tarlalarına ve kaplıcalara gidiyor.
