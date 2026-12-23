@@ -41,6 +41,8 @@ export interface ModalHost {
   sfx(name: string): void;
   focusBuilding(id: string): void;
   focusRegion(id: string): void;
+  /** Fly over a land that may not be owned yet (v0.60). */
+  visitRegion(id: string): void;
   /** Flies to a building without opening its panel. */
   lookAtTown(id: string): void;
   /** Picture of a bazaar item, once drawn; showing one in the valley for a while (v0.58). */
@@ -385,6 +387,7 @@ export class Modals {
         act: (act, arg) => {
           if (act === 'rpick') { this.tab = arg!; host.sfx('click'); return; }
           if (act === 'rbuy' && this.fail(G().buyRegion(arg!))) { host.sfx('build'); this.close(); return; }
+          if (act === 'rvisit') { this.close(); host.visitRegion(arg!); return; }
           if (act === 'rgo') { this.close(); host.focusRegion(arg!); }
         },
       },

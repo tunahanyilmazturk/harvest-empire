@@ -1,4 +1,4 @@
-import { CITY, type CityId } from '../data';
+import { CITY, type CityId, type CityPerk, type IconId } from '../data';
 import { BUILDINGS, HOME_REGION, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, type RegionDef } from '../data';
 import type { Game } from '../game/Game';
 import { regionProfitMult } from '../game/economy';
@@ -11,6 +11,7 @@ import { landSvg, liveSvg, pinAt, type LandState } from './mapArt';
  * region, and one card for the region the player has picked.
  */
 
+const PERK_ICON: Record<CityPerk, IconId> = { price: 'market', offline: 'moon', trips: 'truck', storage: 'crate', orders: 'orders', speed: 'speed' };
 const lands = REGIONS.filter((r) => r.id !== HOME_REGION);
 
 export function landState(g: Game, r: RegionDef): LandState {
@@ -59,21 +60,22 @@ function needs(g: Game, r: RegionDef): string {
 function action(g: Game, r: RegionDef): string {
   const st = landState(g, r);
   if (st === 'owned') return `<button class="btn btn-blue wide" data-act="rgo" data-arg="${r.id}">${icon('target', 'ic sm')}${r.id === HOME_REGION ? 'Çiftliğe dön' : 'Bölgeye git'}</button>`;
-  if (st === 'locked') return ''; // the list above says what is missing
+  const visit = `<button class="btn btn-blue wide visit" data-act="rvisit" data-arg="${r.id}">${icon('globe', 'ic sm')}Gez</button>`;
+  if (st === 'locked') return visit; // the list above says what is missing
   const poor = g.state.gold < r.cost;
   // whole twentieths: the card is redrawn only when the bar visibly moves
   const part = Math.floor(Math.min(1, g.state.gold / r.cost) * 20) * 5;
-  return `${poor ? `<div class="bar thin"><i style="width:${part}%"></i></div>` : ''}<button class="btn btn-gold wide" data-act="rbuy" data-arg="${r.id}" ${poor ? 'disabled' : ''}>Satın al<span class="price">${icon('coin', 'ic sm')}${fmt(r.cost)}</span></button>`;
+  return `${poor ? `<div class="bar thin"><i style="width:${part}%"></i></div>` : ''}<button class="btn btn-gold wide" data-act="rbuy" data-arg="${r.id}" ${poor ? 'disabled' : ''}>Satın al<span class="price">${icon('coin', 'ic sm')}${fmt(r.cost)}</span></button>${visit}`;
 }
 
 function card(g: Game, id: string): string {
   const r = REGION_MAP[id];
   const st = landState(g, r), foot = action(g, r);
-  const perks = r.id === HOME_REGION ? '' : `<div class="lc-perks"><span>${icon('coin')}<b>+%${Math.round((r.profitMult - 1) * 100)}</b> kâr</span><span>${icon('gem')}<b>${r.gems}</b> elmas${st === 'owned' ? ' alındı' : ''}</span></div>`;
+  const perks = r.id === HOME_REGION ? '' : `<div class="lc-perks"><span>${icon('coin')}<b>+%${Math.round((r.profitMult - 1) * 100)}</b> kâr</span><span>${icon('gem')}<b>${r.gems}</b> elmas${st === 'owned' ? ' alındı' : ''}</span>${r.perk ? `<span>${icon(PERK_ICON[r.perk.type])}<b>+${r.perk.type === 'offline' ? `${r.perk.amount / 3600} saat` : `%${Math.round(r.perk.amount * 100)}`}</b> ${r.perk.text}</span>` : ''}</div>`;
   return `<article class="land-card ${st}" data-region="${r.id}">
     <header><i style="background:${r.color}"></i><h3>${r.name}</h3>${st === 'owned' ? `<span class="hired-tag">${icon('check')}Senin</span>` : ''}</header>
     <p>${r.description}</p>${perks}${st === 'locked' ? needs(g, r) + produce(g, r) : produce(g, r) + needs(g, r)}
-    ${foot ? `<footer>${foot}</footer>` : ''}</article>`;
+    ${foot ? `<footer class="${foot.includes('rbuy') ? 'two' : ''}">${foot}</footer>` : ''}</article>`;
 }
 
 /** The two pictures of the last look at the map: they are long, and change only with land and buildings. */

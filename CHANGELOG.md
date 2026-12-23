@@ -2,6 +2,17 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.60.0] – 2026-12-23
+### Eklendi
+- **Çok daha büyük dünya:** harita 13 topraktan 25 toprağa çıktı ve tam bir kareye tamamlandı. Şehir ve çiftlik ortada kaldı.
+- 12 yeni uzak toprak: Lavanta Tepeleri, Balon Vadisi, Antik Kent, Flamingo Sazlığı, Kale Tepesi, Rüzgâr Sırtı, Buzul Gölü, Yanardağ, Mercan Adaları, Vaha Çölü, Dev Ağaçlar ve Yıldız Tepesi. Her birinin kendi arazisi, simge yapısı ve hareketli öğeleri var.
+- **Toprak ayrıcalıkları:** uzak topraklar kâr bonusunun yanında kalıcı bir yarar da verir (satış fiyatı, üretim ve sefer hızı, depo, sipariş ödülü, çevrimdışı süre).
+- **Gez:** haritadan her toprağa satın almadan gidilir. Alttaki çubukla topraklar arasında dolaşılır, istenirse oradan satın alınır.
+- 3 yeni görev (16, 20 ve 24 bölge) ve yeni başarım basamakları.
+### Değişti
+- Bölge manzaraları ilk görüldüklerinde kurulur; dünya büyürken açılış süresi uzamadı.
+- Adaların çevresindeki su kıyıya göre renklenir ve köpüklenir.
+
 ## [0.59.0] – 2026-12-23
 ### Eklendi
 - **Şehir Merkezi:** vadinin tam ortasında, çiftlik evinin arkasında kendi caddesiyle bir şehir. Belediye, Konutlar, Ana Pazar, Cami, Karakol, İtfaiye, Okul ve Hastane 12'şer seviye gelişir; görünüşleri dört kez değişir, Konutlar neredeyse her seviyede bir ev daha büyür.

@@ -144,6 +144,24 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 - Açgözlü bot her şeyi harcadığı için geç bölgeye hiç para biriktiremiyordu. Bot artık fiyatı 10 dakikalık gelirden azsa geç bölge için birikim yapıyor ve parası yetince alıyor; iç bölgelerde %20 kuralı aynı.
 - Sonuç (sabit tohum): ilk iki tur değişmedi (Aşama 4 2,59 sa; ikinci turda Aşama 5 1,73 sa, Aşama 6 yok). Üçüncü turda Aşama 6 2,12 sa, bir saat sonra 5 bölge. Test, Aşama 6'nın 5 saat içinde gelmesini ve dörtten fazla bölge alınmasını zorunlu tutar.
 
+### Uzak topraklar (v0.60, Aşama 6)
+| Bölge | Gerekli komşular | Fiyat | Kâr | Elmas | Ayrıcalık |
+|---|---|---|---|---|---|
+| Lavanta Tepeleri | Bağ Tepeleri, Mavi Körfez | 200Sk | ×1,25 | 90 | +%15 sipariş ödülü |
+| Balon Vadisi | Peri Bacaları, Mavi Körfez | 500Sk | ×1,25 | 100 | +%10 kamyon hızı |
+| Antik Kent | Bağ Tepeleri, Çeltik Basamakları | 1.2Sp | ×1,25 | 110 | +2 sa çevrimdışı süre |
+| Flamingo Sazlığı | Şelale Vadisi, Çeltik Basamakları | 3Sp | ×1,25 | 120 | +%15 depo alanı |
+| Kale Tepesi | Şelale Vadisi, Mermer Ocağı | 7Sp | ×1,3 | 130 | +%10 satış fiyatı |
+| Rüzgâr Sırtı | Karlı Zirve, Mermer Ocağı | 16Sp | ×1,3 | 140 | +%10 üretim hızı |
+| Buzul Gölü | Karlı Zirve, Beyaz Travertenler | 40Sp | ×1,3 | 150 | +%20 depo alanı |
+| Yanardağ | Peri Bacaları, Beyaz Travertenler | 100Sp | ×1,3 | 170 | +%15 üretim hızı |
+| Mercan Adaları | Lavanta Tepeleri, Antik Kent | 250Sp | ×1,35 | 200 | +%25 sipariş ödülü |
+| Vaha Çölü | Balon Vadisi, Yanardağ | 600Sp | ×1,35 | 220 | +%15 kamyon hızı |
+| Dev Ağaçlar | Flamingo Sazlığı, Kale Tepesi | 1.5Ok | ×1,35 | 240 | +4 sa çevrimdışı süre |
+| Yıldız Tepesi | Rüzgâr Sırtı, Buzul Gölü | 4Ok | ×1,4 | 300 | +%20 satış fiyatı |
+- Fiyatlar 80Sk'dan sonra her adımda yaklaşık 2–3 kat artar; dördüncü ve sonraki turların hedefidir.
+- On ikisi birlikte ≈ ×24; bütün harita ≈ ×96. Ayrıcalıklar şehir hizmetleriyle toplanır (`cityPerk`).
+
 ## Bina arabaları (v0.21)
 - **Sürüş:** 5 birim/sn; tek yön süresi = yol uzunluğu ÷ 5. Yükleme 1,4 sn, boşaltma 1 sn. Tur = Σ kaynaklar (2 × tek yön + 2,4 sn).
 - **Yük (v0.22):** girdi başına max(2 çevrimlik girdi, tüketim/sn × 24 sn × römork çarpanı); yığın sınırı 2 yük. **Tedarik** = yük ÷ (tüketim × tur), en fazla %100.

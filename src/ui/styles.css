@@ -496,7 +496,7 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 @keyframes map-puff { from { transform: translateY(0) scale(0.4); opacity: 0.85; } to { transform: translateY(-12px) scale(1.7); opacity: 0; } }
 @keyframes map-lamp { 50% { opacity: 0.65; } }
 .map-pin { position: absolute; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 5px; border: 0; background: none; line-height: 1.05; color: var(--ink); transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.map-pin b { max-width: 96px; font-size: 13px; font-weight: 700; text-wrap: balance; paint-order: stroke; -webkit-text-stroke: 4px #fff; }
+.map-pin b { max-width: 84px; font-size: 12.5px; font-weight: 700; text-wrap: balance; paint-order: stroke; -webkit-text-stroke: 4px #fff; }
 .map-pin > span { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 1px 7px 1px 3px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .map-pin > span i { font-style: normal; }
 .map-pin > span .ic { width: 16px; height: 16px; }
@@ -773,4 +773,26 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
   .town-stat b { font-size: 17px; }
   .town-safe { grid-column: 1 / -1; }
   .town-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}
+
+/* v0.60: buying and visiting side by side */
+.land-card footer.two { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+.land-card footer.two .bar { grid-column: 1 / -1; }
+.land-card footer.two .btn { width: auto; padding-inline: 12px; }
+/* v0.60: looking round a land before buying it */
+.visit-bar { position: absolute; left: 50%; bottom: calc(var(--edge-b) + 6px); z-index: 12; display: none; align-items: center; gap: 8px; max-width: calc(100% - 20px); padding: 8px 10px; border: 3px solid var(--ink); border-radius: var(--r-md); background: var(--paper); translate: -50% 0; pointer-events: auto; }
+.visiting .visit-bar { display: flex; }
+.visit-bar > div { min-width: 170px; text-align: center; line-height: 1.2; }
+.visit-bar b { display: block; font-size: 18px; }
+.visit-bar small { display: block; font-size: 13px; color: var(--ink-soft); }
+.visit-bar .btn { flex: none; }
+.visit-bar .turn { display: inline-flex; transform: rotate(-90deg); }
+.visit-bar .turn.r { transform: rotate(90deg); }
+.visiting .hud, .visiting .overlay, .visiting .coach, .visiting .guide-layer, .visiting .quest-pop { visibility: hidden; }
+.visiting .hud * { pointer-events: none; }
+@media (max-width: 640px) {
+  .visit-bar { flex-wrap: wrap; justify-content: center; width: calc(100% - 20px); }
+  .visit-bar > div { flex: 1; min-width: 0; }
+  .visit-bar > div { flex: 1 1 40%; }
+  .visit-bar .btn-green, .visit-bar .btn-gold { flex: 1 1 40%; order: 2; }
 }

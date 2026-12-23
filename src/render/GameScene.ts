@@ -584,6 +584,19 @@ export class GameScene {
     else this.controller.flyTo(r.sign[0], r.sign[1], 80);
   }
 
+  /** Shows a land whether it is owned or not (v0.60); null puts its veil back and flies home. */
+  visit(id: string | null) {
+    this.world.regions.visit(id && !this.game.regionOwned(id) ? id : null);
+    const b = this.game.cameraBounds(), r = id ? REGION_MAP[id] : null;
+    if (r) {
+      // the camera may roam the owned land and this one
+      const [x0, z0, x1, z1] = r.view;
+      this.controller.setBounds({ minX: Math.min(b.minX, x0), minZ: Math.min(b.minZ, z0), maxX: Math.max(b.maxX, x1), maxZ: Math.max(b.maxZ, z1) });
+      this.select(null);
+      this.controller.flyTo((r.rect[0] + r.rect[2]) / 2 + 4, (r.rect[1] + r.rect[3]) / 2 + 4, 92);
+    } else { this.controller.setBounds(b); this.controller.home(); }
+  }
+
   /** Label anchor for a region's "for sale" sign. */
   regionAnchor(id: string): THREE.Vector3 {
     const r = REGION_MAP[id];

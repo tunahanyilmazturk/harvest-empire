@@ -11,6 +11,7 @@ import { categoryCapacity, categoryUsed, dockCount } from '../game/economy';
 import { chapterOf, currentMainQuest, mainQuestProgress } from '../game/progression';
 import { Guide } from './Guide';
 import { QuestPop } from './QuestPop';
+import { Visit } from './Visit';
 import { Tutorial } from './Tutorial';
 import { fmt, fmtTime } from '../core/format';
 import { BuildingPanel } from './BuildingPanel';
@@ -28,19 +29,21 @@ export class UI {
   readonly modals: Modals;
   readonly toasts: Toasts;
   readonly guide: Guide;
+  readonly visit: Visit;
   readonly tutorial: Tutorial;
   private questPop: QuestPop;
   /** The story reward shows in the quest card instead of a toast. */
   private quietReward = false;
   private acc = 0;
 
-  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'picture' | 'tryOut' | 'focusSign' | 'lookAtTown'>) {
+  constructor(root: HTMLElement, private game: Game, private scene: GameScene, private audio: AudioManager, host: Omit<ModalHost, 'game' | 'sfx' | 'focusBuilding' | 'focusRegion' | 'visitRegion' | 'showQuest' | 'claimQuest' | 'restartTutorial' | 'picture' | 'tryOut' | 'focusSign' | 'lookAtTown'>) {
     this.overlay = new Overlay(root, game, scene);
     this.hud = new HUD(root, game);
     this.panel = new BuildingPanel(root, game);
     this.toasts = new Toasts(root);
-    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), lookAtTown: (id) => { this.deselect(); scene.lookAt(id); }, picture: (id) => scene.picture(id), tryOut: (id) => { this.deselect(); scene.tryOut(id); }, focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
+    this.modals = new Modals(root, { ...host, game, sfx: (n) => this.sfx(n as Sfx), focusBuilding: (id) => this.focus(id), lookAtTown: (id) => { this.deselect(); scene.lookAt(id); }, picture: (id) => scene.picture(id), tryOut: (id) => { this.deselect(); scene.tryOut(id); }, focusRegion: (id) => { this.deselect(); scene.lookAtRegion(id); }, visitRegion: (id) => { this.deselect(); this.visit.start(id); }, showQuest: () => this.showQuest(), claimQuest: () => this.claimQuest(), restartTutorial: () => this.tutorial.restart(), focusSign: () => { this.deselect(); scene.lookAtSign(); } });
 
+    this.visit = new Visit(root, game, (id) => { this.sfx('click'); scene.visit(id); });
     this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);
     this.tutorial = new Tutorial(root, game, this.guide);
@@ -53,7 +56,7 @@ export class UI {
     this.overlay.showsSign = (id) => this.tutorial.showsSign(id);
 
     scene.controller.onTap = (x, y) => {
-      if (this.modals.isOpen) return;
+      if (this.modals.isOpen || this.visit.active) return;
       // a villager answers when tapped (v0.26)
       const vi = scene.pickVillager(x, y);
       if (vi >= 0 && scene.isRequestVillager(vi)) { this.answerRequest(); return; }
@@ -164,7 +167,8 @@ export class UI {
       const st = role === 'worker' ? def.worker : def.manager;
       if (st) this.toasts.show(`${st.name} (${st.title}) işe başladı`, 'good', role === 'worker' ? 'worker' : 'manager');
     });
-    bus.on('reset', () => { this.panel.close(); this.deselect(); });
+    bus.on('regionBought', () => this.visit.close());
+    bus.on('reset', () => { this.visit.close(); this.panel.close(); this.deselect(); });
     let lastFullWarn = 0;
     bus.on('storageFull', ({ category }) => {
       const now = performance.now();
@@ -313,6 +317,7 @@ export class UI {
     if (this.acc >= 0.1) {
       this.tutorial.update();
       this.hud.update(this.acc);
+      this.visit.update();
       this.panel.update();
       const s = this.game.state;
       this.hud.setStorageWarning(categoryUsed(s, 'raw') >= categoryCapacity(s, 'raw') || categoryUsed(s, 'goods') >= categoryCapacity(s, 'goods'));

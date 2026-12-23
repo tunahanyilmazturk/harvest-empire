@@ -115,6 +115,13 @@ Aşama 5'ten sonra oyunun bir hedefi kalmıyordu ve harita dört bölgede bitiyo
 - Her bölgenin kendine özgü bir manzarası ve hareketli bir öğesi var: bağ evi, sıcak hava balonları, şelale ve sis, zirve bayrağı ve dağ evi bacası, deniz feneri ve tekneler, akbalıkçıllar, mermer vinci, buharı tüten travertenler.
 - Gökyüzünde Aşama 6'nın simgesi olarak şirketin zeplini dolaşır.
 
+## Uzak topraklar (v0.60)
+Harita elmas biçiminde bitiyordu. 12 yeni toprak onu 5×5'lik bir kareye tamamlar; çiftlik ve şehir tam ortadadır.
+- **Kilit:** Aşama 6 ve iki komşu toprak. Köşelere (Mercan Adaları, Vaha Çölü, Dev Ağaçlar, Yıldız Tepesi) en son ulaşılır.
+- **Ayrıcalık:** kâr çarpanı tek başına toprakları birbirine benzetiyordu. Her uzak toprak şehir hizmetleriyle aynı türden bir yarar da verir; hangisinin önce alınacağı bir karardır.
+- **Gez:** uzak hedef görülmeden istenmez. Oyuncu her toprağı baştan gezebilir; üretim durmaz, satın alma yine kilide bağlıdır.
+- Bu topraklar şimdilik manzara ve ayrıcalıktır, üretim binaları yoktur.
+
 ## Bölge zincirleri (v0.17)
 Bölgeler yalnızca kâr bonusu veriyordu, satın aldıktan sonra boş kalıyorlardı. Artık her bölgenin kendi üretimi var. Depo ortak olduğundan bölge binaları diğer zincirler gibi çalışır, yalnızca bölgede durur ve o bölgenin karakterini taşır.
 - **İç halka, iki binalık zincirler:** Ova (Aşama 2) ayçiçeği → kavrulmuş çekirdek; Çam Ormanı (3) kestane → kestane şekeri; Göl Kıyısı (4) ördek yumurtası + vadinin unu → erişte; Yayla (5) çay yaprağı → çay. Her zincir kendi aşamasında açılan vadi zincirinin yanında ikinci bir yatırım seçeneği olur.

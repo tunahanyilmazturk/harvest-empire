@@ -58,6 +58,8 @@ Kural: yeni bir sistem/görünüm/ekran kendi dosyasında yazılır, orkestratö
 - Mantık: `game/actions/regions.ts` (`regionBlocker`, `buyRegion`, `cameraBounds`), `economy.regionProfitMult`, `progression` içinde `regions` görev hedefi ve bina bölge kilidi. Olay: `regionBought`.
 - Render: `terrain.ts` yüksekliği bölge dikdörtgenlerinin yumuşak ağırlıklarıyla karıştırır (her manzaranın kendi yükseklik profili, dışarıda dağlar), göl çanağını, rayların ve şehir yolunun yarmalarını ve tünel alınlarını oyar. `World` araziyi 4×4 parça olarak kurar. `RegionLayer` her bölgenin manzarasını ve perdesini tutar; sahip olunmayan bölgenin manzarası gizlidir (draw call tasarrufu). `RegionVeil.reveal(animate)` perdeyi kaldırır. `GameScene` `regionBought`'ta perdeyi açar, kamera sınırlarını genişletir ve `lookAtRegion` ile uçar.
 - v0.16: `RegionDef.requires` bitişik olunması gereken bölgeleri listeler (yoksa Ana Vadi). `regionBlocker` aşamadan sonra eksik komşuyu döndürür ("Önce X alınmalı"); perde her gerekli komşunun sınırına çit ve bulut koyar, tabela ilk sınıra bakar. Körfez suyu manzaranın değil `RegionLayer`'ın parçasıdır (yaban şeridine taşar), `water.ts` göl/deniz/havuz/kaplıca tonlarıyla elips su üretir. `terrain.ts` körfez çanağını, şelale havuzunu ve basamaklı mermer ocağını oyar; `terrace()` basamaklı profiller verir. Kayıt v12 (göç adımı 11 boştur).
+- v0.60: manzaralar tembel kurulur (`RegionLayer.make`); yalnızca körfez baştan hazırdır, çünkü engelleri suya verilir. `RegionLayer.visit(id)` bir toprağın sisini geçici kaldırır, `GameScene.visit(id | null)` kamera sınırlarını da genişletip oraya uçar, `ui/Visit.ts` alttaki çubuktur (kökte `visiting` sınıfı). Oyun durumu değişmez.
+- v0.60: `RegionDef.perk` şehir hizmetleriyle aynı `CityPerk` türündedir ve `cityPerk()` içinde toplanır. Adalı sular `StillWater`'da `islands: true` ister: yüzey ızgara olur, köpük her kıyıya uzaklıktan hesaplanır.
 - UI: `Overlay` kilitli bölgelere tabela çizer, `ui/regions.ts` harita penceresinin içeriği (SVG harita, kartlar), alt menüde Harita düğmesi ve rozet, M kısayolu.
 
 ## Mahalleler ve yeni vadi düzeni (v0.44)
@@ -269,6 +271,7 @@ Kayıt göçü gerekmez: `normalize()` yeni binaları ekler.
 1. `data/regions.ts`: `REGIONS`'a kayıt ekle (`rect` diğerleriyle çakışmamalı, `view`, `sign`, aşama, fiyat, bonus, renk; iç halkanın dışındaysa `requires` ile kenar paylaştığı bölgeler). Gerekirse `WORLD.size`'ı büyüt, `RAIL_END`/`ROAD_TUNNEL_X` dağ halkasında kalsın.
 2. `render/world/regions/<ad>.ts`: `(ctx: SceneryContext) => SceneryBuild` yaz (yardımcılar `shared.ts`'te: `scatter`, `instanced`, `drapedRect`...), `index.ts` içindeki `BUILDERS`'a kaydet.
 3. `render/world/terrain.ts`: `sceneryHeight` içinde yükseklik profili, `ground.ts` içindeki `groundAt`'te renk ve zemin türü.
+   Harita resmi için `ui/mapArt.ts`: `GROUND`, `FLOOR`, `MARKS`, `SCATTER` ve gerekiyorsa `WATER`. Ayrıcalık için `RegionDef.perk`.
 4. İsteğe bağlı görev (`goal: { type: 'regions' }`) ve başarım eşiği. Kayıt göçü gerekmez.
 5. `npm test` (çakışma, kilit, tempo) ve tarayıcı testi.
 

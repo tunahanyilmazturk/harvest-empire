@@ -4,7 +4,7 @@
  * quests and a greedy-bot pacing check of the economy.
  */
 import { CITY, CITY_RULES, isCity } from '../src/data';
-import { cityBlocker, cityCost, cityLevel, cityMood, cityTax } from '../src/game/city';
+import { cityPerk, cityBlocker, cityCost, cityLevel, cityMood, cityTax } from '../src/game/city';
 import { crewSeconds, payTax } from '../src/game/systems/city';
 import { cityEmergency } from '../src/game/actions/city';
 import { V23_QUESTS } from '../src/save/migrations';
@@ -950,7 +950,7 @@ async function main() {
       return (Math.abs(ox) < 0.01 && oz > 1) || (Math.abs(oz) < 0.01 && ox > 1);
     };
     const later = REGIONS.filter((r) => r.requires);
-    assert(later.length === 8, 'eight regions beyond the first ring');
+    assert(later.length === 20, 'eight regions beyond the first ring and twelve far lands');
     for (const r of later) {
       assert(r.stageRequired === 6, `${r.id} opens at stage 6`);
       for (const n of r.requires!) assert(REGION_MAP[n] && shares(r.rect, REGION_MAP[n].rect), `${r.id} borders ${n}`);
@@ -974,9 +974,27 @@ async function main() {
     assert(g.regionBlocker('springs') === 'Önce Yayla alınmalı', 'outer ring needs its inner neighbour');
     assert(g.buyRegion('coast').ok && g.buyRegion('paddy').ok && g.buyRegion('quarry').ok, 'outer ring beyond owned regions');
     assert(g.buyRegion('highland').ok && g.buyRegion('canyon').ok && g.buyRegion('falls').ok && g.buyRegion('peak').ok && g.buyRegion('springs').ok, 'the rest');
-    assert(s.regions.length === 12, 'whole map owned');
+    assert(s.regions.length === 12, 'both rings owned');
     const b = g.cameraBounds();
     assert(b.maxX > 170 && b.minX < -170 && b.maxZ > 165 && b.minZ < -170, 'camera reaches the outer ring');
+  });
+  await test('v0.60: far lands fill the map to a square, open through two neighbours and give lasting effects', () => {
+    const [x0, z0, x1, z1] = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...REGIONS.map((r) => r.rect[k])));
+    const area = REGIONS.reduce((a, r) => a + (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]), 0);
+    assert(REGIONS.length === 25 && Math.abs(area - (x1 - x0) * (z1 - z0)) < 1, 'no holes in the map');
+    const { g } = makeGame();
+    const s = g.state;
+    s.stage = 6; s.gold = 1e30;
+    const far = REGIONS.filter((r) => r.perk);
+    assert(far.length === 12 && !g.buyRegion('isles').ok && !g.buyRegion('lavender').ok, 'neighbours first');
+    const price0 = globalProfitMult(s, 0) / regionProfitMult(s);
+    for (const r of REGIONS) if (r.id !== HOME_REGION) assert(g.buyRegion(r.id).ok, `${r.id} opens in map order`);
+    assert(s.regions.length === 24, 'the whole world owned');
+    for (const type of new Set(far.map((r) => r.perk!.type))) {
+      const sum = far.filter((r) => r.perk!.type === type).reduce((a, r) => a + r.perk!.amount, 0);
+      assert(Math.abs(cityPerk(s, type) - sum) < 1e-9, `${type} adds up`);
+    }
+    assert(globalProfitMult(s, 0) / regionProfitMult(s) > price0 * 1.29, 'castle and observatory raise prices');
   });
   await test('buying a region: stage and gold gates, gems, profit bonus and wider camera', () => {
     const { g } = makeGame();

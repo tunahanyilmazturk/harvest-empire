@@ -119,8 +119,12 @@ export const MAIN_QUESTS: QuestDef[] = [
   { id: 'q_land_corners', title: 'Dört köşeyi de satın al', goal: { type: 'regions', amount: 8 }, reward: { gems: 180 }, focus: 'farmhouse', story: 'Dört köşeyi de alırsak vadinin çevresinde bize yabancı yer kalmaz.' },
   { id: 'q_signature4', title: '4 bölge imza binası kur', goal: { type: 'signatures', amount: 4 }, reward: { gems: 220 }, story: 'Her bölgenin ustası başka. Dördünü de kendi toprağında çalıştıralım.' },
   { id: 'q_trains50', title: '50 tren seferi tamamla', goal: { type: 'trainTrips', amount: 50 }, reward: { gems: 200 }, focus: 'rail_station', story: 'Raylar hiç soğumasın. Dağların ardındaki malı şehre tren taşır.' },
-  { id: 'q_land_all', title: 'Haritanın tamamına sahip ol', goal: { type: 'regions', amount: 12 }, reward: { gems: 300 }, focus: 'farmhouse', story: 'Haritada birkaç boş köşe kaldı. Onlar da senin adını taşısın.' },
+  { id: 'q_land_all', title: '12 bölgeye sahip ol', goal: { type: 'regions', amount: 12 }, reward: { gems: 300 }, focus: 'farmhouse', story: 'Vadinin çevresindeki halka tamamlanıyor. Ötesinde daha da uzak topraklar var.' },
   { id: 'q_signature8', title: 'Sekiz imza binasının hepsini kur', goal: { type: 'signatures', amount: 8 }, reward: { gems: 400 }, story: 'Şükrü Dede görse gurur duyardı. Vadinin her köşesi artık senin hanedanının.' },
+  // v0.60: the far lands
+  { id: 'q_land_far', title: '16 bölgeye sahip ol', goal: { type: 'regions', amount: 16 }, reward: { gems: 450 }, focus: 'farmhouse', story: 'Lavanta tepeleri, balonlar, eski bir kent... Dünya sandığımızdan büyükmüş.', hint: 'Haritada bir toprağa dokunup Gez dersen almadan önce görebilirsin.' },
+  { id: 'q_land_farther', title: '20 bölgeye sahip ol', goal: { type: 'regions', amount: 20 }, reward: { gems: 600 }, focus: 'farmhouse', story: 'Rüzgârı, buzu, ateşi de bizim olsun. Her uzak toprağın kendine has bir bereketi var.' },
+  { id: 'q_land_world', title: 'Dünyanın tamamına sahip ol', goal: { type: 'regions', amount: 24 }, reward: { gems: 1000 }, focus: 'farmhouse', story: 'Adalardan Yıldız Tepesi\'ne kadar her yer. Şükrü Dede bu haritayı görse gözleri dolardı.' },
 ];
 
 /** Daily quest templates; amounts scale with the player's current economy. */
@@ -160,7 +164,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_fleet', title: 'Filo Sahibi', description: 'Filoya kamyon kat', stat: 'vehiclesBought', thresholds: [1, 4, 15], gems: [10, 20, 40] },
   { id: 'a_deliveries', title: 'Kapıya Teslim', description: 'Müşteri teslimatı yap', stat: 'deliveries', thresholds: [5, 50, 500], gems: [10, 20, 40] },
   { id: 'a_rail', title: 'Demiryolcu', description: 'Tren seferi tamamla', stat: 'trainTrips', thresholds: [10, 100, 1_000], gems: [15, 30, 60] },
-  { id: 'a_land', title: 'Toprak Ağası', description: 'Arazi bölgesi satın al', stat: 'regionsBought', thresholds: [1, 4, 12, 30], gems: [15, 40, 80, 150] },
+  { id: 'a_land', title: 'Toprak Ağası', description: 'Arazi bölgesi satın al', stat: 'regionsBought', thresholds: [1, 4, 12, 24], gems: [15, 40, 80, 150] },
   { id: 'a_taps', title: 'Çalışkan Eller', description: 'Elle toplama yap', stat: 'taps', thresholds: [50, 500, 5_000], gems: [5, 10, 20] },
   { id: 'a_upgrades', title: 'Mimar', description: 'Geliştirme satın al', stat: 'upgrades', thresholds: [25, 250, 2_500, 25_000], gems: [5, 10, 20, 40] },
   { id: 'a_orders', title: 'Kasabanın Gözdesi', description: 'Sipariş teslim et', stat: 'orders', thresholds: [5, 50, 500], gems: [5, 15, 30] },

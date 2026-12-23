@@ -1,14 +1,15 @@
-import { CITY, CITY_MAP, CITY_RULES, type CityId, type CityPerk } from '../data';
+import { CITY, CITY_MAP, CITY_RULES, REGION_MAP, type CityId, type CityPerk } from '../data';
 import type { GameState } from './state';
 
 /** Pure readings of the town centre (v0.59): what is open, what it costs and what it gives. */
 
 export const cityLevel = (s: GameState, id: CityId): number => s.city?.levels[id] ?? 0;
 
-/** Combined effect of one perk (levels × amount per level). */
+/** Combined effect of one perk: levels × amount per level in town, plus the far lands (v0.60). */
 export function cityPerk(s: GameState, type: CityPerk): number {
   let v = 0;
   for (const c of CITY) if (c.perk?.type === type) v += cityLevel(s, c.id) * c.perk.perLevel;
+  for (const id of s.regions ?? []) { const p = REGION_MAP[id]?.perk; if (p?.type === type) v += p.amount; }
   return v;
 }
 

@@ -1,6 +1,6 @@
 import { BUILDINGS, CITY, REGIONS, HOME_REGION, type RegionDef, type RegionScenery } from '../data';
 import { RAIL_X, ROADS, riverX, type P } from '../render/world/roads';
-import { BAY, LAKE } from '../render/world/terrain';
+import { BAY, CASTLE, DOME, ICE, ISLANDS, ISLES, LAKE, MARSH, OASIS, THEATRE, VOLCANO } from '../render/world/terrain';
 
 /**
  * The painted map (v0.39): every region is a slab of land with its own scenery,
@@ -76,6 +76,25 @@ const DEFS: Record<string, string> = {
   block: `${shade(3)}<path d="M-3-1.6L0 0V-3L-3-4.6z" fill="#fff"/><path d="M0 0L3-1.6V-4.6L0-3z" fill="#d5d3cd"/><path d="M-3-4.6L0-6.1L3-4.6L0-3z" fill="#f6f5f1"/>`,
   mountain: `<path d="M-23 4L-9-19L-3-13L4-30L13-14L17-18L28 4C12 10-10 10-23 4z" fill="#8ea6bf"/><path d="M4-30L13-14L17-18L28 4C20 7 12 8 6 8.4L9-4L3-10z" fill="#6d86a3"/><path d="M-9-19L-3-13L4-30L13-14L9-10L6-14L2-9L-2-12L-6-8L-9-11L-14-11z" fill="#fff"/>`,
   fall: `<path d="M-17 4L-15-13L-7-19L6-18L15-12L18 4C8 9-8 9-17 4z" fill="#7d8b80"/><path d="M6-18L15-12L18 4C13 6.5 9 7.4 4 7.8z" fill="#5d6d64"/><path d="M-15-13L-7-19L6-18L15-12L4-10L-5-10z" fill="#63a559"/><path d="M-4-10.4L3-10.4L5 7H-6z" fill="#c9f0fa"/><path d="M-2-10L-3 7M1-10L2 7" stroke="#fff" stroke-width="1"/>`,
+  // ---- v0.60: the far lands
+  ...Object.fromEntries([['ball1', '#e2483d', '#ffd45c'], ['ball2', '#2f86c9', '#fff'], ['ball3', '#7a4fb0', '#f3a3c8']].map(([id, a, b]) => [id, `<ellipse cx="0" cy=".4" rx="3" ry="1.2" fill="#1d3a16" opacity=".16"/><path d="M-1.4-10.4L-.8-7.6M1.4-10.4L.8-7.6" stroke="${INK}" stroke-width=".3"/><path d="M-1-7.8h2v1.8h-2z" fill="#8a5a33"/><path d="M0-22.4C5-22.4 6.6-18.4 5.4-15.4C4.4-13 2.6-11.6 1.4-10.2h-2.8C-2.6-11.6-4.4-13-5.4-15.4C-6.6-18.4-5-22.4 0-22.4z" fill="${a}"/><path d="M0-22.4C2-22 2.8-18.4 2.3-15.4C1.9-13 1-11.6.6-10.2h-1.2C-1-11.6-1.9-13-2.3-15.4C-2.8-18.4-2-22 0-22.4z" fill="${b}"/>`])),
+  temple: `${shade(8, 3.4)}<path d="M-7-1.6L0 2L7-1.6L0-5z" fill="#d6ccb4"/>${[-6, -4, -2, 0].map((x, i) => `<path d="M${x} ${n1(-1 + i * 1)}v-6.4h1.1v6.4z" fill="#f7f1e2"/>`).join('')}${[2, 4, 6].map((x, i) => `<path d="M${x} ${n1(1 - i)}v-6.4h-1.1v6.4z" fill="#ddd2b8"/>`).join('')}<path d="M-7-7.6L0-4L7-7.6L3.4-11.6L-3.4-11.4z" fill="#efe7d2"/><path d="M0-4L7-7.6L3.4-11.6z" fill="#cfc3a4"/>`,
+  pillar: `${shade(2)}<path d="M-.8 0v-7.4h1.6V0z" fill="#f3ecda"/><path d="M.2 0v-7.4h.6V0z" fill="#d2c6a8"/><path d="M-1.4-8.4h2.8v1.1h-2.8z" fill="#e2d8c0"/>`,
+  stilt: `<path d="M-3.6-2.6V1M0-1V2.4M3.6-2.6V1" stroke="#5d3d24" stroke-width=".7"/><path d="M-4.6-2.8L0-.4L4.6-2.8L0-5.2z" fill="#c98a4f"/><path d="M-3-3.4L0-1.8V-5.2L-3-6.8z" fill="#d6a868"/><path d="M0-1.8L3-3.4V-6.8L0-5.2z" fill="#b08248"/><path d="M-4-6.2L0-11L4-6.2L0-4.2z" fill="#e0bc62"/><path d="M0-11L4-6.2L0-4.2z" fill="#bd9540"/>`,
+  flamingo: `<path d="M-.2 0V-2.6M.6 0V-2.6" stroke="#d9607f" stroke-width=".35"/><ellipse cx=".2" cy="-3.2" rx="1.7" ry="1.1" fill="#f59ab2"/><path d="M-1.2-3.4C-2.8-4.4-1-5.6-1.8-6.8C-2.2-7.4-3-7-3-6.4" stroke="#f59ab2" stroke-width=".6" fill="none"/><path d="M-3-6.6l-.5.9h.7z" fill="${INK}"/>`,
+  castle: `${shade(9, 3.8)}<path d="M-8-2L0 2.2V-3.4L-8-7.4z" fill="#d3c7ae"/><path d="M0 2.2L8-2V-7.4L0-3.4z" fill="#ab9d84"/>${[[-8, -2], [0, 2.4], [8, -2]].map(([x, y]) => `<path d="M${x - 1.8} ${y}v-9h3.6v9z" fill="#dcd1ba"/><path d="M${x} ${y}v-9h1.8v9z" fill="#b4a78d"/><path d="M${x - 2.4} ${y - 9}L${x} ${y - 13.6}L${x + 2.4} ${y - 9}z" fill="#4f6f9a"/>`).join('')}<path d="M-3-6v-11h5v11z" fill="#dcd1ba"/><path d="M-.2-6v-11H2v11z" fill="#b4a78d"/><path d="M-3.8-17L-.5-22.6L2.8-17z" fill="#4f6f9a"/><path d="M-.5-22.6v-3.4l3.6 1.3l-3.6 1.1" stroke="${INK}" stroke-width=".4" fill="#d2483a"/><path d="M3.4.4v-3l1.8-.9v3z" fill="#4a3524"/>`,
+  turbine: `${shade(2.4)}<path d="M-.7 0L-.3-14h.6L.7 0z" fill="#fff" stroke="#b9c6c6" stroke-width=".25"/><circle cx="0" cy="-14" r=".9" fill="#dfe8e8"/>`,
+  rotor: `<g fill="#fff" stroke="#b9c6c6" stroke-width=".25"><path d="M-.4 0L0-7.4L.6 0z"/><path d="M-.4 0L0-7.4L.6 0z" transform="rotate(120)"/><path d="M-.4 0L0-7.4L.6 0z" transform="rotate(240)"/></g>`,
+  ice: `<path d="M-4 0L-3-7L-1-9L0 0z" fill="#bfe8f8"/><path d="M-1 0L.4-13L2.4-9L3 0z" fill="#8fd0ee"/><path d="M.4-13L2.4-9L3 0H1.4z" fill="#69b4da"/><path d="M2.4 0L3.8-5.6L5.2 0z" fill="#d9f3fd"/>`,
+  igloo: `${shade(4)}<path d="M-3.6 0C-3.6-5.4 3.6-5.4 3.6 0C2 1.2-2 1.2-3.6 0z" fill="#fff" stroke="#b7d3e2" stroke-width=".4"/><path d="M.2.9C.2-1.8 3-2.2 3 .2z" fill="#5c86a0"/>`,
+  penguin: `<ellipse cx="0" cy="-1.6" rx="1" ry="1.7" fill="#2a3440"/><ellipse cx=".2" cy="-1.3" rx=".6" ry="1.2" fill="#fff"/><path d="M.7-2.8l.9.3l-.9.3z" fill="#f0a030"/>`,
+  volcano: `<path d="M-24 6L-8-22L-4-20.6L2-20.6L6-22L24 6C12 12-12 12-24 6z" fill="#574c45"/><path d="M2-20.6L6-22L24 6C16 10 9 10.6 4 10.8z" fill="#3b332f"/><path d="M-8-22C-4-24.4 2-24.4 6-22C2-19.6-4-19.6-8-22z" fill="#ff8a2a"/><path d="M-4-20.6L-6-10L-3-2L-6 8L-3 9L0-2L-3-10L-1-20.4z" fill="#f0531e"/><path d="M3-20.8L7-9L5-1L10 7L12 6L8-2L10-9L5-21.4z" fill="#d8401a"/>`,
+  inn: `${shade(7, 3)}<path d="M-6-1.4L0 1.8V-4L-6-7z" fill="#ecc893"/><path d="M0 1.8L6-1.4V-7L0-4z" fill="#cf9f66"/><path d="M-6-7L0-10L6-7L0-4z" fill="#b98a55"/><path d="M-2.4-7.4C-2.4-11 2.4-11 2.4-7.4C1.4-6.6-1.4-6.6-2.4-7.4z" fill="#3a9aa8"/><path d="M2 .7V-2.6L3.8-3.6V-.2z" fill="#5a3a24"/>`,
+  camel: `${shade(2)}<path d="M-1.6 0V-2M-.8 0V-2M.9 0V-2M1.6 0V-2" stroke="#a87b45" stroke-width=".45"/><path d="M-2-2C-1.8-3.2-.8-4.8 0-4.6C.8-4.8 1.6-3.2 2-2.8L2.8-4.8L3.8-4.6L2.8-1.8z" fill="#c99a62"/><path d="M-.8-4.3h1.6v1.4h-1.6z" fill="#d2483a"/>`,
+  tent: `${shade(3.6)}<path d="M-3.6 0L0-6L3.6 0C2 1.2-2 1.2-3.6 0z" fill="#f6ead0"/><path d="M0-6L3.6 0C2.6.8 1.4 1 .8 1.1z" fill="#d2483a"/>`,
+  giant: `${shade(5, 2)}<path d="M-1.6 0L-.9-11h1.8L1.6 0z" fill="#9a5636"/><path d="M-5-8L0-15L5-8z" fill="#2f6b3a"/><path d="M-4.2-12L0-19L4.2-12z" fill="#3c7f42"/><path d="M-3-16L0-23L3-16z" fill="#549a50"/>`,
+  dome: `${shade(6, 2.6)}<path d="M-5 0v-4.6h10V0C3 1.8-3 1.8-5 0z" fill="#f6f2e8"/><path d="M1 1.2v-5.8h4V0C4 .9 2.4 1.2 1 1.2z" fill="#d6cfbf"/><path d="M-5.2-4.6C-5.2-12 5.2-12 5.2-4.6C3-3-3-3-5.2-4.6z" fill="#6f8fc0"/><path d="M.6-10.2C1.8-9 2.4-6 2.4-3.6L3.8-3.9C3.8-6.6 3-9 2-9.8z" fill="#2c3650"/>`,
+  dish: `${shade(2.4)}<path d="M-.7 0L-.3-3.4h.6L.7 0z" fill="#b9c2c4"/><path d="M-3-6.6C-2.4-3 2-2.6 3-4.6z" fill="#fff" stroke="#9fb0b4" stroke-width=".3"/><path d="M0-4.6L1.4-8" stroke="#8a969a" stroke-width=".4"/>`,
   flag: `<path d="M0 0V-9" stroke="${INK}" stroke-width=".8"/><path d="M.3-9L6-7.2L.3-5z" fill="#d2402f"/>`,
 };
 /** Building pictures by chain: [wall, shaded wall, roof, shaded roof]. */
@@ -95,6 +114,8 @@ const GROUND: Record<RegionScenery, [string, string]> = {
   home: ['#a5da6d', '#83c353'], plains: ['#e9d27a', '#cfb150'], forest: ['#6fb562', '#4c964c'], lake: ['#a8dd8c', '#7fc275'], highland: ['#b4d48a', '#93b579'],
   vineyard: ['#c8cf83', '#a3b063'], canyon: ['#efc08d', '#d99a64'], falls: ['#8fce8c', '#62ad79'], peak: ['#f7fbff', '#cfe0ef'], coast: ['#f3e2ae', '#dcc383'],
   paddy: ['#a9d977', '#83bb58'], quarry: ['#e4dfd2', '#c5beac'], springs: ['#f5f8f5', '#d3e4e2'],
+  lavender: ['#c3cf86', '#9db05f'], balloons: ['#f3d9b2', '#dcb488'], ruins: ['#d3d694', '#b0b56c'], marsh: ['#a5cf86', '#7dae66'], castle: ['#a9cf7c', '#83ad5c'], wind: ['#b6cf96', '#93b07a'],
+  glacier: ['#f2f9fd', '#c8dfec'], volcano: ['#8b8468', '#5b5147'], isles: ['#7fdcd8', '#46b3bd'], desert: ['#f4d48c', '#dcb263'], sequoia: ['#6aa858', '#4a8446'], observatory: ['#c9d6d2', '#9fb0b4'],
 };
 
 /** Ellipse on the ground around a world point. */
@@ -121,6 +142,22 @@ const FLOOR: Partial<Record<RegionScenery, string>> = {
   springs: [[-34, -166, 15], [-14, -158, 13], [4, -167, 11], [-32, -142, 12], [-10, -138, 9]].map(([x, z, r]) => pool(x, z + 1.5, r + 2, '#dbe6e4') + pool(x, z, r + 1.4, '#ffffff') + pool(x, z, r, '#5fd0dc') + pool(x - 1, z - 1, r * 0.6, '#a6ecf0')).join(''),
 };
 
+// v0.60: the far lands
+Object.assign(FLOOR, {
+  lavender: plot(134, 60, 156, 82, '#b79a72', '#8d63cf', 3.4) + plot(162, 64, 186, 84, '#b79a72', '#a27be0', 3.4) + plot(134, 90, 158, 112, '#b79a72', '#7650b8', 3.4) + plot(166, 92, 186, 112, '#b79a72', '#8d63cf', 3.4),
+  balloons: pool(166, -76, 9, '#e3c08f') + pool(146, -104, 13, '#e9c79c'),
+  ruins: pool(THEATRE.x, THEATRE.z, 17, '#e9e0c8') + pool(THEATRE.x, THEATRE.z, 13, '#d9cdae') + pool(THEATRE.x, THEATRE.z, 9, '#efe7d2') + pool(THEATRE.x, THEATRE.z, 5, '#d2c39c'),
+  marsh: pool(MARSH.x, MARSH.z, 27, '#d9d59c') + pool(MARSH.x, MARSH.z, 25, '#64b8a8') + pool(MARSH.x - 5, MARSH.z - 4, 14, '#8fd2c0'),
+  castle: pool(CASTLE.x, CASTLE.z, 22, '#93b86c') + pool(CASTLE.x, CASTLE.z, 16, '#c3b596'),
+  wind: `<path d="${line([[-184, -114], [-156, -90], [-128, -64]])}" stroke="#c8d7a8" stroke-width="15" stroke-linecap="round" fill="none"/>`,
+  glacier: pool(ICE.x, ICE.z, 20, '#ffffff') + pool(ICE.x, ICE.z, 18, '#a9dcf0') + pool(ICE.x, ICE.z, 11, '#8accea'),
+  volcano: pool(VOLCANO.x, VOLCANO.z, 31, '#4b423c'),
+  isles: pool(ISLES.x, ISLES.z, 31, '#c8f2ea') + pool(ISLES.x, ISLES.z, 28, '#3fbfd0') + pool(ISLES.x, ISLES.z, 15, '#2aa0c4') + ISLANDS.map(([x, z, r]) => pool(x, z, r + 2.6, '#9fece2') + pool(x, z, r, '#f6e2a4') + pool(x, z, r * 0.6, '#83c35c')).join(''),
+  desert: [[-178, 134], [-168, 150], [-130, 140], [-134, 168], [-158, 180]].map(([z, x]) => pool(x, z, 12, '#ecc676')).join('') + pool(OASIS.x, OASIS.z, 14, '#9cc45e') + pool(OASIS.x, OASIS.z, 8.5, '#4fb2dc'),
+  sequoia: pool(-150, 152, 20, '#5d9a4e'),
+  observatory: pool(DOME.x, DOME.z, 24, '#e9f0f2') + pool(DOME.x, DOME.z, 14, '#d5dedf'),
+} satisfies Partial<Record<RegionScenery, string>>);
+
 /** Landmarks: [glyph, x, z, scale]. */
 type Mark = [string, number, number, number];
 const MARKS: Partial<Record<RegionScenery, Mark[]>> = {
@@ -136,16 +173,31 @@ const MARKS: Partial<Record<RegionScenery, Mark[]>> = {
   paddy: [['hut', -20, 134, 1.15], ['hut', 42, 156, 1.05], ['hut', 34, 168, 0.95]],
   quarry: [['crane', -160, -16, 1.35], ['block', -140, -2, 1.1], ['block', -148, 2, 0.9], ['block', -172, 40, 1.1], ['block', -166, -31, 1]],
   springs: [['cypress', 40, -172, 1.1], ['cypress', 48, -164, 1], ['cottage', 48, -146, 1]],
+  lavender: [['stone', 158, 86, 1.25], ['cypress', 150, 86, 1.1], ['cypress', 168, 88, 1.1]],
+  balloons: [['hoodoo', 142, -106, 1.7], ['hoodoo', 151, -101, 1.3], ['hoodoo', 138, -92, 1.4], ['hoodoo', 176, -108, 1.6], ['hoodoo', 184, -94, 1.2], ['hoodoo', 146, -72, 1.3], ['ball1', 160, -92, 1.5], ['ball2', 178, -76, 1.25], ['ball3', 136, -78, 1.15]],
+  ruins: [['temple', 112, 168, 1.4], ['pillar', 104, 128, 1.1], ['pillar', 111, 134, 1.1], ['pillar', 117, 142, 1.1], ['cypress', 122, 156, 1]],
+  marsh: [['stilt', -98, 140, 1.15], ['stilt', -80, 146, 1.05], ['flamingo', -92, 158, 1.5], ['flamingo', -84, 160, 1.3], ['flamingo', -100, 152, 1.3], ['reed', -110, 142, 1.3], ['reed', -74, 158, 1.3], ['reed', -90, 128, 1.2]],
+  castle: [['castle', CASTLE.x, CASTLE.z, 1.35], ['cottage', -134, 70, 0.85], ['cottage', -132, 104, 0.9], ['cottage', -146, 112, 0.85]],
+  wind: [['turbine', -176, -108, 1.25], ['turbine', -158, -92, 1.35], ['turbine', -140, -75, 1.25], ['cabin', -136, -96, 0.9]],
+  glacier: [['ice', -104, -166, 1.5], ['ice', -92, -174, 1.7], ['ice', -110, -152, 1.2], ['igloo', -72, -134, 1.2], ['igloo', -82, -128, 1], ['penguin', -86, -148, 1.4], ['penguin', -91, -145, 1.4], ['penguin', -82, -144, 1.4]],
+  volcano: [['volcano', 96, -152, 1.25]],
+  isles: [['palm', 148, 139, 1.3], ['palm', 152, 143, 1.1], ['palm', 171, 136, 1.2], ['palm', 147, 163, 1.2], ['palm', 172, 161, 1.3], ['palm', 168, 158, 1], ['stilt', 160, 150, 0.9], ['boat', 182, 152, 1.1]],
+  desert: [['palm', 146, -152, 1.2], ['palm', 160, -154, 1.1], ['palm', 145, -142, 1.1], ['palm', 163, -143, 1.2], ['inn', 174, -134, 1.25], ['camel', 148, -128, 1.4], ['camel', 156, -127, 1.4], ['tent', 140, -140, 1.1]],
+  sequoia: [['giant', -152, 142, 1.25], ['giant', -138, 154, 1.35], ['giant', -164, 154, 1.3], ['giant', -148, 170, 1.2], ['giant', -174, 134, 1.1], ['giant', -132, 130, 1]],
+  observatory: [['dome', DOME.x, DOME.z, 1.4], ['dish', -136, -148, 1.2], ['dish', -146, -132, 1.1]],
 };
 /** Trees that fill the free ground: [glyph, how many]. */
 const SCATTER: Record<RegionScenery, [string, number]> = {
   home: ['tree', 34], plains: ['tree', 10], forest: ['pine', 62], lake: ['tree', 18], highland: ['pine', 16], vineyard: ['tree', 8], canyon: ['rock', 9],
   falls: ['tree', 26], peak: ['snowpine', 20], coast: ['palm', 6], paddy: ['tree', 12], quarry: ['rock', 12], springs: ['rock', 8],
+  lavender: ['tree', 5], balloons: ['rock', 7], ruins: ['tree', 14], marsh: ['tree', 12], castle: ['tree', 18], wind: ['rock', 9], glacier: ['snowpine', 14], volcano: ['rock', 10], isles: ['palm', 6], desert: ['rock', 6], sequoia: ['pine', 16], observatory: ['snowpine', 16],
 };
 const WATER: Partial<Record<RegionScenery, [number, number, number][]>> = {
   lake: [[LAKE.x, LAKE.z, 27]], coast: [[BAY.x, BAY.z, 47]], falls: [[-88, 82, 15]], peak: [[-78, -84, 12]],
   springs: [[-34, -166, 18], [-14, -158, 16], [4, -167, 14], [-32, -142, 15], [-10, -138, 12]], quarry: [[-158, -30, 30]],
   home: [[-24, 0, 14], [47, -16, 12]], plains: [[83, -38, 19], [111, -33, 18]], vineyard: [[83, 70, 17], [105, 70, 19], [85, 90, 18]],
+  lavender: [[145, 71, 14], [174, 74, 15], [146, 101, 15], [176, 102, 14]], ruins: [[THEATRE.x, THEATRE.z, 18]], marsh: [[MARSH.x, MARSH.z, 28]], castle: [[CASTLE.x, CASTLE.z, 20]], glacier: [[ICE.x, ICE.z, 21]],
+  volcano: [[VOLCANO.x, VOLCANO.z, 30]], isles: [[ISLES.x, ISLES.z, 32]], desert: [[OASIS.x, OASIS.z, 14]], observatory: [[DOME.x, DOME.z, 17]],
   paddy: [[-42, 160, 16], [-20, 158, 16], [2, 154, 16], [22, 152, 14], [36, 130, 22]],
 };
 
@@ -242,6 +294,9 @@ export function liveSvg(state: (id: string) => LandState, built: (id: string) =>
   if (seen('plains')) { const [u, v] = project(78, -10); parts.push(`<g data-land="plains" class="mt"><g transform="translate(${n1(u)} ${n1(v - 10.6)}) scale(1.25)"><g class="m-spin"><use href="#mg-sails"/></g></g></g>`); }
   const puff = (land: string, x: number, z: number, up: number, d: number) => { if (!seen(land)) return; const [u, v] = project(x, z); parts.push(`<circle class="m-puff" style="--d:${d}s" cx="${n1(u)}" cy="${n1(v - up)}" r="2.6"/>`); };
   puff('springs', -34, -166, 2, 0); puff('springs', -14, -158, 2, -1.3); puff('springs', -32, -142, 2, -2.4); puff('peak', -72, -70, 11, -0.8);
+  // v0.60: turbines turn, the volcano smokes
+  if (seen('wind')) for (const [x, z, s] of [[-176, -108, 1.25], [-158, -92, 1.35], [-140, -75, 1.25]]) { const [u, v] = project(x, z); parts.push(`<g data-land="wind" class="mt"><g transform="translate(${n1(u)} ${n1(v - 14 * s)}) scale(${s})"><g class="m-spin"><use href="#mg-rotor"/></g></g></g>`); }
+  puff('volcano', 96, -152, 28, -0.5); puff('volcano', 98, -154, 28, -1.9);
   if (seen('coast')) { const [u, v] = project(156, -46); parts.push(`<circle class="m-lamp" cx="${n1(u)}" cy="${n1(v - 17.8)}" r="5"/>`); }
   const banks = ORDER.map((r, k) => { const st = state(r.id); return st === 'owned' ? '' : clouds(r, st, k); }).join('');
   return `<svg class="map-live" viewBox="${VIEWBOX}" aria-hidden="true"><defs><g id="mg-cloud"><path d="M-17 5C-22 5-22-2-16-3C-15-9-7-11-3-7C1-12 11-10 11-4C18-5 21 4 14 5C8 8-10 8-17 5z" fill="#cfdfe6"/><path d="M-16 3C-20 3-20-3-15-3.6C-14-9-7-10.6-3-6.6C1-11.6 10.4-9.6 10.4-4C17-5 18.6 2 13 3C7 5-9 5-16 3z" fill="#fff"/></g></defs>${parts.join('')}${banks}${REGIONS.map((r) => `<path class="mt m-rim" data-land="${r.id}" d="${outline(r, 0.9)}"/>`).join('')}</svg>`;

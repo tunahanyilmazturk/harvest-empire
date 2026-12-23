@@ -1,8 +1,11 @@
+import type { CityPerk } from './city';
+
 /**
  * Map regions. The world is a patchwork around the home valley: the four
  * regions beside it (v0.15) open one per stage; from stage 6 (v0.16) the
  * four corners between them and an outer ring of four more follow, each
- * reached through its neighbours (`requires`).
+ * reached through its neighbours (`requires`). Twelve far lands (v0.60) fill
+ * the ring out to a square of 25, each with a lasting effect (`perk`).
  * Each region gives a permanent (per run) profit bonus and a one-off gem
  * reward, lifts its fog veil and widens the camera's range.
  *
@@ -13,7 +16,9 @@
 export type RegionScenery =
   | 'home' | 'plains' | 'forest' | 'lake' | 'highland'
   // v0.16: the corners between the first four regions, and the outer ring
-  | 'vineyard' | 'canyon' | 'falls' | 'peak' | 'coast' | 'quarry' | 'paddy' | 'springs';
+  | 'vineyard' | 'canyon' | 'falls' | 'peak' | 'coast' | 'quarry' | 'paddy' | 'springs'
+  // v0.60: the far lands that fill the map out to a square
+  | 'lavender' | 'balloons' | 'ruins' | 'marsh' | 'castle' | 'wind' | 'glacier' | 'volcano' | 'isles' | 'desert' | 'sequoia' | 'observatory';
 
 export interface RegionDef {
   id: string;
@@ -32,6 +37,8 @@ export interface RegionDef {
   cost: number;
   /** Profit multiplier while owned (multiplies with the others). */
   profitMult: number;
+  /** A lasting effect of the far lands (v0.60), added to the town's effect of the same kind. */
+  perk?: { type: CityPerk; amount: number; text: string };
   /** One-off gems when bought. */
   gems: number;
   /** Map colour in the region screen. */
@@ -120,6 +127,91 @@ export const REGIONS: RegionDef[] = [
     description: 'Bembeyaz kireç basamaklarında turkuaz sıcak su havuzları ve yükselen buhar.',
     rect: [-60, -186, 64, -122], view: [-58, -176, 62, -110], sign: [-4, -127],
     stageRequired: 6, requires: ['highland'], cost: 8e22, profitMult: 1.25, gems: 80, color: '#7fd3e0',
+  },
+  // ---- v0.60 far lands: the gaps of the outer ring first, then the four far corners ----
+  {
+    id: 'lavender', name: 'Lavanta Tepeleri', scenery: 'lavender',
+    description: 'Mor lavanta sıraları, arı kovanları ve mavi panjurlu taş bir çiftlik evi.',
+    rect: [128, 54, 192, 118], view: [114, 48, 176, 108], sign: [133, 60],
+    stageRequired: 6, requires: ['vineyard', 'coast'], cost: 2e23, profitMult: 1.25, gems: 90, color: '#9a78d0',
+    perk: { type: 'orders', amount: 0.15, text: 'sipariş ödülü' },
+  },
+  {
+    id: 'balloons', name: 'Balon Vadisi', scenery: 'balloons',
+    description: 'Külahlı kayaların üstünde süzülen rengârenk balonlar ve kayaya oyulmuş evler.',
+    rect: [128, -122, 192, -58], view: [114, -112, 176, -45], sign: [133, -63],
+    stageRequired: 6, requires: ['canyon', 'coast'], cost: 5e23, profitMult: 1.25, gems: 100, color: '#e88a5a',
+    perk: { type: 'trips', amount: 0.1, text: 'kamyon hızı' },
+  },
+  {
+    id: 'ruins', name: 'Antik Kent', scenery: 'ruins',
+    description: 'Taş basamaklı bir tiyatro, sütunlu bir tapınak ve zeytinlerin arasında kalmış eski bir şehir.',
+    rect: [64, 118, 128, 182], view: [62, 106, 116, 170], sign: [69, 124],
+    stageRequired: 6, requires: ['vineyard', 'paddy'], cost: 1.2e24, profitMult: 1.25, gems: 110, color: '#d8c08a',
+    perk: { type: 'offline', amount: 7200, text: 'çevrimdışı süre' },
+  },
+  {
+    id: 'marsh', name: 'Flamingo Sazlığı', scenery: 'marsh',
+    description: 'Sığ sularda pembe flamingolar, sazlıklar ve kazıklar üstünde ahşap evler.',
+    rect: [-124, 118, -60, 182], view: [-114, 106, -58, 170], sign: [-66, 124],
+    stageRequired: 6, requires: ['falls', 'paddy'], cost: 3e24, profitMult: 1.25, gems: 120, color: '#f09ab0',
+    perk: { type: 'storage', amount: 0.15, text: 'depo alanı' },
+  },
+  {
+    id: 'castle', name: 'Kale Tepesi', scenery: 'castle',
+    description: 'Vadiyi gözleyen surlu bir kale, dalgalanan sancaklar ve eteğinde küçük bir köy.',
+    rect: [-188, 54, -124, 118], view: [-176, 48, -112, 108], sign: [-130, 60],
+    stageRequired: 6, requires: ['falls', 'quarry'], cost: 7e24, profitMult: 1.3, gems: 130, color: '#a8998a',
+    perk: { type: 'price', amount: 0.1, text: 'satış fiyatı' },
+  },
+  {
+    id: 'wind', name: 'Rüzgâr Sırtı', scenery: 'wind',
+    description: 'Esintisi hiç dinmeyen bir sırt ve üstünde ağır ağır dönen dev rüzgâr türbinleri.',
+    rect: [-188, -122, -124, -58], view: [-176, -112, -112, -45], sign: [-130, -63],
+    stageRequired: 6, requires: ['peak', 'quarry'], cost: 1.6e25, profitMult: 1.3, gems: 140, color: '#8fc4c0',
+    perk: { type: 'speed', amount: 0.1, text: 'üretim hızı' },
+  },
+  {
+    id: 'glacier', name: 'Buzul Gölü', scenery: 'glacier',
+    description: 'Donmuş bir göl, mavi buz kuleleri, buzdan evler ve paytak penguenler.',
+    rect: [-124, -186, -60, -122], view: [-114, -176, -58, -110], sign: [-66, -127],
+    stageRequired: 6, requires: ['peak', 'springs'], cost: 4e25, profitMult: 1.3, gems: 150, color: '#8fd0ee',
+    perk: { type: 'storage', amount: 0.2, text: 'depo alanı' },
+  },
+  {
+    id: 'volcano', name: 'Yanardağ', scenery: 'volcano',
+    description: 'Ağzında lav kaynayan, yamaçlarından ateş dereleri akan kara bir dağ.',
+    rect: [64, -186, 128, -122], view: [62, -176, 116, -110], sign: [69, -127],
+    stageRequired: 6, requires: ['canyon', 'springs'], cost: 1e26, profitMult: 1.3, gems: 170, color: '#c8452f',
+    perk: { type: 'speed', amount: 0.15, text: 'üretim hızı' },
+  },
+  {
+    id: 'isles', name: 'Mercan Adaları', scenery: 'isles',
+    description: 'Turkuaz sularda palmiyeli adacıklar, mercanlar, su üstü evler ve yunuslar.',
+    rect: [128, 118, 192, 182], view: [114, 106, 176, 170], sign: [133, 124],
+    stageRequired: 6, requires: ['lavender', 'ruins'], cost: 2.5e26, profitMult: 1.35, gems: 200, color: '#38c0c0',
+    perk: { type: 'orders', amount: 0.25, text: 'sipariş ödülü' },
+  },
+  {
+    id: 'desert', name: 'Vaha Çölü', scenery: 'desert',
+    description: 'Rüzgârın taradığı kum tepeleri, palmiyeli bir vaha, bir kervansaray ve deve kervanı.',
+    rect: [128, -186, 192, -122], view: [114, -176, 176, -110], sign: [133, -127],
+    stageRequired: 6, requires: ['balloons', 'volcano'], cost: 6e26, profitMult: 1.35, gems: 220, color: '#e8bd62',
+    perk: { type: 'trips', amount: 0.15, text: 'kamyon hızı' },
+  },
+  {
+    id: 'sequoia', name: 'Dev Ağaçlar', scenery: 'sequoia',
+    description: 'Bulutlara değen dev ağaçlar, dallarında evler ve aralarında asma köprüler.',
+    rect: [-188, 118, -124, 182], view: [-176, 106, -112, 170], sign: [-130, 124],
+    stageRequired: 6, requires: ['marsh', 'castle'], cost: 1.5e27, profitMult: 1.35, gems: 240, color: '#4f8a48',
+    perk: { type: 'offline', amount: 14400, text: 'çevrimdışı süre' },
+  },
+  {
+    id: 'observatory', name: 'Yıldız Tepesi', scenery: 'observatory',
+    description: 'Bulutların üstünde bir gözlemevi, dönen kubbesi ve gökyüzünü dinleyen çanaklar.',
+    rect: [-188, -186, -124, -122], view: [-176, -176, -112, -110], sign: [-130, -127],
+    stageRequired: 6, requires: ['wind', 'glacier'], cost: 4e27, profitMult: 1.4, gems: 300, color: '#6a6ac8',
+    perk: { type: 'price', amount: 0.2, text: 'satış fiyatı' },
   },
 ];
 

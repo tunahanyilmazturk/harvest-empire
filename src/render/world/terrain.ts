@@ -62,7 +62,41 @@ export const quarryEdge = (x: number, z: number) => {
 /** The snow peak of the Karlı Zirve (v0.16). */
 export const PEAK = { x: -106, z: -104 };
 
-const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'quarry', 'paddy', 'springs'];
+// ---- v0.60: landmarks of the far lands (terrain and scenery share them)
+/** The theatre of the Antik Kent: its stage; the seats climb the slope behind it, facing the camera. */
+export const THEATRE = { x: 90, z: 144, r0: 6, r1: 20 };
+/** Metres of theatre seating above the stage at a point, 0 outside the seats. */
+export function theatreRise(x: number, z: number): number {
+  const dx = x - THEATRE.x, dz = z - THEATRE.z, d = Math.hypot(dx, dz);
+  const back = smooth(-(dx + dz) / (d || 1), -0.35, -0.1); // open towards +x +z
+  return terrace(Math.max(0, Math.min(d, THEATRE.r1) - THEATRE.r0) * 0.52, 1.04, 0.2) * back * (1 - smooth(d, THEATRE.r1 + 2, THEATRE.r1 + 13));
+}
+export const MARSH = { x: -90, z: 148, rx: 28, rz: 27 };
+/** 0 at the marsh shore, negative on the water side. Islets break it up. */
+export function marshEdge(x: number, z: number): number {
+  const e = Math.hypot((x - MARSH.x) / MARSH.rx, (z - MARSH.z) / MARSH.rz) - 1 + (vnoise(x * 0.08 + 5, z * 0.08) - 0.5) * 0.3;
+  return Math.max(e, (vnoise(x * 0.11 - 3, z * 0.11 + 20) - 0.68) * 2);
+}
+export const CASTLE = { x: -156, z: 86, top: 15, r: 15 };
+export const ICE = { x: -88, z: -150, r: 19, y: 1.9 };
+export const VOLCANO = { x: 92, z: -158, top: 29, r: 7.5, lava: 24 };
+export const ISLES = { x: 160, z: 150, rx: 30, rz: 30 };
+/** Islands in the lagoon: x, z, radius, height. */
+export const ISLANDS: readonly [number, number, number, number][] = [[150, 141, 9, 2.6], [169, 139, 6.2, 1.8], [149, 162, 6.2, 1.7], [168, 158, 7.6, 2.4]];
+export function islesEdge(x: number, z: number): number {
+  return Math.hypot((x - ISLES.x) / ISLES.rx, (z - ISLES.z) / ISLES.rz) - 1 + (vnoise(x * 0.07, z * 0.07 + 8) - 0.5) * 0.16;
+}
+export const OASIS = { x: 154, z: -148, rx: 9, rz: 7.5 };
+export const oasisEdge = (x: number, z: number) => Math.hypot((x - OASIS.x) / OASIS.rx, (z - OASIS.z) / OASIS.rz) - 1;
+export const DOME = { x: -158, z: -156, top: 19 };
+/** Level ground of radius `r` at height `top`, easing out to `r2`: 0..1. */
+const mound = (x: number, z: number, c: { x: number; z: number }, r: number, r2: number) => 1 - smooth(Math.hypot(x - c.x, z - c.z), r, r2);
+
+const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'quarry', 'paddy', 'springs',
+  'lavender', 'balloons', 'ruins', 'marsh', 'castle', 'wind', 'glacier', 'volcano', 'isles', 'desert', 'sequoia', 'observatory'];
+type Land = RegionScenery | 'wild';
+const LANDS: Land[] = [...SCENERIES, 'wild'];
+const NO_LAND = Object.fromEntries(LANDS.map((k) => [k, 0])) as Record<Land, number>;
 const BLEND = 11;
 const smooth = THREE.MathUtils.smoothstep;
 
@@ -72,18 +106,19 @@ const smooth = THREE.MathUtils.smoothstep;
  * borders instead of stepping.
  */
 export function landWeights(x: number, z: number): Record<RegionScenery | 'wild', number> {
-  const w = Object.fromEntries([...SCENERIES, 'wild'].map((k) => [k, 0])) as Record<RegionScenery | 'wild', number>;
+  const w = { ...NO_LAND };
   let sum = 0;
   for (const r of REGIONS) {
     const [x0, z0, x1, z1] = r.rect;
     const d = Math.min(x - x0, x1 - x, z - z0, z1 - z); // signed distance to the rect edge, + inside
+    if (d <= -BLEND) continue;
     const k = smooth(d, -BLEND, BLEND);
     w[r.scenery] += k;
     sum += k;
   }
   w.wild = Math.max(0, 1 - sum);
   const t = sum + w.wild;
-  for (const k of [...SCENERIES, 'wild'] as const) w[k] /= t;
+  for (const k of LANDS) if (w[k]) w[k] /= t;
   return w;
 }
 
@@ -177,6 +212,56 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
       const slope = smooth(-122 - z, 0, 64) * 13 + vnoise(x * 0.04, z * 0.04 + 3) * 3;
       return 1.2 + terrace(springsStep(x, z) * 1.3, 1.3, 0.14) + (1 - smooth(20 - x, 0, 18)) * slope * 0.35;
     }
+    // ---- v0.60: the far lands
+    case 'lavender': return 1.6 + vnoise(x * 0.028 + 13, z * 0.028) * 6 + vnoise(x * 0.09, z * 0.09) * 0.4;
+    case 'balloons': {
+      // soft folds of tuff, like cloth laid over the valley floor
+      const fold = Math.abs(Math.sin(x * 0.11 - z * 0.05 + vnoise(x * 0.05, z * 0.05) * 5));
+      // level ground where the balloons take off
+      return THREE.MathUtils.lerp(3.2, 2 + vnoise(x * 0.03 + 2, z * 0.03) * 4 + (1 - fold) * (1 - fold) * 3.4, smooth(Math.hypot(x - 166, z + 76), 9, 15));
+    }
+    case 'ruins': {
+      const flat = 1 - smooth(Math.hypot(x - THEATRE.x, z - THEATRE.z), 24, 36);
+      return THREE.MathUtils.lerp(1.6 + vnoise(x * 0.04, z * 0.04 + 17) * 3, 1.8, flat) + theatreRise(x, z);
+    }
+    case 'marsh': return THREE.MathUtils.lerp(-1.3, 0.75 + vnoise(x * 0.07, z * 0.07) * 0.8, smooth(marshEdge(x, z), -0.12, 0.12));
+    case 'castle': {
+      const crag = vnoise(x * 0.17, z * 0.17) * 2.4;
+      const k = mound(x, z, CASTLE, CASTLE.r, 31);
+      return THREE.MathUtils.lerp(2 + vnoise(x * 0.05 + 8, z * 0.05) * 3, CASTLE.top, k) + crag * k * (1 - k) * 4;
+    }
+    case 'wind': {
+      const d = (x + 156) * 0.7071 - (z + 90) * 0.7071; // the ridge runs across the view
+      return 3 + vnoise(x * 0.04, z * 0.04 + 2) * 3.5 + (1 - smooth(Math.abs(d + Math.sin((x + z) * 0.05) * 5), 2, 26)) * 9;
+    }
+    case 'glacier': {
+      const d = Math.hypot(x - ICE.x, z - ICE.z);
+      return THREE.MathUtils.lerp(0.9, 3 + vnoise(x * 0.06, z * 0.06 + 30) * 5, smooth(d, ICE.r - 1.5, ICE.r + 7));
+    }
+    case 'volcano': {
+      const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z), a = Math.atan2(z - VOLCANO.z, x - VOLCANO.x);
+      const k = 1 - smooth(d, VOLCANO.r, 34), rib = Math.abs(Math.sin(a * 4 + vnoise(x * 0.07, z * 0.07) * 2)) * 2.6;
+      const cone = 2.4 + vnoise(x * 0.06, z * 0.06) * 2.6 + Math.pow(k, 1.45) * (VOLCANO.top - 2.4) - rib * k * (1 - k) * 3;
+      return d < VOLCANO.r + 1 ? Math.min(cone, THREE.MathUtils.lerp(VOLCANO.lava - 1.2, cone, smooth(d, VOLCANO.r - 3.5, VOLCANO.r + 1))) : cone;
+    }
+    case 'isles': {
+      let h = THREE.MathUtils.lerp(-2.2, 1 + vnoise(x * 0.06, z * 0.06) * 1.6, smooth(islesEdge(x, z), -0.14, 0.14));
+      for (const [ix, iz, r, top] of ISLANDS) h = Math.max(h, THREE.MathUtils.lerp(top, -2.2, smooth(Math.hypot(x - ix, z - iz) + (vnoise(x * 0.2, z * 0.2) - 0.5) * 3, r * 0.35, r + 3.5)));
+      return h;
+    }
+    case 'desert': {
+      // long dunes with a gentle windward side and a steep lee
+      const u = (x * 0.62 + z * 0.78) * 0.052 + vnoise(x * 0.025, z * 0.025 + 6) * 2.2, f = u - Math.floor(u);
+      const dune = f < 0.72 ? smooth(f, 0, 0.72) : 1 - smooth(f, 0.72, 1);
+      const h = 1.6 + dune * (3.4 + vnoise(x * 0.04 + 9, z * 0.04) * 4);
+      const o = Math.hypot(x - OASIS.x, z - OASIS.z);
+      return THREE.MathUtils.lerp(THREE.MathUtils.lerp(-1.4, 1.3, smooth(oasisEdge(x, z), -0.3, 0.3)), h, smooth(o, 15, 25));
+    }
+    case 'sequoia': return 2 + vnoise(x * 0.045 + 3, z * 0.045 + 50) * 4.5 + vnoise(x * 0.13, z * 0.13) * 0.7;
+    case 'observatory': {
+      const k = mound(x, z, DOME, 13, 34);
+      return THREE.MathUtils.lerp(7 + vnoise(x * 0.05 + 1, z * 0.05) * 5, DOME.top, k) + vnoise(x * 0.2, z * 0.2) * 5 * k * (1 - k);
+    }
   }
 }
 
@@ -187,7 +272,7 @@ const CITY_ROAD = CITY.pts;
 function naturalHeight(x: number, z: number): number {
   const w = landWeights(x, z);
   let h = 0;
-  for (const k of [...SCENERIES, 'wild'] as const) if (w[k] > 0.001) h += w[k] * sceneryHeight(k, x, z);
+  for (const k of LANDS) if (w[k] > 0.001) h += w[k] * sceneryHeight(k, x, z);
   return h + (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
 }
 

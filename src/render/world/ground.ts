@@ -4,7 +4,7 @@ import { WORLD } from '../../data';
 import { globalUniforms } from '../shaders';
 import { patchClouds } from '../surface';
 import { RIVER_HALF, riverX } from './roads';
-import { bayEdge, grassTexture, lakeEdge, landWeights, paddyStep, paddyWet, quarryEdge, springsBasin, springsStep, springsWet, terrainHeight, vnoise } from './terrain';
+import { ICE, VOLCANO, bayEdge, islesEdge, marshEdge, oasisEdge, grassTexture, lakeEdge, landWeights, paddyStep, paddyWet, quarryEdge, springsBasin, springsStep, springsWet, terrainHeight, vnoise } from './terrain';
 
 /**
  * The ground itself (v0.40): one mesh of tiles whose shader knows what it is
@@ -24,6 +24,7 @@ const C = (h: number) => new THREE.Color(h);
 const cGrass = C(0x7cc24f), cDark = C(0x529a39), cLight = C(0xadd96c), cDry = C(0xc2cc6e), cHill = C(0x5b9c45);
 const cVine = C(0x9fae57), cMoss = C(0x4c9447), cCoast = C(0xb3cf78), cPaddy = C(0x86c94f), cGold = C(0xd2c46a), cForest = C(0x3f7d34), cNeedle = C(0x6b6a3a), cMoor = C(0x8fae63), cAlpine = C(0x6f9a58);
 const cSand = C(0xead79a), cWet = C(0xb39a68), cSoil = C(0xa98a5c), cOchre = C(0xdfa56c), cRust = C(0xbd6a43), cMarble = C(0xe6e2d8), cTrav = C(0xf4f1e8), cRock = C(0x8f8c83), cSnow = C(0xf4f8fc), cMossRock = C(0x77796a);
+const cTuff = C(0xeed3ae), cTuff2 = C(0xe3b793), cBasalt = C(0x37322f), cAsh = C(0x6f6f52), cDune = C(0xf0c878);
 
 export interface Ground {
   grass: THREE.Color;
@@ -44,7 +45,10 @@ export function groundAt(x: number, z: number, h: number, slope: number, out: Gr
   g.lerp(cGold, w.plains * (0.35 + vnoise(x * 0.06, z * 0.11) * 0.4));
   g.lerp(n2 > 0.6 ? cNeedle : cForest, w.forest * 0.65);
   g.lerp(cMoor, w.highland * 0.5).lerp(cVine, w.vineyard * 0.5).lerp(cMoss, w.falls * 0.55).lerp(cCoast, w.coast * 0.5).lerp(cPaddy, w.paddy * 0.5);
-  g.lerp(cAlpine, Math.min(1, w.wild + w.peak) * 0.45);
+  g.lerp(cAlpine, Math.min(1, w.wild + w.peak + w.observatory) * 0.45);
+  // v0.60: the far lands
+  g.lerp(cVine, (w.lavender + w.ruins) * 0.55).lerp(cMoss, w.marsh * 0.6).lerp(cMoor, (w.castle * 0.3 + w.wind * 0.7)).lerp(n2 > 0.55 ? cNeedle : cForest, w.sequoia * 0.75);
+  g.lerp(cAsh, w.volcano * 0.75).lerp(cCoast, w.isles * 0.6).lerp(cDry, w.desert * 0.8);
 
   // layers of bare ground, each covering the ones before it
   let amount = 0, rock = 0, sand = 0, snow = 0;
@@ -69,8 +73,21 @@ export function groundAt(x: number, z: number, h: number, slope: number, out: Gr
   lay(cMarble, w.quarry * Math.max(pit, sm(slope, 0.4, 0.8), sm(n3 + n * 0.3, 0.8, 1.05) * 0.6), 'rock');
   lay(cRock, w.peak * steep, 'rock');
   lay(cTrav, w.springs * sm(20 - x + (n - 0.5) * 8, 0, 9), 'rock');
+  // v0.60: tuff, temple paving, castle crag, lava rock, dunes
+  lay(n > 0.5 ? cTuff : cTuff2, w.balloons * (0.6 + n3 * 0.4), 'soil');
+  lay(cSoil, w.lavender * 0.4, 'soil');
+  lay(cMarble, w.ruins * sm(n3 + n * 0.3, 0.7, 1) * 0.5, 'rock');
+  lay(cRock, (w.castle + w.wind + w.observatory) * steep, 'rock');
+  if (w.volcano > 0.004) {
+    const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+    lay(cBasalt, w.volcano * (1 - sm(d + n * 12, 26, 44) * 0.7), 'rock');
+    lay(cRust, w.volcano * (1 - sm(d + n * 3, VOLCANO.r + 1, VOLCANO.r + 6)) * 0.5, 'rock');
+  }
+  lay(n > 0.55 ? cDune : cSand, w.desert * sm(oasisEdge(x, z) + n * 0.4, 0.4, 1.1), 'sand');
+  lay(cSand, w.isles * (1 - sm(h + n * 1.2, 1.4, 2.4)), 'sand');
   // snow lies where it can, and slides off the steepest faces
-  const cap = Math.max(w.wild * sm(h + (n - 0.5) * 6, 24, 29), w.peak * sm(h + (n - 0.5) * 5, 8, 13));
+  const cap = Math.max(w.wild * sm(h + (n - 0.5) * 6, 24, 29), w.peak * sm(h + (n - 0.5) * 5, 8, 13),
+    w.glacier * sm(Math.hypot(x - ICE.x, z - ICE.z), 8, 18), w.observatory * sm(n3 + n * 0.4, 0.55, 0.85) * 0.9);
   lay(cSnow, cap * (1 - sm(slope, 1.15, 1.55) * 0.88), 'snow');
   // shores, with a darker wet line just above the water
   const shore = (d: number, dry0: number, dry1: number, wet0: number, wet1: number) => {
@@ -82,12 +99,15 @@ export function groundAt(x: number, z: number, h: number, slope: number, out: Gr
   shore(Math.abs(x - riverX(z)), RIVER_HALF + 0.4, RIVER_HALF + 2.8, RIVER_HALF + 0.6, RIVER_HALF + 1.6);
   shore(lakeEdge(x, z), 0.05, 0.3, -0.02, 0.1);
   shore(be, 0.12, 0.62, -0.02, 0.12);
+  if (w.isles > 0.5) shore(islesEdge(x, z), 0.1, 0.4, -0.02, 0.1);
+  if (w.desert > 0.5) shore(oasisEdge(x, z), 0.1, 0.6, 0, 0.2);
+  if (w.marsh > 0.5 && marshEdge(x, z) < 0.12) b.lerp(cWet, 0.6);
   out.amount = amount; out.rock = rock; out.sand = sand; out.snow = snow;
   return out;
 }
 
 /** Regions whose cliffs, steps and peaks need small triangles. */
-const FINE = ['canyon', 'falls', 'peak', 'quarry', 'springs', 'paddy'] as const;
+const FINE = ['canyon', 'falls', 'peak', 'quarry', 'springs', 'paddy', 'balloons', 'ruins', 'castle', 'volcano', 'marsh', 'isles', 'desert', 'observatory'] as const;
 const TILES = 8;
 const SKIRT = 1.4;
 

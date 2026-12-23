@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { box, cyl, group, panel, roundSphere } from '../../geom';
+import { box, cyl, gableRoof, group, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import type { RegionDef } from '../../../data';
 import { nearestLot } from '../lots';
@@ -189,4 +189,64 @@ export function lantern(x: number, y: number, z: number): THREE.Group {
   const g = group(cyl(0.05, 0.06, 0.88, PAL.woodDark, 0, 0, 0, 6), glass, cyl(0.04, 0.17, 0.1, 0x2f3a35, 0, 1.14, 0, 6));
   g.position.set(x, y, z);
   return g;
+}
+
+// ---- v0.60: helpers of the far lands
+
+/** Puts a model on the ground, turned by `rot`, casting and catching shadows. */
+export function stand<T extends THREE.Object3D>(g: THREE.Group, o: T, x: number, z: number, rot = 0, lift = 0): T {
+  o.position.set(x, terrainHeight(x, z) + lift, z);
+  o.rotation.y = rot;
+  o.traverse((c) => { if ((c as THREE.Mesh).isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  g.add(o);
+  return o;
+}
+
+export interface TreeKind { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry; crownMat: THREE.Material; trunkMat?: THREE.Material; min?: number; vary?: number }
+/** A stand of one kind of tree at the given spots. */
+export function plant(g: THREE.Group, r: () => number, spots: [number, number, number][], k: TreeKind): void {
+  const list = spots.map(([x, z, y]) => placed(x, y - 0.1, z, r() * 6, (k.min ?? 0.8) + r() * (k.vary ?? 0.5)));
+  addAll(g, instanced(k.trunk, k.trunkMat ?? mat(PAL.trunk), list, false), instanced(k.crown, k.crownMat, list));
+}
+
+/** Slow puffs of smoke or steam rising from a point; call the result every frame. */
+export function smoke(g: THREE.Group, at: THREE.Vector3, o: { color: number; count: number; size: number; rise: number; drift: number; opacity?: number; speed?: number }): (t: number) => void {
+  const m = new THREE.MeshLambertMaterial({ color: o.color, transparent: true, opacity: o.opacity ?? 0.5, depthWrite: false });
+  const geo = new THREE.IcosahedronGeometry(1, 1);
+  const puffs = Array.from({ length: o.count }, () => { const p = new THREE.Mesh(geo, m); p.raycast = () => {}; g.add(p); return p; });
+  return (t) => puffs.forEach((p, i) => {
+    const k = (t * (o.speed ?? 0.12) + i / o.count) % 1;
+    p.position.set(at.x + k * o.drift + Math.sin(i * 2.4) * o.size * 0.5, at.y + k * o.rise, at.z + Math.cos(i * 1.7) * o.size * 0.5 - k * o.drift * 0.4);
+    p.scale.setScalar(o.size * (0.35 + k) * Math.min(1, (1 - k) * 4)); // it thins out at the top
+  });
+}
+
+/** A plain stone or plastered house with a gabled roof and lit windows. */
+export function cottage(w: number, h: number, d: number, wall: number, roof: number, door: number = PAL.woodDark): THREE.Group {
+  const c = group(box(w, h, d, wall, 0, 0, 0), gableRoof(w, h * 0.55, d, roof, 0, h, 0, 0.35), panel(w * 0.18, h * 0.62, door, 0, 0, d / 2 + 0.02));
+  for (const s of [-1, 1]) c.add(panel(0.8, 0.8, PAL.glass, s * w * 0.31, h * 0.38, d / 2 + 0.02));
+  windowsAround(c, w, d, h * 0.38, 0.8);
+  return c;
+}
+
+/** Palm: a curved trunk and a head of drooping fronds, each one geometry. */
+export function palmParts(): { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry } {
+  const trunk = new THREE.CylinderGeometry(0.13, 0.24, 5, 6, 5), p = trunk.attributes.position;
+  trunk.translate(0, 2.5, 0);
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + (p.getY(i) / 5) ** 2 * 0.9);
+  trunk.computeVertexNormals();
+  const pos: number[] = [], idx: number[] = [];
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), len = k % 2 ? 2.5 : 2.9;
+    for (let i = 0; i <= 4; i++) {
+      const f = i / 4, out = f * len, y = 5 + Math.sin(f * 2.2) * 0.75 - f * f * 1.7, w = Math.sin(0.35 + f * 2.7) * 0.42;
+      for (const e of [-1, 0, 1]) pos.push(0.9 + c * out - s * w * e, y - Math.abs(e) * 0.22, s * out + c * w * e);
+      if (i < 4) { const b = pos.length / 3 - 3; for (const j of [0, 1]) idx.push(b + j, b + j + 1, b + j + 3, b + j + 1, b + j + 4, b + j + 3); }
+    }
+  }
+  const crown = new THREE.BufferGeometry();
+  crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  crown.setIndex(idx);
+  crown.computeVertexNormals();
+  return { trunk, crown };
 }

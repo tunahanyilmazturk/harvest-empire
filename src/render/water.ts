@@ -217,6 +217,42 @@ export interface StillWater {
   /** Where falling water lands (x, z): rings run out from it. */
   splash?: { x: number; z: number };
   segments?: number;
+  /** Islands stand in it (v0.60): the surface is a grid that knows the way to the nearest shore. */
+  islands?: boolean;
+}
+
+/** The surface as a grid: `aShore` is the distance to the nearest land, islands included. */
+function islandWaterGeometry(e: Ellipse, y: number, heightAt: (x: number, z: number) => number): THREE.BufferGeometry {
+  const cell = 0.9, W = Math.ceil((e.rx * 2.6) / cell) + 1, H = Math.ceil((e.rz * 2.6) / cell) + 1, x0 = e.x - e.rx * 1.3, z0 = e.z - e.rz * 1.3;
+  const h = new Float32Array(W * H), d = new Float32Array(W * H).fill(1e3);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) h[j * W + i] = heightAt(x0 + i * cell, z0 + j * cell) - y;
+  // cells beside the waterline start from the slope of the ground, the rest from their neighbours
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const k = j * W + i, wet = h[k] < 0;
+    if ([k - 1, k + 1, k - W, k + W].some((n) => h[n] < 0 !== wet)) d[k] = Math.min(cell, Math.abs(h[k]) / Math.max(0.12, Math.hypot(h[k + 1] - h[k - 1], h[k + W] - h[k - W]) / (2 * cell)));
+  }
+  const pull = (k: number, n: number, s: number) => { if (d[n] + s < d[k]) d[k] = d[n] + s; };
+  const a = cell, b = cell * Math.SQRT2;
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; pull(k, k - 1, a); pull(k, k - W, a); pull(k, k - W - 1, b); pull(k, k - W + 1, b); }
+  for (let j = H - 2; j > 0; j--) for (let i = W - 2; i > 0; i--) { const k = j * W + i; pull(k, k + 1, a); pull(k, k + W, a); pull(k, k + W + 1, b); pull(k, k + W - 1, b); }
+  const pos: number[] = [], shore: number[] = [], idx: number[] = [], at = new Int32Array(W * H).fill(-1);
+  const inside = (k: number) => h[k] < 0 || d[k] < 1.6;
+  const v = (k: number) => {
+    if (at[k] < 0) { at[k] = shore.length; pos.push(x0 + (k % W) * cell, 0, z0 + Math.floor(k / W) * cell); shore.push(h[k] < 0 ? d[k] : -d[k]); }
+    return at[k];
+  };
+  for (let j = 1; j < H - 2; j++) for (let i = 1; i < W - 2; i++) {
+    const k = j * W + i, q = [k, k + 1, k + W, k + W + 1];
+    if (!q.every(inside) || q.every((n) => h[n] >= 0)) continue;
+    idx.push(v(k), v(k + W), v(k + 1), v(k + 1), v(k + W), v(k + W + 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aShore', new THREE.Float32BufferAttribute(shore, 1));
+  g.setAttribute('aOpen', new THREE.Float32BufferAttribute(new Float32Array(shore.length), 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /**
@@ -224,7 +260,8 @@ export interface StillWater {
  * ground rises out of the water. `aShore` is the distance to that point in
  * metres (negative on land), `aOpen` the opening into other water.
  */
-export function stillWaterGeometry(e: Ellipse, y: number, o: Pick<StillWater, 'heightAt' | 'opening' | 'segments'>): THREE.BufferGeometry {
+export function stillWaterGeometry(e: Ellipse, y: number, o: Pick<StillWater, 'heightAt' | 'opening' | 'segments' | 'islands'>): THREE.BufferGeometry {
+  if (o.islands) return islandWaterGeometry(e, y, o.heightAt);
   const seg = o.segments ?? 96, far = 1.3;
   const least = Math.min(e.rx, e.rz);
   const rings = [-1.4, -0.4, 0.4, 1.4, 2.8, 4.2, 5.6, 7, 8.5, 10, 12, 14, 18].filter((s) => s < least * 0.6);

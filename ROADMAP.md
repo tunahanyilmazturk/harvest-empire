@@ -6,10 +6,14 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.60 (sırada)
-- [ ] Çok daha büyük bir dünya: şehir ortada kalır, topraklar çevresinde büyür
+## Sırada (fikir)
+- [ ] Uzak topraklara üretim binaları ve zincirler
 
-## v0.59 (bu sürüm) ✅
+## v0.60 (bu sürüm) ✅
+- [x] Çok daha büyük bir dünya: 12 uzak toprak, toplam 25 parça; şehir ortada
+- [x] Toprak ayrıcalıkları ve satın almadan gezme
+
+## v0.59 ✅
 - [x] Şehir merkezi: 8 bina, nüfus, mutluluk, vergi ve acil durum ekipleri
 
 ## v0.58 ✅
