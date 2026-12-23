@@ -18,6 +18,8 @@ export interface Lot {
   f: Footprint;
   /** Extent in the building's own frame. */
   x0: number; z0: number; x1: number; z1: number;
+  /** Outward directions (own frame) of the sides that run along a road. */
+  street: P[];
 }
 
 /** Fields, pens and groves keep their grass; the lot gives them the same kerb and pavement edge. */
@@ -40,7 +42,7 @@ export function lots(): Lot[] {
   const segs = resolveRoads().flatMap((r) => r.pts.slice(1).map((b, n) => ({ a: r.pts[n], b, w: r.w })));
   cache = FOOTPRINTS.filter((f) => !NONE.has(f.id)).map((f) => {
     const near = segs.filter((s) => segDist(f.x, f.z, s.a, s.b) < 24), rest = FOOTPRINTS.filter((o) => o !== f && Math.hypot(o.x - f.x, o.z - f.z) < 40);
-    const lot: Lot = { id: f.id, kind: GREEN.has(f.id) ? 'green' : 'paved', f, x0: f.cx - f.hx, z0: f.cz - f.hz, x1: f.cx + f.hx, z1: f.cz + f.hz };
+    const lot: Lot = { id: f.id, kind: GREEN.has(f.id) ? 'green' : 'paved', f, x0: f.cx - f.hx, z0: f.cz - f.hz, x1: f.cx + f.hx, z1: f.cz + f.hz, street: [] };
     /** How far one side can grow: up to the middle of the road that runs along most of it. */
     const grow = (at: (t: number, out: number) => P): number => {
       const hits: number[] = [];
@@ -58,6 +60,7 @@ export function lots(): Lot[] {
     const W = grow((t, o) => [x0 - o, z0 + d * t]), E = grow((t, o) => [x1 + o, z0 + d * t]);
     const N = grow((t, o) => [x0 + w * t, z0 - o]), S = grow((t, o) => [x0 + w * t, z1 + o]);
     lot.x0 -= W; lot.x1 += E; lot.z0 -= N; lot.z1 += S;
+    lot.street = ([[W, [-1, 0]], [E, [1, 0]], [N, [0, -1]], [S, [0, 1]]] as [number, P][]).filter(([g]) => g > 0).map(([, n]) => n);
     return lot;
   });
   // neighbours of one kind share their edge instead of leaving a sliver of grass between two kerbs

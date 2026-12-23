@@ -6,7 +6,10 @@
 ## v0.2 ✅
 Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve yağmur, yağmur sesi.
 
-## v0.56 (bu sürüm) ✅
+## v0.57 (bu sürüm) ✅
+- [x] Kaldırım süsleri: çiçek kasası, bank, çalı çit, sokak ağacı
+
+## v0.56 ✅
 - [x] Parsel sistemi: bütün binalar tek tip zemin, bordür ve kaldırımla yola bağlı
 
 ## v0.55 ✅

@@ -2,6 +2,12 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.57.0] – 2026-12-23
+### Eklendi
+- **Süslü kaldırımlar:** binaların önünde çiçek kasaları, banklar ve saksı ağaçları; parsellerin yola bakmayan kenarlarında çalı çit; geniş kaldırımlarda gölge ağaçları.
+- Süsler binayla birlikte artıyor: ilk seviyede çiçek ve çit, bina büyüyünce bank ve ağaçlar geliyor.
+- Yerler kendiliğinden seçiliyor: kapıların, araç yollarının, forkliftlerin, lambaların ve tabelaların önü boş kalıyor.
+
 ## [0.56.0] – 2026-12-23
 ### Eklendi
 - **Parsel sistemi:** her bina artık aynı tip parselde duruyor. Zemin yolla aynı yükseklikte, aynı bordürle çevrili ve öndeki kaldırıma kadar uzanıyor; bina ile yol arasında rastgele çim şeridi kalmadı.

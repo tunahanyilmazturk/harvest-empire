@@ -18,6 +18,7 @@ import { trainLoading } from '../src/game/systems/rail';
 import { feederCapacity, feederCount, feederLeg, nextYardUpgrade, platformTotal, wanted, yardSupply } from '../src/game/systems/yard';
 import { buildingTier } from '../src/game/status';
 import { drives } from '../src/render/world/drives';
+import { decorSpots } from '../src/render/world/lotDecor';
 import { LOT_IDS, lotDistance, lotOf, lots } from '../src/render/world/lots';
 import { routeBetween, gateOf } from '../src/render/world/roadGraph';
 import { junctions as roadJunctions, polyDist, walkOut, yields, yieldSigns } from '../src/render/world/junctions';
@@ -1726,6 +1727,20 @@ async function main() {
         assert(both || lotDistance(l, x, z) > -0.1, `${l.id}'s lot runs under ${o.id}`);
       }
     }
+  });
+  await test('street furniture keeps off roads, drives, gates and neighbours (v0.57)', () => {
+    const spots = decorSpots([]);
+    let n = 0;
+    for (const [id, list] of spots) for (const s of list) {
+      n++;
+      const at = `${s.kind} at ${id} (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`;
+      for (const { r, pts } of roadSamples) for (const p of pts) assert(Math.hypot(p.x - s.x, p.z - s.z) > r.w / 2 + 0.35, `${at} stands on a road`);
+      const g = gateOf(id);
+      assert(Math.hypot(s.x - g.door[0], s.z - g.door[1]) > 1.9, `${at} blocks the gate`);
+      for (const f of FOOTPRINTS) assert(f.id === id || footprintDistance(f, s.x, s.z) > -0.1 || footprintDistance(FOOTPRINTS.find((o) => o.id === id)!, s.x, s.z) < 0, `${at} stands in ${f.id}`);
+    }
+    assert(n > 200, `enough furniture (${n})`);
+    for (const id of ['bakery', 'cannery', 'market']) assert(spots.get(id)!.some((s) => s.kind === 'flowers' || s.kind === 'blooms'), `${id} has flowers`);
   });
   await test('country lanes climb gently and stay dry (v0.55)', () => {
     for (const { r, pts } of roadSamples) {

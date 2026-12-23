@@ -19,6 +19,7 @@ import { makeSkyMaterial, globalUniforms } from './shaders';
 import { World, terrainHeight, SIGNAL_STAGE } from './world/World';
 import { padHeight } from './world/terrain';
 import { LOT_Y, lotOf } from './world/lots';
+import { solidParts } from './world/lotDecor';
 import { settleOnLot } from './models/settle';
 import type { FrameInfo, SceneContext } from './scene/context';
 import { FleetView } from './scene/FleetView';
@@ -188,9 +189,12 @@ export class GameScene {
       v.model = MODEL_FACTORIES[v.def.model](tier, s.stage, this.quality);
       const paved = lotOf(id)?.kind === 'paved';
       const lift = paved ? settleOnLot(v.model.group) : 0;
+      const solid = paved ? solidParts(v.model.group) : undefined;
       const blobs = contactShadows(v.model.group, paved ? LOT_Y + 0.03 - lift : undefined);
       // after the contact shadows, which measure the individual parts
-      if (MERGE_MODELS) mergeStatic(v.model, tier, s.stage);
+      if (MERGE_MODELS) mergeStatic(v.model, tier, s.stage, solid);
+      // flowers and benches go where neither the model nor its forklifts and workers get to
+      if (solid) this.world.decor.set(id, tier, solid);
       if (blobs) v.model.group.add(blobs);
       v.root.add(v.model.group);
     } else if (!unbought) {

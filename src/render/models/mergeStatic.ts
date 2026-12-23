@@ -37,8 +37,9 @@ function changed(a: Snap): boolean {
  * Runs `steps` (calls into an update function) and returns every object they move, hide or
  * re-material, plus objects they add. The objects' transforms, visibility and materials are
  * restored afterwards. If a step throws, everything counts as dynamic (nothing gets merged).
+ * `reach` collects where the moving parts get to (boxes in the root's parent frame).
  */
-export function probeDynamic(root: THREE.Object3D, steps: (() => void)[]): Set<THREE.Object3D> {
+export function probeDynamic(root: THREE.Object3D, steps: (() => void)[], reach?: THREE.Box3[]): Set<THREE.Object3D> {
   const dynamic = new Set<THREE.Object3D>();
   if (!steps.length) return dynamic;
   const before = snapshot(root);
@@ -47,6 +48,14 @@ export function probeDynamic(root: THREE.Object3D, steps: (() => void)[]): Set<T
     for (const step of steps) {
       step();
       for (const s of before) if (!dynamic.has(s.o) && changed(s)) dynamic.add(s.o);
+      if (!reach) continue;
+      root.updateMatrixWorld(true);
+      for (const o of dynamic) if (o.visible) o.traverse((c) => {
+        const m = c as THREE.Mesh;
+        if (!m.isMesh || !m.visible || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        reach.push(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld));
+      });
     }
   } catch {
     root.traverse((o) => dynamic.add(o));
@@ -92,10 +101,10 @@ function mergeable(m: THREE.Mesh): boolean {
 
 /**
  * Merges the static meshes of a model in place. Returns how many meshes were folded away.
- * Call after anything that inspects the individual parts (contact shadows).
+ * Call after anything that inspects the individual parts (contact shadows). `reach`: see probeDynamic.
  */
-export function mergeStatic(model: BuildingModel, tier: number, stage: number): number {
-  return mergeParts(model.group, probeDynamic(model.group, modelSteps(model, tier, stage)));
+export function mergeStatic(model: BuildingModel, tier: number, stage: number, reach?: THREE.Box3[]): number {
+  return mergeParts(model.group, probeDynamic(model.group, modelSteps(model, tier, stage), reach));
 }
 
 /**

@@ -9,6 +9,7 @@ import { surfaceQuality } from '../surface';
 import { globalUniforms, makeBloomMaterial, makeSwayMaterial } from '../shaders';
 import { BANK_AVENUE, BREAD_STREET, BRIDGE_ROAD, EAST_AVENUE, MARKET_STREET, WEST_AVENUE, riverX, RIVER_HALF, RAIL_X } from './roads';
 import { buildRailway, RAIL_BED_HALF } from './railway';
+import { LotDecor } from './lotDecor';
 import { nearestLot } from './lots';
 import { buildGround, drawnHeight } from './ground';
 import { hash, terrainHeight, vnoise } from './terrain';
@@ -79,6 +80,8 @@ export class World {
   private cloudDay = new THREE.Color(0xffffff);
   private cloudStorm = new THREE.Color(0x8d97a3);
 
+  /** Benches, flowers and hedges on the paved lots (v0.57). */
+  decor!: LotDecor;
   /** What people have to walk round (v0.52). */
   private props: Prop[] = fixedProps(SQUARE);
 
@@ -94,6 +97,9 @@ export class World {
     this.buildBirds();
     this.buildStageDecor();
     setProps(this.props);
+    this.decor = new LotDecor(this.props);
+    this.group.add(this.decor.group);
+    setProps([...this.props, ...this.decor.props]);
   }
 
   private buildWater() {
@@ -456,7 +462,7 @@ export class World {
   setFarmName(name: string) { this.signs.setFarmName(name); }
 
   /** Drives of the buildings that stand (id → model tier). */
-  setBuilt(tiers: ReadonlyMap<string, number>) { this.roads.setBuilt(tiers); }
+  setBuilt(tiers: ReadonlyMap<string, number>) { this.roads.setBuilt(tiers); this.decor.flush(); }
 
   setStage(stage: number) {
     this.stageGroups.forEach((g, i) => (g.visible = stage >= i + 2));
