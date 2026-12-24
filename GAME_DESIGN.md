@@ -99,7 +99,7 @@ Binalar birbirine gerçekten bağlı: her işleyen binanın bir arabası var. Ar
 
 ## Harita ve bölgeler (v0.15)
 Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Amaç: "genişle" adımını görünür ve hissedilir kılmak, her aşamaya büyük bir altın harcama hedefi koymak ve gelecekteki zincirlere yer açmak.
-- **Bölgeler:** Nehir Ötesi Ovası (güney), Çam Ormanı (kuzey, rayların ötesi), Göl Kıyısı (batı), Yayla (doğu). Her biri bir aşamada açılır (2/3/4/5), altınla alınır ve kalıcı (tur boyu) kâr bonusu (+%5/8/10/12, çarpımsal) ile bir kerelik elmas (5/10/15/25) verir.
+- **Bölgeler:** Konya Ovası (güney), Küre Dağları (kuzey, rayların ötesi), Van Gölü (batı), Ayder Yaylası (doğu). Her biri bir aşamada açılır (2/3/4/5), altınla alınır ve kalıcı (tur boyu) kâr bonusu (+%5/8/10/12, çarpımsal) ile bir kerelik elmas (5/10/15/25) verir.
 - **Kilitli görünüm:** sis perdesi (iki katmanlı bulut shader'ı ve bulut kümeleri), Ana Vadi sınırında flamalı ip çit ve vadiye bakan "SATILIK" tabelası. Kamera yalnızca sahip olunan bölgelerin üstünde gezer.
 - **Satın alma anı:** perde tabeladan dışa doğru dağılır, kamera yeni araziye uçar, konfeti ve fanfar. Bu, oyunun en büyük "ödül" anlarından biri olacak şekilde tasarlandı.
 - **Erişim:** dünyadaki tabelalar (ad + fiyat ya da "Aşama N") ve harita penceresi (kuşbakışı harita + bölge kartları). Alınabilir bölge varsa alt menüdeki Harita düğmesinde rozet.
@@ -108,12 +108,20 @@ Dünya, Ana Vadi'nin çevresinde dört satın alınabilir bölgeye büyüdü. Am
 
 ## Aşama 6 ve dış halka (v0.16)
 Aşama 5'ten sonra oyunun bir hedefi kalmıyordu ve harita dört bölgede bitiyordu. Aşama 6 (Tarım Hanedanı, 1 kentilyon tur kazancı, kâr ×4) üçüncü tur ve sonrası için hedeftir. Haritayı sekiz bölge daha büyütür.
-- **Köşeler** (iki iç bölgeye değer): Bağ Tepeleri (Ova + Göl), Peri Bacaları (Ova + Yayla), Şelale Vadisi (Orman + Göl), Karlı Zirve (Orman + Yayla).
-- **Dış halka** (tek iç bölgenin ötesi): Mavi Körfez (Ova), Çeltik Basamakları (Göl), Mermer Ocağı (Orman), Beyaz Travertenler (Yayla).
+- **Köşeler** (iki iç bölgeye değer): Manisa Bağları (Ova + Göl), Nemrut Dağı (Ova + Yayla), Düden Şelalesi (Orman + Göl), Uludağ (Orman + Yayla).
+- **Dış halka** (tek iç bölgenin ötesi): Bodrum (Ova), Edirne Çeltikleri (Göl), Afyon Ocakları (Orman), Pamukkale (Yayla).
 - **Komşu kilidi:** bir bölge yalnızca bitişik olduğu gerekli bölgeler alınmışsa satın alınır. Harita içten dışa doğru açılır, sıra oyuncunun seçimidir. Sis perdesi gerekli komşuların sınırında durur; tabelada ve kartta eksik komşu yazar.
 - **Fiyatlar** 60Kn'dan 80Sk'ya harita sırasıyla artar. Bonuslar +%6'dan +%25'e çıkar (on iki bölge birlikte ≈ ×4). Elmaslar 30–80.
 - Her bölgenin kendine özgü bir manzarası ve hareketli bir öğesi var: bağ evi, sıcak hava balonları, şelale ve sis, zirve bayrağı ve dağ evi bacası, deniz feneri ve tekneler, akbalıkçıllar, mermer vinci, buharı tüten travertenler.
 - Gökyüzünde Aşama 6'nın simgesi olarak şirketin zeplini dolaşır.
+
+## Türkiye (v0.63)
+Oyun Türkiye'yi temsil eder: her bölge gerçek bir yerdir ve ilk bakışta tanınan bir simgesi vardır.
+- **Simge önce gelir:** her yer tek bir yapıyla ya da manzarayla tanınır (İstanbul'da köprü, Nemrut'ta taş başlar). Diğer ayrıntılar onu destekler, önünü kapatmaz.
+- **İki harita:** 3D dünyada bölgeler yine 5×5'lik karededir, çünkü yollar ve kilitler ona göre kuruldu. Harita penceresi ise ülkenin kendisidir; her yer gerçek konumundadır. Batıda yerler sık olduğu için bazıları birkaç kilometre kaydırıldı.
+- **Ülke renklenir:** alınmamış toprak harita kâğıdı rengindedir. İlerleme, haritanın renklenmesiyle görünür.
+- **Kurgu ve gerçek:** Çınarkent ve Bereket Köyü kurgudur, İç Anadolu'dadır. Yapılar oyunun kendi sadeleştirilmiş yorumudur.
+- Bölge kimlikleri (`isles`, `volcano`...) kayıtlar için değişmedi.
 
 ## Kasaba Pazarı (v0.61)
 Pazar yalnızca bir çarpan değil, oyuncunun karar verdiği bir yerdir. Dört katmanı var:
@@ -125,14 +133,14 @@ Bu bonuslar yalnızca kasaba rotasında geçer. Şehir rotası sabit ×1,35 öde
 
 ## Uzak topraklar (v0.60)
 Harita elmas biçiminde bitiyordu. 12 yeni toprak onu 5×5'lik bir kareye tamamlar; ana şehir tam ortadadır (v0.62), köy hemen yanındaki karededir.
-- **Kilit:** Aşama 6 ve iki komşu toprak. Köşelere (Mercan Adaları, Vaha Çölü, Dev Ağaçlar, Yıldız Tepesi) en son ulaşılır.
+- **Kilit:** Aşama 6 ve iki komşu toprak. Köşelere (İstanbul, Harran, Kaz Dağları, Karakaya Gözlemevi) en son ulaşılır.
 - **Ayrıcalık:** kâr çarpanı tek başına toprakları birbirine benzetiyordu. Her uzak toprak şehir hizmetleriyle aynı türden bir yarar da verir; hangisinin önce alınacağı bir karardır.
 - **Gez:** uzak hedef görülmeden istenmez. Oyuncu her toprağı baştan gezebilir; üretim durmaz, satın alma yine kilide bağlıdır.
 - Bu topraklar şimdilik manzara ve ayrıcalıktır, üretim binaları yoktur.
 
 ## Bölge zincirleri (v0.17)
 Bölgeler yalnızca kâr bonusu veriyordu, satın aldıktan sonra boş kalıyorlardı. Artık her bölgenin kendi üretimi var. Depo ortak olduğundan bölge binaları diğer zincirler gibi çalışır, yalnızca bölgede durur ve o bölgenin karakterini taşır.
-- **İç halka, iki binalık zincirler:** Ova (Aşama 2) ayçiçeği → kavrulmuş çekirdek; Çam Ormanı (3) kestane → kestane şekeri; Göl Kıyısı (4) ördek yumurtası + vadinin unu → erişte; Yayla (5) çay yaprağı → çay. Her zincir kendi aşamasında açılan vadi zincirinin yanında ikinci bir yatırım seçeneği olur.
+- **İç halka, iki binalık zincirler:** Ova (Aşama 2) ayçiçeği → kavrulmuş çekirdek; Küre Dağları (3) kestane → kestane şekeri; Van Gölü (4) ördek yumurtası + vadinin unu → erişte; Yayla (5) çay yaprağı → çay. Her zincir kendi aşamasında açılan vadi zincirinin yanında ikinci bir yatırım seçeneği olur.
 - **Dış halka, imza binaları (Aşama 6):** her bölgede tek, güçlü bir bina: Pekmezhane, Çömlek Atölyesi, Alabalık Çiftliği, Dondurmacı (süt + şeker ister), Tuzla, Pirinç Değirmeni, Mermer Atölyesi, Maden Suyu Tesisi. Hız ×1,5, yönetici 25. seviyede.
 - Bina ancak bölgesi alınmışsa kurulabilir; alınmamış bölgede inşaat alanı da görünmez. Görevler her zinciri ve 1/4/8 imza binasını ister.
 

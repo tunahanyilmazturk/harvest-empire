@@ -10,7 +10,7 @@ import { addAll, blockedLand, byQuality, drapedRect, drapedStrip, instanced, pla
 const WINERY: [number, number] = [104, 98];
 
 /**
- * Bağ Tepeleri (v0.16): rows of vines over sunny hills, split by dirt
+ * Manisa Bağları (v0.16): rows of vines over sunny hills, split by dirt
  * tracks lined with cypresses, and a stone vineyard house with barrels and
  * a pergola at the end of the main track.
  */

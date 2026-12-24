@@ -9,7 +9,7 @@ import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type S
 const MARBLE = 0xece8df, MARBLE_VEIN = 0xd6d0c4;
 
 /**
- * Mermer Ocağı (v0.16): a stepped white pit cut into the hills, stacks of
+ * Afyon Ocakları (v0.16): a stepped white pit cut into the hills, stacks of
  * cut marble blocks on its rim, a timber derrick crane that slowly swings
  * its boom, a stone shed, rubble heaps and pines on the hills around.
  */

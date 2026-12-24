@@ -6,7 +6,7 @@ import { makeSwayMaterial } from '../../shaders';
 import { DOME, terrainHeight } from '../terrain';
 import { addAll, byQuality, cottage, drapedStrip, instanced, lantern, placed, plant, rng, scatter, stand, windowsAround, type SceneryBuild, type SceneryContext } from './shared';
 
-/** Yıldız Tepesi (v0.60): an observatory above the clouds; its dome turns, its dishes sweep the sky. */
+/** Karakaya Gözlemevi (v0.60): an observatory above the clouds; its dome turns, its dishes sweep the sky. */
 export function buildObservatory(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(711);
   // ---- the great dome: a slit with the telescope looking out of it

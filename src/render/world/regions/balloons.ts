@@ -31,7 +31,7 @@ function balloon(a: number, b: number): THREE.Group {
   return o;
 }
 
-/** Balon Vadisi (v0.60): pale cones with dark caps, homes cut into the rock and a sky full of balloons. */
+/** Kapadokya (v0.60): pale cones with dark caps, homes cut into the rock and a sky full of balloons. */
 export function buildBalloons(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(611), [x0, z0, x1, z1] = ctx.region.rect;
   const field: [number, number] = [-214, -76];

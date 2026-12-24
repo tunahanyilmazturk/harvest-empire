@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { pineGeometry } from '../../foliage';
-import { box, cyl, gableRoof, panel } from '../../geom';
+import { box, cyl, gableRoof, group, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { PEAK, terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
+import { SITES } from '../terrain';
+import { stand, addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const LODGE: [number, number] = [-85, -80];
 
 /**
- * Karlı Zirve (v0.16): a snow-capped peak with a summit flag, snowy pines
+ * Uludağ (v0.16): a snow-capped peak with a summit flag, snowy pines
  * on its flanks, a frozen pond, and a timber lodge whose chimney smokes.
  */
 export function buildPeak(ctx: SceneryContext): SceneryBuild {
@@ -21,6 +22,8 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
   const pines: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
   for (const [x, z, y] of scatter(ctx, byQuality(q, [110, 190, 280]), 912, { margin: 2, spacing: 1.6 })) {
     if (Math.hypot(x - LODGE[0], z - LODGE[1]) < 7) continue;
+    // a lane through the trees under the cable car
+    if (Math.abs((x - SITES.cable.x) * 0.5615 - (z - SITES.cable.z) * 0.8275) < 2.8) continue;
     if (y > 22 || (y > 14 && r() < 0.6)) { rocks.push(placed(x, y - 0.2, z, r() * 6, 0.6 + r() * 1.2, 0.5 + r() * 0.7, 0.6 + r())); continue; }
     pines.push(placed(x, y, z, r() * 6, 0.8 + r() * 0.6, 0.8 + r() * 0.7));
   }
@@ -41,6 +44,23 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
   summit.position.set(PEAK.x, sy - 0.2, PEAK.z);
   summit.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   g.add(summit);
+
+  // ---- the cable car (teleferik) up to the shoulder of the mountain
+  const low = new THREE.Vector3(SITES.cable.x, 0, SITES.cable.z), high = new THREE.Vector3(-98, 0, -98), along = high.clone().sub(low).normalize();
+  const rope: THREE.Vector3[] = [], turn = Math.atan2(along.x, along.z);
+  for (const [f, h] of [[0, 4.2], [0.36, 7], [0.7, 6.4], [1, 4]] as const) {
+    const at = low.clone().lerp(high, f), y = terrainHeight(at.x, at.z), end = f === 0 || f === 1;
+    stand(g, end ? group(box(4.4, 3.2, 3.4, 0xe8e2d2, 0, -0.6, 0), box(4.9, 0.3, 4.6, PAL.red, 0, 2.6, 0), panel(1.2, 1.8, PAL.woodDark, 0, 0, 1.73), panel(1.2, 1.8, PAL.woodDark, 0, 0, -1.73), box(3, 0.4, 0.4, PAL.metalDark, 0, h - 0.3, 0), box(0.4, 1.3, 0.4, PAL.metalDark, 0, 2.8, 0))
+      : group(cyl(0.24, 0.42, h + 0.4, PAL.metalDark, 0, -0.4, 0, 8), box(3.2, 0.25, 0.4, PAL.metalDark, 0, h - 0.2, 0)), at.x, at.z, turn);
+    rope.push(new THREE.Vector3(at.x, y + h, at.z));
+  }
+  const cableAt = (f: number, side: number, out: THREE.Vector3) => { // sagging a little between the pylons
+    const stops = [0, 0.36, 0.7, 1], i = f < stops[1] ? 0 : f < stops[2] ? 1 : 2, k = (f - stops[i]) / (stops[i + 1] - stops[i]);
+    out.lerpVectors(rope[i], rope[i + 1], k); out.y -= Math.sin(k * Math.PI) * 0.9; out.x += along.z * side * 1.3; out.z -= along.x * side * 1.3; return out;
+  };
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
+  for (const side of [-1, 1]) for (let i = 0; i < 24; i++) { cableAt(i / 24, side, p0); cableAt(Math.min(0.9999, (i + 1) / 24), side, p1); const c = cyl(0.045, 0.045, p0.distanceTo(p1) + 0.05, PAL.black, 0, 0, 0, 4); c.position.copy(p0).add(p1).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize()); g.add(c); }
+  const cabins = Array.from({ length: 4 }, (_, i) => { const c = group(box(1.5, 1.35, 1.2, [PAL.red, PAL.yellow, 0x2f86c9, PAL.red][i], 0, -2.5, 0), box(1.56, 0.6, 1.26, PAL.glass, 0, -2, 0), box(1.6, 0.14, 1.3, PAL.white, 0, -1.2, 0), box(0.08, 1.2, 0.08, PAL.metalDark, 0, -1.1, 0)); c.traverse((o) => { o.castShadow = true; }); c.rotation.y = turn; g.add(c); return c; });
 
   // ---- frozen pond on the flattest low spot found
   let best: [number, number, number] = [-110, -70, Infinity];
@@ -78,6 +98,7 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
   return {
     group: g,
     update(t) {
+      cabins.forEach((c, i) => { const u = (t * 0.02 + i / 4) % 1, up = u < 0.5; cableAt(Math.min(0.9999, up ? u * 2 : 2 - u * 2), up ? 1 : -1, c.position); c.rotation.z = Math.sin(t * 1.1 + i) * 0.04; });
       flag.scale.x = 0.85 + Math.sin(t * 6) * 0.15;
       puffs.forEach((p, i) => {
         const k = (t * 0.25 + i / puffs.length) % 1;

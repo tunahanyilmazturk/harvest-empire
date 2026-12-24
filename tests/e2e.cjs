@@ -458,7 +458,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.waitForTimeout(600);
   const back = await page.evaluate(() => ({ on: !!document.querySelector('.visiting'), veil: window.__scene.world.regions.views.find((v) => v.id === 'castle').veil.group.visible }));
   console.log('visit:', JSON.stringify({ seen, back }));
-  if (!seen.bar.includes('Kale Tepesi') || seen.veil || seen.owned !== 2) errors.push('visiting a far land failed');
+  if (!seen.bar.includes('Mardin') || seen.veil || seen.owned !== 2) errors.push('visiting a far land failed');
   if (back.on || !back.veil) errors.push('the visit did not end with Escape');
   await page.keyboard.press('m');
   await page.waitForTimeout(600);
@@ -471,7 +471,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.screenshot({ path: out + 'region-vineyard.png' });
   const v16 = await page.evaluate(() => ({ owned: window.__game.state.regions.slice(), maxZ: window.__scene.controller.bounds.maxZ }));
   console.log('stage 6 lands:', JSON.stringify({ canyonLock, v16 }));
-  if (!canyonLock.includes('Yayla')) errors.push('corner region does not ask for its missing neighbour');
+  if (!canyonLock.includes('Ayder')) errors.push('corner region does not ask for its missing neighbour');
   if (!v16.owned.includes('vineyard')) errors.push('buying a corner region from the map screen failed');
   await page.keyboard.press('Escape');
   // every model at its largest tier fits the footprint declared in the building data

@@ -3,10 +3,12 @@ import { box, cone, cyl, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { hash, paddyPlot, paddyStep, paddyWet, terrainHeight } from '../terrain';
-import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { mosque } from './landmarks';
+import { SITES } from '../terrain';
+import { stand, addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 /**
- * Çeltik Basamakları (v0.16): rice terraces stepping up from the river.
+ * Edirne Çeltikleri (v0.16): rice terraces stepping up from the river.
  * Flat treads hold shallow water with rows of rice tufts; stilt
  * huts with thatched roofs, bamboo groves, and white egrets that wade and
  * now and then lift off and circle.
@@ -36,6 +38,9 @@ export function buildPaddy(ctx: SceneryContext): SceneryBuild {
     instanced(tuftGeo, makeSwayMaterial(0xb6e27a, 0.05), young, false),
     instanced(tuftGeo, makeSwayMaterial(0x6fbf3f, 0.06), green, false),
     instanced(tuftGeo, makeSwayMaterial(0xd9c25a, 0.07), ripe, false));
+
+  // ---- Selimiye looks over the fields with its four minarets
+  stand(g, mosque(1, [[0.66, 0.66], [-0.66, 0.66], [0.66, -0.66], [-0.66, -0.66]], 15), SITES.selimiye.x, SITES.selimiye.z, Math.PI / 4);
 
   // ---- stilt huts on dry ground between the treads
   const dry = (x: number, z: number) => paddyWet(x, z) < 0.4 || (paddyStep(x, z) % 1) > 0.88;

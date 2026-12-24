@@ -96,10 +96,10 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 ## Bölge dengesi (v0.15)
 | Bölge | Aşama | Fiyat | Kâr | Elmas |
 | --- | --- | --- | --- | --- |
-| Nehir Ötesi Ovası | 2 | 750B | ×1,05 | 5 |
-| Çam Ormanı | 3 | 500Mn | ×1,08 | 10 |
-| Göl Kıyısı | 4 | 3Tn | ×1,10 | 15 |
-| Yayla | 5 | 10Kn | ×1,12 | 25 |
+| Konya Ovası | 2 | 750B | ×1,05 | 5 |
+| Küre Dağları | 3 | 500Mn | ×1,08 | 10 |
+| Van Gölü | 4 | 3Tn | ×1,10 | 15 |
+| Ayder Yaylası | 5 | 10Kn | ×1,12 | 25 |
 - Bonuslar çarpılır (dördü birden ≈ ×1,38) ve `globalProfitMult` içinde `regionProfitMult` olarak uygulanır. Değerler `src/data/regions.ts`.
 - Fiyatlar, aşamaya girildiğinde oyuncunun birkaç–on dakikalık geliri olacak şekilde seçildi; bonus bu bedeli tur içinde rahatça geri öder.
 - Bonuslar ilk turda Aşama 5'e prestijsiz ulaşmayı mümkün kılıyordu (bot 7,75 sa). Bunu korumak için Aşama 5 eşiği 1,5 katrilyona çıkarıldı.
@@ -117,7 +117,7 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 | Çay Bahçesi | Yayla | 5 | 25Kd | çay yaprağı (220M) |
 | Çay Fabrikası | Yayla | 5 | 80Kd | çay (1,5B) |
 | Pekmezhane | Bağ | 6 | 100Kn | pekmez (20B) |
-| Çömlek Atölyesi | Peri Bacaları | 6 | 300Kn | çömlek (50B) |
+| Çömlek Atölyesi | Nemrut | 6 | 300Kn | çömlek (50B) |
 | Alabalık Çiftliği | Şelale | 6 | 1Sk | alabalık (120B, soğuk) |
 | Dondurmacı | Zirve | 6 | 2Sk | dondurma (300B, soğuk; 6 süt + 2 şeker) |
 | Tuzla | Körfez | 6 | 6Sk | deniz tuzu (700B) |
@@ -130,14 +130,14 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 ## Aşama 6 ve dış halka dengesi (v0.16)
 | Bölge | Gerekli komşular | Fiyat | Kâr | Elmas |
 | --- | --- | --- | --- | --- |
-| Bağ Tepeleri | Ova, Göl | 60Kn | ×1,06 | 30 |
-| Peri Bacaları | Ova, Yayla | 200Kn | ×1,08 | 35 |
-| Şelale Vadisi | Orman, Göl | 600Kn | ×1,10 | 40 |
-| Karlı Zirve | Orman, Yayla | 1,5Sk | ×1,12 | 45 |
-| Mavi Körfez | Ova | 4Sk | ×1,15 | 50 |
-| Çeltik Basamakları | Göl | 10Sk | ×1,18 | 60 |
-| Mermer Ocağı | Orman | 30Sk | ×1,20 | 70 |
-| Beyaz Travertenler | Yayla | 80Sk | ×1,25 | 80 |
+| Manisa Bağları | Konya Ovası, Van Gölü | 60Kn | ×1,06 | 30 |
+| Nemrut Dağı | Konya Ovası, Ayder Yaylası | 200Kn | ×1,08 | 35 |
+| Düden Şelalesi | Van Gölü | 600Kn | ×1,10 | 40 |
+| Uludağ | Ayder Yaylası | 1,5Sk | ×1,12 | 45 |
+| Bodrum | Konya Ovası | 4Sk | ×1,15 | 50 |
+| Edirne Çeltikleri | Van Gölü | 10Sk | ×1,18 | 60 |
+| Afyon Ocakları | Küre Dağları | 30Sk | ×1,20 | 70 |
+| Pamukkale | Ayder Yaylası | 80Sk | ×1,25 | 80 |
 - Hepsi Aşama 6'da açılır. Sekizi birlikte ≈ ×2,9, iç halkayla birlikte ≈ ×4.
 - Eşik seçimi (8 saatlik bot deneyi, tur başına): 1. tur 1,1Kd, 2. tur 3e19, 3. tur 5e22 (ilk saatte 3e21), 4. tur 4e24. 1 kentilyonluk eşik ikinci turda ulaşılamaz, üçüncü turda yaklaşık 2 saatte gelir.
 - Fiyatlar Aşama 6'ya girildiğinde birkaç dakikalık gelirle başlıyor; dış halka sonraki turların harcama hedefi.
@@ -147,18 +147,18 @@ Gerçek oyuncu daha yavaş ve idle oynar; bu değerler alt sınırdır. Test, A�
 ### Uzak topraklar (v0.60, Aşama 6)
 | Bölge | Gerekli komşular | Fiyat | Kâr | Elmas | Ayrıcalık |
 |---|---|---|---|---|---|
-| Lavanta Tepeleri | Bağ Tepeleri, Mavi Körfez | 200Sk | ×1,25 | 90 | +%15 sipariş ödülü |
-| Balon Vadisi | Peri Bacaları, Mavi Körfez | 500Sk | ×1,25 | 100 | +%10 kamyon hızı |
-| Antik Kent | Bağ Tepeleri, Çeltik Basamakları | 1.2Sp | ×1,25 | 110 | +2 sa çevrimdışı süre |
-| Flamingo Sazlığı | Şelale Vadisi, Çeltik Basamakları | 3Sp | ×1,25 | 120 | +%15 depo alanı |
-| Kale Tepesi | Şelale Vadisi, Mermer Ocağı | 7Sp | ×1,3 | 130 | +%10 satış fiyatı |
-| Rüzgâr Sırtı | Karlı Zirve, Mermer Ocağı | 16Sp | ×1,3 | 140 | +%10 üretim hızı |
-| Buzul Gölü | Karlı Zirve, Beyaz Travertenler | 40Sp | ×1,3 | 150 | +%20 depo alanı |
-| Yanardağ | Peri Bacaları, Beyaz Travertenler | 100Sp | ×1,3 | 170 | +%15 üretim hızı |
-| Mercan Adaları | Lavanta Tepeleri, Antik Kent | 250Sp | ×1,35 | 200 | +%25 sipariş ödülü |
-| Vaha Çölü | Balon Vadisi, Yanardağ | 600Sp | ×1,35 | 220 | +%15 kamyon hızı |
-| Dev Ağaçlar | Flamingo Sazlığı, Kale Tepesi | 1.5Ok | ×1,35 | 240 | +4 sa çevrimdışı süre |
-| Yıldız Tepesi | Rüzgâr Sırtı, Buzul Gölü | 4Ok | ×1,4 | 300 | +%20 satış fiyatı |
+| Isparta Lavantaları | Afyon Ocakları | 200Sk | ×1,25 | 90 | +%15 sipariş ödülü |
+| Kapadokya | Afyon Ocakları | 500Sk | ×1,25 | 100 | +%10 kamyon hızı |
+| Efes | Manisa Bağları, Edirne Çeltikleri | 1.2Sp | ×1,25 | 110 | +2 sa çevrimdışı süre |
+| Sultan Sazlığı | Düden Şelalesi, Edirne Çeltikleri | 3Sp | ×1,25 | 120 | +%15 depo alanı |
+| Mardin | Düden Şelalesi, Küre Dağları | 7Sp | ×1,3 | 130 | +%10 satış fiyatı |
+| Kangal Sırtı | Uludağ, Küre Dağları | 16Sp | ×1,3 | 140 | +%10 üretim hızı |
+| Çıldır Gölü | Uludağ, Pamukkale | 40Sp | ×1,3 | 150 | +%20 depo alanı |
+| Ağrı Dağı | Nemrut Dağı, Pamukkale | 100Sp | ×1,3 | 170 | +%15 üretim hızı |
+| İstanbul | Isparta Lavantaları | 250Sp | ×1,35 | 200 | +%25 sipariş ödülü |
+| Harran | Kapadokya | 600Sp | ×1,35 | 220 | +%15 kamyon hızı |
+| Kaz Dağları | Sultan Sazlığı, Mardin | 1.5Ok | ×1,35 | 240 | +4 sa çevrimdışı süre |
+| Karakaya Gözlemevi | Kangal Sırtı, Çıldır Gölü | 4Ok | ×1,4 | 300 | +%20 satış fiyatı |
 - Fiyatlar 80Sk'dan sonra her adımda yaklaşık 2–3 kat artar; dördüncü ve sonraki turların hedefidir.
 - On ikisi birlikte ≈ ×24; bütün harita ≈ ×96. Ayrıcalıklar şehir hizmetleriyle toplanır (`cityPerk`).
 

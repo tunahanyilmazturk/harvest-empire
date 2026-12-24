@@ -2,6 +2,18 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.63.0] – 2026-12-24
+### Eklendi
+- **Harita artık Türkiye:** harita penceresi ülkenin gerçek sınırlarını, denizlerini ve komşularını çizer. 26 yerin her biri kendi coğrafyasında durur ve üstünde kendi simgesi vardır. Alınmamış toprak eski harita kâğıdı gibi soluktur; ülke satın aldıkça renklenir.
+- **İstanbul:** iki yakayı bağlayan Boğaz köprüsü (gece ışıklı, üstünde trafik), Kız Kulesi, Galata Kulesi, büyük cami, yalılar, vapurlar, tramvay ve martılar.
+- **Gerçek yerler, gerçek yapılar:** Mevlana (Konya), Akdamar (Van), Selimiye (Edirne), Celsus Kütüphanesi (Efes), Nemrut'un taş başları, İshak Paşa Sarayı ve efsanedeki gemi (Ağrı), Harran evleri ve Göbeklitepe, Truva Atı (Kaz Dağları), Bodrum evleri ve yel değirmeni, Safranbolu tarzı konaklar (Küre Dağları), Ayder yayla evleri.
+- Uludağ'a teleferik, Çıldır Gölü'nde atlı kızaklar ve buzda balık avı, Kangal'da sürüyü bekleyen köpekler.
+- Bölge kartında yerin ili ve coğrafi bölgesi.
+### Değişti
+- Bütün bölgelerin adı ve açıklaması gerçek yerlere göre yenilendi; görevler de öyle. Fiyatlar, bonuslar ve kayıtlar aynı.
+- Yanardağ karlı Ağrı Dağı, Mercan Adaları İstanbul, buzul Çıldır Gölü, kale ise bal rengi taşlarıyla Mardin oldu.
+- Harita penceresi büyüdü; telefonda ülke parmakla kaydırılır ve seçilen yer ortaya gelir.
+
 ## [0.62.0] – 2026-12-24
 ### Eklendi
 - **Ana şehir Çınarkent:** haritanın tam ortasında kendi toprağı olan bir şehir. Apartmanlar, dükkânlar, meydan, giriş kapısı, akan trafik ve yayalar; gece pencereler yanar.

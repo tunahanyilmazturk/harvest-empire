@@ -8,7 +8,7 @@ import { addAll, byQuality, cottage, drapedStrip, instanced, lantern, placed, pl
 
 const HOUSE: [number, number] = [-230, 78];
 
-/** Lavanta Tepeleri (v0.60): long purple rows over the hills, beehives and a stone farmhouse with blue shutters. */
+/** Isparta Lavantaları (v0.60): long purple rows over the hills, beehives and a stone farmhouse with blue shutters. */
 export function buildLavender(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(601), [x0, z0, x1, z1] = ctx.region.rect;
   const track: [number, number][] = [[x0 + 6, z0 + 8], [-238, 70], [-224, 88], [-208, 94], [x1 - 6, z1 - 8]];

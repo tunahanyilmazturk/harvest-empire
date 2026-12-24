@@ -16,7 +16,9 @@ Bu projede **harici 3D model, doku, görsel veya ses dosyası kullanılmamışt�
 | Gece ışık haritası, farlar, ateş böcekleri (v0.43) | `src/render/lightField.ts`, `fireflies.ts` – shader | Proje kodu |
 | Ağaç, çalı ve eğrelti modelleri (v0.41) | `src/render/foliage.ts` – kodla üretilen geometri | Proje kodu |
 | Zemin malzemeleri: kaya, kum, kar, toprak, traverten, çeltik (v0.40) | `src/render/world/ground.ts` – shader ile prosedürel | Proje kodu |
-| Harita çizimi (v0.39) | `src/ui/mapArt.ts` – kodla çizilen SVG | Proje kodu |
+| Harita çizimi (v0.39, v0.63) | `src/ui/mapArt.ts` – kodla çizilen SVG | Proje kodu |
+| Türkiye ve komşu ülke sınırları (v0.63) | `src/ui/turkiye.ts` – [Natural Earth](https://www.naturalearthdata.com/) 1:10m verisinden sadeleştirildi (npm `world-atlas` üzerinden) | Kamu malı (public domain) |
+| Simge yapılar: Boğaz köprüsü, Kız Kulesi, Galata, Mevlana, Nemrut, Efes ve diğerleri (v0.63) | `src/render/world/regions/landmarks.ts`, `istanbul.ts` – kodla üretilen, sadeleştirilmiş özgün modeller | Proje kodu |
 | Kapılar, dişliler, bantlar, bayraklar, su ve duman (v0.38) | `src/render/models/machines.ts` – kodla üretilir | Proje kodu |
 | Animasyonlar ve el aletleri (v0.37) | `src/render/models/motion.ts`, `characters.ts` – kodla üretilir, hazır animasyon verisi yok | Proje kodu |
 | İnsan, hayvan ve araç modelleri (v0.36) | `src/render/models/rig.ts`, `characters.ts`, `vehicles.ts`, `rail.ts`, `port.ts` – kodla üretilir; amblemler (başak, kar tanesi) projeye özgü | Proje kodu |

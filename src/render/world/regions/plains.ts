@@ -4,7 +4,9 @@ import { box, cone, cyl, gableRoof, group, panel, roundSphere } from '../../geom
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, drapedRect, drapedStrip, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { mevlana } from './landmarks';
+import { SITES } from '../terrain';
+import { stand, addAll, blockedLand, byQuality, drapedRect, drapedStrip, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 type Crop = 'wheat' | 'sunflower' | 'green' | 'plough' | 'stubble';
 const CROPS: Crop[] = ['wheat', 'sunflower', 'wheat', 'plough', 'green', 'stubble', 'wheat', 'green', 'sunflower', 'plough', 'stubble', 'wheat'];
@@ -16,7 +18,7 @@ const WINDMILL: [number, number] = [97, -16];
 const FARMSTEAD: [number, number] = [111, 27];
 
 /**
- * Nehir Ötesi Ovası: a patchwork of fields (wheat, sunflowers, green crops,
+ * Konya Ovası: a patchwork of fields (wheat, sunflowers, green crops,
  * fresh furrows, stubble with hay bales), hedgerows, farm tracks, an old
  * stone windmill and a farmstead.
  */
@@ -107,6 +109,9 @@ export function buildPlains(ctx: SceneryContext): SceneryBuild {
   const track = mat(PAL.dirt, { flat: false });
   g.add(drapedStrip([[99.5, 27.4], [103, 26.4], [FARMSTEAD[0] - 6.4, FARMSTEAD[1] - 0.8]], 2.2, track, 0.07));
   g.add(drapedStrip([[90, -12.4], [92.4, -13.6], [WINDMILL[0] - 3, WINDMILL[1] + 1.6]], 1.8, track, 0.07));
+
+  // ---- Mevlana's turquoise dome
+  stand(g, mevlana(), SITES.mevlana.x, SITES.mevlana.z, Math.PI / 4);
 
   // ---- the old stone windmill, sails turning slowly
   const mill = new THREE.Group();

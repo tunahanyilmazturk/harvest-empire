@@ -13,7 +13,7 @@ const speed = (mult = 1.5) => ({ type: 'speed' as const, mult });
 
 /** The first four regions: a farm and the workshop that processes its harvest. */
 export const REGIONAL: BuildingDef[] = [
-  // ---- Nehir Ötesi Ovası (stage 2): sunflowers → roasted seeds
+  // ---- Konya Ovası (stage 2): sunflowers → roasted seeds
   {
     id: 'sunflower_field', name: 'Ayçiçeği Tarlası', chain: 'plains', kind: 'producer', region: 'plains',
     description: 'Ovanın güneye bakan yamacında başını güneşe çeviren, kocaman ayçiçekleri.',
@@ -32,7 +32,7 @@ export const REGIONAL: BuildingDef[] = [
     manager: { name: 'Pınar', title: 'Lezzet Uzmanı', cost: 200_000_000, levelRequired: 25, description: 'Isıyı tutturur, kavurmayı hızlandırır.', effect: speed() },
     milestones: PRODUCER_MILESTONES, model: 'seedRoastery', position: [86, 12], rotation: 0, radius: 6, footprint: [-5, -4, 5, 4],
   },
-  // ---- Çam Ormanı (stage 3): chestnuts → candied chestnuts
+  // ---- Küre Dağları (stage 3): chestnuts → candied chestnuts
   {
     id: 'chestnut_grove', name: 'Kestane Korusu', chain: 'forest', kind: 'producer', region: 'forest',
     description: 'Çamların arasında yaşlı kestane ağaçları; dikenli kabuklar açılınca parlak kestaneler dökülür.',
@@ -51,7 +51,7 @@ export const REGIONAL: BuildingDef[] = [
     manager: { name: 'Yavuz', title: 'Şekerleme Ustası', cost: 200_000_000_000, levelRequired: 25, description: 'Eski bir tarifle pişirmeyi kısaltır.', effect: speed() },
     milestones: PRODUCER_MILESTONES, model: 'chestnutConfectioner', position: [-144, 0], rotation: 0, radius: 6, footprint: [-5, -4, 5, 4],
   },
-  // ---- Göl Kıyısı (stage 4): duck eggs (+ flour) → egg noodles
+  // ---- Van Gölü (stage 4): duck eggs (+ flour) → egg noodles
   {
     id: 'duck_farm', name: 'Ördek Çiftliği', chain: 'lake', kind: 'producer', region: 'lake',
     description: 'Göl kenarındaki çitli kümeste ördekler yüzer, sazlıklara iri yumurtalar bırakır.',
@@ -70,7 +70,7 @@ export const REGIONAL: BuildingDef[] = [
     manager: { name: 'Erol', title: 'Gıda Mühendisi', cost: 1_000_000_000_000_000, levelRequired: 25, description: 'Kurutma odasıyla üretimi hızlandırır.', effect: speed() },
     milestones: PRODUCER_MILESTONES, model: 'noodleHouse', position: [-34, 98], rotation: 0, radius: 6, footprint: [-5, -4, 5, 4],
   },
-  // ---- Yayla (stage 5): tea leaves → black tea
+  // ---- Ayder Yaylası (stage 5): tea leaves → black tea
   {
     id: 'tea_garden', name: 'Çay Bahçesi', chain: 'highland', kind: 'producer', region: 'highland',
     description: 'Serin yayla yamacında basamak basamak çay sıraları; taze filizler sepetlere toplanır.',

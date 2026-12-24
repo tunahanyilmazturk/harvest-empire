@@ -8,7 +8,7 @@ import { icon } from './icons';
 import { landSvg, liveSvg, pinAt, type LandState } from './mapArt';
 
 /**
- * "Harita" screen (v0.39): a painted map of the whole valley with a pin per
+ * "Harita" screen (v0.39): a painted map of Türkiye (since v0.63) with a pin per
  * region, and one card for the region the player has picked.
  */
 
@@ -77,6 +77,7 @@ function card(g: Game, id: string): string {
   const perks = isCore(r.id) ? town : `<div class="lc-perks"><span>${icon('coin')}<b>+%${Math.round((r.profitMult - 1) * 100)}</b> kâr</span><span>${icon('gem')}<b>${r.gems}</b> elmas${st === 'owned' ? ' alındı' : ''}</span>${r.perk ? `<span>${icon(PERK_ICON[r.perk.type])}<b>+${r.perk.type === 'offline' ? `${r.perk.amount / 3600} saat` : `%${Math.round(r.perk.amount * 100)}`}</b> ${r.perk.text}</span>` : ''}</div>`;
   return `<article class="land-card ${st}" data-region="${r.id}">
     <header><i style="background:${r.color}"></i><h3>${r.name}</h3>${st === 'owned' ? `<span class="hired-tag">${icon(r.id === CITY_REGION ? 'city' : 'check')}${r.id === CITY_REGION ? 'Ana şehir' : 'Senin'}</span>` : ''}</header>
+    <span class="lc-where">${icon('map', 'ic sm')}${r.where}</span>
     <p>${r.description}</p>${perks}${st === 'locked' ? needs(g, r) + produce(g, r) : produce(g, r) + needs(g, r)}
     ${foot ? `<footer class="${foot.includes('rbuy') ? 'two' : ''}">${foot}</footer>` : ''}</article>`;
 }
@@ -85,7 +86,7 @@ function card(g: Game, id: string): string {
 let art = { key: '', land: '', live: '' };
 
 export function regionsHtml(): string {
-  return `<div class="map-view"><div class="map-scene"><div data-part="land"></div><div data-part="live"></div><div data-part="pins"></div></div><div class="map-side" data-part="side"></div></div>`;
+  return `<div class="map-view"><div class="map-scene"><div class="map-canvas"><div data-part="land"></div><div data-part="live"></div><div data-part="pins"></div></div></div><div class="map-side" data-part="side"></div></div>`;
 }
 
 /** The map's layers. Each is redrawn only when it changes, so the pictures keep still (and their motion running). */

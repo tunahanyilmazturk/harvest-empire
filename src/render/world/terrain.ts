@@ -30,7 +30,7 @@ export function distToPolyline(px: number, pz: number, line: P[]) {
   return d;
 }
 
-/** The lake of the Göl Kıyısı region (v0.15): an ellipse fed by the river on its east side. */
+/** The lake of the Van Gölü region (v0.15): an ellipse fed by the river on its east side. */
 export const LAKE = { x: 7, z: 88, rx: 21, rz: 20 };
 const LAKE_FLOOR = -1.6;
 
@@ -40,7 +40,7 @@ export function lakeEdge(x: number, z: number): number {
   return e - 1 + (vnoise(x * 0.09 + 40, z * 0.09) - 0.5) * 0.16;
 }
 
-/** The bay of the Mavi Körfez region (v0.16): open sea between the mountains south of the coast. */
+/** The bay of the Bodrum region (v0.16): open sea between the mountains south of the coast. */
 export const BAY = { x: 186, z: -2, rx: 36, rz: 42 };
 const BAY_FLOOR = -2.6;
 export function bayEdge(x: number, z: number): number {
@@ -48,22 +48,22 @@ export function bayEdge(x: number, z: number): number {
   return e - 1 + (vnoise(x * 0.07 - 12, z * 0.07) - 0.5) * 0.14;
 }
 
-/** The pool under the waterfall of the Şelale Vadisi (v0.16). */
+/** The pool under the waterfall of the Düden Şelalesi (v0.16). */
 export const FALLS_POOL = { x: -87, z: 81, r: 7 };
-/** Distance across the Şelale Vadisi corner, from its inner corner (the cliff stands at 46..50). */
+/** Distance across the Düden Şelalesi corner, from its inner corner (the cliff stands at 46..50). */
 export const fallsU = (x: number, z: number) => ((-60 - x) + (z - 54)) * 0.7071;
-/** The marble quarry pit of the Mermer Ocağı (v0.16). */
+/** The marble quarry pit of the Afyon Ocakları (v0.16). */
 export const QUARRY_PIT = { x: -224, z: -28, r: 20 };
 /** Metres outside the pit's rim (negative inside). Cut square with worn corners, the way marble is quarried. */
 export const quarryEdge = (x: number, z: number) => {
   const a = (x - QUARRY_PIT.x) * 0.94 + (z - QUARRY_PIT.z) * 0.34, b = (z - QUARRY_PIT.z) * 0.94 - (x - QUARRY_PIT.x) * 0.34;
   return Math.pow(a * a * a * a + b * b * b * b, 0.25) - QUARRY_PIT.r;
 };
-/** The snow peak of the Karlı Zirve (v0.16). */
+/** The snow peak of the Uludağ (v0.16). */
 export const PEAK = { x: -106, z: -104 };
 
 // ---- v0.60: landmarks of the far lands (terrain and scenery share them)
-/** The theatre of the Antik Kent: its stage; the seats climb the slope behind it, facing the camera. */
+/** The theatre of the Efes: its stage; the seats climb the slope behind it, facing the camera. */
 export const THEATRE = { x: 90, z: 144, r0: 6, r1: 20 };
 /** Metres of theatre seating above the stage at a point, 0 outside the seats. */
 export function theatreRise(x: number, z: number): number {
@@ -79,16 +79,57 @@ export function marshEdge(x: number, z: number): number {
 }
 export const CASTLE = { x: -156, z: 86, top: 15, r: 15 };
 export const ICE = { x: -88, z: -150, r: 19, y: 1.9 };
-export const VOLCANO = { x: 92, z: -158, top: 29, r: 7.5, lava: 24 };
+/** Ağrı Dağı: the summit. */
+export const VOLCANO = { x: 90, z: -160, top: 36 };
+/** İstanbul (v0.63): the middle of its tile; the Boğaz runs through it, away from the camera. */
 export const ISLES = { x: -220, z: 150, rx: 30, rz: 30 };
-/** Islands in the lagoon: x, z, radius, height. */
-export const ISLANDS: readonly [number, number, number, number][] = [[-230, 141, 9, 2.6], [-211, 139, 6.2, 1.8], [-231, 162, 6.2, 1.7], [-212, 158, 7.6, 2.4]];
-export function islesEdge(x: number, z: number): number {
-  return Math.hypot((x - ISLES.x) / ISLES.rx, (z - ISLES.z) / ISLES.rz) - 1 + (vnoise(x * 0.07, z * 0.07 + 8) - 0.5) * 0.16;
+/** Along the strait (south, towards the camera, is +) and across it (Asia, screen right, is +). */
+export const straitAt = (s: number, t: number): [number, number] => [ISLES.x + (s + t) * Math.SQRT1_2, ISLES.z + (s - t) * Math.SQRT1_2];
+export const straitOf = (x: number, z: number): [number, number] => [(x - ISLES.x + z - ISLES.z) * Math.SQRT1_2, (x - ISLES.x - z + ISLES.z) * Math.SQRT1_2];
+/** The bridge crosses at `s`; its deck rests on headlands of height `land`, `half` metres from the middle of the strait. */
+export const BOSPHORUS = { s: -8, half: 13, land: 5.2 };
+/** The road on from the bridge into Europe, as [along, across]. */
+export const EUROPE_ROAD: readonly [number, number][] = [[-8, -12.8], [-8, -17], [-6, -21.4], [-2.4, -24.4], [2.6, -25.2]];
+/** Metres to the shore of the strait and the Haliç (negative on the water). */
+export function straitEdge(x: number, z: number): number {
+  const [s, t] = straitOf(x, z), wide = 10.5 + (t > 0 ? 5 : 0) * smooth(s, 10, 26) + 4 * smooth(-s, 20, 32);
+  const sea = Math.max(Math.abs(t - Math.sin(s * 0.09 + 0.75) * 1.6) - wide, Math.abs(s) - 36);
+  // the Haliç: an arm of the sea into the European side, narrowing inland
+  const horn = t < 0 ? Math.max(Math.abs(s - 10 + (t + 12) * 0.12) - (3.6 + smooth(t, -30, -12) * 1.2), -30 - t) : 99;
+  return Math.min(sea, horn) + (vnoise(x * 0.16, z * 0.16 + 8) - 0.5) * 1.1;
+}
+/** İstanbul on its hills: quays by the water, seven hills behind, headlands under the bridge. */
+function straitHeight(x: number, z: number): number {
+  const e = straitEdge(x, z), [s, t] = straitOf(x, z);
+  const hills = 0.9 + smooth(e, 2.5, 15) * (3.6 + vnoise(x * 0.07 + 3, z * 0.07) * 3.4);
+  const head = (1 - smooth(Math.abs(s - BOSPHORUS.s), 3.4, 8)) * smooth(Math.abs(t), BOSPHORUS.half - 2.4, BOSPHORUS.half - 0.8);
+  // the road beyond the bridge runs level, and so does the ground the great mosque stands on
+  const road = t < -12 && s > -14 && s < 9 ? 1 - smooth(distToPolyline(s, t, EUROPE_ROAD as P[]), 3, 6.5) : 0;
+  const court = 1 - smooth(Math.hypot(s - 20.5, t + 16.8), 6.4, 9);
+  const land = THREE.MathUtils.lerp(THREE.MathUtils.lerp(hills, BOSPHORUS.land, road), 2.6, court);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(-2.4, land, smooth(e, -1.6, 0.9)), BOSPHORUS.land, head);
 }
 export const OASIS = { x: -226, z: -148, rx: 9, rz: 7.5 };
 export const oasisEdge = (x: number, z: number) => Math.hypot((x - OASIS.x) / OASIS.rx, (z - OASIS.z) / OASIS.rz) - 1;
 export const DOME = { x: -158, z: -156, top: 19 };
+/**
+ * Ground kept for the real places of Türkiye (v0.63): nothing is scattered on it. With a `top` the
+ * land is levelled there too, and eases back into the hills beside it.
+ */
+export interface Site { land: RegionScenery; x: number; z: number; r: number; top?: number }
+const site = (land: RegionScenery, x: number, z: number, r: number, top?: number): Site => ({ land, x, z, r, top });
+export const SITES = {
+  mevlana: site('plains', 88.5, 37, 7.5), konak: site('forest', -152, 40, 7.5), akdamar: site('lake', 5, 88, 7), yayla: site('highland', -10, -111, 6.5, 9.8),
+  nemrut: site('canyon', 111, -103, 19, 9), selimiye: site('paddy', -27, 138, 9.5, 3.4), bodrum: site('coast', 141, -34, 9), cable: site('peak', -70, -79, 3), celsus: site('ruins', 101, 153.5, 7.5),
+  suleymaniye: site('isles', -217.4, 176.4, 7, 2.6), ishak: site('volcano', 111, -138, 9, 6.5), ark: site('volcano', 85, -138, 6), harran: site('desert', -239, -171, 9.5, 4.4), gobekli: site('desert', -211, -163, 8.5, 4.6), truva: site('sequoia', -141, 128, 6.5, 3.4),
+} satisfies Record<string, Site>;
+const SITE_LIST: Site[] = Object.values(SITES);
+/** Metres to the nearest site (negative on it). */
+export function nearestSite(x: number, z: number): number {
+  let d = Infinity;
+  for (const s of SITE_LIST) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.r);
+  return d;
+}
 /** Level ground of radius `r` at height `top`, easing out to `r2`: 0..1. */
 const mound = (x: number, z: number, c: { x: number; z: number }, r: number, r2: number) => 1 - smooth(Math.hypot(x - c.x, z - c.z), r, r2);
 
@@ -152,7 +193,7 @@ export function springsWet(x: number, z: number): number {
 }
 export function paddyWet(x: number, z: number): number {
   if (z < 110) return 0;
-  return smooth(landWeights(x, z).paddy, 0.88, 1) * wetRoom(x, z);
+  return smooth(landWeights(x, z).paddy, 0.88, 1) * wetRoom(x, z) * smooth(Math.hypot(x - SITES.selimiye.x, z - SITES.selimiye.z), 9, 13);
 }
 /** Which paddy a point lies in, or null on the banks. Mirrors the shader in ground.ts. */
 export function paddyPlot(x: number, z: number): { level: number; plot: number } | null {
@@ -242,15 +283,13 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
     }
     case 'volcano': {
       const d = Math.hypot(x - VOLCANO.x, z - VOLCANO.z), a = Math.atan2(z - VOLCANO.z, x - VOLCANO.x);
-      const k = 1 - smooth(d, VOLCANO.r, 34), rib = Math.abs(Math.sin(a * 4 + vnoise(x * 0.07, z * 0.07) * 2)) * 2.6;
-      const cone = 2.4 + vnoise(x * 0.06, z * 0.06) * 2.6 + Math.pow(k, 1.45) * (VOLCANO.top - 2.4) - rib * k * (1 - k) * 3;
-      return d < VOLCANO.r + 1 ? Math.min(cone, THREE.MathUtils.lerp(VOLCANO.lava - 1.2, cone, smooth(d, VOLCANO.r - 3.5, VOLCANO.r + 1))) : cone;
+      const k = 1 - smooth(d, 0, 36), rib = Math.abs(Math.sin(a * 4 + vnoise(x * 0.07, z * 0.07) * 2)) * 2.6;
+      const cone = 2.4 + vnoise(x * 0.06, z * 0.06) * 2.6 + Math.pow(k, 1.5) * (VOLCANO.top - 2.4) - rib * k * (1 - k) * 3;
+      // Küçük Ağrı stands at its shoulder
+      const little = 1 - smooth(Math.hypot(x - 70, z + 172), 0, 17);
+      return Math.max(cone, 3 + Math.pow(little, 1.3) * 13) + vnoise(x * 0.24, z * 0.24) * 1.6 * k;
     }
-    case 'isles': {
-      let h = THREE.MathUtils.lerp(-2.2, 1 + vnoise(x * 0.06, z * 0.06) * 1.6, smooth(islesEdge(x, z), -0.14, 0.14));
-      for (const [ix, iz, r, top] of ISLANDS) h = Math.max(h, THREE.MathUtils.lerp(top, -2.2, smooth(Math.hypot(x - ix, z - iz) + (vnoise(x * 0.2, z * 0.2) - 0.5) * 3, r * 0.35, r + 3.5)));
-      return h;
-    }
+    case 'isles': return straitHeight(x, z);
     case 'desert': {
       // long dunes with a gentle windward side and a steep lee
       const u = (x * 0.62 + z * 0.78) * 0.052 + vnoise(x * 0.025, z * 0.025 + 6) * 2.2, f = u - Math.floor(u);
@@ -274,7 +313,11 @@ const CITY_ROAD = CITY.pts;
 function naturalHeight(x: number, z: number): number {
   const w = landWeights(x, z);
   let h = 0;
-  for (const k of LANDS) if (w[k] > 0.001) h += w[k] * sceneryHeight(k, x, z);
+  for (const k of LANDS) if (w[k] > 0.001) {
+    let y = sceneryHeight(k, x, z);
+    if (k !== 'isles') for (const s of SITE_LIST) if (s.land === k && s.top !== undefined) { const d = Math.hypot(s.x - x, s.z - z) - s.r; if (d < 7) y = THREE.MathUtils.lerp(s.top, y, smooth(d, 0, 7)); }
+    h += w[k] * y;
+  }
   return h + (vnoise(x * 0.15, z * 0.15) - 0.5) * 0.25;
 }
 
@@ -346,6 +389,9 @@ function bedded(x: number, z: number, lanes: Map<number, Bed[]>): number {
 
 function landHeight(x: number, z: number): number {
   let h = naturalHeight(x, z);
+  // the mountains round the world step back from the great mosque of İstanbul
+  const dm = Math.max(0, Math.hypot(SITES.suleymaniye.x - x, SITES.suleymaniye.z - z) - SITES.suleymaniye.r);
+  if (dm < 45) h = Math.min(h, SITES.suleymaniye.top! + dm * 0.35 + (dm / 14) ** 3);
   // level ground under buildings, blending back over a few metres, so pads,
   // yards and road ends sit flush instead of grass poking through them
   const near = nearestFootprint(x, z);

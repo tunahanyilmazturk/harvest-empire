@@ -104,23 +104,23 @@ export const ROADS: Road[] = [
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
   // ---- country lanes (v0.55): every region building stands on a road. The ground is levelled under
   // them (terrain.ts), and they reach a yard at its front or side, never through the back wall.
-  // 14 Nehir Ötesi Ovası: round the market square, across the plain and on to the salt works on the coast
+  // 14 Konya Ovası: round the market square, across the plain and on to the salt works on the coast
   { land: true, w: 2.4, pts: [[BANK_X, 20.8], [39.4, 25], [39.5, 29.4], [40.5, 31.9], [43, 32.8], [50, 32.8], [58, 32.8], [66, 31.4], [75, 27.6], [84, 26], [PLAINS_X, 26.2], [101, 28.2], [106, 33], [112, 36.6], [119, 36.4], [128, 35.2], [137, 35], [142.6, 35], [145.2, 34.4], [146, 32.8]] },
   // 15 plains lane: seed roastery and sunflower field, past the windmill into the Kızıl Kanyon
   { land: true, w: 2.2, pts: [[PLAINS_X, 26.2], [PLAINS_X, 14.6], [PLAINS_X, 8], [PLAINS_X, 0], [91.5, -8], [89, -18], [89.5, -35], [92.5, -54], [95.4, -68], [96, -77.4]] },
-  // 16 Çam Ormanı: off the highway between the chestnut grove and the confectioner, round the clearing, over the wind ridge to the observatory hill
+  // 16 Küre Dağları: off the highway between the chestnut grove and the confectioner, round the clearing, over the wind ridge to the observatory hill
   { land: true, w: 2.2, pts: [[FOREST_X, 14.61], [FOREST_X, 7], [FOREST_X, 2.6], [FOREST_X, -8], [-147.5, -16], [-143.5, -26], [-143.5, -40], [-137.5, -49], [-130.9, -56.2], [-127.2, -63.7], [-128.3, -69.8], [-134, -74], [-141, -82], [-145.1, -89.6], [-148, -101.5], [-154.2, -115.4], [-155, -120.6], [-152, -124.2], [-139.2, -125.6], [-133, -130]] },
-  // 17 Göl Kıyısı: off wool street, between the orchard and the sheep farm, down to the duck farm; 18 past the noodle house to the rice mill
+  // 17 Van Gölü: off wool street, between the orchard and the sheep farm, down to the duck farm; 18 past the noodle house to the rice mill
   { land: true, w: 2.2, pts: [[-31, 34], [-31, 40], [-31, 48], [-30.4, 53], [-29, 58], [-28, 66]] },
   { land: true, w: 2.2, pts: [[-29, 58], [-37, 62], [-40.6, 74], [LAKE_X, 90], [LAKE_X, 99.9], [-40.2, 106], [-34, 112], [-23, 116.4], [-12, 118], [-3.4, 118.8], [0.8, 120], [2, 122.4]] },
   // 19 Yayla: out of the apiary yard up to the tea factory; 20 past the tea garden to the mineral springs
   { land: true, w: 2.2, pts: [[16, -49.5], [14.5, -55], [10.4, -60.4], [6, -62.4], [3, -63.8], [2.2, -66.2]] },
   { land: true, w: 2.2, pts: [[10.4, -60.4], [11.6, -70], [14.6, -79], [17.6, -88], [18, -98], [16.8, -109], [13.4, -119], [12, -127.4]] },
-  // 21 Mermer Ocağı: off the city road, round the side of the marble workshop
+  // 21 Afyon Ocakları: off the city road, round the side of the marble workshop
   { land: true, w: 2.4, pts: [[-201, 12.3], [-201, 20], [-201, 28], [-201.6, 31.6], [-202.6, 32.8]] },
   // 22 service lane: off the west avenue, along the Ambar's loading ramps and into the Depo yard (v0.54, before it ended in the grass)
   { w: 2.4, pts: [[WEST_X, 12], [-13.8, 12.4], [-12.4, 12.8], [-10.5, YARD_Z], [-7, YARD_Z], [-4.6, YARD_Z]] },
-  // 23 Şelale Vadisi: the city's avenue carried on south-east, down to the trout farm
+  // 23 Düden Şelalesi: the city's avenue carried on south-east, down to the trout farm
   { land: true, w: 2.4, pts: [[-92, 34], [-92, 42], [-92, 52], [-90, 60], [-83, 67], [-74, 72], [-65.6, 79], [-61.6, 87], [-61.4, 94], [-63, 98.6], [-66, 100], [-68, 99.6], [-68.8, 98.2]] },
   // 24 Güneşli Bağlar: off the plains road down between the vines to the pekmez house
   { land: true, w: 2.2, pts: [[75, 27.6], [72.6, 40], [73.6, 56], [78, 70], [79.6, 84], [78.8, 98], [79.2, 107.4], [80.6, 110.6]] },
@@ -141,16 +141,16 @@ ROADS.push(
   { main: true, w: 2.6, pts: [[G.avenue, G.north], [G.avenue, -22], [G.avenue, G.bazaar]] },
   { main: true, w: 2.6, pts: [[G.avenue, G.bazaar], [G.avenue, 0], [G.avenue, G.boulevard]] },
   { main: true, w: 2.6, pts: [[G.avenue, G.boulevard], [G.avenue, 23], [G.avenue, G.market]] },
-  // Karlı Zirve: the avenue carried on north
+  // Uludağ: the avenue carried on north
   { land: true, w: 2.4, pts: [[G.avenue, G.north], [G.avenue, -44], [G.avenue, -53], [-91.4, -58.5], [-94, -65.4]] },
-  // the far lands: Buzul Gölü, Flamingo Sazlığı, Kale Tepesi and Dev Ağaçlar
+  // the far lands: Çıldır Gölü, Sultan Sazlığı, Mardin and Kaz Dağları
   { land: true, w: 2.2, pts: [[-91.6, -56.6], [-88, -58.6], [-81.9, -64.9], [-76, -74], [-73.9, -86.5], [-69.4, -98.7], [-66.3, -116.7], [-66, -128]] },
   { land: true, w: 2.2, pts: [[-61.4, 94.6], [-58.8, 97.2], [-58.4, 103], [-60.6, 111], [-62.6, 119], [-65, 126]] },
   { land: true, w: 2.2, pts: [[-136, 12.8], [-131, 19], [-127.6, 27], [-129, 38], [-131, 51], [-129, 64.5], [-130.6, 76], [-127.8, 85.5], [-129.2, 96.5], [-129.1, 109.6], [-133, 124]] },
-  // Lavanta Tepeleri and Mercan Adaları; Balon Vadisi and Vaha Çölü
-  { land: true, w: 2.2, pts: [[-201, 24], [-197, 27], [-193, 35], [-191.3, 44], [-191.4, 51], [-196.5, 62], [-205.4, 72], [-204, 80], [-203.7, 94], [-203.4, 108.4], [-196, 126]] },
+  // Isparta and İstanbul, up to the foot of the bridge; Kapadokya and Harran
+  { land: true, w: 2.2, pts: [[-201, 24], [-197, 27], [-193, 35], [-191.3, 44], [-191.4, 51], [-196.5, 62], [-205.4, 72], [-204, 80], [-203.7, 94], [-203.4, 108.4], [-198.4, 118], [-198.8, 124.6], [-204.4, 129], [-211.4, 131.2], [-216.2, 134.9]] },
   { land: true, w: 2.2, pts: [[-196, 12.6], [-193.6, 7.4], [-186, -2.4], [-184.8, -11], [-190, -26.6], [-191.5, -51.9], [-200.6, -66.3], [-202.4, -76], [-203.8, -92], [-203.8, -112.6], [-199.4, -127], [-199, -133]] },
-  // Yanardağ and Antik Kent, on from the canyon and the vineyards
+  // Ağrı Dağı and Efes, on from the canyon and the vineyards
   { land: true, w: 2.2, pts: [[95.4, -68], [90.6, -70.6], [84.6, -81], [82.6, -91.5], [84.4, -100], [83, -109.8], [84.7, -113.4], [89.9, -118.5], [96.2, -122.7], [104, -126]] },
   { land: true, w: 2.2, pts: [[79, 102.6], [75, 103.4], [72.4, 106], [72.6, 110.6], [75.6, 116.4], [78.4, 120], [80.6, 122.6]] },
   // Yayla: the west avenue carried on behind the breakfast valley (before, the only way up led through the apiary's yard)

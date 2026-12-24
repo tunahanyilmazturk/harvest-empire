@@ -12,7 +12,7 @@ const Y = -0.45;
 const HOUSES: [number, number, number][] = [[-84, 138, 0.6], [-94, 144, 1.2], [-86, 154, 0.3]];
 const WALK: [number, number][] = [[-62, 124], [-74, 131], [-84, 141], [-90, 146], [-85, 157]];
 
-/** Flamingo Sazlığı (v0.60): shallow water full of reeds and flamingos, with thatched houses on stilts. */
+/** Sultan Sazlığı (v0.60): shallow water full of reeds and flamingos, with thatched houses on stilts. */
 export function buildMarsh(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(631);
   g.add(stillWater({ x: MARSH.x, z: MARSH.z, rx: MARSH.rx * 1.12, rz: MARSH.rz * 1.12 }, Y, { tones: [[0.42, 0.68, 0.52], [0.20, 0.52, 0.50], [0.08, 0.34, 0.42]] as unknown as typeof WATER_TONES.lake, deep: 8, heightAt: terrainHeight, islands: true }));

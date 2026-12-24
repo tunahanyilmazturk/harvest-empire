@@ -5,7 +5,7 @@ import type { RegionDef } from '../../../data';
 import { nearestLot } from '../lots';
 import { RAIL_X, RIVER_HALF, ROADS, nearestFootprint, riverX } from '../roads';
 import { RAIL_BED_HALF, RAIL_END } from '../railway';
-import { lakeEdge, terrainHeight } from '../terrain';
+import { lakeEdge, nearestSite, terrainHeight } from '../terrain';
 
 /** What a region scenery builder gets: its region, quality, and the road network's clearance test. */
 export interface SceneryContext {
@@ -43,7 +43,8 @@ export function blockedLand(ctx: SceneryContext, x: number, z: number, roadMargi
   if (ctx.roadClearance(x, z) < roadMargin) return true;
   // building plots of the regional chains (v0.17), with room for their yards
   if (nearestFootprint(x, z).d < roadMargin + 2.5 || nearestLot(x, z) < roadMargin) return true;
-  return false;
+  // the real places of v0.63 keep the trees and crowds off their ground
+  return nearestSite(x, z) < 0.5;
 }
 
 /** Random points in the region that pass `accept`, at least `spacing` apart (grid-hashed). */

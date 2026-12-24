@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { fernGeometry } from '../../foliage';
-import { box, cone, cyl, group, panel, roundSphere } from '../../geom';
+import { box, cyl, group, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { WATER_TONES, stillWater } from '../../water';
-import { OASIS, oasisEdge, terrainHeight } from '../terrain';
+import { OASIS, SITES, oasisEdge, terrainHeight } from '../terrain';
+import { gobekli, harran } from './landmarks';
 import { addAll, byQuality, instanced, lantern, palmParts, placed, plant, rng, scatter, stand, windowsAround, type SceneryBuild, type SceneryContext } from './shared';
 
 const INN: [number, number] = [-208, -138];
@@ -20,7 +21,7 @@ function camel(load: number): { o: THREE.Group; legs: THREE.Group[] } {
   return { o, legs };
 }
 
-/** Vaha Çölü (v0.60): wind-combed dunes, a palm-ringed pool, a mud-brick inn and a caravan going round. */
+/** Harran (v0.60): wind-combed dunes, a palm-ringed pool, a mud-brick inn and a caravan going round. */
 export function buildDesert(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(691);
   g.add(stillWater(OASIS, Y, { tones: WATER_TONES.lake, deep: 6, heightAt: terrainHeight, segments: 64 }));
@@ -43,16 +44,13 @@ export function buildDesert(ctx: SceneryContext): SceneryBuild {
   inn.add(cyl(0.7, 0.8, 0.7, dark, 0, 0, 1.6, 10));
   stand(g, inn, INN[0], INN[1], Math.PI / 4, -0.2);
 
-  // ---- tents by the water
-  [[-237, -139, 0xd2483a], [-233, -134.5, 0x2f7f9a], [-239, -147, 0xe0a030]].forEach(([x, z, c], i) => {
-    const t = group(cone(2.3, 2.2, 0xf6ead0, 0, 1, 0, 8), cyl(2.3, 2.1, 1.05, c, 0, 0, 0, 8), panel(1, 1.2, 0x4a3524, 0, 0, 2.08), cyl(0.05, 0.05, 0.9, PAL.woodDark, 0, 3, 0, 4), box(0.6, 0.35, 0.04, c, 0.3, 3.5));
-    stand(g, t, x, z, 0.9 - i * 0.2);
-    g.add(lantern(x + 2.6, terrainHeight(x + 2.6, z + 1.6), z + 1.6));
-  });
-  stand(g, group(box(3, 0.05, 2, 0xb8323a), box(2.4, 0.06, 1.4, 0xf5c23e, 0, 0.02), cyl(0.5, 0.4, 0.4, PAL.wood, 0, 0.05, 0, 8)), -231.5, -139.5, 0.5, 0.03);
+  // ---- beehive houses beside the palms, and the oldest stones of all on the rise
+  stand(g, harran(), SITES.harran.x, SITES.harran.z, Math.PI / 4);
+  for (const [x, z] of [[-230, -168], [-237, -161]]) g.add(lantern(x, terrainHeight(x, z), z));
+  stand(g, gobekli(), SITES.gobekli.x, SITES.gobekli.z, Math.PI / 4);
 
   // ---- the caravan walks a wide round over the dunes
-  const loop = new THREE.CatmullRomCurve3(([[-240, -128], [-220, -127], [-196, -130], [-194, -150], [-199, -170], [-220, -177], [-242, -172], [-247, -150]] as const).map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'), len = loop.getLength();
+  const loop = new THREE.CatmullRomCurve3(([[-240, -128], [-220, -127], [-196, -130], [-194, -150], [-198, -168], [-207, -176], [-222, -173], [-230, -159], [-245, -152]] as const).map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'), len = loop.getLength();
   const caravan = Array.from({ length: byQuality(q, [5, 6, 7]) }, (_, i) => { const c = camel([0xd2483a, 0x2f86a0, 0xe8b23a, 0x7a4fb0][i % 4]); g.add(c.o); return c; });
   const p = new THREE.Vector3(), d = new THREE.Vector3();
   return {

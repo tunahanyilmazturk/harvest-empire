@@ -4,13 +4,15 @@ import { box, cyl, group, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { THEATRE, terrainHeight } from '../terrain';
+import { celsus } from './landmarks';
+import { SITES } from '../terrain';
 import { addAll, byQuality, cottage, drapedRect, drapedStrip, instanced, lantern, placed, plant, rng, scatter, stand, type SceneryBuild, type SceneryContext } from './shared';
 
 const TEMPLE: [number, number] = [114, 168];
 const AGORA: [number, number] = [91, 163];
 const MARBLE = 0xece5d4, WORN = 0xd6ccb4;
 
-/** Antik Kent (v0.60): a theatre cut into the slope, a columned temple, a street of columns and olive groves. */
+/** Efes (v0.60): a theatre cut into the slope, a columned temple, a street of columns and olive groves. */
 export function buildRuins(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(621), { x: tx, z: tz, r0, r1 } = THEATRE;
 
@@ -48,6 +50,8 @@ export function buildRuins(ctx: SceneryContext): SceneryBuild {
   const front = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 0.8, bevelEnabled: false }), mat(MARBLE, { surface: 'stone' }));
   front.rotation.y = Math.PI / 2; front.position.set(-7, 7.45, 0); temple.add(front);
   temple.add(box(6, 2.6, 4.4, WORN, -1, 1.4, 0));
+  // ---- the library of Celsus
+  stand(g, celsus(), SITES.celsus.x, SITES.celsus.z, Math.PI / 4, 0.1);
   stand(g, temple, TEMPLE[0], TEMPLE[1], -0.35, -0.3);
 
   // ---- the paved street with its columns, some fallen

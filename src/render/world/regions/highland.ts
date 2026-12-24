@@ -4,7 +4,9 @@ import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
-import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { konak } from './landmarks';
+import { SITES } from '../terrain';
+import { smoke, stand, addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 const HUT: [number, number] = [-22, -84];
 
@@ -72,6 +74,11 @@ export function buildHighland(ctx: SceneryContext): SceneryBuild {
   const cairnGeo = new THREE.DodecahedronGeometry(0.35, 0); cairnGeo.scale(1, 0.6, 1); cairnGeo.translate(0, 0.2, 0);
   addAll(g, instanced(rockGeo, mat(PAL.stone), rocks), instanced(lavGeo, makeSwayMaterial(0x9b7fcf, 0.05), lav, false), instanced(pineGeo, makeSwayMaterial(0x356f43, 0.03), pines), instanced(cairnGeo, mat(PAL.stoneDark), cairns));
 
+  // ---- the wooden houses of Ayder, smoke from their hearths
+  const { x: yx, z: yz } = SITES.yayla;
+  const homes = ([[-3.6, 2.6, 0x9a6a40], [3.2, 0.6, 0xa8784a], [-1.4, -4.6, 0x8a5c36]] as const).map(([dx, dz, c], i) => stand(g, konak(c, 0x5b5148, 1 + (i === 1 ? 1 : 0), 4.4, 3.9), yx + dx, yz + dz, Math.PI / 4 + i * 0.2 - 0.2));
+  const smokes = homes.map((h, i) => smoke(g, new THREE.Vector3(h.position.x + 0.8, h.position.y + (i === 1 ? 6 : 4.4), h.position.z), { color: 0xf0f2f4, count: 4, size: 0.6, rise: 5, drift: 2, opacity: 0.45 }));
+
   // ---- shepherd's hut with a pen
   const hut = new THREE.Group();
   hut.add(box(4, 2.4, 3.4, PAL.stone, 0, 0, 0), gableRoof(4, 1.4, 3.4, 0x6b5a42, 0, 2.4, 0), panel(0.8, 1.5, PAL.woodDark, 0.6, 0, 1.72));
@@ -121,7 +128,7 @@ export function buildHighland(ctx: SceneryContext): SceneryBuild {
   return {
     group: g,
     update(t, dt) {
-      placeFlock(t, Math.min(dt, 0.1));
+      placeFlock(t, Math.min(dt, 0.1)); smokes.forEach((s) => s(t));
       flag.rotation.y = Math.sin(t * 2.2) * 0.25;
     },
   };

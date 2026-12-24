@@ -11,7 +11,7 @@ import { addAll, byQuality, instanced, placed, rng, scatter, type SceneryBuild, 
 const OUT = new THREE.Vector2(-Math.SQRT1_2, Math.SQRT1_2);
 
 /**
- * Şelale Vadisi (v0.16): a cliff across the corner with a waterfall pouring
+ * Düden Şelalesi (v0.16): a cliff across the corner with a waterfall pouring
  * from the plateau into a round pool, mist rising where it lands, mossy
  * boulders, ferns, broadleaf trees and a wooden viewing deck.
  */

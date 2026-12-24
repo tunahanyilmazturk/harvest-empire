@@ -468,31 +468,54 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .route-line .stop .ic { width: 18px; height: 18px; }
 
 /* ------------------------------------------------------ Harita (v0.15) -- */
-.modal.screen-regions { width: min(1040px, 100%); }
+.modal.screen-regions { width: min(1280px, 100%); }
 .screen-regions .modal-body { padding: 14px 12px 12px; }
 .map-view { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 12px; align-items: stretch; }
-/* the lands float in a sea of mist, like the hidden ones do on the farm */
-.map-scene { position: relative; align-self: start; overflow: hidden; border: 3px solid var(--ink); border-radius: var(--r-md); background: radial-gradient(ellipse at 50% 45%, #f4fbfb 0, #cfe9ef 55%, #9fd0e2 100%); touch-action: manipulation; }
+/* the country lies in its seas; land that is not owned yet is bare map paper */
+.map-scene { position: relative; align-self: start; overflow: hidden; border: 3px solid var(--ink); border-radius: var(--r-md); background: #8fcfe4; }
+.map-canvas { position: relative; }
 .map-land, .map-live { display: block; width: 100%; height: auto; }
 .map-live { position: absolute; inset: 0; pointer-events: none; }
 .mt { transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .map-land .mt { cursor: pointer; }
-.map-land .rim { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.9; stroke-linejoin: round; }
-.map-land .mist { fill: #eaf3f5; opacity: 0.62; }
-.map-land .open .mist { opacity: 0.2; }
-.mt.focus { transform: translateY(-4px); }
-.m-rim { fill: none; stroke: var(--wheat); stroke-width: 2.6; stroke-linejoin: round; opacity: 0; transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.15s; }
+.map-land .edge { fill: none; stroke-width: 3; stroke-linejoin: round; opacity: 0.55; }
+.map-land .rim { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 1; stroke-linejoin: round; }
+.map-land .mist { fill: #f3e8cb; opacity: 0.8; transition: opacity 0.2s; }
+.map-land .open .mist { opacity: 0.3; }
+.map-land .mt.focus .mist, .map-land .locked:hover .mist { opacity: 0.45; }
+.map-land .open:hover .mist { opacity: 0.1; }
+.map-land .things { pointer-events: none; }
+.map-land .things.locked { opacity: 0.62; }
+.map-land .things.locked.focus { opacity: 1; }
+.things.focus, .map-live .mt.focus:not(.bank) { transform: translateY(-3px); }
+.m-around { fill: #e6dfc9; stroke: #d2c8ab; stroke-width: 0.8; stroke-linejoin: round; }
+.m-shoal { fill: none; stroke: #bfe6ef; stroke-width: 7; stroke-linejoin: round; }
+.m-shoal.wide { stroke: #a6daea; stroke-width: 15; }
+.m-coast { fill: none; stroke: #fff6de; stroke-width: 1.4; stroke-linejoin: round; pointer-events: none; }
+.m-waves { fill: none; stroke: #c4e8f1; stroke-width: 1.2; stroke-linecap: round; }
+.m-sea { fill: #2c7f9f; font: italic 500 13px var(--font, inherit); font-family: inherit; letter-spacing: 1.5px; text-anchor: middle; }
+.m-sea.small { font-size: 6px; letter-spacing: 0.4px; }
+.m-road, .m-way, .m-ties, .m-rail { fill: none; stroke-linecap: round; pointer-events: none; }
+.m-road { stroke: #fff4da; stroke-width: 3.6; }
+.m-road.in { stroke: #6a6f78; stroke-width: 2.1; }
+.m-way { stroke: #a58a5e; stroke-width: 1.3; stroke-dasharray: 0.1 4; opacity: 0.8; }
+.m-ties { stroke: #7b5537; stroke-width: 3.4; stroke-dasharray: 0.9 1.7; stroke-linecap: butt; }
+.m-rail { stroke: #4a4038; stroke-width: 0.9; }
+.m-rim { fill: none; stroke: var(--wheat); stroke-width: 5; stroke-linejoin: round; opacity: 0; transition: opacity 0.15s; }
 .m-rim.focus { opacity: 1; }
 .mt.bank { opacity: 0.96; }
 .mt.bank use { animation: map-drift 9s ease-in-out var(--d) infinite alternate; }
 .mt.bank.focus { opacity: 0.7; }
 .m-spin { animation: map-spin 9s linear infinite; }
-.m-train { animation: map-train 26s linear infinite; }
+.m-train { animation: map-ride 70s ease-in-out infinite alternate; }
+.m-lift { offset-rotate: 0deg; animation: map-ride 9s ease-in-out infinite alternate; }
+.m-float { animation: map-float 4.4s ease-in-out var(--d) infinite alternate; }
 .m-puff { fill: #fff; transform-box: fill-box; transform-origin: center; animation: map-puff 3.6s ease-out var(--d) infinite; }
 .m-lamp { fill: #ffe27a; opacity: 0.3; animation: map-lamp 2.4s ease-in-out infinite; }
 @keyframes map-drift { from { translate: -2px 0; } to { translate: 3px 1px; } }
 @keyframes map-spin { to { transform: rotate(360deg); } }
-@keyframes map-train { from { transform: translate(var(--x0), var(--y0)); } to { transform: translate(var(--x1), var(--y1)); } }
+@keyframes map-ride { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes map-float { from { translate: 0 1.4px; } to { translate: 1px -2px; } }
 @keyframes map-puff { from { transform: translateY(0) scale(0.4); opacity: 0.85; } to { transform: translateY(-12px) scale(1.7); opacity: 0; } }
 @keyframes map-lamp { 50% { opacity: 0.65; } }
 .map-pin { position: absolute; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 5px; border: 0; background: none; line-height: 1.05; color: var(--ink); transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
@@ -519,6 +542,8 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 .land-card header > i { flex: none; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 5px; transform: scaleY(0.7) rotate(45deg); margin: 0 4px; }
 .land-card h3 { flex: 1; margin: 0; font-size: 20px; line-height: 1.1; }
 .land-card h4 { margin: 2px 0 -4px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.land-card .lc-where { display: flex; align-items: center; gap: 4px; margin: -5px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.land-card .lc-where .ic { width: 16px; height: 16px; }
 .land-card p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink-soft); text-wrap: pretty; }
 .land-card footer { margin-top: auto; }
 .land-card .btn.wide { margin: 6px 0 2px; }
@@ -537,7 +562,12 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 }
 @media (max-width: 620px) {
   /* the names are in the card; the map keeps only the signs */
-  .map-pin b, .map-pin.locked i { display: none; }
+  /* the country keeps its size on a phone and slides under the finger */
+  .map-scene { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .map-scene::-webkit-scrollbar { display: none; }
+  .map-canvas { width: 760px; }
+  .map-pin b { max-width: 72px; font-size: 11px; }
+  .map-pin.locked i { display: none; }
   .map-pin > span { min-height: 20px; font-size: 11.5px; }
   .map-pin { min-width: 44px; min-height: 40px; justify-content: center; }
   .map-pin.locked > span { padding: 1px 3px; }
@@ -553,7 +583,7 @@ textarea { width: 100%; margin: 8px 0; padding: 8px; border-radius: 12px; border
 @media (max-height: 520px) and (orientation: landscape) {
   .map-view { grid-template-columns: minmax(0, 1fr) 270px; }
 }
-@media (prefers-reduced-motion: reduce) { .mt.bank use, .m-spin, .m-train, .m-puff, .m-lamp { animation: none; } .m-train, .m-puff { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mt.bank use, .m-spin, .m-train, .m-lift, .m-float, .m-puff, .m-lamp { animation: none; } .m-train, .m-puff { display: none; } }
 .lock-tag { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
 
 /* ------------------------------------------------------- guide & tutorial -- */

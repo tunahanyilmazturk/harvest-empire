@@ -4,16 +4,20 @@ import { box, cone, cyl, group, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
-import { addAll, byQuality, instanced, lantern, placed, plant, rng, scatter, windowsAround, type SceneryBuild, type SceneryContext } from './shared';
+import { trojanHorse } from './landmarks';
+import { SITES } from '../terrain';
+import { stand, addAll, byQuality, instanced, lantern, placed, plant, rng, scatter, windowsAround, type SceneryBuild, type SceneryContext } from './shared';
 
 /** The four giants that carry houses, linked by rope bridges: x, z, deck height above their feet. */
 const HOMES: [number, number, number][] = [[-150, 140, 9], [-138, 150, 10.5], [-146, 164, 9.5], [-162, 154, 11]];
 
-/** Dev Ağaçlar (v0.60): giants that hide the sky, houses in their arms and rope bridges between them. */
+/** Kaz Dağları (v0.60): giants that hide the sky, houses in their arms and rope bridges between them. */
 export function buildSequoia(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(701);
+  // no giant stands between the horse of Truva and the camera
+  const inView = (x: number, z: number) => { const a = x - SITES.truva.x, b = z - SITES.truva.z; return Math.abs(a - b) * 0.707 < 9 && a + b > -8 && a + b < 60; };
   const spots: [number, number, number][] = [...HOMES.map(([x, z]) => [x, z, terrainHeight(x, z)] as [number, number, number]),
-    ...scatter(ctx, byQuality(q, [15, 18, 22]), 702, { margin: 5, spacing: 9.5, accept: (x, z) => !HOMES.some(([a, b]) => Math.hypot(a - x, b - z) < 9) && Math.hypot(x + 149, z - 152) > 12 })];
+    ...scatter(ctx, byQuality(q, [15, 18, 22]), 702, { margin: 5, spacing: 9.5, accept: (x, z) => !HOMES.some(([a, b]) => Math.hypot(a - x, b - z) < 9) && Math.hypot(x + 149, z - 152) > 12 && !inView(x, z) })];
 
   // a flared, fluted trunk; crowns start high, so the forest floor stays in view
   const trunk = new THREE.CylinderGeometry(0.75, 1.5, 24, 14, 10), p = trunk.attributes.position;
@@ -63,6 +67,9 @@ export function buildSequoia(ctx: SceneryContext): SceneryBuild {
   const [lx, lz, lh] = HOMES[1], ladder = group(box(0.08, lh, 0.08, PAL.wood, -0.35), box(0.08, lh, 0.08, PAL.wood, 0.35));
   for (let y = 0.4; y < lh; y += 0.5) ladder.add(box(0.7, 0.07, 0.07, PAL.woodLight, 0, y));
   ladder.position.set(lx + 2.65, terrainHeight(lx + 2.65, lz + 2.65), lz + 2.65); ladder.rotation.y = Math.PI / 4; g.add(ladder);
+
+  // ---- the horse of Truva, waiting in the clearing
+  stand(g, trojanHorse(), SITES.truva.x, SITES.truva.z, Math.PI / 4 - 0.8);
 
   // ---- the forest floor
   const free = (x: number, z: number) => !spots.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4);

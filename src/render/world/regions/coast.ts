@@ -4,7 +4,9 @@ import { box, cone, cyl, gableRoof, panel } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { globalUniforms, makeSwayMaterial } from '../../shaders';
 import { BAY, bayEdge, terrainHeight } from '../terrain';
-import { addAll, byQuality, instanced, lantern, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
+import { aegeanMill, bodrum } from './landmarks';
+import { SITES } from '../terrain';
+import { stand, addAll, byQuality, instanced, lantern, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
 const SEA_Y = -0.45;
 /** Pier piles and boats, which the sea draws foam around (x, z, radius). Filled when the coast is built. */
@@ -20,7 +22,7 @@ function shore(a: number, out = 0): [number, number] {
 }
 
 /**
- * Mavi Körfez (v0.16): a sandy beach round the bay (its water is part of
+ * Bodrum (v0.16): a sandy beach round the bay (its water is part of
  * the world, see `wild.ts`), a lighthouse on the northern headland, a pier
  * with fishing boats bobbing beside it, parasols and sun loungers, a fish
  * restaurant, pines, and gulls circling over the water.
@@ -50,6 +52,10 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
   lh.position.set(lx, terrainHeight(lx, lz), lz);
   lh.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== beam && o !== lamp) { o.castShadow = true; o.receiveShadow = true; } });
   g.add(lh);
+
+  // ---- the white houses of Bodrum and their windmill
+  stand(g, bodrum(), SITES.bodrum.x, SITES.bodrum.z, Math.PI / 4);
+  const mill = aegeanMill(); stand(g, mill.group, SITES.bodrum.x - 5.6, SITES.bodrum.z + 8.6, Math.PI / 4);
 
   // ---- pier from the western beach into the bay, boats beside it
   const [px, pz] = shore(Math.PI, 0.02);
@@ -135,6 +141,7 @@ export function buildCoast(ctx: SceneryContext): SceneryBuild {
   return {
     group: g,
     update(t) {
+      mill.sails.rotation.z = t * 0.5;
       for (const b of boats) {
         b.g.position.y = b.base.y + 0.12 + Math.sin(t * 1.3 + b.phase) * 0.12;
         b.g.rotation.z = Math.sin(t * 1.1 + b.phase) * 0.05;

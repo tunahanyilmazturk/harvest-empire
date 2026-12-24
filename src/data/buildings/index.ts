@@ -19,13 +19,13 @@ export const BUILDINGS: BuildingDef[] = [
   ...HOMESTEAD,
   ...DAIRY,
   ...FISH,
-  ...REGIONAL.slice(0, 2), // Nehir Ötesi Ovası
+  ...REGIONAL.slice(0, 2), // Konya Ovası
   ...FRUIT,
   ...WOOL,
-  ...REGIONAL.slice(2, 4), // Çam Ormanı
+  ...REGIONAL.slice(2, 4), // Küre Dağları
   ...VEGGIE,
   ...SUGAR,
-  ...REGIONAL.slice(4, 6), // Göl Kıyısı
+  ...REGIONAL.slice(4, 6), // Van Gölü
   ...BREAKFAST,
   ...REGIONAL.slice(6, 8), // Yayla
   ...SIGNATURE, // stage 6 regions

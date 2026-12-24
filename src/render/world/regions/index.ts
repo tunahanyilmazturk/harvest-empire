@@ -26,8 +26,8 @@ import { buildMarsh } from './marsh';
 import { buildCastle } from './castle';
 import { buildWind } from './wind';
 import { buildGlacier } from './glacier';
-import { buildVolcano } from './volcano';
-import { buildIsles } from './isles';
+import { buildAgri } from './volcano';
+import { buildIstanbul } from './istanbul';
 import { buildDesert } from './desert';
 import { buildSequoia } from './sequoia';
 import { buildObservatory } from './observatory';
@@ -59,8 +59,8 @@ const BUILDERS: Partial<Record<RegionScenery, (ctx: SceneryContext) => SceneryBu
   castle: buildCastle,
   wind: buildWind,
   glacier: buildGlacier,
-  volcano: buildVolcano,
-  isles: buildIsles,
+  volcano: buildAgri,
+  isles: buildIstanbul,
   desert: buildDesert,
   sequoia: buildSequoia,
   observatory: buildObservatory,
@@ -101,7 +101,7 @@ export class RegionLayer {
       this.views.push({ id: region.id, build: region.scenery === 'coast' ? make() : null, make, veil });
     }
     this.group.add(buildWild(quality));
-    // the bay reaches past Mavi Körfez into the wild band, so its sea is always drawn
+    // the bay reaches past Bodrum into the wild band, so its sea is always drawn
     this.group.add(stillWater(BAY, -0.45, { tones: WATER_TONES.sea, deep: 17, heightAt: terrainHeight, waves: true, obstacles: BAY_OBSTACLES, segments: 128 }));
   }
 

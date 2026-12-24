@@ -56,15 +56,15 @@ import { villagerLine } from '../src/game/chatter';
 import { wetStep } from '../src/render/rain';
 import { stillWaterGeometry } from '../src/render/water';
 import { groundAt } from '../src/render/world/ground';
-import { landSvg, liveSvg, pinAt, project, sceneryOf } from '../src/ui/mapArt';
+import { inShare, landSvg, liveSvg, onLand, pinAt, project, sceneryOf } from '../src/ui/mapArt';
 import { landState, nextLand } from '../src/ui/regions';
 import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
 import { CITY_BLOCKS, CITY_HAL, WALKER_BLOCKS } from '../src/render/world/cityPlan';
 import { arriveLeg, destLeg, homeLeg, legLength, slotPoint, storyLeg } from '../src/render/world/truckPaths';
-import { toWorld, nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
-import { BAY, bayEdge, lakeEdge, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
+import { RAIL_X, toWorld, nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
+import { BOSPHORUS, SITES, distToPolyline, straitAt, straitEdge, BAY, bayEdge, lakeEdge, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
 let passed = 0, failed = 0;
 /** `TEST_FILTER=pacing npm test` runs only the tests whose name contains the text. */
@@ -972,8 +972,8 @@ async function main() {
     assert(g.regionBlocker('vineyard') === 'Aşama 6 gerekli', 'stage 6 first');
     s.stage = 6;
     assert(g.buyRegion('vineyard').ok, 'vineyard via plains and lake');
-    assert(g.regionBlocker('canyon') === 'Önce Yayla alınmalı', `canyon needs the highland (${g.regionBlocker('canyon')})`);
-    assert(g.regionBlocker('springs') === 'Önce Yayla alınmalı', 'outer ring needs its inner neighbour');
+    assert(g.regionBlocker('canyon') === 'Önce Ayder Yaylası alınmalı', `canyon needs the highland (${g.regionBlocker('canyon')})`);
+    assert(g.regionBlocker('springs') === 'Önce Ayder Yaylası alınmalı', 'outer ring needs its inner neighbour');
     assert(g.buyRegion('coast').ok && g.buyRegion('paddy').ok && g.buyRegion('quarry').ok, 'outer ring beyond owned regions');
     assert(g.buyRegion('highland').ok && g.buyRegion('canyon').ok && g.buyRegion('falls').ok && g.buyRegion('peak').ok && g.buyRegion('springs').ok, 'the rest');
     assert(s.regions.length === 12, 'both rings owned');
@@ -2420,21 +2420,39 @@ async function main() {
     for (let i = 0; i < 40; i++) turnTo(o, Math.PI, 0.1);
     assert(Math.abs(o.rotation.y - Math.PI) < 1e-6, 'arrives');
   });
-  await test('painted map: scenery stays on its land, off the river and building sites', () => {
-    for (const r of REGIONS) {
-      const list = sceneryOf(r);
-      assert(list.length >= 5, `${r.id} has scenery`);
-      for (const p of list) {
-        assert(p.x > r.rect[0] && p.x < r.rect[2] && p.z > r.rect[1] && p.z < r.rect[3], `${r.id}: ${p.id} outside its land`);
-        assert(Math.abs(p.x - riverX(p.z)) > 4, `${r.id}: ${p.id} stands in the river`);
-        const b = BUILDINGS.find((d) => Math.hypot(d.position[0] - p.x, d.position[1] - p.z) < 6);
-        assert(!b, `${r.id}: ${p.id} covers ${b?.id}`);
-      }
-      const at = pinAt(r);
-      assert(at.left > 5 && at.left < 95 && at.top > 5 && at.top < 95, `${r.id}: pin on the picture`);
+  await test('map of Türkiye: every place is on its own ground, with its landmark and room for its name', () => {
+    const at = REGIONS.map((r) => ({ r, p: project(...r.geo) }));
+    for (const { r, p: [u, v] } of at) {
+      assert(inShare(r, u, v), `${r.id} stands in its own share of the country`);
+      assert(r.where.length > 3 && r.description.length > 20, `${r.id} says where it is`);
+      const list = sceneryOf(r), svg = landSvg(() => 'owned', () => true);
+      assert(list.length >= 2, `${r.id} has a landmark`);
+      for (const p of list) assert(svg.includes(`<g id="mg-${p.id}">`), `${r.id}: no picture called ${p.id}`);
+      const pin = pinAt(r);
+      assert(pin.left > 4 && pin.left < 96 && pin.top > 5 && pin.top < 96, `${r.id}: pin on the picture`);
+      for (const o of at) if (o.r !== r) assert(Math.abs(o.p[0] - u) > 30 || Math.abs(o.p[1] - v) > 34, `${r.id} and ${o.r.id} are too close for their names`);
     }
-    const [u, v] = project(10, 10);
-    assert(Math.abs(u) < 1e-9 && v > 0, 'south-east is straight down');
+    // the outline is the real one: cities on land, seas and neighbours outside
+    for (const [name, lon, lat] of [['Ankara', 32.85, 39.93], ['İzmir', 27.3, 38.4], ['Edirne', 26.6, 41.67], ['Hatay', 36.2, 36.3], ['Kars', 43.1, 40.6], ['Sinop', 35.1, 41.9]] as const) assert(onLand(...project(lon, lat)), `${name} is on land`);
+    for (const [name, lon, lat] of [['Marmara', 28.1, 40.7], ['Karadeniz', 36, 42.3], ['Akdeniz', 31, 36], ['Atina', 23.7, 38], ['Halep', 37.2, 36.2]] as const) assert(!onLand(...project(lon, lat)), `${name} is not`);
+  });
+  await test('İstanbul: the bridge crosses open water and meets both shores', () => {
+    const at = straitAt, mid = at(BOSPHORUS.s, 0);
+    assert(straitEdge(...mid) < -6 && terrainHeight(...mid) < -1, 'water under the middle of the bridge');
+    for (const t of [-1, 1]) { const p = at(BOSPHORUS.s, t * (BOSPHORUS.half + 0.5)); assert(Math.abs(terrainHeight(...p) - BOSPHORUS.land) < 0.7, `shore ${t} is level with the deck (${terrainHeight(...p).toFixed(2)})`); }
+    const lane = ROADS.map((r) => Math.min(...r.pts.map(([x, z]) => Math.hypot(x - at(BOSPHORUS.s, BOSPHORUS.half)[0], z - at(BOSPHORUS.s, BOSPHORUS.half)[1]))));
+    assert(Math.min(...lane) < 3.5, `the road ends at the bridge (${Math.min(...lane).toFixed(1)} m)`);
+  });
+  await test('landmarks of Türkiye: on their own land, clear of roads and buildings', () => {
+    for (const [name, s] of Object.entries(SITES)) {
+      const r = REGIONS.find((q) => q.scenery === s.land)!;
+      assert(s.x > r.rect[0] && s.x < r.rect[2] && s.z > r.rect[1] && s.z < r.rect[3], `${name} is in ${r.name}`);
+      const road = Math.min(...ROADS.map((d) => distToPolyline(s.x, s.z, d.pts)));
+      assert(road > Math.min(s.r, 9) * 0.8, `${name} is ${road.toFixed(1)} m from a road`);
+      assert(Math.abs(s.x - RAIL_X) > s.r + 2, `${name} stands on the railway`);
+      const b = BUILDINGS.find((d) => Math.hypot(d.position[0] - s.x, d.position[1] - s.z) < s.r);
+      assert(!b, `${name} stands on ${b?.id}`);
+    }
   });
   await test('painted map: land states, first pick and pictures agree', () => {
     const { g } = makeGame();

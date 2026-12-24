@@ -7,6 +7,8 @@ import { WATER_TONES, stillWater } from '../../water';
 import { WATER_Y } from '../river';
 import { RIVER_HALF, riverX } from '../roads';
 import { LAKE, lakeEdge, terrainHeight } from '../terrain';
+import { akdamar } from './landmarks';
+import { SITES } from '../terrain';
 import { addAll, byQuality, drapedRect, instanced, lantern, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 /** West shore: the jetty, boathouse and rowing boats. North-west: the beach. */
@@ -14,7 +16,7 @@ const JETTY: [number, number] = [LAKE.x - 6, LAKE.z - LAKE.rz - 1];
 const BEACH: [number, number] = [LAKE.x - LAKE.rx - 3, LAKE.z + 4];
 
 /**
- * Göl Kıyısı: a clear lake joined to the river, with reeds and lily pads,
+ * Van Gölü: a clear lake joined to the river, with reeds and lily pads,
  * a sandy beach with parasols, a wooden jetty with a boathouse, rowing
  * boats bobbing and a little sailboat circling, willows round the shore.
  */
@@ -25,7 +27,7 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
 
   // ---- water; at the river mouth it fades into the river. Boats and jetty piles wear foam.
   const sailObs = new THREE.Vector3(0, 0, 0.8);
-  const obstacles = [sailObs];
+  const obstacles = [sailObs, new THREE.Vector3(SITES.akdamar.x, SITES.akdamar.z, 5.6)];
   for (let i = 0; i < 2; i++) obstacles.push(new THREE.Vector3(JETTY[0] + (i ? 1.8 : -1.8), JETTY[1] + 4 + i * 2.5, 0.75));
   for (let i = 1; i <= 4; i++) for (const s of [-0.8, 0.8]) obstacles.push(new THREE.Vector3(JETTY[0] + s, JETTY[1] + i * 2.25, 0.14));
   const water = stillWater(LAKE, WATER_Y + 0.01, {
@@ -34,6 +36,9 @@ export function buildLake(ctx: SceneryContext): SceneryBuild {
   });
   water.renderOrder = -2000;
   g.add(water);
+
+  // ---- Akdamar with its church, in the middle of the lake
+  const isle = akdamar(); isle.position.set(SITES.akdamar.x, WATER_Y, SITES.akdamar.z); isle.traverse((o) => { o.castShadow = o.receiveShadow = true; }); g.add(isle);
 
   // ---- reeds along the shore, lily pads in the shallows
   const reeds: THREE.Matrix4[] = [], pads: THREE.Matrix4[] = [], flowers: THREE.Matrix4[] = [];

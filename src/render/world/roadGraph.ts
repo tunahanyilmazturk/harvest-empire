@@ -194,7 +194,7 @@ export function routeBetween(a: string, b: string): Route {
   let r = routes.get(k);
   if (r) return r;
   const ga = gateOf(a), gb = gateOf(b);
-  // a building far from any road (Karlı Zirve) is reached cross-country
+  // a building far from any road (Uludağ) is reached cross-country
   const path = a === b ? [ga.node] : ga.spur > MAX_SPUR || gb.spur > MAX_SPUR ? null : dijkstra(ga.node, gb.node);
   if (path) {
     const { pts } = roadGraph();

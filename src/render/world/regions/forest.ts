@@ -4,14 +4,16 @@ import { box, cone, cyl, gableRoof, panel, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
-import { addAll, byQuality, drapedRect, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
+import { konak } from './landmarks';
+import { SITES } from '../terrain';
+import { stand, addAll, byQuality, drapedRect, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 const CLEARING: [number, number] = [-156, -28];
 const TOWER: [number, number] = [-168, 34];
 const GLADE: [number, number] = [-144, 38];
 
 /**
- * Çam Ormanı: dense pines over rolling hills, a logging clearing with a
+ * Küre Dağları: dense pines over rolling hills, a logging clearing with a
  * woodcutter's cabin (smoke from the chimney), log piles and stumps, a
  * ranger's lookout tower and deer grazing in a glade.
  */
@@ -48,6 +50,11 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
   const fernGeo = fernGeometry(0.75, 0.5);
   const capGeo = new THREE.SphereGeometry(0.16, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); capGeo.translate(0, 0.16, 0);
   addAll(g, instanced(fernGeo, makeSwayMaterial(0x4f9a3c, 0.04), ferns, false), instanced(capGeo, mat(PAL.red), caps, false));
+
+  // ---- timber town houses of Safranbolu, at the edge of the trees
+  const { x: hx, z: hz } = SITES.konak;
+  stand(g, konak(0xfaf3e2, 0xb0523a, 2, 5, 4.4), hx - 2.6, hz + 2.6, Math.PI / 4);
+  stand(g, konak(0xf3dfb4, 0xa84a34, 2, 4.4, 4), hx + 2.8, hz - 2.6, Math.PI / 4 + 0.12);
 
   // ---- logging clearing: cabin, log piles, stumps, a sawhorse with an axe
   const cy = terrainHeight(CLEARING[0], CLEARING[1]);

@@ -7,7 +7,7 @@ import { springsStep, springsWet, terrainHeight } from '../terrain';
 import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
 /**
- * Beyaz Travertenler (v0.16): white calcite terraces on the hillside west of
+ * Pamukkale (v0.16): white calcite terraces on the hillside west of
  * the river, turquoise pools on their flat steps with steam drifting off,
  * an old colonnade among the ruins, a boardwalk, and olive and fig trees on
  * the green ground east of the terraces.

@@ -9,7 +9,11 @@ Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve
 ## Sırada (fikir)
 - [ ] Uzak topraklara üretim binaları ve zincirler
 
-## v0.62 (bu sürüm) ✅
+## v0.63 (bu sürüm) ✅
+- [x] Türkiye: gerçek sınırlarıyla ülke haritası, 24 gerçek yer ve simge yapıları
+- [x] İstanbul: Boğaz köprüsü, Kız Kulesi, Galata, vapurlar
+
+## v0.62 ✅
 - [x] Ana şehir Çınarkent: haritanın ortasında, her bölgeye yolla bağlı
 - [x] Açılış hikâyesi: şehirden köye yolculuk
 

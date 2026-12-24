@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { pineGeometry, trunkGeometry } from '../../foliage';
-import { box, cyl, group } from '../../geom';
+import { box, cyl, group, roundSphere } from '../../geom';
 import { PAL, mat } from '../../materials';
 import { makeSwayMaterial } from '../../shaders';
 import { ICE, terrainHeight, vnoise } from '../terrain';
-import { addAll, byQuality, instanced, lantern, placed, plant, rng, scatter, smoke, stand, type SceneryBuild, type SceneryContext } from './shared';
+import { horse } from './landmarks';
+import { addAll, byQuality, cottage, instanced, lantern, placed, plant, rng, scatter, smoke, stand, type SceneryBuild, type SceneryContext } from './shared';
 
-/** Buzul Gölü (v0.60): a frozen lake under towers of blue ice, igloos and waddling penguins. */
+/** Çıldır Gölü (v0.63; the ice is from v0.60): horse-drawn sleighs over the frozen lake, ice fishers and snowed-in stone houses. */
 export function buildGlacier(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(661);
   // ---- the ice: a pale sheet with cracks and swept snow
@@ -33,54 +34,48 @@ export function buildGlacier(ctx: SceneryContext): SceneryBuild {
   }
   addAll(g, instanced(new THREE.BoxGeometry(1, 0.02, 1), mat(0xf2fbff), cracks, false));
 
-  // ---- towers of ice behind the lake, leaning every way
-  const shard = new THREE.CylinderGeometry(0.28, 1, 1, 6); shard.translate(0, 0.5, 0);
-  const ice: THREE.Matrix4[][] = [[], []];
-  for (let i = 0; i < byQuality(q, [46, 64, 84]); i++) {
-    const a = Math.PI * (0.78 + r() * 0.94), d = ICE.r + 1 + r() * 11, x = ICE.x + Math.cos(a) * d, z = ICE.z + Math.sin(a) * d;
-    if (x < -122 || z < -184) continue;
-    const h = 2.5 + r() * r() * 11, w = 0.8 + r() * 1.1;
-    ice[i % 2].push(placed(x, terrainHeight(x, z) - 0.6, z, r() * 6, w, h, w, (r() - 0.5) * 0.35, (r() - 0.5) * 0.35));
+  // ---- a few blocks of ice pushed up along the far shore
+  const shard = new THREE.CylinderGeometry(0.4, 1, 1, 6); shard.translate(0, 0.5, 0);
+  const ice: THREE.Matrix4[] = [];
+  for (let i = 0; i < byQuality(q, [22, 30, 40]); i++) {
+    const a = Math.PI * (0.78 + r() * 0.94), d = ICE.r + r() * 3, x = ICE.x + Math.cos(a) * d, z = ICE.z + Math.sin(a) * d, w = 0.6 + r() * 0.9;
+    if (x > -122 && z > -184) ice.push(placed(x, terrainHeight(x, z) - 0.4, z, r() * 6, w, 0.9 + r() * r() * 2.6, w, (r() - 0.5) * 0.6, (r() - 0.5) * 0.6));
   }
-  addAll(g, instanced(shard, mat(0x9fdcf5, { emissive: 0x0c2a38 }), ice[0]), instanced(shard, mat(0xd6f3fd, { emissive: 0x14303c }), ice[1]));
+  addAll(g, instanced(shard, mat(0xbfe6f5, { emissive: 0x0c2a38 }), ice));
 
-  // ---- igloos with a lit door, sledges, a fishing hole
-  const dome = new THREE.SphereGeometry(2.2, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), snow = mat(0xf6fbff), warm = mat(PAL.yellow, { emissive: 0x806010 });
-  const camp: [number, number, number][] = [[-73, -134, 0.6], [-80, -128, 0.9], [-66, -141, 0.2]];
-  for (const [x, z, a] of camp) {
-    const o = group(new THREE.Mesh(dome, snow), cyl(1, 1, 1.7, snow, 0, -0.35, 2.3, 12), box(0.9, 0.9, 0.06, warm, 0, 0, 3.17));
-    (o.children[1] as THREE.Mesh).rotation.x = Math.PI / 2; o.children[1].position.set(0, 0.2, 2.2);
-    for (let k = 1; k < 3; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2 * Math.cos(k * 0.45), 0.035, 4, 20), mat(0xc4e0ee)); ring.rotation.x = Math.PI / 2; ring.position.y = 2.2 * Math.sin(k * 0.45); o.add(ring); }
-    stand(g, o, x, z, a);
-  }
-  stand(g, group(box(0.9, 0.12, 2.4, PAL.wood, 0, 0.35), box(0.08, 0.12, 2.8, PAL.red, -0.4, 0.1), box(0.08, 0.12, 2.8, PAL.red, 0.4, 0.1), box(0.8, 0.5, 0.9, 0xc98a4f, 0, 0.46, -0.5)), -76, -139, 1.1);
+  // ---- stone village houses under snow, a stack of hay, sledges, the holes of the ice fishers
+  const camp: [number, number, number][] = [[-73, -134, 0.6], [-81, -127, 0.9], [-66, -142, 0.4]];
+  camp.forEach(([x, z, a], i) => { const h = cottage(4.6, 2.3, 3.8, [0xb9ab97, 0xc9bca6, 0xa99c8a][i], 0xf4f9fc); h.add(box(0.6, 1.6, 0.6, PAL.stoneDark, 1.2, 2.6, -0.8)); stand(g, h, x, z, a); });
+  stand(g, group(cyl(1.3, 1.5, 1.4, 0xd9b75a, 0, 0, 0, 12), cyl(0.2, 1.35, 1.1, 0xf4f9fc, 0, 1.4, 0, 12)), -76.6, -129.4);
   g.add(lantern(-74, terrainHeight(-74, -130), -130), lantern(-69, terrainHeight(-69, -137), -137));
-  const hole = group(cyl(0.9, 0.9, 0.04, 0x1f5f86, 0, 0, 0, 18), box(0.5, 0.45, 0.5, PAL.wood, 1.5, 0, 0.3), cyl(0.03, 0.03, 1.8, PAL.woodDark, 0.9, 0.2, 0.2, 4));
-  hole.children[2].rotation.z = 0.7; hole.position.set(ICE.x + 9, ICE.y + 0.05, ICE.z + 7); g.add(hole);
+  const fishers = ([[9, 7, 0.4], [4, 12, 2.2], [12.5, 1.5, -0.8]] as const).map(([dx, dz, a], i) => {
+    const o = group(cyl(0.8, 0.8, 0.04, 0x1f5f86, 0, 0, 0, 18), box(0.6, 0.45, 0.5, PAL.wood, 0, 0, -1.7), box(0.62, 0.9, 0.5, [0x2f5f9e, 0xb5452e, 0x4f7f4a][i], 0, 0.42, -1.6), roundSphere(0.26, PAL.skin, 0, 1.55, -1.55, 8), cyl(0.2, 0.3, 0.3, 0x6b4a34, 0, 1.68, -1.57, 8), box(0.24, 0.3, 0.8, 0x3a3f4a, 0.16, 0.3, -1.1), box(0.24, 0.3, 0.8, 0x3a3f4a, -0.16, 0.3, -1.1), box(0.6, 0.4, 0.5, 0x9b6c42, 1.4, 0, -1.4), box(0.5, 0.12, 0.18, 0x8fb7c9, 1.4, 0.42, -1.4));
+    const rod = group(cyl(0.025, 0.035, 1.9, PAL.woodDark, 0, 0, 0, 4)); rod.position.set(0, 0.95, -1.25); rod.rotation.x = 0.95; o.add(rod);
+    o.position.set(ICE.x + dx, ICE.y + 0.05, ICE.z + dz); o.rotation.y = a; o.traverse((m) => { m.castShadow = true; }); g.add(o); return rod;
+  });
 
   const off = (x: number, z: number) => Math.hypot(x - ICE.x, z - ICE.z) > ICE.r + 5 && !camp.some(([a, b]) => Math.hypot(a - x, b - z) < 5);
   plant(g, r, scatter(ctx, byQuality(q, [34, 50, 70]), 662, { margin: 3, spacing: 4, accept: (x, z) => off(x, z) && (x - ICE.x) + (z - ICE.z) > -14 }), { trunk: trunkGeometry(0.18, 0.28, 1.4, 0), crown: pineGeometry(1.5, 4.8, 0.7, false, true), crownMat: makeSwayMaterial(0xdcebf0, 0.02) });
 
-  // ---- penguins: a procession sliding over the ice
-  const N = byQuality(q, [12, 18, 24]);
-  const part = (geo: THREE.BufferGeometry, c: number) => { const im = new THREE.InstancedMesh(geo, mat(c), N); im.castShadow = true; im.frustumCulled = false; g.add(im); return im; };
-  const back = new THREE.IcosahedronGeometry(0.4, 2); back.scale(0.8, 1.35, 0.75); back.translate(0, 0.55, 0);
-  const belly = new THREE.IcosahedronGeometry(0.34, 2); belly.scale(0.75, 1.3, 0.7); belly.translate(0, 0.5, 0.11);
-  const head = new THREE.IcosahedronGeometry(0.22, 1); head.translate(0, 1.15, 0.03);
-  const beak = new THREE.ConeGeometry(0.07, 0.24, 5); beak.rotateX(Math.PI / 2); beak.translate(0, 1.13, 0.32);
-  const size = (i: number) => 1.3 + (i % 4) * 0.1;
-  const birds = [part(back, 0x2a3440), part(belly, 0xf8f8f2), part(head, 0x2a3440), part(beak, 0xf0a030)];
-  const steam = smoke(g, new THREE.Vector3(-80, terrainHeight(-80, -128) + 2.3, -128), { color: 0xf4f8fa, count: 5, size: 0.5, rise: 4, drift: 1.4, opacity: 0.45 });
+  // ---- horse-drawn sleighs jingle round over the ice
+  const sleighs = Array.from({ length: byQuality(q, [2, 3, 3]) }, (_, i) => {
+    const a = horse([0x8a5a36, 0xd9cbb4, 0x5a4030][i]), c = [PAL.red, 0x2f7f9a, 0xe0a030][i];
+    const s = group(box(1.5, 0.22, 2.5, c, 0, 0.5, -3.3), box(0.12, 0.7, 2.3, c, -0.75, 0.6, -3.3), box(0.12, 0.7, 2.3, c, 0.75, 0.6, -3.3), box(1.5, 0.95, 0.14, c, 0, 0.6, -4.5), box(1.3, 0.3, 0.6, 0xf0e2c4, 0, 0.72, -4), box(0.1, 0.12, 3.4, PAL.woodDark, -0.6, 0.02, -3.2), box(0.1, 0.12, 3.4, PAL.woodDark, 0.6, 0.02, -3.2), box(0.07, 0.07, 3, PAL.woodDark, -0.5, 1, -0.9), box(0.07, 0.07, 3, PAL.woodDark, 0.5, 1, -0.9));
+    for (const x of [-0.34, 0.34]) s.add(box(0.5, 0.75, 0.42, x < 0 ? 0x4f6f9a : 0xb84a5a, x, 1, -4), roundSphere(0.22, PAL.skin, x, 1.98, -3.98, 8), cyl(0.18, 0.25, 0.24, x < 0 ? 0x3b3330 : 0xf0e6d0, x, 2.08, -4, 8));
+    for (const x of [-0.6, 0.6]) for (const z of [-2.4, -4.2]) s.add(box(0.08, 0.42, 0.08, PAL.woodDark, x, 0.1, z));
+    s.add(a.group); s.traverse((m) => { m.castShadow = true; }); g.add(s); return { s, legs: a.legs };
+  });
+  const smokes = camp.map(([x, z], i) => smoke(g, new THREE.Vector3(x + 1, terrainHeight(x, z) + 4.4, z - 1), { color: 0xf4f8fa, count: 4, size: 0.5, rise: 4, drift: 1.4, opacity: 0.45, speed: 0.1 + i * 0.02 }));
   return {
     group: g,
     update(t) {
-      for (let i = 0; i < N; i++) {
-        const lane = i % 3, a = t * 0.035 * (lane + 2) * 0.5 + i * 0.27 + lane * 2, d = 7 + lane * 3.4;
-        const m = placed(ICE.x + Math.cos(a) * d, ICE.y + Math.abs(Math.sin(t * 4 + i)) * 0.05, ICE.z + Math.sin(a) * d, -a, size(i), size(i), size(i), 0, Math.sin(t * 4 + i) * 0.12);
-        for (const b of birds) b.setMatrixAt(i, m);
-      }
-      for (const b of birds) b.instanceMatrix.needsUpdate = true;
-      steam(t);
+      sleighs.forEach(({ s, legs }, i) => {
+        const a = t * 0.16 + i * 2.1, d = 11.5 + (i % 2) * 3;
+        s.position.set(ICE.x - 3 + Math.cos(a) * d, ICE.y + 0.04, ICE.z - 3 + Math.sin(a) * d * 0.92); s.rotation.y = -a;
+        legs.forEach((l, k) => { l.rotation.x = Math.sin(t * 7 + i + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.5; });
+      });
+      fishers.forEach((f, i) => { f.rotation.x = 0.95 + Math.sin(t * 1.3 + i * 2) * 0.06; });
+      smokes.forEach((s) => s(t));
     },
   };
 }

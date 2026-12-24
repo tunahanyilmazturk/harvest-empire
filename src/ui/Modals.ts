@@ -184,7 +184,15 @@ export class Modals {
       setHTML(i, n ? String(n) : ''); toggle(i, 'show', n > 0);
     }
     for (const [k, html] of Object.entries(sc.parts?.(this.tab) ?? {})) { const el = body.querySelector(`[data-part="${k}"]`); if (el) setHTML(el, html); }
-    if (this.current === 'regions') for (const el of body.querySelectorAll('[data-land]')) toggle(el, 'focus', (el as HTMLElement).dataset.land === this.tab);
+    if (this.current === 'regions') {
+      for (const el of body.querySelectorAll('[data-land]')) toggle(el, 'focus', (el as HTMLElement).dataset.land === this.tab);
+      // a phone shows part of the country: bring the picked place to the middle, once per pick
+      const scene = body.querySelector<HTMLElement>('.map-scene'), pin = body.querySelector<HTMLElement>(`.map-pin[data-arg="${this.tab}"]`);
+      if (scene && pin && scene.dataset.at !== this.tab) {
+        scene.scrollTo({ left: pin.offsetLeft - scene.clientWidth / 2, behavior: scene.dataset.at ? 'smooth' : 'auto' });
+        scene.dataset.at = this.tab;
+      }
+    }
   }
 
   private handle(act: string, arg: string | undefined, el: HTMLElement) {
