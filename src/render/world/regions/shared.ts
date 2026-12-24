@@ -152,7 +152,7 @@ export function windowsAround(g: THREE.Group, w: number, d: number, y: number, s
 }
 
 /** Lamp posts along the roads inside a region, on alternating sides (v0.43). */
-export function roadLamps(ctx: SceneryContext, spacing = 17): THREE.Group {
+export function roadLamps(ctx: SceneryContext, spacing = 17, skip?: (x: number, z: number) => boolean): THREE.Group {
   const out = new THREE.Group(), [x0, z0, x1, z1] = ctx.region.rect;
   const bulb = mat(PAL.yellow, { emissive: 0x806010 }), post = 0x4a7a5a;
   const put: [number, number][] = [];
@@ -164,6 +164,7 @@ export function roadLamps(ctx: SceneryContext, spacing = 17): THREE.Group {
         const tx = (bx - ax) / len, tz = (bz - az) / len, off = road.w / 2 + 1;
         const x = ax + tx * next - tz * side * off, z = az + tz * next + tx * side * off;
         if (x < x0 + 2 || x > x1 - 2 || z < z0 + 2 || z > z1 - 2) continue;
+        if (skip?.(x, z)) continue;
         // the road bends between its points, so check the real shoulder too
         const c = ctx.roadClearance(x, z);
         if (c < 0.15 || c > 2 || nearestFootprint(x, z).d < 0.8 || terrainHeight(x, z) < -0.1) continue;

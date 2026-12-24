@@ -363,7 +363,7 @@ export class Modals {
 
       // the "tab" is the building tapped on the map
       city: {
-        title: 'Şehir Merkezi', icon: 'city', tone: 'teal',
+        title: 'Çınarkent', icon: 'city', tone: 'teal',
         body: () => cityHtml(),
         parts: () => cityParts(G(), (id) => host.picture(id)),
         act: (act, arg) => {

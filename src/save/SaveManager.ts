@@ -1,6 +1,6 @@
 import { CITY, CITY_RULES, isCity, MARKET, STALLS, STALL_MAP, type StallId } from '../data';
 import { cleanFarmName } from '../game/farmName';
-import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, COSMETIC_MAP, HOME_REGION, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES } from '../data';
+import { BUILDINGS, BUILDING_MAP, CART_UPGRADES, CONFIG, COSMETIC_MAP, PRODUCTS, PRODUCT_MAP, REGION_MAP, ROUTES, VEHICLE_CLASSES, isCore } from '../data';
 import type { RouteId } from '../data';
 import { hashString } from '../core/format';
 import { createBuildingState, createCart, createNewState, createVehicle, type GameState } from '../game/state';
@@ -158,7 +158,7 @@ export function normalize(data: any): GameState {
   for (const k of Object.keys(mk.stalls)) if (!STALL_MAP[k as StallId]) delete mk.stalls[k];
   for (const k of ['fairUntil', 'fairReadyAt']) if (!(mk[k] >= 0 && isFinite(mk[k]))) mk[k] = 0;
   for (const k of Object.keys(mk.book)) if (!PRODUCT_MAP[k] || !(mk.book[k] > 0 && isFinite(mk.book[k]))) delete mk.book[k];
-  data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && r !== HOME_REGION))] : [];
+  data.regions = Array.isArray(data.regions) ? [...new Set((data.regions as unknown[]).filter((r): r is string => typeof r === 'string' && !!REGION_MAP[r] && !isCore(r)))] : [];
   for (const b of BUILDINGS) if (!data.buildings[b.id]) data.buildings[b.id] = createBuildingState(b.buildCost === 0 && b.stageRequired <= 1);
   for (const b of BUILDINGS) {
     const bs = data.buildings[b.id];

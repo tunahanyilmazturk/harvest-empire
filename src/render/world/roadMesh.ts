@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CITY_REGION, REGION_MAP } from '../../data';
 import { NOISE_GLSL, patchClouds, surfaceQuality, patchSeason } from '../surface';
 import { driveDistance, drives, type Drive } from './drives';
 import { junctions } from './junctions';
@@ -76,14 +77,17 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number, dra
     }
   }));
 
-  const net: Net = { sampled, tee, node, heightAt, drawnAt, ground: new Map(), zebras: crossings(sampled) };
+  const net: Net = { sampled, tee, node, heightAt, drawnAt, ground: new Map(), heights: new Map(), zebras: crossings(sampled) };
   // The streets are built once. The ground round the buildings is kept in one patch per building, and only
   // the patches a finished or grown building touches are made again (a few ms instead of half a second).
   const patches = lotPatches(), lotCells = new Set<number>(), lotVerts = new Set<number>();
   for (const q of patches) { q.cells.forEach((k) => lotCells.add(k)); q.verts.forEach((k) => lotVerts.add(k)); }
   const streets = hitsOf(sampled);
   for (const q of patches) for (const k of q.verts) { const h = streets.get(k); if (h) q.hits.set(k, h); }
-  const geo = toGeometry([buildSurface(net, [], streets, [...streets.keys()].filter((k) => !lotCells.has(k)), [])]);
+  const open = [...streets.keys()].filter((k) => !lotCells.has(k));
+  const geos = [false, true].map((city) => toGeometry([buildSurface(net, [], streets, open.filter((k) => inCity(k) === city), [])]));
+  const cityPatch = new Map(patches.map((q) => [q, inCity(q.cells.values().next().value!)]));
+  /** Paving round the buildings that stand: the farm's and the lands', then the city's. */
   const yards = (tiers: ReadonlyMap<string, number>) => {
     for (const q of patches) {
       const near = q.near.filter((id) => tiers.has(id)), stamp = near.map((id) => id + tiers.get(id)).join();
@@ -98,36 +102,41 @@ export function buildRoadNetwork(heightAt: (x: number, z: number) => number, dra
       for (const [k, h] of hitsOf(own, q.verts, sampled.length)) hits.set(k, new Map([...(hits.get(k) ?? []), ...h]));
       q.data = buildSurface(net, own, hits, q.cells, lots().filter((l) => near.includes(l.id)));
     }
-    return toGeometry(patches.map((q) => q.data!));
+    return [false, true].map((city) => toGeometry(patches.filter((q) => cityPatch.get(q) === city).map((q) => q.data!)));
   };
   let builtKey: string | null = null;
-  const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.name = 'road-surface';
-  mesh.receiveShadow = true;
-  mesh.renderOrder = -1000; // before other transparent objects (contact shadows, clouds, effects)
-  const yardMesh = mesh.clone();
-  yardMesh.name = 'road-yards';
-  yardMesh.geometry = new THREE.BufferGeometry(); // made by the first setBuilt
-  group.add(mesh, yardMesh);
-
+  // the farm's roads get better with its stages; Çınarkent has had asphalt all along (v0.62)
   let current: Style | null = null;
-  material.onBeforeCompile = (shader) => patchRoad(shader, current ?? 'dirt');
-  material.customProgramCacheKey = () => `road:${current}:${surfaceQuality()}`;
+  const styles: (() => Style)[] = [() => current ?? 'dirt', () => 'asphalt'];
+  const materials = styles.map((style) => {
+    const m = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
+    m.onBeforeCompile = (shader) => patchRoad(shader, style());
+    m.customProgramCacheKey = () => `road:${style()}:${surfaceQuality()}`;
+    return m;
+  });
+  const surface = (name: string, geometry: THREE.BufferGeometry, k: number) => {
+    const mesh = new THREE.Mesh(geometry, materials[k]);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    mesh.renderOrder = -1000; // before other transparent objects (contact shadows, clouds, effects)
+    group.add(mesh);
+    return mesh;
+  };
+  geos.forEach((geo, k) => surface(k ? 'city-streets' : 'road-surface', geo, k));
+  const yardMeshes = [0, 1].map((k) => surface(k ? 'city-yards' : 'road-yards', new THREE.BufferGeometry(), k)); // filled by the first setBuilt
   return {
     group,
     setStage(stage: number) {
       const style: Style = stage >= 4 ? 'asphalt' : stage >= 2 ? 'stone' : 'dirt';
       if (style === current) return;
       current = style;
-      material.needsUpdate = true;
+      materials[0].needsUpdate = true;
     },
     setBuilt(tiers) {
       const key = [...tiers].map(([id, t]) => id + t).join();
       if (key === builtKey) return;
       builtKey = key;
-      yardMesh.geometry.dispose();
-      yardMesh.geometry = yards(tiers);
+      yards(tiers).forEach((geo, k) => { yardMeshes[k].geometry.dispose(); yardMeshes[k].geometry = geo; });
     },
     clearance(x: number, z: number) {
       let best = Infinity;
@@ -149,6 +158,12 @@ const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.
 
 const REACH = VERGE + TEE_BLEND;
 const key = (i: number, j: number) => (i + 2000) * 4096 + (j + 2000);
+const CITY_RECT = REGION_MAP[CITY_REGION].rect;
+/** Whether a grid cell lies in Çınarkent. */
+const inCity = (k: number) => {
+  const x = (Math.floor(k / 4096) - 1999.5) * CELL, z = ((k % 4096) - 1999.5) * CELL;
+  return x > CITY_RECT[0] && x < CITY_RECT[2] && z > CITY_RECT[1] && z < CITY_RECT[3];
+};
 
 /** The ground round one building: its cells, the vertices they need, and every building that shows on them. */
 interface Patch { cells: Set<number>; verts: Set<number>; near: string[]; hits: Hits; stamp: string | null; data: Surface | null }
@@ -194,6 +209,8 @@ type Hits = Map<number, Map<number, Hit>>;
 interface Net {
   sampled: Sampled[]; tee: Set<number>[]; node: Set<number>[]; zebras: number[][];
   heightAt: (x: number, z: number) => number; drawnAt: (x: number, z: number) => number;
+  /** Height of every grid vertex worked out so far; neighbours share theirs. */
+  heights: Map<number, number>;
   /** Heights by vertex, remembered between calls. */
   ground: Map<number, number[]>;
 }
@@ -261,8 +278,8 @@ function toGeometry(parts: Surface[]): THREE.BufferGeometry {
 
 /** The surface of `cells`: the streets, the drives in `own` (numbered after them) and the lots in `plots`. */
 function buildSurface(net: Net, own_: Sampled[], verts: Hits, cells: Iterable<number>, plots: Lot[]): Surface {
-  const { heightAt, drawnAt, ground } = net, sampled = [...net.sampled, ...own_], zebras = [...net.zebras, ...own_.map(() => [] as number[])];
-  const tee = net.tee.slice(), node = net.node.slice(), heights = new Map<number, number>();
+  const { heightAt, drawnAt, ground, heights } = net, sampled = [...net.sampled, ...own_], zebras = [...net.zebras, ...own_.map(() => [] as number[])];
+  const tee = net.tee.slice(), node = net.node.slice();
   own_.forEach(({ drive: d }) => {
     const i = tee.length;
     tee.push(new Set(d!.end ? [] : [d!.road])); node.push(new Set(d!.end ? [d!.road] : []));

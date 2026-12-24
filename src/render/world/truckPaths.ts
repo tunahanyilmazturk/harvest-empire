@@ -9,7 +9,7 @@
  */
 import { BUILDING_MAP } from '../../data';
 import type { DockId, RouteId } from '../../data';
-import { CITY_ROUTE, DRIVE_X, EAST_X, STREET_Z, TRUCK_ROUTE, WEST_X, YARD_Z, type P } from './roads';
+import { CITY_BACK, CITY_GRID, CITY_ROUTE, DRIVE_X, EAST_X, STREET_Z, TRUCK_ROUTE, WEST_X, YARD_Z, type P } from './roads';
 
 export interface Seg { pts: P[]; rev: boolean }
 export type Leg = Seg[];
@@ -64,6 +64,14 @@ const STREET_W: P[] = [[10, STREET_Z], [6, STREET_Z], [-2, STREET_Z], [-9, STREE
 const STREET_E: P[] = [[WEST_X + 1.6, STREET_Z - 0.6], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [10, STREET_Z], [14, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]];
 const MARKET_TAIL = TRUCK_ROUTE.slice(6);
 const CITY_TAIL = CITY_ROUTE.slice(9);
+/** Kerbside bays in front of Çınarkent's wholesale market, one per garage slot (v0.62). */
+export const CITY_BAYS = [-86, -81.4, -76.8, -84, -79];
+const BAY_Z = CITY_GRID.market - 2.1;
+/** From the street corner into the bay, and out of it again. */
+const bayIn = (slot: number): P[] => { const x = CITY_BAYS[slot] ?? CITY_BAYS[0]; return [...(x < -78 ? [[x + 5.6, CITY_GRID.market] as P] : []), [x + 2.2, BAY_Z + 0.35], [x, BAY_Z]]; };
+const bayOut = (slot: number): P[] => { const x = CITY_BAYS[slot] ?? CITY_BAYS[0]; return [[x, BAY_Z], [x - 1.6, BAY_Z + 0.3], ...CITY_BACK.slice(x < -84 ? 1 : 0)]; };
+/** The way home from there, up to the west avenue and market street. */
+const CITY_HOME: P[] = CITY_ROUTE.slice(3, 16).reverse();
 const WEST: P = [-1, 0];
 const EAST: P = [1, 0];
 
@@ -123,31 +131,31 @@ export function dockOutLeg(dock: DockId, bay: number, len: number): Leg {
 export function destLeg(from: 'depot' | DockId, route: RouteId, bay: number, len: number, slot: number): Leg {
   if (from === 'depot') {
     const west = route === 'city', g = leaveGarage(slot, len, west ? -1 : 1);
-    const on = west ? CITY_ROUTE.slice(3).filter((p) => p[0] < g.from[0] - 1.5) : TRUCK_ROUTE.slice(4).filter((p) => p[0] > g.from[0] + 1.5);
+    const on = west ? [...CITY_ROUTE.slice(3).filter((p) => p[0] < g.from[0] - 1.5), ...bayIn(slot)] : TRUCK_ROUTE.slice(4).filter((p) => p[0] > g.from[0] + 1.5);
     return [g.seg, { pts: [g.from, ...on], rev: false }];
   }
   const e = pullOutEnd(from, bay, len);
   let pts: P[];
   if (from === 'warehouse') {
     pts = route === 'city'
-      ? [e, [e[0] - 2.4, STREET_Z], ...STREET_W.filter((p) => p[0] < e[0] - 3), [WEST_X - 1, 12.2], ...CITY_TAIL]
+      ? [e, [e[0] - 2.4, STREET_Z], ...STREET_W.filter((p) => p[0] < e[0] - 3), [WEST_X - 1, 12.2], ...CITY_TAIL, ...bayIn(slot)]
       : [e, [e[0] + 2.4, STREET_Z], ...STREET_E.filter((p) => p[0] > e[0] + 3), ...MARKET_TAIL];
   } else {
     pts = route === 'city'
-      ? [...yardOut(e), [WEST_X - 1.6, 12], ...CITY_TAIL]
+      ? [...yardOut(e), [WEST_X - 1.6, 12], ...CITY_TAIL, ...bayIn(slot)]
       : [...yardOut(e), [WEST_X, 13.6], [WEST_X, 18.5], ...STREET_E, ...MARKET_TAIL];
   }
   return [{ pts, rev: false }];
 }
 
-/** Leg home: a three-point turn at the market (in the tunnel for the city), back along the route, nose-in into the garage. */
+/** Leg home: a three-point turn at the market (for the city: round the block of the wholesale market), back along the route, nose-in into the garage. */
 export function homeLeg(route: RouteId, slot: number, len = TRUCK_LEN): Leg {
   const p = slotPoint(slot, len);
   // off the street straight into the own slot, coming from the east (market) or the west (city)
   const side = route === 'city' ? -1 : 1;
   const park: P[] = [[p[0] + side * 2.4, STREET_Z], [p[0] + side * 0.6, 20.3], [p[0], 19.2], p];
   const far = (q: P) => (q[0] - p[0]) * side > 3.4;
-  if (route === 'city') return [{ pts: [...CITY_ROUTE.slice(3).reverse().filter(far), ...park], rev: false }];
+  if (route === 'city') return [{ pts: [...bayOut(slot), ...CITY_HOME.filter(far), ...park], rev: false }];
   const end = TRUCK_ROUTE[TRUCK_ROUTE.length - 1], prev = TRUCK_ROUTE[TRUCK_ROUTE.length - 2];
   const h = norm([end[0] - prev[0], end[1] - prev[1]]);
   const left: P = [h[1], -h[0]];
@@ -158,6 +166,12 @@ export function homeLeg(route: RouteId, slot: number, len = TRUCK_LEN): Leg {
     { pts: [end, add(end, h, -0.9), r], rev: true },
     { pts: [r, add(r, h, 1.0), ...back, ...park], rev: false },
   ];
+}
+
+/** The opening story: from the city hall's corner down the avenue, out of the city and into the farm's garage (v0.62). */
+export function storyLeg(len = TRUCK_LEN): Leg {
+  const p = slotPoint(0, len), a = CITY_GRID.avenue;
+  return [{ pts: [[a, -7], [a, 0], [a, 8.4], [a + 0.7, 11.2], [a + 2.6, 12], [-81, 12], [-70, 12], ...CITY_HOME.filter((q) => p[0] - q[0] > 3.4 && q[0] > -69 && Math.abs(q[1] - 12) < 0.3 || q[0] > WEST_X - 0.1 && p[0] - q[0] > 3.4), [p[0] - 2.4, STREET_Z], [p[0] - 0.6, 20.3], [p[0], 19.2], p], rev: false }];
 }
 
 /** Length of a leg's drawn path (straight segments between points). */

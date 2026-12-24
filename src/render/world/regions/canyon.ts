@@ -20,7 +20,7 @@ export function buildCanyon(ctx: SceneryContext): SceneryBuild {
   const centres = scatter(ctx, 9, 524, { margin: 8, spacing: 14, accept: (_x, _z, y) => y < 7 });
   for (const [cx, cz] of centres) {
     const n = byQuality(q, [4, 6, 8]);
-    for (const [x, z, y] of scatter({ ...ctx, region: { ...ctx.region, rect: [cx - 9, cz - 9, cx + 9, cz + 9] } }, n, Math.floor(cx * 31 + cz), { margin: 0, spacing: 3.2, accept: (_x, _z, yy) => yy < 8 })) {
+    for (const [x, z, y] of scatter({ ...ctx, region: { ...ctx.region, rect: [cx - 9, cz - 9, cx + 9, cz + 9] } }, n, Math.floor(cx * 31 + cz), { margin: 0, roadMargin: 3, spacing: 3.2, accept: (_x, _z, yy) => yy < 8 })) {
       const h = 4 + r() * 6, w = 0.8 + h * 0.13 + r() * 0.4;
       cones.push(placed(x, y - 0.2, z, r() * 6, w, h, w));
       caps.push(placed(x, y - 0.2 + h * 0.96, z, r() * 6, w * 0.55, 0.9 + r() * 0.5, w * 0.55));

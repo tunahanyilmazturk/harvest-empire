@@ -47,16 +47,16 @@ export function buildCastle(ctx: SceneryContext): SceneryBuild {
   keep.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true; });
   g.add(keep);
 
-  // ---- the road up to the gate and the village round it
-  const road: [number, number][] = [[-130, 58], [-133, 74], [-129, 92], [-134, 106], [-144, 101], [-146, 96]];
+  // ---- off the country lane up to the gate, and the village beside it
+  const road: [number, number][] = [[-130.4, 104], [-134, 106], [-144, 101], [-146, 96]];
   g.add(drapedStrip(road, 2.8, mat(0xcbb48a), 0.09, 1));
   const line = new THREE.CatmullRomCurve3(road.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getSpacedPoints(50);
-  const homes: [number, number, number][] = [[-139, 65, 0.9], [-128, 71, 1.2], [-141, 74, 0.5], [-136, 114, 2.6], [-147, 112, 2.3], [-128, 101, -1.2], [-157, 113, 1.9]];
+  const homes: [number, number, number][] = [[-139, 65, 0.9], [-138, 55, 1.2], [-141, 74, 0.5], [-136, 114, 2.6], [-147, 112, 2.3], [-138.5, 121, -1.2], [-157, 113, 1.9]];
   homes.forEach(([x, z, a], i) => {
     const roof = [0xc8553a, 0xb06a3c, 0x9a4a38][i % 3];
     stand(g, cottage(4.6, 2.7, 3.8, [0xf0e2c4, 0xe4d2ae, 0xf3ead6][i % 3], roof), x, z, a);
   });
-  for (const i of [6, 18, 30, 42]) { const p = line[i]; g.add(lantern(p.x + 2, terrainHeight(p.x + 2, p.z), p.z)); }
+  for (const i of [12, 32]) { const p = line[i]; g.add(lantern(p.x + 2, terrainHeight(p.x + 2, p.z), p.z)); }
   const clear = (x: number, z: number) => Math.hypot(x - CASTLE.x, z - CASTLE.z) > 18 && !line.some((p) => Math.hypot(p.x - x, p.z - z) < 3.4) && !homes.some(([a, b]) => Math.hypot(a - x, b - z) < 5);
   const spots = scatter(ctx, byQuality(q, [44, 66, 90]), 642, { margin: 3, spacing: 4.2, accept: clear });
   const crown = crownGeometry(1.6); crown.translate(0, 3.1, 0);

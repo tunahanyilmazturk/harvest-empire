@@ -1,11 +1,9 @@
-import { HOME_REGION, REGIONS, REGION_MAP } from '../data';
+import { LANDS, REGION_MAP } from '../data';
 import type { Game } from '../game/Game';
 import { fmt } from '../core/format';
 import { h, setHTML } from './dom';
 import { icon } from './icons';
 import { landState } from './regions';
-
-const LANDS = REGIONS.filter((r) => r.id !== HOME_REGION);
 
 /**
  * Looking round a land before buying it (v0.60): its clouds part while the

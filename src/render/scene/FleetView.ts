@@ -6,7 +6,7 @@ import type { VehicleState } from '../../game/state';
 import { PAL } from '../materials';
 import { makeTruck, TRUCK_LENGTHS } from '../models';
 import { ROAD_TUNNEL_X, TRUCK_BRIDGE, TRUCK_ROUTE, type P } from '../world/roads';
-import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, slotPoint, type Leg } from '../world/truckPaths';
+import { arriveLeg, destLeg, dockInLeg, dockOutLeg, homeLeg, storyLeg, slotPoint, type Leg } from '../world/truckPaths';
 import { bridgeDeckY } from '../world/river';
 import { terrainHeight } from '../world/World';
 import { LegPath, steerAngle } from './truckMotion';
@@ -109,6 +109,23 @@ export class FleetView {
       v.group = group;
     }
   }
+  /** The opening story (v0.62): the first truck drives from the city to the farm, whatever the simulation says. */
+  private ride: { t: number; dur: number } | null = null;
+  startRide(seconds: number) {
+    this.ride = { t: 0, dur: seconds };
+    const first = this.trucks.values().next().value;
+    if (first) first.legs = new LegQueue();
+  }
+  /** Ends the ride; the truck is back where the simulation has it. */
+  stopRide() {
+    if (!this.ride) return;
+    this.ride = null;
+    const first = this.trucks.values().next().value;
+    if (first) first.legs = new LegQueue();
+  }
+  /** Share of the ride driven, or null when there is none. */
+  get rideShare(): number | null { return this.ride ? Math.min(1, this.ride.t / this.ride.dur) : null; }
+
   /** Where one of the trucks is now. */
   anyTruck(): THREE.Vector3 | undefined { return this.trucks.values().next().value?.group.position; }
   private paint: number | undefined;
@@ -125,6 +142,7 @@ export class FleetView {
   update(f: FrameInfo, crossingClosed: number) {
     const s = this.ctx.game.state;
     const alive = new Set<number>();
+    if (this.ride) this.ride.t += Math.min(f.dt, 0.1);
     this.assignBays();
     s.fleet.forEach((veh, slot) => {
       alive.add(veh.id);
@@ -180,6 +198,10 @@ export class FleetView {
   /** The leg a truck is on now, how far along the simulation says it is, and the cap from queues. */
   private target(v: VehicleState, slot: number, view: TruckView): { key: string; path: LegPath; s: number; u: number; dur: number; load: number; doors: number } | null {
     const s = this.ctx.game.state, T = TRUCK_TRIP;
+    if (this.ride && slot === 0) {
+      const u = Math.min(1, this.ride.t / this.ride.dur), path = this.path(`story|${view.model}`, () => storyLeg(TRUCK_LENGTHS[view.model]));
+      return { key: 'story', path, s: path.sAt(u), u, dur: this.ride.dur, load: 0, doors: 0 };
+    }
     const len = TRUCK_LENGTHS[view.model];
     const cap = Math.max(1, vehicleCapacity(s, v));
     const route = v.job ? 'market' : v.route;
@@ -335,7 +357,7 @@ export class FleetView {
     // suspension: bumps keyed to distance travelled, rougher on dirt than on cobbles or asphalt
     const bx = TRUCK_ROUTE[TRUCK_BRIDGE[0]][0], bx2 = TRUCK_ROUTE[TRUCK_BRIDGE[1]][0];
     const onBridge = px > bx - 0.5 && px < bx2 + 0.5 && Math.abs(pz - 20.5) < 2.6;
-    const style = f.stage >= 4 || onBridge ? 0 : f.stage >= 2 ? 1 : 2;
+    const style = f.stage >= 4 || onBridge || (px < -60 && px > -124) ? 0 : f.stage >= 2 ? 1 : 2;
     const rough = [0.012, 0.03, 0.06][style];
     const o = view.odo;
     const bump = (Math.sin(o * 2.9) * 0.6 + Math.sin(o * 7.3 + 1.3) * 0.4) * rough * go;

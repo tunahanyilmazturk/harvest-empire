@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { HOME_REGION, REGIONS, REGION_MAP, type RegionScenery } from '../../../data';
+import { CITY_REGION, HOME_REGION, REGIONS, REGION_MAP, isCore, type RegionScenery } from '../../../data';
 import { BAY, terrainHeight } from '../terrain';
 import { buildCanyon } from './canyon';
+import { buildCity, inYard } from './city';
 import { buildCoast } from './coast';
 import { buildFalls } from './falls';
 import { buildForest } from './forest';
@@ -38,6 +39,7 @@ import { buildWild } from './wild';
  * `src/data/regions.ts`).
  */
 const BUILDERS: Partial<Record<RegionScenery, (ctx: SceneryContext) => SceneryBuild>> = {
+  city: buildCity,
   plains: buildPlains,
   forest: buildForest,
   lake: buildLake,
@@ -84,7 +86,7 @@ export class RegionLayer {
       const ctx: SceneryContext = { region, quality, roadClearance };
       const make = () => {
         const build = builder(ctx);
-        build.group.add(roadLamps(ctx));
+        build.group.add(region.id === CITY_REGION ? roadLamps(ctx, 13, inYard) : roadLamps(ctx));
         build.group.name = `region:${region.id}`;
         // fold the static props into one mesh per material; whatever update() animates stays separate
         const update = build.update?.bind(build);
@@ -92,7 +94,7 @@ export class RegionLayer {
         this.group.add(build.group);
         return build;
       };
-      const gates = (region.requires ?? [HOME_REGION]).map((id) => REGION_MAP[id]);
+      const gates = (region.requires ?? [HOME_REGION, CITY_REGION]).map((id) => REGION_MAP[id]);
       const veil = new RegionVeil(region, ctx, gates);
       this.group.add(veil.group);
       // the coast shares its moored boats with the bay's water, which is always drawn
@@ -107,7 +109,7 @@ export class RegionLayer {
   setOwned(owned: readonly string[], animate: boolean) {
     this.owned = owned;
     this.visiting = null;
-    for (const v of this.views) this.show(v, owned.includes(v.id), animate);
+    for (const v of this.views) this.show(v, isCore(v.id) || owned.includes(v.id), isCore(v.id) ? false : animate);
   }
 
   /** Lifts the veil of one more region while it is being looked at (null: put it back). */
@@ -115,7 +117,7 @@ export class RegionLayer {
     if (id === this.visiting) return;
     const old = this.visiting;
     this.visiting = id;
-    for (const v of this.views) if (v.id === id || v.id === old) this.show(v, v.id === id || this.owned.includes(v.id), true);
+    for (const v of this.views) if (v.id === id || v.id === old) this.show(v, v.id === id || isCore(v.id) || this.owned.includes(v.id), true);
   }
 
   /** Scenery is built when it is first seen: most of the map is still under its veil at the start. */

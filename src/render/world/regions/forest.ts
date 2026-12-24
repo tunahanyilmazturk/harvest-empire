@@ -6,9 +6,9 @@ import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
 import { addAll, byQuality, drapedRect, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext } from './shared';
 
-const CLEARING: [number, number] = [-92, -28];
-const TOWER: [number, number] = [-104, 34];
-const GLADE: [number, number] = [-80, 38];
+const CLEARING: [number, number] = [-156, -28];
+const TOWER: [number, number] = [-168, 34];
+const GLADE: [number, number] = [-144, 38];
 
 /**
  * Çam Ormanı: dense pines over rolling hills, a logging clearing with a
@@ -27,7 +27,7 @@ export function buildForest(ctx: SceneryContext): SceneryBuild {
   for (const [x, z, y] of pts) {
     const s = 0.9 + r() * 0.8;
     const m = placed(x, y, z, r() * 6, s, s * (1 + r() * 0.35), s);
-    if (r() < 0.1 && (x > -72 || Math.abs(z - 12) < 10)) birch.push(m); else { pine[r() < 0.45 ? 1 : 0].push(m); trunks.push(m); }
+    if (r() < 0.1 && (x > -136 || Math.abs(z - 12) < 10)) birch.push(m); else { pine[r() < 0.45 ? 1 : 0].push(m); trunks.push(m); }
   }
   const trunkGeo = trunkGeometry(0.16, 0.26, 1.8, 0);
   const pineGeo = pineGeometry(1.75, 4.9, 0.9);

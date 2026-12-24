@@ -1,4 +1,4 @@
-import { BUILDINGS, DISTRICTS, HOME_REGION, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES } from '../data';
+import { BUILDINGS, DISTRICTS, CITY_REGION, LANDS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES } from '../data';
 import type { BuildingDef, DistrictDef } from '../data';
 import type { Game } from '../game/Game';
 import { isUnlockable } from '../game/progression';
@@ -52,9 +52,9 @@ function stageCard(g: Game): string {
 export function farmHtml(g: Game): string {
   const s = g.state;
   // a street is listed once something on it is built or its stage has come; the rest is summed up in one line
-  const open = (d: DistrictDef) => (d.region ? s.regions.includes(d.region) : d.buildings.some((b) => s.buildings[b].built || defOf[b].stageRequired <= s.stage));
+  const open = (d: DistrictDef) => (d.region === CITY_REGION ? false : d.region ? s.regions.includes(d.region) : d.buildings.some((b) => s.buildings[b].built || defOf[b].stageRequired <= s.stage));
   const shown = DISTRICTS.filter(open), streets = DISTRICTS.filter((d) => !d.region && !open(d));
-  const land = REGIONS.filter((r) => r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n))).sort((a, b) => a.cost - b.cost)[0];
+  const land = LANDS.filter((r) => !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n))).sort((a, b) => a.cost - b.cost)[0];
   const name = `<div class="farm-name"><b>${s.farmName || 'Çiftliğinin henüz adı yok'}</b><button class="btn btn-green sm" data-act="name">${s.farmName ? 'Adını değiştir' : 'İsim ver'}</button></div>`;
   return name + stageCard(g) + shown.map((d) => district(g, d)).join('')
     + (land ? `<button class="farm-land" data-act="land" data-arg="${land.id}">${icon('map')}<span><b>${REGION_MAP[land.id].name} satılık</b><small>Yeni bölge, yeni üretim zinciri</small></span><span class="price">${icon('coin', 'ic sm')}${fmt(land.cost)}</span></button>` : '')

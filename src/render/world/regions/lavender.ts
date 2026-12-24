@@ -6,12 +6,12 @@ import { makeSwayMaterial } from '../../shaders';
 import { terrainHeight } from '../terrain';
 import { addAll, byQuality, cottage, drapedStrip, instanced, lantern, placed, plant, rng, scatter, stand, type SceneryBuild, type SceneryContext } from './shared';
 
-const HOUSE: [number, number] = [150, 78];
+const HOUSE: [number, number] = [-230, 78];
 
 /** Lavanta Tepeleri (v0.60): long purple rows over the hills, beehives and a stone farmhouse with blue shutters. */
 export function buildLavender(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(601), [x0, z0, x1, z1] = ctx.region.rect;
-  const track: [number, number][] = [[x0 + 6, z0 + 8], [142, 70], [156, 88], [172, 94], [x1 - 6, z1 - 8]];
+  const track: [number, number][] = [[x0 + 6, z0 + 8], [-238, 70], [-224, 88], [-208, 94], [x1 - 6, z1 - 8]];
   g.add(drapedStrip(track, 2.8, mat(0xcdb083), 0.07));
   const line = new THREE.CatmullRomCurve3(track.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getSpacedPoints(60);
   const clear = (x: number, z: number, d: number) => Math.hypot(x - HOUSE[0], z - HOUSE[1]) > 12 && !line.some((p) => Math.hypot(p.x - x, p.z - z) < d);
@@ -19,9 +19,9 @@ export function buildLavender(ctx: SceneryContext): SceneryBuild {
   // rows follow the slope of each hill; three shades keep them from reading as one carpet
   const rows: THREE.Matrix4[][] = [[], [], []], step = byQuality(q, [1.7, 1.25, 1.05]);
   for (let row = 0, x = x0 + 5; x < x1 - 4; x += 2.3, row++) for (let z = z0 + 5; z < z1 - 4; z += step) {
-    if (Math.floor((z - z0) / 19) % 3 === 2 && x > 160) continue; // meadow between the fields
+    if (Math.floor((z - z0) / 19) % 3 === 2 && x > -220) continue; // meadow between the fields
     const px = x + Math.sin(z * 0.09) * 1.6;
-    if (!clear(px, z, 2.6)) continue;
+    if (!clear(px, z, 2.6) || ctx.roadClearance(px, z) < 1) continue;
     const band = Math.floor((x - x0) / 21 + (z > 86 ? 1 : 0)) % 3;
     rows[band].push(placed(px, terrainHeight(px, z), z, r() * 6, 0.85 + r() * 0.3, 0.8 + r() * 0.35));
   }
@@ -32,10 +32,8 @@ export function buildLavender(ctx: SceneryContext): SceneryBuild {
   const crown = crownGeometry(1.7); crown.translate(0, 3.2, 0);
   plant(g, r, free(byQuality(q, [6, 9, 12]), 602, 14), { trunk: trunkGeometry(0.18, 0.32, 2.4), crown, crownMat: makeSwayMaterial(0x8fa862, 0.03) });
   const cyp = cypressGeometry(0.85, 6.4, 0.3);
-  addAll(g, instanced(cyp, makeSwayMaterial(0x2f6040, 0.015), line.filter((_, i) => i % 5 === 2).map((p, i) => {
-    const x = p.x + (i % 2 ? 2.6 : -2.6), z = p.z + (i % 2 ? -2.2 : 2.2);
-    return placed(x, terrainHeight(x, z), z, 0, 0.9 + r() * 0.25);
-  })));
+  addAll(g, instanced(cyp, makeSwayMaterial(0x2f6040, 0.015), line.filter((_, i) => i % 5 === 2).map((p, i) => [p.x + (i % 2 ? 2.6 : -2.6), p.z + (i % 2 ? -2.2 : 2.2)]).filter(([x, z]) => ctx.roadClearance(x, z) > 1.2)
+    .map(([x, z]) => placed(x, terrainHeight(x, z), z, 0, 0.9 + r() * 0.25))));
 
   const house = cottage(9, 3.8, 6, 0xe6d9bd, 0xc27a4e, 0x5b86b8);
   for (const s of [-1, 1]) for (const k of [-1, 1]) house.add(box(0.34, 1, 0.08, 0x5b86b8, s * 2.79 + k * 0.62, 1.35, 3.06));
@@ -50,7 +48,7 @@ export function buildLavender(ctx: SceneryContext): SceneryBuild {
   // hives in a row, and their bees
   const hives: [number, number][] = [];
   for (let i = 0; i < 7; i++) {
-    const x = 160 + i * 1.9, z = 74 - i * 0.4;
+    const x = -220 + i * 1.9, z = 74 - i * 0.4;
     hives.push([x, z]);
     const c = [0xf0c85a, 0xe8f0f0, 0x8fc4d8][i % 3];
     stand(g, group(box(1.1, 0.3, 1, PAL.woodDark), box(1, 0.8, 0.9, c, 0, 0.3), box(1.15, 0.14, 1.05, 0xf4efe2, 0, 1.1)), x, z, 0.8);

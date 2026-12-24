@@ -6,7 +6,7 @@ import { makeSwayMaterial } from '../../shaders';
 import { PEAK, terrainHeight } from '../terrain';
 import { addAll, blockedLand, byQuality, instanced, placed, rng, scatter, type SceneryBuild, type SceneryContext, windowsAround } from './shared';
 
-const LODGE: [number, number] = [-78, -76];
+const LODGE: [number, number] = [-85, -80];
 
 /**
  * Karlı Zirve (v0.16): a snow-capped peak with a summit flag, snowy pines
@@ -45,7 +45,7 @@ export function buildPeak(ctx: SceneryContext): SceneryBuild {
   // ---- frozen pond on the flattest low spot found
   let best: [number, number, number] = [-110, -70, Infinity];
   for (let x = -118; x < -66; x += 4) for (let z = -116; z < -64; z += 4) {
-    if (blockedLand(ctx, x, z, 4) || Math.hypot(x - LODGE[0], z - LODGE[1]) < 12) continue;
+    if (blockedLand(ctx, x, z, 6.5) || Math.hypot(x - LODGE[0], z - LODGE[1]) < 12) continue;
     const h = terrainHeight(x, z);
     const flat = Math.abs(terrainHeight(x + 4, z) - h) + Math.abs(terrainHeight(x, z + 4) - h) + Math.abs(terrainHeight(x - 4, z) - h) + Math.abs(terrainHeight(x, z - 4) - h);
     if (h < 9 && flat < best[2]) best = [x, z, flat];

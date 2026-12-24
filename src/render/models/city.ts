@@ -49,7 +49,7 @@ function door(k: Kit, x: number, z: number, s: number, w: number, h: number, col
   k.add(box(w + 0.3, h + 0.16, 0.1, TRIM, x, 0.1, z + s * 0.03), box(w, h, 0.12, color, x, 0.1, z + s * 0.06), box(0.05, h, 0.14, PAL.black, x, 0.1, z + s * 0.065), box(w + 0.9, 0.1, 0.7, PAL.stone, x, 0, z + s * 0.35));
 }
 /** Hip roof. */
-function hip(w: number, h: number, d: number, color: number, x: number, y: number, z: number) {
+export function hip(w: number, h: number, d: number, color: number, x: number, y: number, z: number) {
   const m = cone(Math.SQRT1_2, 1, color, 0, 0, 0, 4);
   m.rotation.y = Math.PI / 4;
   const p = group(m); m.position.y = 0.5;
@@ -277,13 +277,16 @@ export function cityModel(id: CityId, tier: number, level: number): BuildingMode
   return { group: g, anchorY: ANCHOR[id][tier - 1], update: (t, dt) => { for (const m of k.moves) m(t, dt); } };
 }
 
-/** The empty plot: pegs, string and a board with the building's name. */
+/** The empty plot: mown grass, young trees, and a board that says what the city is waiting for. */
 export function cityPlot(id: CityId): THREE.Group {
-  const [x0, z0, x1, z1] = CITY_MAP[id].footprint, g = new THREE.Group(), k: Kit = { g, moves: [], add: (...o) => { g.add(...o); } };
-  const X0 = x0 + 0.5, X1 = x1 - 0.5, Z0 = z0 + 0.5, Z1 = z1 - 0.5;
-  for (const x of [X0, X1]) for (const z of [Z0, Z1]) k.add(cyl(0.07, 0.09, 0.8, PAL.woodLight, x, 0, z, 6), box(0.2, 0.2, 0.2, PAL.red, x, 0.75, z));
-  for (const z of [Z0, Z1]) k.add(box(X1 - X0, 0.03, 0.03, PAL.white, (X0 + X1) / 2, 0.6, z));
-  for (const x of [X0, X1]) k.add(box(0.03, 0.03, Z1 - Z0, PAL.white, x, 0.6, (Z0 + Z1) / 2));
+  const def = CITY_MAP[id], [x0, z0, x1, z1] = def.footprint, g = new THREE.Group(), k: Kit = { g, moves: [], add: (...o) => { g.add(...o); } };
+  const X0 = x0 + 0.4, X1 = x1 - 0.4, Z0 = z0 + 0.4, Z1 = z1 - 0.4, w = X1 - X0, d = Z1 - Z0;
+  k.add(box(w + 0.3, 0.1, d + 0.3, 0xd8ceb6, x0 + (x1 - x0) / 2, 0, (Z0 + Z1) / 2), box(w, 0.13, d, 0x86bf57, (X0 + X1) / 2, 0, (Z0 + Z1) / 2));
+  for (const x of [X0, X1]) for (const z of [Z0, Z1]) k.add(cyl(0.07, 0.09, 0.8, PAL.woodLight, x, 0, z, 6));
+  for (const y of [0.35, 0.65]) { k.add(box(w, 0.06, 0.05, PAL.white, (X0 + X1) / 2, y, Z0)); for (const x of [X0, X1]) k.add(box(0.05, 0.06, d, PAL.white, x, y, (Z0 + Z1) / 2)); }
+  for (const s of [-1, 1]) tree(k, (X0 + X1) / 2 + s * w * 0.36, Z0 + d * 0.32, 0.8, 3 + s);
+  for (const s of [-1, 1]) k.add(cyl(0.06, 0.08, 1.2, PAL.woodDark, (X0 + X1) / 2 + s * 1.1, 0, Z1 - 0.5, 6));
+  board(k, `${def.name.toLocaleUpperCase('tr')} ARSASI`, '#1f8f8a', 2.7, (X0 + X1) / 2, 0.75, Z1 - 0.5);
   return g;
 }
 

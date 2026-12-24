@@ -1,20 +1,29 @@
 import type { CityPerk } from './city';
 
 /**
- * Map regions. The world is a patchwork around the home valley: the four
- * regions beside it (v0.15) open one per stage; from stage 6 (v0.16) the
- * four corners between them and an outer ring of four more follow, each
- * reached through its neighbours (`requires`). Twelve far lands (v0.60) fill
- * the ring out to a square of 25, each with a lasting effect (`perk`).
+ * Map regions (relaid in v0.62). Five by five tiles with the main city,
+ * Çınarkent, exactly in the middle, and the bay one step further south. The
+ * village with the farm is the tile beside the city; every other tile is
+ * reached by a road that leads back to the city. The four regions round the
+ * village open one per stage; from stage 6 the rest follow, each through its
+ * neighbours (`requires`). The twelve far lands have a lasting effect (`perk`).
  * Each region gives a permanent (per run) profit bonus and a one-off gem
  * reward, lifts its fog veil and widens the camera's range.
+ *
+ *   x \ z    -154         -90         -2         86         150
+ *   -220    desert     balloons    quarry    lavender     isles
+ *   -156  observatory    wind      forest     castle     sequoia
+ *    -92    glacier      peak       CITY       falls      marsh
+ *      2    springs    highland   VILLAGE      lake       paddy
+ *     96    volcano     canyon     plains    vineyard     ruins
+ *    160                            coast
  *
  * Coordinates are world metres: x runs screen-down (south), z screen-left.
  * `rect` is [minX, minZ, maxX, maxZ]. Future chains go into a region by
  * setting `region` on their building definitions.
  */
 export type RegionScenery =
-  | 'home' | 'plains' | 'forest' | 'lake' | 'highland'
+  | 'home' | 'city' | 'plains' | 'forest' | 'lake' | 'highland'
   // v0.16: the corners between the first four regions, and the outer ring
   | 'vineyard' | 'canyon' | 'falls' | 'peak' | 'coast' | 'quarry' | 'paddy' | 'springs'
   // v0.60: the far lands that fill the map out to a square
@@ -29,7 +38,7 @@ export interface RegionDef {
   rect: [number, number, number, number];
   /** Camera target range while owned [minX, minZ, maxX, maxZ]. */
   view: [number, number, number, number];
-  /** "For sale" sign and label anchor, on the side facing the home valley. */
+  /** "For sale" sign and label anchor, on the side facing the village. */
   sign: [number, number];
   stageRequired: number;
   /** Regions that must be owned first (the neighbours it is reached through). */
@@ -46,24 +55,34 @@ export interface RegionDef {
 }
 
 export const HOME_REGION = 'home';
+/** The main city (v0.62): the middle tile of the map. Everybody's, so it is open from the start and never for sale. */
+export const CITY_REGION = 'city';
+/** Tiles that are always open: the village and the city. */
+export const isCore = (id: string): boolean => id === HOME_REGION || id === CITY_REGION;
 
 export const REGIONS: RegionDef[] = [
   {
-    id: 'home', name: 'Ana Vadi', scenery: 'home',
-    description: 'Çiftliğin doğduğu vadi: tarlalar, fabrikalar, nehir ve kasaba.',
+    id: 'home', name: 'Bereket Köyü', scenery: 'home',
+    description: 'Dedenin köyü: tarlalar, fabrikalar, nehir ve nehrin kıyısındaki pazar.',
     rect: [-60, -58, 64, 54], view: [-58, -45, 62, 48], sign: [0, 0],
     stageRequired: 1, cost: 0, profitMult: 1, gems: 0, color: '#8fcf5c',
   },
   {
+    id: 'city', name: 'Çınarkent', scenery: 'city',
+    description: 'Ana şehir, haritanın tam ortası. Bütün yollar buradan geçer. Belediyesi, çarşısı ve hastanesi senin desteğinle büyür.',
+    rect: [-124, -58, -60, 54], view: [-118, -50, -58, 48], sign: [-66, -12],
+    stageRequired: 1, cost: 0, profitMult: 1, gems: 0, color: '#1f8f8a',
+  },
+  {
     id: 'plains', name: 'Nehir Ötesi Ovası', scenery: 'plains',
-    description: 'Kasabanın ardındaki verimli ova: buğday denizleri, eski bir yel değirmeni ve saman balyaları.',
+    description: 'Köy pazarının ardındaki verimli ova: buğday denizleri, eski bir yel değirmeni ve saman balyaları.',
     rect: [64, -58, 128, 54], view: [62, -45, 116, 48], sign: [69, 6],
     stageRequired: 2, cost: 750_000, profitMult: 1.05, gems: 5, color: '#e6c75a',
   },
   {
     id: 'forest', name: 'Çam Ormanı', scenery: 'forest',
-    description: 'Demiryolunun ötesinde sık çamlar, kütük yığınları ve bir oduncu kulübesi.',
-    rect: [-124, -58, -60, 54], view: [-114, -45, -58, 48], sign: [-66, -12],
+    description: 'Şehrin hemen arkasında sık çamlar, kütük yığınları ve bir oduncu kulübesi.',
+    rect: [-188, -58, -124, 54], view: [-176, -45, -112, 48], sign: [-130, -12],
     stageRequired: 3, cost: 500_000_000, profitMult: 1.08, gems: 10, color: '#3f8f4e',
   },
   {
@@ -95,13 +114,13 @@ export const REGIONS: RegionDef[] = [
     id: 'falls', name: 'Şelale Vadisi', scenery: 'falls',
     description: 'Yosunlu kayalıklardan dökülen bir şelale, serin bir gölet ve üstünden geçen asma köprü.',
     rect: [-124, 54, -60, 118], view: [-114, 48, -58, 108], sign: [-66, 60],
-    stageRequired: 6, requires: ['forest', 'lake'], cost: 6e20, profitMult: 1.1, gems: 40, color: '#3fa79a',
+    stageRequired: 6, requires: ['lake'], cost: 6e20, profitMult: 1.1, gems: 40, color: '#3fa79a',
   },
   {
     id: 'peak', name: 'Karlı Zirve', scenery: 'peak',
     description: 'Karla örtülü bir doruk, buz tutmuş gölet, karlı çamlar ve bacası tüten bir dağ evi.',
     rect: [-124, -122, -60, -58], view: [-114, -112, -58, -45], sign: [-66, -63],
-    stageRequired: 6, requires: ['forest', 'highland'], cost: 1.5e21, profitMult: 1.12, gems: 45, color: '#a9c6e8',
+    stageRequired: 6, requires: ['highland'], cost: 1.5e21, profitMult: 1.12, gems: 45, color: '#a9c6e8',
   },
   // ---- v0.16 outer ring (beyond the first four regions) ----
   {
@@ -118,8 +137,8 @@ export const REGIONS: RegionDef[] = [
   },
   {
     id: 'quarry', name: 'Mermer Ocağı', scenery: 'quarry',
-    description: 'Basamaklı beyaz mermer ocağı, vinçler, kesilmiş bloklar ve şehre giden yolun geçtiği vadi.',
-    rect: [-188, -58, -124, 54], view: [-176, -45, -112, 48], sign: [-129, -12],
+    description: 'Basamaklı beyaz mermer ocağı, vinçler, kesilmiş bloklar ve uzak illere giden yolun geçtiği vadi.',
+    rect: [-252, -58, -188, 54], view: [-240, -45, -176, 48], sign: [-193, -12],
     stageRequired: 6, requires: ['forest'], cost: 3e22, profitMult: 1.2, gems: 70, color: '#c8c3b8',
   },
   {
@@ -132,15 +151,15 @@ export const REGIONS: RegionDef[] = [
   {
     id: 'lavender', name: 'Lavanta Tepeleri', scenery: 'lavender',
     description: 'Mor lavanta sıraları, arı kovanları ve mavi panjurlu taş bir çiftlik evi.',
-    rect: [128, 54, 192, 118], view: [114, 48, 176, 108], sign: [133, 60],
-    stageRequired: 6, requires: ['vineyard', 'coast'], cost: 2e23, profitMult: 1.25, gems: 90, color: '#9a78d0',
+    rect: [-252, 54, -188, 118], view: [-240, 48, -176, 108], sign: [-194, 60],
+    stageRequired: 6, requires: ['quarry'], cost: 2e23, profitMult: 1.25, gems: 90, color: '#9a78d0',
     perk: { type: 'orders', amount: 0.15, text: 'sipariş ödülü' },
   },
   {
     id: 'balloons', name: 'Balon Vadisi', scenery: 'balloons',
     description: 'Külahlı kayaların üstünde süzülen rengârenk balonlar ve kayaya oyulmuş evler.',
-    rect: [128, -122, 192, -58], view: [114, -112, 176, -45], sign: [133, -63],
-    stageRequired: 6, requires: ['canyon', 'coast'], cost: 5e23, profitMult: 1.25, gems: 100, color: '#e88a5a',
+    rect: [-252, -122, -188, -58], view: [-240, -112, -176, -45], sign: [-194, -63],
+    stageRequired: 6, requires: ['quarry'], cost: 5e23, profitMult: 1.25, gems: 100, color: '#e88a5a',
     perk: { type: 'trips', amount: 0.1, text: 'kamyon hızı' },
   },
   {
@@ -161,14 +180,14 @@ export const REGIONS: RegionDef[] = [
     id: 'castle', name: 'Kale Tepesi', scenery: 'castle',
     description: 'Vadiyi gözleyen surlu bir kale, dalgalanan sancaklar ve eteğinde küçük bir köy.',
     rect: [-188, 54, -124, 118], view: [-176, 48, -112, 108], sign: [-130, 60],
-    stageRequired: 6, requires: ['falls', 'quarry'], cost: 7e24, profitMult: 1.3, gems: 130, color: '#a8998a',
+    stageRequired: 6, requires: ['falls', 'forest'], cost: 7e24, profitMult: 1.3, gems: 130, color: '#a8998a',
     perk: { type: 'price', amount: 0.1, text: 'satış fiyatı' },
   },
   {
     id: 'wind', name: 'Rüzgâr Sırtı', scenery: 'wind',
     description: 'Esintisi hiç dinmeyen bir sırt ve üstünde ağır ağır dönen dev rüzgâr türbinleri.',
     rect: [-188, -122, -124, -58], view: [-176, -112, -112, -45], sign: [-130, -63],
-    stageRequired: 6, requires: ['peak', 'quarry'], cost: 1.6e25, profitMult: 1.3, gems: 140, color: '#8fc4c0',
+    stageRequired: 6, requires: ['peak', 'forest'], cost: 1.6e25, profitMult: 1.3, gems: 140, color: '#8fc4c0',
     perk: { type: 'speed', amount: 0.1, text: 'üretim hızı' },
   },
   {
@@ -188,15 +207,15 @@ export const REGIONS: RegionDef[] = [
   {
     id: 'isles', name: 'Mercan Adaları', scenery: 'isles',
     description: 'Turkuaz sularda palmiyeli adacıklar, mercanlar, su üstü evler ve yunuslar.',
-    rect: [128, 118, 192, 182], view: [114, 106, 176, 170], sign: [133, 124],
-    stageRequired: 6, requires: ['lavender', 'ruins'], cost: 2.5e26, profitMult: 1.35, gems: 200, color: '#38c0c0',
+    rect: [-252, 118, -188, 182], view: [-240, 106, -176, 170], sign: [-194, 124],
+    stageRequired: 6, requires: ['lavender'], cost: 2.5e26, profitMult: 1.35, gems: 200, color: '#38c0c0',
     perk: { type: 'orders', amount: 0.25, text: 'sipariş ödülü' },
   },
   {
     id: 'desert', name: 'Vaha Çölü', scenery: 'desert',
     description: 'Rüzgârın taradığı kum tepeleri, palmiyeli bir vaha, bir kervansaray ve deve kervanı.',
-    rect: [128, -186, 192, -122], view: [114, -176, 176, -110], sign: [133, -127],
-    stageRequired: 6, requires: ['balloons', 'volcano'], cost: 6e26, profitMult: 1.35, gems: 220, color: '#e8bd62',
+    rect: [-252, -186, -188, -122], view: [-240, -176, -176, -110], sign: [-194, -127],
+    stageRequired: 6, requires: ['balloons'], cost: 6e26, profitMult: 1.35, gems: 220, color: '#e8bd62',
     perk: { type: 'trips', amount: 0.15, text: 'kamyon hızı' },
   },
   {
@@ -217,10 +236,13 @@ export const REGIONS: RegionDef[] = [
 
 export const REGION_MAP: Record<string, RegionDef> = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 
+/** Every tile the player can buy. */
+export const LANDS: RegionDef[] = REGIONS.filter((r) => !isCore(r.id));
+
 /** The whole world: terrain extent and centre. */
 export const WORLD = {
-  centerX: 2,
+  centerX: -30,
   centerZ: -2,
   /** Terrain side length in metres (mountains ring the regions). */
-  size: 520,
+  size: 584,
 };

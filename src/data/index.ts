@@ -10,7 +10,7 @@ export { COUNTRIES, COUNTRY_MAP } from './countries';
 export { CONFIG } from './config';
 export { VEHICLE_CLASSES, FLEET_SLOTS, ROUTES, DRIVERS, CUSTOMERS } from './logistics';
 export type { VehicleClassDef, RouteId, RouteDef, CustomerDef } from './logistics';
-export { REGIONS, REGION_MAP, HOME_REGION, WORLD } from './regions';
+export { REGIONS, REGION_MAP, HOME_REGION, CITY_REGION, LANDS, isCore, WORLD } from './regions';
 export type { RegionDef, RegionScenery } from './regions';
 export { TRUCK_TRIP, RAIL_FEED, YARD_UPGRADES } from './logistics';
 export { CART, CART_UPGRADES } from './carts';

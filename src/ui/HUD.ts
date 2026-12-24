@@ -1,5 +1,5 @@
 import { cityReady } from './city';
-import { BUILDINGS, REGIONS, STAGES, seasonAt } from '../data';
+import { BUILDINGS, LANDS, STAGES, seasonAt } from '../data';
 import type { GoalType } from '../data';
 import type { HudPart } from './Tutorial';
 import type { Game } from '../game/Game';
@@ -192,7 +192,7 @@ export class HUD {
     const ach = ACHIEVEMENTS.filter((a) => { const t = achievementTier(s, a.id); return t.reached > t.claimed; }).length;
     this.badge('bQuests', dailies + ach);
     this.badge('bOrders', s.orders.list.filter((o) => g.canDeliverOrder(o)).length + (g.canDeliverRequest() ? 1 : 0));
-    this.badge('bMap', REGIONS.filter((r) => r.id !== 'home' && !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n)) && s.gold >= r.cost).length);
+    this.badge('bMap', LANDS.filter((r) => !s.regions.includes(r.id) && s.stage >= r.stageRequired && (r.requires ?? []).every((n) => s.regions.includes(n)) && s.gold >= r.cost).length);
     this.badge('bLog', s.deliveries.list.filter((d) => (s.inventory[d.product] ?? 0) >= d.amount).length);
   }
 

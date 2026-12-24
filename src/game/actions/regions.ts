@@ -1,18 +1,18 @@
-import { HOME_REGION, REGIONS, REGION_MAP } from '../../data';
+import { REGIONS, isCore, REGION_MAP } from '../../data';
 import { addStat } from '../simulation';
 import type { GameState } from '../state';
 import { OK, fail, type ActionResult, type GameHost } from './host';
 
-/** Map regions (v0.15): buying land around the home valley. */
+/** Map regions (v0.15): buying land around the village and the city. */
 
 export function regionOwned(state: GameState, id: string): boolean {
-  return id === HOME_REGION || state.regions.includes(id);
+  return isCore(id) || state.regions.includes(id);
 }
 
 /** Why a region cannot be bought right now, or null when it can. */
 export function regionBlocker(state: GameState, id: string): string | null {
   const r = REGION_MAP[id];
-  if (!r || id === HOME_REGION) return 'Bilinmeyen bölge';
+  if (!r || isCore(id)) return 'Bilinmeyen bölge';
   if (state.regions.includes(id)) return 'Zaten senin';
   if (state.stage < r.stageRequired) return `Aşama ${r.stageRequired} gerekli`;
   const need = r.requires?.find((n) => !regionOwned(state, n));

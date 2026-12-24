@@ -49,11 +49,18 @@ require('fs').mkdirSync(out, { recursive: true });
   const clickBubble = async (sel = '.bubble.collect') => { const b = page.locator(sel).first(); await b.waitFor({ state: 'visible', timeout: 15000 }); await b.click({ timeout: 5000, force: true }); };
   // 0) opening story and Bekir Amca's tutorial (v0.19)
   await page.locator('.intro.show').waitFor({ timeout: 30000 });
+  if (await page.locator('.dock').isVisible()) errors.push('the bars are in the way of the story');
+  await page.screenshot({ path: out + 'story-city.png' });
+  await tap('[data-act="iopen"]');
   await page.fill('.intro .name-in', 'Turna Çiftliği');
   await tap('[data-act="istart"]');
   await page.waitForTimeout(400);
   const named = await page.evaluate(() => [window.__game.state.farmName, document.querySelector('.plate-body b').textContent, document.title]);
   if (named.join() !== 'Turna Çiftliği,Turna Çiftliği,Bereket Vadisi') errors.push('farm name ' + named);
+  // the drive to the village: under way, then skipped
+  await page.waitForFunction(() => window.__scene.storyShare > 0.03, null, { timeout: 20000 }).catch(() => errors.push('the pickup did not set off'));
+  await page.screenshot({ path: out + 'story-road.png' });
+  await tap('[data-act="iarrive"]');
   await page.locator('.coach.show').waitFor({ timeout: 5000 });
   console.log('tutorial:', await page.evaluate(() => ({ t: window.__game.state.tutorial, coach: document.querySelector('.coach-body p')?.textContent.slice(0, 30) })));
   await tap('.coach [data-act="next"]');
@@ -440,7 +447,7 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.keyboard.press('m');
   await page.waitForTimeout(600);
   const pins = await page.locator('.map-pin').count();
-  if (pins !== 25) errors.push(`the map shows ${pins} regions instead of 25`);
+  if (pins !== 26) errors.push(`the map shows ${pins} regions instead of 26`);
   // 9c) Visiting a far land (v0.60): seen without buying, left again with Escape
   await tap('.map-pin[data-arg="castle"]');
   await tap('.modal [data-act="rvisit"][data-arg="castle"]');

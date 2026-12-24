@@ -1,4 +1,4 @@
-import { REGIONS, HOME_REGION } from './regions';
+import { LANDS } from './regions';
 
 /**
  * Districts (v0.44): the home valley is laid out street by street and every
@@ -19,9 +19,9 @@ export interface DistrictDef {
 
 const HOME: DistrictDef[] = [
   { id: 'center', name: 'Çiftlik Merkezi', color: '#6fbf4b', buildings: ['farmhouse', 'silo', 'warehouse'], sign: [-9.8, 18.2] },
-  { id: 'city', name: 'Şehir Merkezi', color: '#1f8f8a', buildings: [], sign: [-12.9, -16] },
+  { id: 'city', name: 'Çınarkent', color: '#1f8f8a', buildings: [], sign: [-65, 16.6], region: 'city' },
   { id: 'bread', name: 'Ekmek Sokağı', color: '#f5b82e', buildings: ['wheat_field', 'mill', 'bakery'], sign: [-0.4, 2.3] },
-  { id: 'town', name: 'Kasaba ve Nakliye', color: '#4a8cc0', buildings: ['truck_depot', 'market', 'rail_station', 'port'], sign: [58.4, 22.6] },
+  { id: 'town', name: 'Köy Pazarı', color: '#4a8cc0', buildings: ['truck_depot', 'market', 'rail_station', 'port'], sign: [58.4, 22.6] },
   { id: 'dairy', name: 'Süt Mahallesi', color: '#5fb6e0', buildings: ['cow_barn', 'creamery'], sign: [-18.4, 15.2] },
   { id: 'fish', name: 'Balıkçı Kıyısı', color: '#3a9bb0', buildings: ['fishing_pier', 'smokehouse'], sign: [37.2, -23] },
   { id: 'fruit', name: 'Meyve Bahçesi', color: '#c8452f', buildings: ['orchard', 'juicer'], sign: [-28.4, 28.2] },
@@ -39,7 +39,7 @@ const FAR: Record<string, string[]> = {
 
 export const DISTRICTS: DistrictDef[] = [
   ...HOME,
-  ...REGIONS.filter((r) => r.id !== HOME_REGION).map((r) => ({ id: r.id, name: r.name, color: r.color, buildings: FAR[r.id] ?? [], region: r.id })),
+  ...LANDS.map((r) => ({ id: r.id, name: r.name, color: r.color, buildings: FAR[r.id] ?? [], region: r.id })),
 ];
 
 export const DISTRICT_OF: Record<string, DistrictDef> = Object.fromEntries(DISTRICTS.flatMap((d) => d.buildings.map((b) => [b, d])));

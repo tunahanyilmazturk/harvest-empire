@@ -40,7 +40,7 @@ export const REGIONAL: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'chestnut', amount: 2 }], cycleTime: 9 },
     worker: { name: 'Remzi', title: 'Koru Bekçisi', cost: 7_500_000_000, description: 'Kabukları ayıklar, kestaneleri otomatik toplar.' },
     manager: { name: 'Feride', title: 'Orman Mühendisi', cost: 60_000_000_000, levelRequired: 25, description: 'Bakımlı ağaçlar daha bol ürün verir.', effect: speed() },
-    milestones: PRODUCER_MILESTONES, model: 'chestnutGrove', position: [-98, -2], rotation: 0, radius: 9, footprint: [-8, -7, 8, 7],
+    milestones: PRODUCER_MILESTONES, model: 'chestnutGrove', position: [-162, -2], rotation: 0, radius: 9, footprint: [-8, -7, 8, 7],
   },
   {
     id: 'chestnut_confectioner', name: 'Kestane Şekercisi', chain: 'forest', kind: 'producer', region: 'forest',
@@ -49,7 +49,7 @@ export const REGIONAL: BuildingDef[] = [
     recipe: { inputs: [{ product: 'chestnut', amount: 3 }], outputs: [{ product: 'candied_chestnut', amount: 1 }], cycleTime: 10 },
     worker: { name: 'Necla', title: 'Şekerci', cost: 24_000_000_000, description: 'Şurup kazanlarını otomatik karıştırır.' },
     manager: { name: 'Yavuz', title: 'Şekerleme Ustası', cost: 200_000_000_000, levelRequired: 25, description: 'Eski bir tarifle pişirmeyi kısaltır.', effect: speed() },
-    milestones: PRODUCER_MILESTONES, model: 'chestnutConfectioner', position: [-80, 0], rotation: 0, radius: 6, footprint: [-5, -4, 5, 4],
+    milestones: PRODUCER_MILESTONES, model: 'chestnutConfectioner', position: [-144, 0], rotation: 0, radius: 6, footprint: [-5, -4, 5, 4],
   },
   // ---- Göl Kıyısı (stage 4): duck eggs (+ flour) → egg noodles
   {
@@ -160,7 +160,7 @@ export const SIGNATURE: BuildingDef[] = [
     recipe: { inputs: [], outputs: [{ product: 'marble', amount: 1 }], cycleTime: 13 },
     worker: ['Taner', 'Taş Ustası', 'Kesme tezgâhını otomatik çalıştırır.'],
     manager: ['Selma', 'Maden Mühendisi', 'Yeni tellerle kesimi hızlandırır.'],
-    model: 'marbleWorkshop', position: [-146, 30], footprint: [-6, -5, 6, 5],
+    model: 'marbleWorkshop', position: [-210, 30], footprint: [-6, -5, 6, 5],
   }),
   sig({
     id: 'mineral_water_plant', name: 'Maden Suyu Tesisi', region: 'springs', buildCost: 1.2e23,

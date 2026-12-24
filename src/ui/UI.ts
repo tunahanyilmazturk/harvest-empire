@@ -47,6 +47,7 @@ export class UI {
     this.guide = new Guide(root, game, scene, this.panel, this.modals, MAIN_QUESTS.findIndex((q) => q.id === 'q_upgrades10'));
     this.questPop = new QuestPop(root);
     this.tutorial = new Tutorial(root, game, this.guide);
+    this.tutorial.scene = scene;
     this.tutorial.onSfx = (n) => this.sfx(n as Sfx);
     this.tutorial.onFocus = (id) => { if (this.panel.openId === id) return; this.deselect(); scene.lookAt(id); };
 
@@ -206,7 +207,7 @@ export class UI {
 
   /** A town building was tapped: the window, once the story gets there. */
   private openTown(id: string): void {
-    if (!dockOpen(this.game.state, 'city')) { this.game.toast('Şehir merkezi: belediye görevi gelince burada bir şehir kurulacak.', 'info'); return; }
+    if (!dockOpen(this.game.state, 'city')) { this.game.toast('Çınarkent Belediyesi şimdilik kapalı. Bekir Amca zamanı gelince seni buraya yollayacak.', 'info'); return; }
     this.panel.close();
     this.modals.open('city', id);
   }

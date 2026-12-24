@@ -190,6 +190,7 @@ async function boot() {
     }
     requestAnimationFrame(loop);
   };
+  ui.tutorial.stage();
   setLoader(1, source === 'new' ? 'Hoş geldin!' : 'Tekrar hoş geldin!', 0.6);
   requestAnimationFrame(loop);
   setTimeout(() => loader.leave(), 550);

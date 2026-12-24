@@ -34,7 +34,7 @@ function balloon(a: number, b: number): THREE.Group {
 /** Balon Vadisi (v0.60): pale cones with dark caps, homes cut into the rock and a sky full of balloons. */
 export function buildBalloons(ctx: SceneryContext): SceneryBuild {
   const g = new THREE.Group(), q = ctx.quality, r = rng(611), [x0, z0, x1, z1] = ctx.region.rect;
-  const field: [number, number] = [166, -76];
+  const field: [number, number] = [-214, -76];
   const open = (x: number, z: number) => Math.hypot(x - field[0], z - field[1]) > 11;
 
   // three shapes of cone, each with its cap in one geometry; colours are in the vertices
@@ -57,7 +57,7 @@ export function buildBalloons(ctx: SceneryContext): SceneryBuild {
   const kinds = [cone(1, 7.5, 2.3, true), cone(2, 5.4, 2.1, true), cone(3, 9.5, 3, false)], lists: THREE.Matrix4[][] = [[], [], []];
   const stoneMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const homes: THREE.Group[] = [];
-  scatter(ctx, byQuality(q, [34, 46, 58]), 612, { margin: 5, spacing: 5.4, accept: open }).forEach(([x, z, y], i) => {
+  scatter(ctx, byQuality(q, [34, 46, 58]), 612, { margin: 5, roadMargin: 4.6, spacing: 5.4, accept: open }).forEach(([x, z, y], i) => {
     const k = i % 3, s = 0.8 + r() * 0.65;
     lists[k].push(placed(x, y - 0.5, z, r() * 6, s, s * (0.85 + r() * 0.3), s));
     if (i % 5 === 0) {

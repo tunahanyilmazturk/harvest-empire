@@ -1,6 +1,6 @@
 import type { CityId } from '../data';
 import { cityLevel, cityPeople, cityPerk } from './city';
-import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, HOME_REGION, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP, STALLS } from '../data';
+import { ACHIEVEMENTS, BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COUNTRIES, CUSTOMERS, DAILY_TEMPLATES, MAIN_QUESTS, PRODUCT_MAP, REGION_MAP, STALLS, isCore } from '../data';
 import type { ChapterDef, Goal } from '../data';
 import { localDayKey } from '../core/format';
 import type { ContractState, DailyQuestState, DeliveryState, GameState, OrderState, VillagerRequest } from './state';
@@ -316,7 +316,7 @@ export function buildingProducing(productId: string): string | undefined {
 export function isUnlockable(state: GameState, id: string): { ok: boolean; reason?: string } {
   const def = BUILDING_MAP[id];
   if (state.stage < def.stageRequired) return { ok: false, reason: `Aşama ${def.stageRequired} gerekli` };
-  if (def.region && def.region !== HOME_REGION && !state.regions.includes(def.region)) return { ok: false, reason: `Önce ${REGION_MAP[def.region]?.name ?? 'bölge'} satın alınmalı` };
+  if (def.region && !isCore(def.region) && !state.regions.includes(def.region)) return { ok: false, reason: `Önce ${REGION_MAP[def.region]?.name ?? 'bölge'} satın alınmalı` };
   for (const r of def.requires) if (!state.buildings[r].built) return { ok: false, reason: `Önce ${BUILDING_MAP[r].name} inşa edilmeli` };
   return { ok: true };
 }

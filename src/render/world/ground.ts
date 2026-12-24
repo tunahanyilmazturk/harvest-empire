@@ -24,6 +24,7 @@ const C = (h: number) => new THREE.Color(h);
 const cGrass = C(0x7cc24f), cDark = C(0x529a39), cLight = C(0xadd96c), cDry = C(0xc2cc6e), cHill = C(0x5b9c45);
 const cVine = C(0x9fae57), cMoss = C(0x4c9447), cCoast = C(0xb3cf78), cPaddy = C(0x86c94f), cGold = C(0xd2c46a), cForest = C(0x3f7d34), cNeedle = C(0x6b6a3a), cMoor = C(0x8fae63), cAlpine = C(0x6f9a58);
 const cSand = C(0xead79a), cWet = C(0xb39a68), cSoil = C(0xa98a5c), cOchre = C(0xdfa56c), cRust = C(0xbd6a43), cMarble = C(0xe6e2d8), cTrav = C(0xf4f1e8), cRock = C(0x8f8c83), cSnow = C(0xf4f8fc), cMossRock = C(0x77796a);
+const cPave = C(0xcfc6b2);
 const cTuff = C(0xeed3ae), cTuff2 = C(0xe3b793), cBasalt = C(0x37322f), cAsh = C(0x6f6f52), cDune = C(0xf0c878);
 
 export interface Ground {
@@ -62,6 +63,7 @@ export function groundAt(x: number, z: number, h: number, slope: number, out: Gr
     amount += (1 - amount) * k;
   };
   lay(cSoil, w.vineyard * 0.35 + w.plains * sm(n3, 0.7, 0.95) * 0.4, 'soil');
+  lay(cPave, w.city * (0.5 + n2 * 0.35), 'soil'); // trodden ground between the city's blocks
   // meadows wear thin on steep ground everywhere; high ground is rock
   const steep = sm(slope, 0.6, 1.05);
   lay(cRock, w.wild * Math.max(steep, sm(h + (n - 0.5) * 9, 15, 25) * 0.9), 'rock');
@@ -108,7 +110,7 @@ export function groundAt(x: number, z: number, h: number, slope: number, out: Gr
 
 /** Regions whose cliffs, steps and peaks need small triangles. */
 const FINE = ['canyon', 'falls', 'peak', 'quarry', 'springs', 'paddy', 'balloons', 'ruins', 'castle', 'volcano', 'marsh', 'isles', 'desert', 'observatory'] as const;
-const TILES = 8;
+const TILES = 9;
 const SKIRT = 1.4;
 
 /** The terrain: tiles are culled one by one, and are finer where the land is steep. */

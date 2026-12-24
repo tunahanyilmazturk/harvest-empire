@@ -32,7 +32,7 @@ interface Step {
 
 /** One new thing per step: first the hands, then the screen around them. */
 const STEPS: Step[] = [
-  { id: 'hello', text: 'Hoş geldin evlat! Ben Bekir, dedenin otuz yıllık kâhyasıyım. Tarla tam hasatlık, gel beraber başlayalım.', button: 'Başlayalım' },
+  { id: 'hello', text: 'Hoş geldin evlat, köyümüze şeref verdin! Ben Bekir, dedenin otuz yıllık kâhyasıyım. Tarla tam hasatlık, gel beraber başlayalım.', button: 'Başlayalım' },
   { id: 'harvest', quest: 'q_harvest1', text: 'Buğday baloncuğuna dokun, başakları topla.', now: '<b>Topla</b> düğmesine dokun.', wait: 'Yenisi büyüyor, birkaç saniyeye hazır olur.' },
   { id: 'ship', quest: 'q_ship1', opens: ['gold'], text: 'Buğday ambara girdi. Kamyonun üstündeki <b>Gönder</b>\'e dokun, pazara yollayalım.', now: '<b>Gönder</b>\'e dokun.', wait: 'Kamyon yola çıktı. Pazara varıp satınca altını gelir.' },
   { id: 'field3', quest: 'q_field3', text: 'İlk altınlar geldi! Tarlaya dokun ve geliştir, her hasatta daha çok buğday çıksın.', now: '<b>Geliştir</b>\'e bas. 3. seviyeye kadar gidelim.' },
@@ -48,18 +48,36 @@ const stepAt = (id: string) => STEPS.findIndex((s) => s.id === id);
 /** Bekir's praise when a story step is done, so the same line does not repeat. */
 const PRAISE = ['Aferin!', 'Eline sağlık!', 'İşte böyle!', 'Harika iş!', 'Dede görse gurur duyardı!'];
 
-/** Şükrü Dede's letter: the whole opening story on one page. */
+/** The story opens in the main city, where the player lives. */
+const OPENING = `<div class="story-card" role="dialog" aria-label="Hikâyenin başı">
+  <h2>Çınarkent'te bir akşam</h2>
+  <p>Ana şehirde uzun bir gün daha bitiyor. Dükkânlar kepenk indiriyor, pencerelerde ışıklar yanıyor.</p>
+  <p>Eve döndüğünde kapının altında bir zarf var. Pulunda bir başak, üstünde dedenin el yazısı.</p>
+  <button class="btn btn-green" data-act="iopen">Mektubu aç</button>
+</div>`;
+
+/** Şükrü Dede's letter. */
 const LETTER = `<div class="letter" role="dialog" aria-label="Şükrü Dede'nin mektubu">
   <div class="letter-stamp">${icon('sheaf')}</div>
   <h2>Sevgili torunum,</h2>
-  <p>Vadideki küçük çiftliğim artık senin. Ben bir tarla, bir ambar ve eski bir kamyonla başladım, gerisi sabırdı.</p>
-  <p>Sen daha ileri götür: değirmen kur, fırın aç, malını denizin ötesine yolla. Kâhyam Bekir kapıda bekliyor, sözüne kulak ver.</p>
+  <p>Bereket Köyü'ndeki küçük çiftliğim artık senin. Ben bir tarla, bir ambar ve eski bir kamyonetle başladım, gerisi sabırdı.</p>
+  <p>Kamyonet sokağında duruyor, anahtarı zarfta. Şehrin kapısından çık, demiryolunu geç, yol seni köye getirir. Kâhyam Bekir seni bekliyor.</p>
   <p class="letter-sign">Şükrü Dede</p>
-  <p class="letter-ask">Kapıdaki tabela boş duruyor, adını sen koy:</p>
+  <p class="letter-ask">Çiftliğin kapısındaki tabela boş duruyor, adını sen koy:</p>
   ${nameField('')}
-  <button class="btn btn-green" data-act="istart">Çiftliğe git</button>
+  <button class="btn btn-green" data-act="istart">Köye doğru yola çık</button>
   <button class="link small" data-act="iskip">Eğitimi atla</button>
 </div>`;
+
+/** What is told on the way to the village: from this share of the drive on. */
+const ROAD: [number, string][] = [
+  [0, 'Ertesi sabah, dedenin eski kamyonetiyle yola çıktın.'],
+  [0.26, 'Çınarkent\'in kapısı arkanda kaldı.'],
+  [0.46, 'Demiryolunu geçince hava değişti: toprak, ekin, taze ot.'],
+  [0.74, 'İşte Bereket Köyü. Dedenin tarlası seni bekliyor.'],
+];
+const RIDE = `<div class="story-road"><p role="status"></p><button class="btn btn-plain sm" data-act="iarrive">Geç</button></div>`;
+type Page = 'city' | 'letter' | 'ride';
 
 /**
  * First-run guidance: the letter, then Bekir Amca walks the player through the first story
@@ -67,7 +85,11 @@ const LETTER = `<div class="letter" role="dialog" aria-label="Şükrü Dede'nin 
  * almost empty: parts join as he introduces them. Skippable; Settings restarts it.
  */
 export class Tutorial {
-  private intro = h('div', 'intro', LETTER);
+  private intro = h('div', 'intro', OPENING + LETTER + RIDE);
+  /** The page of the opening story on screen. */
+  private page: Page | null = null;
+  /** Moves the camera and the pickup along with the story. */
+  scene?: { setStory(shot: 'city' | 'ride' | null): void; readonly storyShare: number };
   private coach = h('div', 'coach');
   private shownStep = -1;
   private aimed = '';
@@ -81,17 +103,22 @@ export class Tutorial {
   /** Pays the finished quest. */
   onClaim?: () => void;
 
-  constructor(root: HTMLElement, private game: Game, private guide: Guide) {
+  constructor(private root: HTMLElement, private game: Game, private guide: Guide) {
     root.append(this.coach, this.intro);
+    this.intro.dataset.page = 'city';
     onTapAction(this.intro, (act) => {
       this.onSfx?.('click');
+      if (act === 'iopen') { this.show('letter'); return; }
+      if (act === 'iarrive') { this.arrive(); return; }
       const input = this.intro.querySelector<HTMLInputElement>('.name-in')!;
       if (act === 'dice') { input.value = suggestFarmName(input.value); return; }
       if (cleanFarmName(input.value)) this.game.renameFarm(input.value); // may stay empty: the top plate asks later
       input.blur();
       this.game.state.tutorial.intro = true;
-      toggle(this.intro, 'show', false);
-      if (act === 'iskip') this.finish(); else this.update();
+      if (act === 'iskip') { this.show(null); this.finish(); }
+      // a grown farm has traffic on that road, and some players get sick from moving pictures: they are there at once
+      else if (this.replay || matchMedia('(prefers-reduced-motion: reduce)').matches) this.arrive();
+      else this.show('ride');
     });
     onTapAction(this.coach, (act) => {
       this.onSfx?.('click');
@@ -100,6 +127,17 @@ export class Tutorial {
     });
     for (const el of [this.intro, this.coach]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
+
+  private show(page: Page | null) {
+    this.page = page;
+    if (page) this.intro.dataset.page = page;
+    toggle(this.intro, 'show', !!page);
+    this.intro.parentElement?.classList.toggle('telling', !!page);
+    this.scene?.setStory(page === 'ride' ? 'ride' : page ? 'city' : null);
+  }
+  private arrive() { this.show(null); this.update(); }
+  /** Puts the city on stage before the loading screen leaves, so the story does not start with a jump. */
+  stage() { const t = this.game.state.tutorial; if (!t.done && !t.intro) { this.root.classList.add('telling'); this.scene?.setStory('city'); } }
 
   get running() { return !this.game.state.tutorial.done; }
   /** The world is still kept quiet: no signs but the one Bekir talks about. */
@@ -114,7 +152,7 @@ export class Tutorial {
     const s = this.game.state, t = s.tutorial;
     if (t.done) return;
     this.replay = t.step === 0 && s.quests.mainIndex > this.questIndex('q_mill') || s.prestige.count > 0;
-    if (!t.intro) { this.intro.querySelector<HTMLInputElement>('.name-in')!.value = s.farmName; toggle(this.intro, 'show', true); }
+    if (!t.intro) { this.intro.querySelector<HTMLInputElement>('.name-in')!.value = s.farmName; this.show('city'); }
     this.update();
   }
 
@@ -140,7 +178,8 @@ export class Tutorial {
   private finish() {
     const t = this.game.state.tutorial;
     t.done = true; t.intro = true;
-    toggle(this.intro, 'show', false);
+    if (this.page) this.show(null);
+    this.root.classList.remove('telling');
     toggle(this.coach, 'show', false);
     this.guide.override = null;
     this.guide.spotlight = false;
@@ -167,7 +206,12 @@ export class Tutorial {
   /** Called a few times a second. */
   update() {
     const t = this.game.state.tutorial;
-    if (t.done || !t.intro) { toggle(this.coach, 'show', false); this.guide.spotlight = false; return; }
+    if (this.page === 'ride') {
+      const k = this.scene?.storyShare ?? 1;
+      if (k >= 1) this.arrive();
+      else setText(this.intro.querySelector('.story-road p')!, ROAD.filter(([at]) => k >= at).at(-1)![1]);
+    }
+    if (t.done || !t.intro || this.page) { toggle(this.coach, 'show', false); this.guide.spotlight = false; return; }
     while (t.step < STEPS.length && this.stepDone(STEPS[t.step])) t.step += 1;
     if (t.step >= STEPS.length) { this.finish(); return; }
     const step = STEPS[t.step], s = this.game.state;

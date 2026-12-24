@@ -1,7 +1,7 @@
 import { cityCollector } from '../game/city';
 import { EVENT_TEXT } from './city';
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, MARKET, PRODUCT_MAP, REGIONS, HOME_REGION } from '../data';
+import { BUILDINGS, BUILDING_MAP, COUNTRY_MAP, MARKET, PRODUCT_MAP, LANDS, REGIONS, HOME_REGION } from '../data';
 import { iconOf } from './farm';
 import type { Game } from '../game/Game';
 import type { GameScene } from '../render/GameScene';
@@ -115,8 +115,7 @@ export class Overlay {
       });
       this.layer.appendChild(el);
     }
-    for (const r of REGIONS) {
-      if (r.id === HOME_REGION) continue;
+    for (const r of LANDS) {
       const el = h('button', 'bubble ghost region-tag') as HTMLButtonElement;
       el.type = 'button';
       el.dataset.region = r.id;

@@ -124,7 +124,7 @@ Pazar yalnızca bir çarpan değil, oyuncunun karar verdiği bir yerdir. Dört k
 Bu bonuslar yalnızca kasaba rotasında geçer. Şehir rotası sabit ×1,35 öder ama uzundur; gelişmiş bir pazar şehri geçebilir. Miras yatırımıyla pazar sıfırdan kurulur.
 
 ## Uzak topraklar (v0.60)
-Harita elmas biçiminde bitiyordu. 12 yeni toprak onu 5×5'lik bir kareye tamamlar; çiftlik ve şehir tam ortadadır.
+Harita elmas biçiminde bitiyordu. 12 yeni toprak onu 5×5'lik bir kareye tamamlar; ana şehir tam ortadadır (v0.62), köy hemen yanındaki karededir.
 - **Kilit:** Aşama 6 ve iki komşu toprak. Köşelere (Mercan Adaları, Vaha Çölü, Dev Ağaçlar, Yıldız Tepesi) en son ulaşılır.
 - **Ayrıcalık:** kâr çarpanı tek başına toprakları birbirine benzetiyordu. Her uzak toprak şehir hizmetleriyle aynı türden bir yarar da verir; hangisinin önce alınacağı bir karardır.
 - **Gez:** uzak hedef görülmeden istenmez. Oyuncu her toprağı baştan gezebilir; üretim durmaz, satın alma yine kilide bağlıdır.
@@ -158,7 +158,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 - **Görev sırası (v0.44):** bölüm içinde binalar maliyet sırasıyla istenir ve hiçbir görev girdisi olmayan bir binayı istemez (test bunu denetler).
 - **Ana görevler (hikâye):** 91 sıralı görev, altı bölümde (v0.19). Her bölüm bir çiftlik aşamasına denk gelir ve aşama göreviyle biter; yeni bölüm Bekir Amca'nın anlattığı bir kartla açılır. Her görevde Bekir Amca'nın "neden" cümlesi ve bir "nasıl" ipucu var (v0.49). "Göster" kamerayı binaya götürür ve basılacak düğmeleri sırayla oklar (bkz. Eğitim ve yönlendirme).
 - **Eğitim ve yönlendirme (v0.19, v0.49'da yenilendi):**
-  - *Açılış:* Şükrü Dede'nin tek sayfalık mektubu; atlanabilir. Uzun anlatım yok, oyuncu hemen oynar.
+  - *Açılış (v0.62):* Çınarkent'te akşam → Şükrü Dede'nin mektubu → kamyonetle köye 19 saniyelik yolculuk → Bekir Amca. Yolculuk aynı zamanda haritayı öğretir: şehir nerede, köy nerede, aradaki yol hangisi. Mektuptan eğitim, yolda yolculuk atlanabilir; hareketi azalt ayarında yolculuk hiç oynamaz.
   - *Çiftliğin adı (v0.50):* oyuncu ilk ekranda çiftliğini sahiplenir. İsim zorunlu değildir (boş bırakılırsa plaka sonra sorar), her an değişir ve miras sonrasında da kalır.
   - *Adım adım eğitim:* ilk beş hikâye göreviyle örülü 9 adım: önce eller (hasat, gönder, geliştir, işe al, değirmen), sonra ekran (menü, harita, görev kartı). Ödülleri Bekir Amca verir. Ekran kararır, hedef spot ışığıyla açılır; oyuncu gerçekten yapar (kendi kendine ilerleyen bir slayt gösterisi değil). Atlanabilir, Ayarlar'dan yeniden başlatılır.
   - *Adım adım açılan ekran:* bir parça ancak tanıtılınca görünür; yeni gelen parça birkaç saniye parlar.
@@ -172,6 +172,7 @@ Her aşama kalıcı kâr çarpanı verir ve kutlama ekranı gösterir.
 - **Miras (prestij):** Bu turda ≥20Mr kazanınca açılır. Altın Başak = ⌊8·√(kazanç/1e12)⌋; her başak +%2 kalıcı kâr. 8 saatlik ilk tur ≈ 200 başak (≈ ×5) verir; ikinci tur ilkinin aşamalarını hızla geçer ve Aşama 5'e yaklaşık 3 saatte ulaşır (v0.7 dengesi).
 - **Miras Mağazası (v0.2):** Başaklar kalıcı geliştirmelere de harcanır. Harcamak kâr bonusunu **düşürmez**: bonus kazanılmış tüm başaklardan hesaplanır, mağaza ayrı bir bütçeden (kazanılan − harcanan) çalışır. Böylece "harca mı, sakla mı" ikilemi yerine her yatırım net bir kazanç olur. Geliştirmeler: Usta Eller (+%10 üretim hızı/sv, v0.7), Dünya Markası (+%15 ihracat/sv, v0.7), Başlangıç Sermayesi (5 sv), Sadık Çalışanlar (inşa edilen binanın işçisi bedava), Geniş Ambarlar (+%50 kapasite/sv), Büyük Kasalar (+%50 kamyon/sv), Sadık Müşteriler (+%30 sipariş ödülü/sv), Gece Bekçisi (+2 sa çevrimdışı sınır/sv). Veriler `src/data/legacy.ts`.
 - **Nazar Boncuğu ve hane rütbesi (v0.58):** Altın Başak gücü, Nazar Boncuğu görünümü satın alır. Boncuk iki yerden gelir: miras yatırımı ve her kuşakta sıfırlanan 14 kuşak hedefi (ödül kendiliğinden ödenir). Kazanılan toplam boncuk hane rütbesini belirler, harcamak rütbeyi düşürmez. Rütbe çarşının raflarını açar.
+- **Ana şehir (v0.62):** oyuncunun geldiği, malını sattığı ve zenginleştikçe geri verdiği yer aynı şehirdir. Köyden ayrı durması iki yeri de güçlendirir: köy küçük ve sıcak kalır, şehir gerçekten büyük görünür. Her bölgeye yolla bağlı olması dünyayı tek parça yapar.
 - **Şehir merkezi (v0.59):** ikinci oyun katmanı. Çiftlik para kazandırır, şehir o parayla büyür ve küçük katkılarla geri öder. Tek darboğaz vardır: konutlar büyüdükçe hizmetler de büyümelidir, yoksa mutluluk ve vergi düşer. Acil durumlar oyuncuya yapacak küçük bir iş verir; kaçırınca ceza yoktur. Yatırımdan sonra ilk iki seviye kalır, böylece şehir hiç boşalmaz.
 - **Süs çarşısı (v0.58):** Süsler ve görünümler üretimi, fiyatı ya da hızı değiştirmez; oyuncu "güçlü olan" yerine beğendiğini seçer. Aynı yuvadaki ürünler (ör. meydanın ortası, kamyon boyası) sırayla kullanılır. Alınan her şey sonraki kuşaklara kalır. Resme dokunmak ürünü vadide 12 saniye denetir.
 

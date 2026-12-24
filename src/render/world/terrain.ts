@@ -53,7 +53,7 @@ export const FALLS_POOL = { x: -87, z: 81, r: 7 };
 /** Distance across the Şelale Vadisi corner, from its inner corner (the cliff stands at 46..50). */
 export const fallsU = (x: number, z: number) => ((-60 - x) + (z - 54)) * 0.7071;
 /** The marble quarry pit of the Mermer Ocağı (v0.16). */
-export const QUARRY_PIT = { x: -160, z: -28, r: 20 };
+export const QUARRY_PIT = { x: -224, z: -28, r: 20 };
 /** Metres outside the pit's rim (negative inside). Cut square with worn corners, the way marble is quarried. */
 export const quarryEdge = (x: number, z: number) => {
   const a = (x - QUARRY_PIT.x) * 0.94 + (z - QUARRY_PIT.z) * 0.34, b = (z - QUARRY_PIT.z) * 0.94 - (x - QUARRY_PIT.x) * 0.34;
@@ -80,19 +80,19 @@ export function marshEdge(x: number, z: number): number {
 export const CASTLE = { x: -156, z: 86, top: 15, r: 15 };
 export const ICE = { x: -88, z: -150, r: 19, y: 1.9 };
 export const VOLCANO = { x: 92, z: -158, top: 29, r: 7.5, lava: 24 };
-export const ISLES = { x: 160, z: 150, rx: 30, rz: 30 };
+export const ISLES = { x: -220, z: 150, rx: 30, rz: 30 };
 /** Islands in the lagoon: x, z, radius, height. */
-export const ISLANDS: readonly [number, number, number, number][] = [[150, 141, 9, 2.6], [169, 139, 6.2, 1.8], [149, 162, 6.2, 1.7], [168, 158, 7.6, 2.4]];
+export const ISLANDS: readonly [number, number, number, number][] = [[-230, 141, 9, 2.6], [-211, 139, 6.2, 1.8], [-231, 162, 6.2, 1.7], [-212, 158, 7.6, 2.4]];
 export function islesEdge(x: number, z: number): number {
   return Math.hypot((x - ISLES.x) / ISLES.rx, (z - ISLES.z) / ISLES.rz) - 1 + (vnoise(x * 0.07, z * 0.07 + 8) - 0.5) * 0.16;
 }
-export const OASIS = { x: 154, z: -148, rx: 9, rz: 7.5 };
+export const OASIS = { x: -226, z: -148, rx: 9, rz: 7.5 };
 export const oasisEdge = (x: number, z: number) => Math.hypot((x - OASIS.x) / OASIS.rx, (z - OASIS.z) / OASIS.rz) - 1;
 export const DOME = { x: -158, z: -156, top: 19 };
 /** Level ground of radius `r` at height `top`, easing out to `r2`: 0..1. */
 const mound = (x: number, z: number, c: { x: number; z: number }, r: number, r2: number) => 1 - smooth(Math.hypot(x - c.x, z - c.z), r, r2);
 
-const SCENERIES: RegionScenery[] = ['home', 'plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'quarry', 'paddy', 'springs',
+const SCENERIES: RegionScenery[] = ['home', 'city', 'plains', 'forest', 'lake', 'highland', 'vineyard', 'canyon', 'falls', 'peak', 'coast', 'quarry', 'paddy', 'springs',
   'lavender', 'balloons', 'ruins', 'marsh', 'castle', 'wind', 'glacier', 'volcano', 'isles', 'desert', 'sequoia', 'observatory'];
 type Land = RegionScenery | 'wild';
 const LANDS: Land[] = [...SCENERIES, 'wild'];
@@ -169,6 +169,8 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
       const r = Math.hypot(x - 6, z - 4);
       return smooth(r, 62, 95) * (6 + vnoise(x * 0.06, z * 0.06) * 10);
     }
+    // Çınarkent stands on level ground
+    case 'city': return 0;
     case 'plains': return 0.3 + (vnoise(x * 0.03, z * 0.03) - 0.5) * 2.2 + vnoise(x * 0.09, z * 0.09) * 0.5;
     case 'forest': return 1.2 + vnoise(x * 0.045 + 9, z * 0.045) * 4.5 + vnoise(x * 0.12, z * 0.12) * 0.8;
     case 'lake': return 0.4 + vnoise(x * 0.05, z * 0.05 + 3) * 1.6;
@@ -218,7 +220,7 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
       // soft folds of tuff, like cloth laid over the valley floor
       const fold = Math.abs(Math.sin(x * 0.11 - z * 0.05 + vnoise(x * 0.05, z * 0.05) * 5));
       // level ground where the balloons take off
-      return THREE.MathUtils.lerp(3.2, 2 + vnoise(x * 0.03 + 2, z * 0.03) * 4 + (1 - fold) * (1 - fold) * 3.4, smooth(Math.hypot(x - 166, z + 76), 9, 15));
+      return THREE.MathUtils.lerp(3.2, 2 + vnoise(x * 0.03 + 2, z * 0.03) * 4 + (1 - fold) * (1 - fold) * 3.4, smooth(Math.hypot(x + 214, z + 76), 9, 15));
     }
     case 'ruins': {
       const flat = 1 - smooth(Math.hypot(x - THEATRE.x, z - THEATRE.z), 24, 36);
@@ -265,7 +267,7 @@ function sceneryHeight(s: RegionScenery | 'wild', x: number, z: number): number 
   }
 }
 
-/** Road through the forest to the city: a gentle cutting so trucks don't climb every hill. */
+/** The highway behind the city: a gentle cutting, so nobody has to climb every hill. */
 const CITY_ROAD = CITY.pts;
 
 /** The land's own shape before anything is levelled or dug into it. */
@@ -308,7 +310,7 @@ function laneBeds(): Map<number, Bed[]> {
     const pts = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.6));
     // measured on the ground as shaped so far: a lane branching off another starts level with it
     let h = pts.map((p, i) => Math.max(0, i < 4 || i > pts.length - 5 ? bedded(p.x, p.z, beds!) : landHeight(p.x, p.z)));
-    const fixed = pts.map((p, i) => i < 3 || i > pts.length - 4 || nearestFootprint(p.x, p.z).d < 2);
+    const fixed = pts.map((p, i) => i < 3 || i > pts.length - 4 || nearestFootprint(p.x, p.z).d < 0.8);
     // ease the hills and dips out of the lane; its ends keep the level of the road or yard they meet
     for (let k = h.length < 80 ? 1600 : 240; k > 0; k--) h = h.map((v, i) => (fixed[i] ? v : (h[i - 2] + h[i - 1] + v + h[i + 1] + h[i + 2]) / 5));
     pts.forEach((p, i) => {
@@ -332,9 +334,10 @@ function bedded(x: number, z: number, lanes: Map<number, Bed[]>): number {
   if (!list) return h;
   // height of the nearest stretch, blended over its neighbours so side slopes have no steps
   let d = Infinity, sum = 0, w = 0;
-  for (const b of list) d = Math.min(d, Math.hypot(b.x - x, b.z - z));
-  if (d >= BED_REACH) return h;
-  for (const b of list) { const e = Math.hypot(b.x - x, b.z - z) - d; if (e < 3) { const k = (1 - e / 3) ** 2; sum += b.h * k; w += k; } }
+  for (const b of list) { const q = (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z); if (q < d) d = q; }
+  if (d >= BED_REACH * BED_REACH) return h;
+  d = Math.sqrt(d);
+  for (const b of list) { const e = Math.sqrt((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z)) - d; if (e < 3) { const k = (1 - e / 3) ** 2; sum += b.h * k; w += k; } }
   const bed = sum / w;
   // the higher the bank, the wider its slope; building plots, the river and the railway keep their own level
   const ease = Math.min(BED_REACH, BED + 2.5 + Math.abs(h - bed) * 1.3);
@@ -349,7 +352,6 @@ function landHeight(x: number, z: number): number {
   if (near.d < 3.5) h = THREE.MathUtils.lerp(padHeight(near.f.id), h, smooth(near.d, 0.2, 3.5));
   const dc = distToPolyline(x, z, CITY_ROAD);
   if (x > ROAD_TUNNEL_X) {
-    // a gentle cutting so trucks don't climb every hill on the way to the tunnel
     if (dc < 16 + h * 0.5 && h > 0.2) h = THREE.MathUtils.lerp(0.2 + h * 0.12, h, smooth(dc, 3.2, 16 + h * 0.5));
   } else if (dc < 14) {
     h = Math.max(h, 8.5 * smooth(ROAD_TUNNEL_X - x, 0, 2.5) * (1 - smooth(dc, 8, 14)));

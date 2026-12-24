@@ -10,7 +10,7 @@ import { cityEmergency } from '../src/game/actions/city';
 import { V23_QUESTS, V24_QUESTS } from '../src/save/migrations';
 import { fairRemaining, hotProducts, marketPrice, stallBlocker, stallCost, stallLevel } from '../src/game/market';
 import { readFileSync } from 'node:fs';
-import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, LEGACY_PERKS, MAIN_QUESTS, MARKET, STALLS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
+import { BUILDINGS, BUILDING_MAP, CHAPTERS, CONFIG, COSMETICS, COSMETIC_MAP, COUNTRIES, DISTRICTS, HERITAGE_GOALS, HERITAGE_RANKS, HOME_REGION, CITY_REGION, LANDS, LEGACY_PERKS, MAIN_QUESTS, MARKET, STALLS, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, TRUCK_TRIP, WORLD } from '../src/data';
 import { Game } from '../src/game/Game';
 import { createNewState, createRunState, type GameState } from '../src/game/state';
 import {
@@ -61,7 +61,8 @@ import { landState, nextLand } from '../src/ui/regions';
 import { DOOR_HOLD, DOOR_REST, DoorTimer, Machinery, meshAngle, turnTo } from '../src/render/models/machines';
 import { figureData, HIP, patrol, poseIdle, poseWalk, poseWork, setGait, THIGH, UPPER_ARM, walkPhase, type FigureData, type Job } from '../src/render/models/motion';
 import { steerAngle, trail } from '../src/render/scene/truckMotion';
-import { arriveLeg, destLeg, homeLeg, legLength, slotPoint } from '../src/render/world/truckPaths';
+import { CITY_BLOCKS, CITY_HAL, WALKER_BLOCKS } from '../src/render/world/cityPlan';
+import { arriveLeg, destLeg, homeLeg, legLength, slotPoint, storyLeg } from '../src/render/world/truckPaths';
 import { toWorld, nearestFootprint, ROADS, BRIDGE_ROAD, FOOTPRINTS, footprintDistance, resolveRoads, riverX, RIVER_HALF } from '../src/render/world/roads';
 import { BAY, bayEdge, lakeEdge, PEAK, QUARRY_PIT, paddyPlot, paddyWet, springsStep, springsWet, terrainHeight, LAKE, FALLS_POOL } from '../src/render/world/terrain';
 
@@ -645,7 +646,7 @@ async function main() {
   });
   await test('villagers have a way between all buildings: through nothing, and across roads only to cross', () => {
     setProps(fixedProps({ x: 9.6, z: 5.2, hx: 7.4, hz: 3 }));
-    const ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id).concat(CITY.map((c) => c.id));
+    const ids = BUILDINGS.filter((b) => !b.region).map((b) => b.id);
     let on = 0, n = 0;
     for (const a of ids) {
       assert(doorSpots(a).length >= 3, `${a}: places to stand`);
@@ -943,7 +944,7 @@ async function main() {
         assert(inRect(reg.rect, x, z), `${b.id} footprint corner (${x.toFixed(1)}, ${z.toFixed(1)}) inside ${reg.id}`);
       }
     }
-    const inner = REGIONS.filter((r) => r.id !== HOME_REGION && !r.requires).map((r) => r.stageRequired);
+    const inner = LANDS.filter((r) => !r.requires).map((r) => r.stageRequired);
     assert(inner.length === 4 && inner.every((v, i) => i === 0 || v > inner[i - 1]), 'the four inner regions open one per stage, in order');
     // v0.16: every later region is reached through neighbours it shares an edge with, and costs more than the last
     const shares = (a: number[], b: number[]) => {
@@ -980,16 +981,21 @@ async function main() {
     assert(b.maxX > 170 && b.minX < -170 && b.maxZ > 165 && b.minZ < -170, 'camera reaches the outer ring');
   });
   await test('v0.60: far lands fill the map to a square, open through two neighbours and give lasting effects', () => {
-    const [x0, z0, x1, z1] = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...REGIONS.map((r) => r.rect[k])));
-    const area = REGIONS.reduce((a, r) => a + (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]), 0);
-    assert(REGIONS.length === 25 && Math.abs(area - (x1 - x0) * (z1 - z0)) < 1, 'no holes in the map');
+    const square = REGIONS.filter((r) => r.id !== 'coast'); // the bay is one step further out
+    const [x0, z0, x1, z1] = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...square.map((r) => r.rect[k])));
+    const area = square.reduce((a, r) => a + (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1]), 0);
+    assert(REGIONS.length === 26 && Math.abs(area - (x1 - x0) * (z1 - z0)) < 1, 'no holes in the map');
+    // the main city is the middle tile both ways (v0.62)
+    const cols = [...new Set(square.map((r) => r.rect[0]))].sort((a, b) => a - b), rows = [...new Set(square.map((r) => r.rect[1]))].sort((a, b) => a - b);
+    const mid = REGION_MAP[CITY_REGION].rect;
+    assert(cols.length === 5 && rows.length === 5 && cols[2] === mid[0] && rows[2] === mid[1], 'the city is the middle of the map');
     const { g } = makeGame();
     const s = g.state;
     s.stage = 6; s.gold = 1e30;
     const far = REGIONS.filter((r) => r.perk);
     assert(far.length === 12 && !g.buyRegion('isles').ok && !g.buyRegion('lavender').ok, 'neighbours first');
     const price0 = globalProfitMult(s, 0) / regionProfitMult(s);
-    for (const r of REGIONS) if (r.id !== HOME_REGION) assert(g.buyRegion(r.id).ok, `${r.id} opens in map order`);
+    for (const r of LANDS) assert(g.buyRegion(r.id).ok, `${r.id} opens in map order`);
     assert(s.regions.length === 24, 'the whole world owned');
     for (const type of new Set(far.map((r) => r.perk!.type))) {
       const sum = far.filter((r) => r.perk!.type === type).reduce((a, r) => a + r.perk!.amount, 0);
@@ -1991,6 +1997,32 @@ async function main() {
     assert(n > 200, `enough furniture (${n})`);
     for (const id of ['bakery', 'cannery', 'market']) assert(spots.get(id)!.some((s) => s.kind === 'flowers' || s.kind === 'blooms'), `${id} has flowers`);
   });
+  await test('Çınarkent: roads lead from the city to every land, and nothing stands in its streets (v0.62)', () => {
+  const roads = resolveRoads(), inRect = (id: string, [x, z]: number[]) => { const r = REGION_MAP[id].rect; return x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]; };
+  const touch = (a: number, b: number) => [roads[a].pts[0], roads[a].pts.at(-1)!].some((p) => polyDist(roads[b].pts, p[0], p[1]) < 2);
+  const seen = new Set([roads.findIndex((r) => r.pts.some((p) => inRect(CITY_REGION, p)))]);
+  for (const a of seen) roads.forEach((_, b) => { if (!seen.has(b) && (touch(a, b) || touch(b, a))) seen.add(b); });
+  for (const r of [HOME_REGION, ...LANDS.map((l) => l.id)]) assert([...seen].some((k) => roads[k].pts.some((p) => inRect(r, p))), `no road from the city to ${r}`);
+  // the trucks' city trip and the story's drive
+  const legs = [destLeg('warehouse', 'city', 0, 3, 0), storyLeg(3)].map((l) => l.flatMap((q) => q.pts));
+  assert(inRect(CITY_REGION, legs[0].at(-1)!), 'the city trip ends in the city');
+  assert(inRect(CITY_REGION, legs[1][0]) && Math.hypot(legs[1].at(-1)![0] - slotPoint(0, 3)[0], legs[1].at(-1)![1] - slotPoint(0, 3)[1]) < 0.01, 'the story drives from the city to the garage');
+  const rects = [...CITY_BLOCKS.map((b, i) => ({ id: `block ${i} (${b.x}, ${b.z})`, r: [b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2] })), { id: 'hal', r: CITY_HAL as number[] }];
+  const off = (r: number[], x: number, z: number) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3]));
+  rects.forEach((a, i) => {
+    assert(inRect(CITY_REGION, a.r) && inRect(CITY_REGION, a.r.slice(2)), `${a.id} leaves the city`);
+    for (const b of rects.slice(i + 1)) assert(a.r[2] <= b.r[0] || b.r[2] <= a.r[0] || a.r[3] <= b.r[1] || b.r[3] <= a.r[1], `${a.id} runs into ${b.id}`);
+    for (let x = a.r[0]; x <= a.r[2] + 0.01; x += 0.5) for (let z = a.r[1]; z <= a.r[3] + 0.01; z += 0.5) {
+      assert(nearestFootprint(x, z).d > 0.3, `${a.id} runs into ${nearestFootprint(x, z).f.id}`);
+      for (const r of roads) assert(polyDist(r.pts, x, z) > r.w / 2 + 0.2, `${a.id} stands in a street at ${x}, ${z}`);
+    }
+  });
+  WALKER_BLOCKS.forEach((l, i) => l.forEach(([x, z]) => {
+    for (const a of rects) assert(off(a.r, x, z) > 0.2, `walkers of loop ${i} go through ${a.id}`);
+    assert(nearestFootprint(x, z).d > 0.2, `walkers of loop ${i} go through ${nearestFootprint(x, z).f.id}`);
+    for (const r of roads) assert(polyDist(r.pts, x, z) > r.w / 2, `walkers of loop ${i} are in a street at ${x}, ${z}`);
+  }));
+});
   await test('country lanes climb gently and stay dry (v0.55)', () => {
     for (const { r, pts } of roadSamples) {
       if (!r.land) continue;
@@ -2417,7 +2449,7 @@ async function main() {
       assert(!/NaN|undefined/.test(svg), 'clean markup');
       assert((svg.match(/<g[ >]/g) ?? []).length === (svg.match(/<\/g>/g) ?? []).length, 'groups are closed');
     }
-    g.state.regions = REGIONS.filter((r) => r.id !== 'home').map((r) => r.id);
+    g.state.regions = LANDS.map((r) => r.id);
     assert(nextLand(g) === 'home', 'nothing left to buy');
   });
   await test('trees: every species is sound, light enough and stays inside its size', () => {
@@ -2683,7 +2715,7 @@ function botSpend(g: Game) {
       if (s.stage >= 3 && v.id % 2 === 0 && v.route === 'market') g.setRoute(v.id, 'city');
     }
     // buy the next region once it costs less than a fifth of the bank
-    for (const r of REGIONS) if (r.id !== HOME_REGION && !s.regions.includes(r.id) && s.stage >= r.stageRequired && r.cost <= s.gold * (r.requires ? 1 : 0.2)) g.buyRegion(r.id);
+    for (const r of LANDS) if (!s.regions.includes(r.id) && s.stage >= r.stageRequired && r.cost <= s.gold * (r.requires ? 1 : 0.2)) g.buyRegion(r.id);
     if (!best || bestCost > s.gold - reserve) return;
     g.upgrade(best, 1);
   }

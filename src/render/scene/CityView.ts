@@ -11,6 +11,7 @@ import type { BuildingModel, ViewInfo } from '../models';
 import { solidParts } from '../world/lotDecor';
 import { LOT_Y } from '../world/lots';
 import { routeBetween } from '../world/roadGraph';
+import { siren } from '../world/regions/city';
 import type { World } from '../world/World';
 import { roadGround } from './FleetView';
 import { LegPath } from './truckMotion';
@@ -24,7 +25,7 @@ const IDLE: ViewInfo = { status: 'idle', progress: 0, level: 1, tier: 1, worker:
 /** Right-hand lane, a little nearer the middle than the other traffic. */
 const LANE = 0.4;
 
-/** Town centre (v0.59): its buildings, the emergency going on and the crew that drives there and back. */
+/** Çınarkent's civic buildings (v0.59), the emergency going on and the crew that drives there and back. */
 export class CityView {
   private views = new Map<CityId, View>();
   private crew: { kind: CityEventKind; at: string; car: CrewVehicle; out: LegPath; back: LegPath; s: number; home: boolean; yaw: number } | null = null;
@@ -98,6 +99,7 @@ export class CityView {
     }
     this.trouble(f, placeAt);
     this.drive(f);
+    siren.at = this.crew && !this.crew.home ? this.crew.car.group.position : null;
   }
 
   /** Smoke and sparks over a fire, water once the crew is there. */

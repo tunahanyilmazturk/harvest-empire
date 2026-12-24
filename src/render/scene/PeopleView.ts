@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_MAP, CITY, CITY_MAP, type CityId } from '../../data';
+import { BUILDINGS, BUILDING_MAP } from '../../data';
 import { villagerLine, type ChatLine } from '../../game/chatter';
 import { makeVillager, poseIdle, poseTalk, poseWalk, poseWave, walkPhase, type VillagerStyle } from '../models';
 import { doorSpots, onRoad, walkable, walkBetween, walkKnown, type Walk } from '../world/footpaths';
@@ -7,7 +7,7 @@ import { roadGround } from './FleetView';
 import type { JunctionControl } from './junctionControl';
 import type { FrameInfo, SceneContext } from './context';
 
-const posOf = (id: string) => (BUILDING_MAP[id] ?? CITY_MAP[id as CityId]).position;
+const posOf = (id: string) => BUILDING_MAP[id].position;
 const STYLES: VillagerStyle[] = ['farmer', 'scarf', 'elder', 'kid', 'farmer', 'scarf'];
 /** Most villagers that walk about. */
 export const MAX_VILLAGERS = 24;
@@ -193,7 +193,7 @@ export class PeopleView {
   /** Built buildings in the home valley with a road route: the places villagers visit. */
   private places(): string[] {
     const s = this.ctx.game.state;
-    return BUILDINGS.filter((b) => !b.region && s.buildings[b.id]?.built).map((b) => b.id).concat(CITY.filter((c) => s.city.levels[c.id] > 0).map((c) => c.id));
+    return BUILDINGS.filter((b) => !b.region && s.buildings[b.id]?.built).map((b) => b.id);
   }
 
   /** A place near building `id` nobody stands on or heads for. */

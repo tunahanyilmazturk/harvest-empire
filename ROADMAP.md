@@ -9,7 +9,11 @@ Sebze → konserve zinciri (Aşama 4), Miras Mağazası, gün-gece döngüsü ve
 ## Sırada (fikir)
 - [ ] Uzak topraklara üretim binaları ve zincirler
 
-## v0.61 (bu sürüm) ✅
+## v0.62 (bu sürüm) ✅
+- [x] Ana şehir Çınarkent: haritanın ortasında, her bölgeye yolla bağlı
+- [x] Açılış hikâyesi: şehirden köye yolculuk
+
+## v0.61 ✅
 - [x] Kasaba Pazarı: altı uzman tezgâh, gözde ürünler, pazar şenliği, kasa defteri
 - [x] Yeni meydan modeli ve pazar penceresi
 

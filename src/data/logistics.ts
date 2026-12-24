@@ -49,7 +49,7 @@ export interface RouteDef {
 
 export const ROUTES: Record<RouteId, RouteDef> = {
   market: { id: 'market', name: 'Kasaba Pazarı', tripMult: 1, priceMult: 1, stageRequired: 1, description: 'Köprünün karşısındaki pazar. Kısa sefer.' },
-  city: { id: 'city', name: 'Şehir Hali', tripMult: 1.8, priceMult: 1.35, stageRequired: 3, description: 'Tepelerin ardındaki şehir: %35 daha iyi fiyat, sefer 1,8 kat uzun.' },
+  city: { id: 'city', name: 'Şehir Hali', tripMult: 1.8, priceMult: 1.35, stageRequired: 3, description: 'Çınarkent\'in toptancı hali: %35 daha iyi fiyat, sefer 1,8 kat uzun.' },
 };
 
 /** Drivers' names for trucks 1..5 (truck 1 keeps the depot's driver, Murat). */
@@ -101,7 +101,7 @@ export const TRUCK_TRIP = {
     /** Between the two docks (either way). */
     between: 0.76,
     /** From each dock to the market or the city. */
-    out: { market: { silo: 1.73, warehouse: 1.05 }, city: { silo: 0.85, warehouse: 0.92 } } as Record<RouteId, Record<DockId, number>>,
+    out: { market: { silo: 1.73, warehouse: 1.05 }, city: { silo: 0.75, warehouse: 0.87 } } as Record<RouteId, Record<DockId, number>>,
   },
 };
 

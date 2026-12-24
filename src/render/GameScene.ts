@@ -1,6 +1,6 @@
 import { mergeStatic } from './models/mergeStatic';
 import * as THREE from 'three';
-import { CITY_MAP, isCity, type CityId, COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, SUMMER_LOOK, seasonAt, seasonLook, STALLS } from '../data';
+import { CITY_MAP, isCity, type CityId, COSMETIC_MAP, DISTRICTS, BUILDINGS, BUILDING_MAP, PRODUCT_MAP, REGION_MAP, HOME_REGION, CITY_REGION, SUMMER_LOOK, seasonAt, seasonLook, STALLS } from '../data';
 import type { BuildingDef } from '../data';
 import type { Game } from '../game/Game';
 import { buildingProgress, buildingStatus, buildingTier, storageFill } from '../game/status';
@@ -493,6 +493,7 @@ export class GameScene {
     const s = this.game.state;
     if (s.stage !== this.stage) this.syncAll();
     this.world.setFarmName(s.farmName);
+    if (this.story) this.storyCamera();
     this.controller.update(dt);
 
     // sun follows the view so shadows stay crisp where the player looks
@@ -500,7 +501,7 @@ export class GameScene {
     const ext = THREE.MathUtils.clamp(this.controller.distance * 0.75, 25, 80);
     const cam = this.sun.shadow.camera;
     if (cam.right !== ext) { cam.left = -ext; cam.right = ext; cam.top = ext; cam.bottom = -ext; cam.near = 1; cam.far = 220; cam.updateProjectionMatrix(); }
-    this.atmosphere.enabled = s.settings.dayNight !== false;
+    this.atmosphere.enabled = s.settings.dayNight !== false || this.story === 'city';
     const pixels = this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
     const played = s.stats.playSeconds ?? 0, now = s.settings.seasons === false ? null : seasonAt(played).season.id;
     this.atmosphere.season = now ? seasonLook(played) : SUMMER_LOOK;
@@ -577,8 +578,29 @@ export class GameScene {
     this.controller.flyTo(x, z, Math.max(34, radius * 6));
   }
 
-  /** The whole town centre. */
-  lookAtCity() { this.controller.flyTo(3, -23.5, 58); }
+  /** The opening story (v0.62): the city at dusk, then the drive to the village; null hands the view back to the farm. */
+  private story: 'city' | 'ride' | null = null;
+  setStory(shot: 'city' | 'ride' | null) {
+    if (shot === this.story) return;
+    this.story = shot;
+    this.fleet.stopRide();
+    if (shot === 'city') { this.atmosphere.setPhase(STORY_DUSK); this.controller.jumpTo(...STORY_VIEW); }
+    else if (shot === 'ride') {
+      this.atmosphere.setPhase(0.06);
+      this.fleet.startRide(STORY_RIDE);
+      this.controller.jumpTo(-90, 0, 40);
+    } else this.controller.home();
+  }
+  /** How far the story's drive has come (0..1). */
+  get storyShare(): number { return this.fleet.rideShare ?? 0; }
+  private storyCamera() {
+    if (this.story === 'city') this.controller.flyTo(STORY_VIEW[0] + Math.sin(this.time * 0.09) * 7, STORY_VIEW[1] + Math.cos(this.time * 0.07) * 4, STORY_VIEW[2]);
+    const p = this.story === 'ride' ? this.fleet.anyTruck() : undefined;
+    if (p) this.controller.flyTo(p.x + 3, p.z, 38); // looking a little ahead of the bonnet
+  }
+
+  /** The whole of Çınarkent. */
+  lookAtCity() { this.controller.flyTo(-91, 0, 92); }
   crewWorldPos(): THREE.Vector3 | null { return this.city.crewPos(); }
 
   /** The board in the yard with the farm's name on it. */
@@ -592,6 +614,7 @@ export class GameScene {
     if (!r) return;
     this.select(null);
     if (id === 'home') { this.controller.home(); return; }
+    if (id === CITY_REGION) { this.lookAtCity(); return; }
     const [x0, z0, x1, z1] = r.rect;
     const owned = this.game.regionOwned(id);
     if (owned) this.controller.flyTo((r.sign[0] * 2 + (x0 + x1) / 2) / 3, (r.sign[1] * 2 + (z0 + z1) / 2) / 3, 105);
@@ -620,6 +643,9 @@ export class GameScene {
   buildingIds(): string[] { return [...this.views.keys()]; }
   getDef(id: string) { return BUILDING_MAP[id]; }
 }
+
+/** The opening story: time of day and view of the city, and how long the drive takes. */
+const STORY_DUSK = 0.7, STORY_VIEW: [number, number, number] = [-92, 0, 78], STORY_RIDE = 19;
 
 /** A town building as it looks at `level`, for its card. */
 function cityPicture(id: CityId, level: number): THREE.Group {

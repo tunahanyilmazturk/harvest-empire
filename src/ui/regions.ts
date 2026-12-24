@@ -1,6 +1,7 @@
 import { CITY, type CityId, type CityPerk, type IconId } from '../data';
-import { BUILDINGS, HOME_REGION, PRODUCT_MAP, REGIONS, REGION_MAP, STAGES, type RegionDef } from '../data';
+import { BUILDINGS, HOME_REGION, PRODUCT_MAP, CITY_REGION, LANDS, REGIONS, REGION_MAP, STAGES, isCore, type RegionDef } from '../data';
 import type { Game } from '../game/Game';
+import { cityMood, cityPeople } from '../game/city';
 import { regionProfitMult } from '../game/economy';
 import { fmt } from '../core/format';
 import { icon } from './icons';
@@ -12,7 +13,7 @@ import { landSvg, liveSvg, pinAt, type LandState } from './mapArt';
  */
 
 const PERK_ICON: Record<CityPerk, IconId> = { price: 'market', offline: 'moon', trips: 'truck', storage: 'crate', orders: 'orders', speed: 'speed' };
-const lands = REGIONS.filter((r) => r.id !== HOME_REGION);
+const lands = LANDS;
 
 export function landState(g: Game, r: RegionDef): LandState {
   if (g.regionOwned(r.id)) return 'owned';
@@ -29,7 +30,7 @@ export function nextLand(g: Game): string {
 function pins(g: Game): string {
   return REGIONS.map((r) => {
     const st = landState(g, r), at = pinAt(r);
-    const sub = st === 'owned' ? (r.id === HOME_REGION ? icon('home') : icon('check'))
+    const sub = st === 'owned' ? (r.id === HOME_REGION ? icon('home') : r.id === CITY_REGION ? icon('city') : icon('check'))
       : st === 'open' ? `${icon('coin')}<i>${fmt(r.cost)}</i>`
         : g.state.stage < r.stageRequired ? `${icon('lock')}<i>Aşama ${r.stageRequired}</i>` : icon('lock');
     const say = st === 'owned' ? 'senin' : st === 'open' ? `satılık, ${fmt(r.cost)} altın` : 'kilitli';
@@ -40,7 +41,7 @@ function pins(g: Game): string {
 /** What the region makes once its buildings stand. */
 function produce(g: Game, r: RegionDef): string {
   const list = BUILDINGS.filter((b) => (b.region ?? HOME_REGION) === r.id && b.recipe);
-  if (r.id === HOME_REGION || !list.length) return '';
+  if (isCore(r.id) || !list.length) return '';
   return `<h4>Buraya kurulur</h4><div class="lc-builds">${list.map((b) => {
     const p = PRODUCT_MAP[b.recipe!.outputs[0].product];
     return `<span class="${g.state.buildings[b.id].built ? 'built' : ''}">${icon(p.icon, 'ic')}${b.name}</span>`;
@@ -59,7 +60,7 @@ function needs(g: Game, r: RegionDef): string {
 
 function action(g: Game, r: RegionDef): string {
   const st = landState(g, r);
-  if (st === 'owned') return `<button class="btn btn-blue wide" data-act="rgo" data-arg="${r.id}">${icon('target', 'ic sm')}${r.id === HOME_REGION ? 'Çiftliğe dön' : 'Bölgeye git'}</button>`;
+  if (st === 'owned') return `<button class="btn btn-blue wide" data-act="rgo" data-arg="${r.id}">${icon('target', 'ic sm')}${r.id === HOME_REGION ? 'Çiftliğe dön' : r.id === CITY_REGION ? 'Şehre git' : 'Bölgeye git'}</button>`;
   const visit = `<button class="btn btn-blue wide visit" data-act="rvisit" data-arg="${r.id}">${icon('globe', 'ic sm')}Gez</button>`;
   if (st === 'locked') return visit; // the list above says what is missing
   const poor = g.state.gold < r.cost;
@@ -71,9 +72,11 @@ function action(g: Game, r: RegionDef): string {
 function card(g: Game, id: string): string {
   const r = REGION_MAP[id];
   const st = landState(g, r), foot = action(g, r);
-  const perks = r.id === HOME_REGION ? '' : `<div class="lc-perks"><span>${icon('coin')}<b>+%${Math.round((r.profitMult - 1) * 100)}</b> kâr</span><span>${icon('gem')}<b>${r.gems}</b> elmas${st === 'owned' ? ' alındı' : ''}</span>${r.perk ? `<span>${icon(PERK_ICON[r.perk.type])}<b>+${r.perk.type === 'offline' ? `${r.perk.amount / 3600} saat` : `%${Math.round(r.perk.amount * 100)}`}</b> ${r.perk.text}</span>` : ''}</div>`;
+  // the main city: how it is doing, instead of what buying it would bring
+  const s = g.state, town = r.id === CITY_REGION && s.city.levels.city_hall ? `<div class="lc-perks"><span>${icon('home')}<b>${fmt(cityPeople(s))}</b> kişi</span><span>${icon('heart')}<b>%${Math.round(cityMood(s) * 100)}</b> mutlu</span></div>` : '';
+  const perks = isCore(r.id) ? town : `<div class="lc-perks"><span>${icon('coin')}<b>+%${Math.round((r.profitMult - 1) * 100)}</b> kâr</span><span>${icon('gem')}<b>${r.gems}</b> elmas${st === 'owned' ? ' alındı' : ''}</span>${r.perk ? `<span>${icon(PERK_ICON[r.perk.type])}<b>+${r.perk.type === 'offline' ? `${r.perk.amount / 3600} saat` : `%${Math.round(r.perk.amount * 100)}`}</b> ${r.perk.text}</span>` : ''}</div>`;
   return `<article class="land-card ${st}" data-region="${r.id}">
-    <header><i style="background:${r.color}"></i><h3>${r.name}</h3>${st === 'owned' ? `<span class="hired-tag">${icon('check')}Senin</span>` : ''}</header>
+    <header><i style="background:${r.color}"></i><h3>${r.name}</h3>${st === 'owned' ? `<span class="hired-tag">${icon(r.id === CITY_REGION ? 'city' : 'check')}${r.id === CITY_REGION ? 'Ana şehir' : 'Senin'}</span>` : ''}</header>
     <p>${r.description}</p>${perks}${st === 'locked' ? needs(g, r) + produce(g, r) : produce(g, r) + needs(g, r)}
     ${foot ? `<footer class="${foot.includes('rbuy') ? 'two' : ''}">${foot}</footer>` : ''}</article>`;
 }

@@ -2,6 +2,21 @@
 
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: SemVer.
 
+## [0.62.0] – 2026-12-24
+### Eklendi
+- **Ana şehir Çınarkent:** haritanın tam ortasında kendi toprağı olan bir şehir. Apartmanlar, dükkânlar, meydan, giriş kapısı, akan trafik ve yayalar; gece pencereler yanar.
+- **Şehirden her yere yol:** şehrin caddeleri dört yöne uzar ve bütün bölgelere bağlanır. Uzak toprakların da artık yolu var.
+- **Şehir Hali:** şehir rotasındaki kamyonlar gerçekten Çınarkent'e gidip halde mal boşaltır.
+- **Açılış hikâyesi:** oyun Çınarkent'te bir akşam başlar. Şükrü Dede'nin mektubu gelir, ertesi sabah eski kamyonetle şehirden çıkılıp Bereket Köyü'ne varılır. Yolculuk ve hikâye atlanabilir.
+- Harita penceresinde şehir kartı (nüfus ve mutluluk) ve "Şehre git".
+### Değişti
+- Belediye, çarşı, cami ve diğer şehir binaları çiftliğin arkasından Çınarkent'e taşındı; seviyeleri aynen durur.
+- Şehrin eski caddesi köy sokağı oldu: bahçeli köy evleri ve Köy Kahvesi.
+- Boş şehir arsaları çimli ve tabelalı; şehrin yolları baştan asfalt.
+- Batıdaki topraklar şehre yer açmak için bir sıra kaydı; harita 26 parça.
+### Düzeltildi
+- Yayla'ya yol yalnızca arı kovanlarının bahçesinden geçiyordu; batı caddesi artık oraya kadar uzuyor.
+
 ## [0.61.0] – 2026-12-23
 ### Eklendi
 - **Kasaba Pazarı baştan kuruldu:** Fırıncı, Sütçü, Manav, Balıkçı, Kuruyemişçi ve El İşi tezgâhları. Her biri 8 seviye gelişir, kendi ürünlerinin pazar fiyatını seviye başına %6 artırır.

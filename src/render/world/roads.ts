@@ -17,8 +17,8 @@ export const RIVER_HALF = 3.6;
 
 /** The railway runs north–south (along z) at this x, west of the farm (v0.14). */
 export const RAIL_X = -53;
-/** The city road leaves the map through a tunnel in the western mountains (v0.15). */
-export const ROAD_TUNNEL_X = -198;
+/** The highway leaves the map through a tunnel in the mountains behind the quarry (v0.15). */
+export const ROAD_TUNNEL_X = -262;
 const RAIL_X_ABS = 53;
 
 export interface Road {
@@ -52,10 +52,12 @@ export const EAST_X = 22;
 export const BANK_X = 39.5;
 /** Market street: past the Depo and the garage to the bridge. */
 export const STREET_Z = 21;
-/** The town centre's main street (v0.59). */
-export const CITY_Z = -24.7;
+/** The village street behind the farmhouse. */
+export const VILLAGE_Z = -24.7;
+/** Çınarkent's grid (v0.62): the boulevard in from the village, the avenue across it, and the street past the wholesale market. */
+export const CITY_GRID = { boulevard: 12, avenue: -92, market: 34, bazaar: -11, north: -34, west: -114, east: -70 };
 /** Country lanes (v0.55): the plains lane, the forest lane and the lake road pass their buildings on these lines. */
-export const PLAINS_X = 93.5, FOREST_X = -87.5, LAKE_X = -41.6;
+export const PLAINS_X = 93.5, FOREST_X = -151.5, LAKE_X = -41.6;
 /** Service lane between the Ambar and the Depo. */
 export const YARD_Z = 12.9;
 /** Depot drive, garage apron → market street. */
@@ -79,8 +81,8 @@ export const ROADS: Road[] = [
   { main: true, w: 2.4, pts: [[WEST_X, STREET_Z], [-9, STREET_Z], [-2, STREET_Z], [6, STREET_Z], [DRIVE_X, STREET_Z], [18.5, STREET_Z], [EAST_X, STREET_Z]] },
   // 3 wool street: orchard → sheep farm → spinning mill → textile workshop → port avenue
   { w: 2.2, pts: [[-41, 34.8], [-40.6, 34.3], [-39.6, 34], [-36, 34], [-31, 34], [-25, 34], [-20, 34], [WEST_X, 34], [-6, 34], [4, 34], [10, 34], [13, 33.4], [14.9, 31.6], [15.4, 29], [16.3, 27], [18.4, 26.2], [EAST_X, 26.2]] },
-  // 4 the town's main street: west avenue → town hall and bazaar → down the east avenue → bread street → crossroads
-  { main: true, w: 2.4, pts: [[WEST_X, CITY_Z], [-6, CITY_Z], [4, CITY_Z], [12, CITY_Z], [18.2, CITY_Z], [20.4, -24.3], [21.6, -23.1], [EAST_X, -21], [EAST_X, -16], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
+  // 4 the village street: west avenue → cottages and coffee house → down the east avenue → bread street → crossroads
+  { main: true, w: 2.4, pts: [[WEST_X, VILLAGE_Z], [-6, VILLAGE_Z], [4, VILLAGE_Z], [12, VILLAGE_Z], [18.2, VILLAGE_Z], [20.4, -24.3], [21.6, -23.1], [EAST_X, -21], [EAST_X, -16], [EAST_X, -10], [EAST_X, -6], [EAST_X, 0], [EAST_X, 7], [EAST_X, 14], [EAST_X, STREET_Z]] },
   // 5 breakfast street: olive grove → oil press → konak → apiary, straight along the northern edge
   { w: 2.4, pts: [[-28, -36.3], [-27.8, -35.7], [-26.8, -35.1], [-25, -35], [-20, -35], [WEST_X, -35], [-6, -35], [4, -35], [11, -35], [14.5, -35.2], [16.4, -36], [17, -37]] },
   // 6 greenhouse street: west avenue → cannery → greenhouse
@@ -96,8 +98,8 @@ export const ROADS: Road[] = [
   // 11 depot drive: garage apron → market street
   { w: 2.6, pts: [[DRIVE_X, 18.4], [DRIVE_X, STREET_Z]] },
   // 12 city road (v0.14): off the west avenue, between the wheat field and the cow barn, past the station,
-  // over the level crossing and into the hills towards the city
-  { w: 2.6, pts: [[WEST_X, 12], [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6]] },
+  // over the level crossing, straight through Çınarkent as its boulevard, then past the forest and the quarry to the tunnel
+  { main: true, w: 2.6, pts: [[WEST_X, 12], [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12], [-81, 12], [-92, 12], [-103, 12], [-114, 12], [-124, 12], [-134, 12.6], [-148, 14.5], [-164, 15], [-178, 14], [-190, 12.8], [-204, 12.2], [-220, 11.2], [-236, 11.8], [-250, 12.6], [ROAD_TUNNEL_X + 0.6, 12.4]] },
   // 13 station forecourt: city road → station
   { w: 2.4, pts: [[-46, 11.9], [-46, 10.3]] },
   // ---- country lanes (v0.55): every region building stands on a road. The ground is levelled under
@@ -106,8 +108,8 @@ export const ROADS: Road[] = [
   { land: true, w: 2.4, pts: [[BANK_X, 20.8], [39.4, 25], [39.5, 29.4], [40.5, 31.9], [43, 32.8], [50, 32.8], [58, 32.8], [66, 31.4], [75, 27.6], [84, 26], [PLAINS_X, 26.2], [101, 28.2], [106, 33], [112, 36.6], [119, 36.4], [128, 35.2], [137, 35], [142.6, 35], [145.2, 34.4], [146, 32.8]] },
   // 15 plains lane: seed roastery and sunflower field, past the windmill into the Kızıl Kanyon
   { land: true, w: 2.2, pts: [[PLAINS_X, 26.2], [PLAINS_X, 14.6], [PLAINS_X, 8], [PLAINS_X, 0], [91.5, -8], [89, -18], [89.5, -35], [92.5, -54], [95.4, -68], [96, -77.4]] },
-  // 16 Çam Ormanı: between the chestnut grove and the confectioner, round the clearing, up to the snow peak
-  { land: true, w: 2.2, pts: [[FOREST_X, 14.61], [FOREST_X, 7], [FOREST_X, 2.6], [FOREST_X, -8], [-83.5, -16], [-79.5, -26], [-79.5, -40], [-85, -52], [-92, -59], [-94, -65.4]] },
+  // 16 Çam Ormanı: off the highway between the chestnut grove and the confectioner, round the clearing, over the wind ridge to the observatory hill
+  { land: true, w: 2.2, pts: [[FOREST_X, 14.61], [FOREST_X, 7], [FOREST_X, 2.6], [FOREST_X, -8], [-147.5, -16], [-143.5, -26], [-143.5, -40], [-137.5, -49], [-130.9, -56.2], [-127.2, -63.7], [-128.3, -69.8], [-134, -74], [-141, -82], [-145.1, -89.6], [-148, -101.5], [-154.2, -115.4], [-155, -120.6], [-152, -124.2], [-139.2, -125.6], [-133, -130]] },
   // 17 Göl Kıyısı: off wool street, between the orchard and the sheep farm, down to the duck farm; 18 past the noodle house to the rice mill
   { land: true, w: 2.2, pts: [[-31, 34], [-31, 40], [-31, 48], [-30.4, 53], [-29, 58], [-28, 66]] },
   { land: true, w: 2.2, pts: [[-29, 58], [-37, 62], [-40.6, 74], [LAKE_X, 90], [LAKE_X, 99.9], [-40.2, 106], [-34, 112], [-23, 116.4], [-12, 118], [-3.4, 118.8], [0.8, 120], [2, 122.4]] },
@@ -115,25 +117,58 @@ export const ROADS: Road[] = [
   { land: true, w: 2.2, pts: [[16, -49.5], [14.5, -55], [10.4, -60.4], [6, -62.4], [3, -63.8], [2.2, -66.2]] },
   { land: true, w: 2.2, pts: [[10.4, -60.4], [11.6, -70], [14.6, -79], [17.6, -88], [18, -98], [16.8, -109], [13.4, -119], [12, -127.4]] },
   // 21 Mermer Ocağı: off the city road, round the side of the marble workshop
-  { land: true, w: 2.4, pts: [[-137, 12.3], [-137, 20], [-137, 28], [-137.6, 31.6], [-138.6, 32.8]] },
+  { land: true, w: 2.4, pts: [[-201, 12.3], [-201, 20], [-201, 28], [-201.6, 31.6], [-202.6, 32.8]] },
   // 22 service lane: off the west avenue, along the Ambar's loading ramps and into the Depo yard (v0.54, before it ended in the grass)
   { w: 2.4, pts: [[WEST_X, 12], [-13.8, 12.4], [-12.4, 12.8], [-10.5, YARD_Z], [-7, YARD_Z], [-4.6, YARD_Z]] },
-  // 23 Şelale Vadisi: off the city road through the forest glade to the trout farm
-  { land: true, w: 2.2, pts: [[-70, 12.6], [-69.6, 22], [-70, 40], [-70.5, 56], [-68, 70], [-62.8, 80], [-61.2, 90], [-61.8, 96], [-63.6, 99], [-66, 100], [-68, 99.6], [-68.8, 98.2]] },
+  // 23 Şelale Vadisi: the city's avenue carried on south-east, down to the trout farm
+  { land: true, w: 2.4, pts: [[-92, 34], [-92, 42], [-92, 52], [-90, 60], [-83, 67], [-74, 72], [-65.6, 79], [-61.6, 87], [-61.4, 94], [-63, 98.6], [-66, 100], [-68, 99.6], [-68.8, 98.2]] },
   // 24 Güneşli Bağlar: off the plains road down between the vines to the pekmez house
   { land: true, w: 2.2, pts: [[75, 27.6], [72.6, 40], [73.6, 56], [78, 70], [79.6, 84], [78.8, 98], [79.2, 107.4], [80.6, 110.6]] },
 ];
 
+/**
+ * Çınarkent's streets and the roads from it to the lands (v0.62). They are
+ * appended, so the numbers above stay what they were.
+ */
+const G = CITY_GRID;
+ROADS.push(
+  // the ring, north and south of the boulevard
+  { main: true, w: 2.4, pts: [[G.west, G.boulevard], [G.west, 4], [G.west, G.bazaar], [G.west, -24], [G.west, -31], [-113.1, -33.1], [-111, G.north], [-103, G.north], [G.avenue, G.north], [-81, G.north], [-73, G.north], [-70.9, -33.1], [G.east, -31], [G.east, -24], [G.east, G.bazaar], [G.east, 4], [G.east, G.boulevard]] },
+  { main: true, w: 2.4, pts: [[G.west, G.boulevard], [G.west, 20], [G.west, 31], [-113.1, 33.1], [-111, G.market], [-103, G.market], [G.avenue, G.market], [-81, G.market], [-73, G.market], [-70.9, 33.1], [G.east, 31], [G.east, 20], [G.east, G.boulevard]] },
+  // school and bazaar street
+  { main: true, w: 2.4, pts: [[G.west, G.bazaar], [-103, G.bazaar], [G.avenue, G.bazaar], [-81, G.bazaar], [G.east, G.bazaar]] },
+  // the avenue, block by block
+  { main: true, w: 2.6, pts: [[G.avenue, G.north], [G.avenue, -22], [G.avenue, G.bazaar]] },
+  { main: true, w: 2.6, pts: [[G.avenue, G.bazaar], [G.avenue, 0], [G.avenue, G.boulevard]] },
+  { main: true, w: 2.6, pts: [[G.avenue, G.boulevard], [G.avenue, 23], [G.avenue, G.market]] },
+  // Karlı Zirve: the avenue carried on north
+  { land: true, w: 2.4, pts: [[G.avenue, G.north], [G.avenue, -44], [G.avenue, -53], [-91.4, -58.5], [-94, -65.4]] },
+  // the far lands: Buzul Gölü, Flamingo Sazlığı, Kale Tepesi and Dev Ağaçlar
+  { land: true, w: 2.2, pts: [[-91.6, -56.6], [-88, -58.6], [-81.9, -64.9], [-76, -74], [-73.9, -86.5], [-69.4, -98.7], [-66.3, -116.7], [-66, -128]] },
+  { land: true, w: 2.2, pts: [[-61.4, 94.6], [-58.8, 97.2], [-58.4, 103], [-60.6, 111], [-62.6, 119], [-65, 126]] },
+  { land: true, w: 2.2, pts: [[-136, 12.8], [-131, 19], [-127.6, 27], [-129, 38], [-131, 51], [-129, 64.5], [-130.6, 76], [-127.8, 85.5], [-129.2, 96.5], [-129.1, 109.6], [-133, 124]] },
+  // Lavanta Tepeleri and Mercan Adaları; Balon Vadisi and Vaha Çölü
+  { land: true, w: 2.2, pts: [[-201, 24], [-197, 27], [-193, 35], [-191.3, 44], [-191.4, 51], [-196.5, 62], [-205.4, 72], [-204, 80], [-203.7, 94], [-203.4, 108.4], [-196, 126]] },
+  { land: true, w: 2.2, pts: [[-196, 12.6], [-193.6, 7.4], [-186, -2.4], [-184.8, -11], [-190, -26.6], [-191.5, -51.9], [-200.6, -66.3], [-202.4, -76], [-203.8, -92], [-203.8, -112.6], [-199.4, -127], [-199, -133]] },
+  // Yanardağ and Antik Kent, on from the canyon and the vineyards
+  { land: true, w: 2.2, pts: [[95.4, -68], [90.6, -70.6], [84.6, -81], [82.6, -91.5], [84.4, -100], [83, -109.8], [84.7, -113.4], [89.9, -118.5], [96.2, -122.7], [104, -126]] },
+  { land: true, w: 2.2, pts: [[79, 102.6], [75, 103.4], [72.4, 106], [72.6, 110.6], [75.6, 116.4], [78.4, 120], [80.6, 122.6]] },
+  // Yayla: the west avenue carried on behind the breakfast valley (before, the only way up led through the apiary's yard)
+  { land: true, w: 2.2, pts: [[WEST_X, -35], [-16.9, -37], [-17.85, -40], [-17.8, -46], [-15.6, -51], [-9.6, -53.6], [0, -54.2], [14.5, -55]] },
+);
+
 /** Where the city road crosses the railway (level crossing). */
 export const CROSSING: P = [RAIL_X, 11.9];
 /**
- * City truck path: depot → market street → west avenue → city road → over the level crossing,
- * through the Çam Ormanı and the Mermer Ocağı valley into the road tunnel (reversed on the way back).
+ * City truck path: depot → market street → west avenue → city road → over the level crossing into
+ * Çınarkent, round to the wholesale market. The last stretch and the way back depend on the bay (truckPaths.ts).
  */
 export const CITY_ROUTE: P[] = [
   [DRIVE_X, 15.2], [DRIVE_X, 18.4], [12.4, 20.4], [10, STREET_Z], [6, STREET_Z], [-2, STREET_Z], [-9, STREET_Z], [WEST_X, 15], [WEST_X, 12],
-  [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-70, 12.6], [-84, 14.5], [-100, 15], [-114, 14], [-126, 12.8], [-140, 12.2], [-156, 11.2], [-172, 11.8], [-186, 12.6], [ROAD_TUNNEL_X + 0.6, 12.6], [ROAD_TUNNEL_X - 7, 12.6],
+  [-20, 12], [-26, 12], [-34, 11.9], [-42, 11.9], [-RAIL_X_ABS + 6, 11.9], [RAIL_X, 11.9], [-RAIL_X_ABS - 7, 11.9], [-67.6, 12], [-69.4, 12.6], [G.east, 14.4], [G.east, 22], [G.east, 31], [-70.9, 33.1], [-73, G.market],
 ];
+/** From the wholesale market round the block: up the avenue and back onto the boulevard. */
+export const CITY_BACK: P[] = [[-89.4, G.market], [-91.3, 33.3], [G.avenue, 31.4], [G.avenue, 23], [G.avenue, 14.6], [-91.3, 12.7], [-89.4, 12], [-81, 12], [-70, 12]];
 
 /** The road the delivery truck crosses the river on (for the bridge and its power line). */
 export const BRIDGE_ROAD = ROADS[10];
@@ -166,10 +201,22 @@ export function footprintDistance(f: Footprint, x: number, z: number): number {
 
 /** Nearest footprint to (x, z) and the signed distance to it. */
 export function nearestFootprint(x: number, z: number): { f: Footprint; d: number } {
+  // the terrain asks this several times in a row for the same point
+  if (x === last.x && z === last.z) return last.hit;
   let best = FOOTPRINTS[0], bd = Infinity;
-  for (const f of FOOTPRINTS) { const d = footprintDistance(f, x, z); if (d < bd) { bd = d; best = f; } }
-  return { f: best, d: bd };
+  FOOTPRINTS.forEach((f, i) => {
+    // too far off for even its round outline to be nearer than the best so far
+    const [mx, mz, r] = ROUND[i], reach = bd + r;
+    if ((x - mx) * (x - mx) + (z - mz) * (z - mz) >= reach * reach && reach > 0) return;
+    const d = footprintDistance(f, x, z);
+    if (d < bd) { bd = d; best = f; }
+  });
+  last = { x, z, hit: { f: best, d: bd } };
+  return last.hit;
 }
+/** Middle and radius of the circle round each footprint. */
+const ROUND = FOOTPRINTS.map((f) => [...toWorld(f, f.cx, f.cz), Math.hypot(f.hx, f.hz)] as const);
+let last: { x: number; z: number; hit: { f: Footprint; d: number } } = { x: NaN, z: NaN, hit: { f: FOOTPRINTS[0], d: Infinity } };
 
 /**
  * Nearest point on a footprint's edge to (x, z), moved `inset` towards the

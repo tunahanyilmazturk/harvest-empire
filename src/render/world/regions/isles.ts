@@ -79,7 +79,7 @@ export function buildIsles(ctx: SceneryContext): SceneryBuild {
       dolphins.forEach((d, i) => {
         const p = (t * 0.33 + i * 0.13) % 1.9, c = Math.floor((t * 0.33 + i * 0.13) / 1.9), side = c % 2 ? 1 : -1;
         d.visible = p < 1;
-        const x = 160 + side * 2 + i * 1.5, z = 149 - 5 + p * 9;
+        const x = -220 + side * 2 + i * 1.5, z = 149 - 5 + p * 9;
         d.position.set(x, Y - 0.9 + Math.sin(p * Math.PI) * 3.1, z); d.rotation.x = -Math.cos(p * Math.PI) * 0.95;
       });
     },

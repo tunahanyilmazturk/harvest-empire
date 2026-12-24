@@ -19,7 +19,7 @@ import { junctions, walkOut, yieldSigns } from './junctions';
 import { resolveRoads } from './roads';
 import { treeShadows } from '../contact';
 import { BRIDGE_X, BRIDGE_Z, River } from './river';
-import { DistrictSigns, SQUARE, buildSquare } from './village';
+import { DistrictSigns, SQUARE, buildSquare, signTexture } from './village';
 import { RegionLayer } from './regions';
 
 /** Village street furniture paint: a deep green instead of black reads softer from the isometric camera. */
@@ -30,8 +30,46 @@ type P = [number, number];
 
 const TOWN_HOUSES: [number, number, number, number][] = [
   // a row behind the market square and two houses beside it
+  // the village street behind the farm (v0.62): both rows look at it
+  [-9.6, -29.6, 0, PAL.red], [-3, -30, 0, PAL.roofOrange], [4, -29.6, 0, PAL.red], [11, -30, 0, PAL.roofGreen], [17.6, -29.7, 0, PAL.roofOrange],
+  [-9, -20.2, Math.PI, PAL.roofOrange], [-1.6, -20.2, Math.PI, PAL.red],
   [44, 37.5, 0, PAL.roofGreen], [51, 37.5, 0, PAL.roofOrange], [58, 37.5, 0, PAL.red], [60.4, 27, 0, PAL.roofGreen], [60.4, 18, 0, PAL.red],
 ];
+
+/** The coffee house at the end of the village street. */
+const COFFEE: P = [6.4, -20];
+
+/** A picket fence, a path and flower beds before a cottage; the street is on its +z side. */
+function cottageGarden(w: number, seed: number): THREE.Object3D[] {
+  const out: THREE.Object3D[] = [box(0.8, 0.05, 1.5, 0xd9c49a, 0, 0, 2.55)];
+  for (const s of [-1, 1]) {
+    const len = w / 2 - 0.5;
+    out.push(box(len, 0.07, 0.05, PAL.white, s * (0.5 + len / 2), 0.22, 3.2), box(len, 0.07, 0.05, PAL.white, s * (0.5 + len / 2), 0.42, 3.2));
+    for (let k = 0; k <= 4; k++) out.push(box(0.1, 0.6, 0.06, PAL.white, s * (0.5 + (len * k) / 4), 0, 3.2));
+    for (let k = 0; k < 3; k++) out.push(roundSphere(0.24, [PAL.pink, PAL.yellow, PAL.white, PAL.red, 0xa98ce0][(seed + k) % 5], s * (0.95 + k * 0.55), 0.22, 2.3, 7));
+  }
+  return out;
+}
+
+function buildCoffeeHouse(): THREE.Group {
+  const g = group(box(5.4, 2.7, 3.4, PAL.cream), gableRoof(5.4, 1.5, 3.4, PAL.redDark, 0, 2.7, 0), box(5.44, 0.5, 3.44, 0x2f7f7a), panel(1, 1.7, 0x2f7f7a, 0, 0, -1.73, Math.PI), box(0.5, 1.3, 0.5, PAL.redDark, 1.6, 3.2, 0.5));
+  for (const s of [-1, 1]) { g.add(panel(1.1, 1, PAL.glass, s * 1.7, 0.9, -1.73, Math.PI), panel(0.9, 0.9, PAL.glass, s * 1.7, 0.9, 1.73)); }
+  const awning = box(4.8, 0.08, 1.1, 0xd2483a, 0, 2, -2.15); awning.rotation.x = -0.25;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.75), new THREE.MeshLambertMaterial({ map: signTexture('KÖY KAHVESİ', '#8a4a2a') }));
+  board.position.set(0, 2.5, 1.86);
+  g.add(awning, box(3.16, 0.9, 0.1, PAL.woodDark, 0, 2.05, 1.79), board);
+  // the plane tree with two tables in its shade
+  const leaf = makeSwayMaterial(0x6bb04a, 0.03, false, 'tree');
+  g.add(cyl(0.35, 0.6, 3, 0x9a8466, 6, 0, 0, 9));
+  for (const [x, y, z, s] of [[0, 4.6, 0, 2], [1.5, 3.9, 0.4, 1.4], [-1.4, 4, -0.3, 1.5], [0.1, 3.8, 1.3, 1.3], [0, 4, -1.3, 1.4]]) {
+    const c = new THREE.Mesh(crownGeometry(s, 0.85, Math.round(s * 10)), leaf); c.position.set(6 + x, y, z); g.add(c);
+  }
+  for (const [x, z] of [[4.2, -1.5], [8, -1.2]]) {
+    g.add(cyl(0.5, 0.5, 0.07, PAL.woodLight, x, 0.62, z, 14), cyl(0.06, 0.1, 0.62, PAL.woodDark, x, 0, z, 6), cyl(0.07, 0.05, 0.13, 0xb5452e, x + 0.15, 0.69, z, 8), cyl(0.07, 0.05, 0.13, 0xb5452e, x - 0.18, 0.69, z + 0.1, 8));
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + x; g.add(cyl(0.2, 0.17, 0.4, PAL.wood, x + Math.cos(a) * 0.85, 0, z + Math.sin(a) * 0.85, 9)); }
+  }
+  return g;
+}
 
 let poolGeo: THREE.PlaneGeometry | null = null;
 function lightPoolGeometry() {
@@ -150,8 +188,15 @@ export class World {
       this.props.push([x, z, 3.2]);
       h.position.set(x, terrainHeight(x, z), z);
       h.rotation.y = rot;
+      if (z < 0) h.add(...cottageGarden(w, Math.floor(hash(x + 3, z) * 7)));
       this.group.add(h);
     }
+    // the village coffee house: tables under its plane tree
+    const cafe = buildCoffeeHouse();
+    cafe.position.set(COFFEE[0], terrainHeight(...COFFEE), COFFEE[1]);
+    cafe.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    this.group.add(cafe);
+    this.props.push([COFFEE[0] - 1.4, COFFEE[1], 1.9], [COFFEE[0] + 1.4, COFFEE[1], 1.9], [COFFEE[0] + 6, COFFEE[1], 0.9], [COFFEE[0] + 4.2, COFFEE[1] - 1.5, 0.7], [COFFEE[0] + 8, COFFEE[1] - 1.2, 0.7]);
   }
 
   /**
@@ -196,6 +241,7 @@ export class World {
     if (COSMETIC_PLOTS.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + margin + 0.6 || Math.hypot(x - px - r, z - pz - r) < r + margin)) return true;
     if (x > 38 && x < 54 && z > -54 && z < -44) return true; // solar field
     if (Math.abs(x - RAIL_X) < RAIL_BED_HALF + 1.5 + margin) return true; // railway
+    if (x > COFFEE[0] - 4 && x < COFFEE[0] + 10 && Math.abs(z - COFFEE[1]) < 3.6) return true;
     for (const [hx, hz] of TOWN_HOUSES) if (Math.hypot(x - hx, z - hz) < 5) return true;
     return false;
   }
@@ -314,7 +360,7 @@ export class World {
         s.receiveShadow = false;
         c.add(s);
       }
-      c.position.set(-250 + Math.random() * 500, 50 + Math.random() * 8, -240 + Math.random() * 480);
+      c.position.set(-300 + Math.random() * 540, 50 + Math.random() * 8, -240 + Math.random() * 480);
       c.userData.speed = 0.6 + Math.random() * 0.8;
       this.clouds.push(c);
       this.group.add(c);
@@ -497,7 +543,7 @@ export class World {
   update(t: number, dt: number, cam?: THREE.Vector3, look?: THREE.Vector3) {
     for (const c of this.clouds) {
       c.position.x += c.userData.speed * (c.userData.rainBoost ?? 1) * dt;
-      if (c.position.x > 260) c.position.x = -260;
+      if (c.position.x > 240) c.position.x = -300;
       if (cam && look) {
         // Fade clouds that are close to the camera or sit on the line of sight, so they never block the farm.
         _seg.set(look, cam);
